@@ -130,7 +130,9 @@ program start in import order (for example `elapsed` starts its clock and
 - Raw SDL objects cross the API as `ptr` types from `ffi/`, nil-able as
   `nil ptr T` (`render.handle()`, `window.handle()`, `font.bake`).
 - KIT's struct fields `render.handle`, `window.handle` and `fx.handle` become
-  procs: `render.handle()`.
+  procs: `render.handle()`. KIT code that assigns the field (demos creating
+  their own window, `&render.handle` passed to SDL) uses the setter
+  `render.setHandle(r)` / `window.setHandle(w)`.
 
 ### Errors
 
@@ -398,13 +400,13 @@ proc alpha(percent = -1'f32): float32;  proc progress(percent = -1'f32): float32
 proc aspect(minRatio = -1'f32; maxRatio = -1'f32): float32
 proc position(x = -1; y = -1): Float2;  proc size(w = 0; h = 0): Float2
 proc maximize(sz = -1'f32): float32
-proc handle(): nil ptr SDL_Window
+proc handle(): nil ptr SDL_Window;  proc setHandle(w: nil ptr SDL_Window)
 # render
 proc open(w, h: int; area: float32; flags: uint64): bool   # flags: SDL_WindowFlags
 proc clear(color: uint32);  proc vsync(mode = -2): int   # mode < -1 only queries
 proc fps(): int;  proc delta(): float32;  proc size(): Float2
 proc save(filePng: string): bool;  proc present()
-proc handle(): nil ptr SDL_Renderer
+proc handle(): nil ptr SDL_Renderer;  proc setHandle(r: nil ptr SDL_Renderer)
 # texture  (texture.pitch is declared but never assigned in KIT: not ported)
 proc open(path: string): Texture;  proc copy(pixels: nil pointer; w, h, n: int): Texture
 proc handle(t: Texture): nil pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
