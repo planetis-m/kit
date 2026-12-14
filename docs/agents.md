@@ -24,3 +24,27 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w3-dd` | debug draw core and the debugdraw service | 3A | `ddcore`, `debugdraw`, differential test vs KIT C | 2026-12-14 |
 | `w3-gizmo` | debug draw gizmos | 3A | `ddgizmo`, differential test vs KIT C | 2026-12-14 |
 | `w3-demos` | debug draw demos | 3B | `demos/demo11_dd`, `demo11_bvh`, `ddconsole`, `meshdemo`, `run3.sh` | 2026-12-14 |
+
+## Cost by session (pi workers, deepseek-flash)
+
+Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's own tokens and the two Opus bug-report subagents.
+
+| Session | Turns | Input | Output | Cache read | Cost (USD) |
+|---|---|---|---|---|---|
+| `w0-spike` | 102 | 257,415 | 135,415 | 25,397,248 | 0.39 |
+| `w1-data` | 77 | 196,583 | 135,786 | 16,869,504 | 0.32 |
+| `w1-qa` | 91 | 227,767 | 170,556 | 21,712,128 | 0.40 |
+| `w1-runtime` | 188 | 374,477 | 311,333 | 69,334,272 | 0.90 |
+| `w1-input` | 71 | 213,481 | 168,424 | 17,964,416 | 0.37 |
+| `w1-platform` | 68 | 158,808 | 76,870 | 10,862,208 | 0.21 |
+| `w1-media` | 78 | 182,771 | 95,167 | 15,091,584 | 0.26 |
+| `w1-audio` | 56 | 201,864 | 100,231 | 11,630,848 | 0.25 |
+| `w1-graphics` | 116 | 289,280 | 209,788 | 35,725,184 | 0.55 |
+| `w1-demos` | 66 | 237,728 | 102,746 | 14,992,640 | 0.28 |
+| `w2-ui` | 158 | 380,148 | 307,592 | 61,419,520 | 0.85 |
+| `w2-fx` | 59 | 197,076 | 98,339 | 11,412,992 | 0.25 |
+| `w2-demos` | 89 | 242,762 | 143,830 | 21,759,232 | 0.38 |
+| `w3-dd` | 95 | 201,760 | 172,462 | 22,459,904 | 0.40 |
+| `w3-gizmo` | 83 | 179,842 | 123,192 | 16,203,392 | 0.30 |
+| `w3-demos` | 41 | 190,679 | 65,363 | 6,875,008 | 0.18 |
+| **total** | 1438 | 3,732,441 | 2,417,094 | 379,710,080 | **6.30** |

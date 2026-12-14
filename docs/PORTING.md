@@ -620,10 +620,10 @@ demo, with the test that covers it and its debug/release state.
 | 1C | Wave 1 demos | `w1-demos` | done (dummy drivers only) |
 | 2A | `imgui`, `ui`, `ffi/cimgui` | `w2-ui` | done (checked on the real display too) |
 | 2A | `fx`, `ffi/sdl_gpu` | `w2-fx` | done (real GPU chain checked on Wayland + Vulkan) |
-| 2B | Wave 2 demos | `w2-demos` | to do |
+| 2B | Wave 2 demos | `w2-demos` | done (all ran 5 s on the real display) |
 | 3A | `ddcore`, `debugdraw` | `w3-dd` | done (pixels, stats, math identical to KIT C) |
 | 3A | `ddgizmo` | `w3-gizmo` | done (deltas, hot axis, pixels identical to KIT C) |
-| 3B | `dd` re-export, Wave 3 demos | lead, `w3-demos` | to do |
+| 3B | `dd` re-export, Wave 3 demos | lead, `w3-demos` | done (both ran 5 s on the real display) |
 
 ## Gaps
 
