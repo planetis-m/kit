@@ -504,7 +504,7 @@ demo, with the test that covers it and its debug/release state.
 | 1A | input | `w1-input` | done (cursor pending) |
 | 1A | data | `w1-data` | done |
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
-| 1B | platform | `w1-platform` | to do |
+| 1B | platform | `w1-platform` | done |
 | 1B | graphics | `w1-graphics` | to do |
 | 1B | image and font | `w1-media` | to do |
 | 1B | audio | `w1-audio` | to do |
@@ -539,3 +539,6 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kit.c` `dialog_prompt` | reads `buttons` `va_arg` labels even when fewer labels are supplied | uses `"Button"` for missing labels |
 | `kits/kit.data/kit.json.h` `json_pushf` | a missing file makes `file.read` return NULL, which `json_push` passes to `SDL_strdup` (libc `strdup(NULL)` on Linux) and `json5_parse` | reads `""` via `file.read` and `push("")` returns false without changing the stack |
 | `kit.c` `language_import` | trusts the `.mo` header size and `keys_offset`/`values_offset`/offset-table/string offsets without bounds checks, and reads keys/values as NUL-terminated strings ignoring their length fields (can over-read a buffer whose last string lacks a NUL) | checks header/table/string bounds, skips malformed entries, and stops NUL-terminated reads at the end of the buffer |
+| `kit.c` `archive_dir` | `SDL_GlobStorageDirectory` returning NULL is dereferenced by the loop condition `for (int i = 0; results[i]; i++)` | returns an empty `seq` when the glob returns NULL |
+| `kit.c` `user_language`/`user_country` | after `SDL_GetPreferredLocales` returns NULL or an empty list, `list[0]->language` and `list[0]->country` dereference NULL | returns `""` when the locale list is NULL, its first entry is NULL, or the requested field is NULL |
+| `kit.c` `locale_datetime` | dereferences the result of `localtime(&mtime)` without checking for NULL, and uses `ticks` even when `SDL_GetCurrentTime` fails | initializes the SDL time to 0 and converts it with `std/times`, whose local-zone lookup falls back to UTC when the zone cannot be determined |
