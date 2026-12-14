@@ -555,7 +555,9 @@ KIT exposes all of `dd3d.h` to programs (`kit.h` → `kits/kit.h` →
 `kit.dd/kit.h`), and the demos call `dd_*` directly. The port keeps that as
 module `dd`: `dd_line(a, b)` → `dd.line(a, b)`, `dd_gizmoTranslate(&g)` →
 `dd.gizmoTranslate(g)`. `dd.nim` (lead) is `import ddcore, ddgizmo; export
-ddcore, ddgizmo`; nobody imports `ddcore`/`ddgizmo` from outside except
+ddcore, ddgizmo`; programs calling `dd.*` add `import kit/dd` to `import kit`
+(Gaps table: Nimony loses `dd`'s re-exports when `dd` arrives through the
+façade); nobody imports `ddcore`/`ddgizmo` from outside except
 `ddgizmo` importing `ddcore`.
 
 Mapping rules for `dd3d.h` (both owners):
@@ -612,8 +614,8 @@ demo, with the test that covers it and its debug/release state.
 | 2A | `imgui`, `ui`, `ffi/cimgui` | `w2-ui` | done (checked on the real display too) |
 | 2A | `fx`, `ffi/sdl_gpu` | `w2-fx` | done (real GPU chain checked on Wayland + Vulkan) |
 | 2B | Wave 2 demos | `w2-demos` | to do |
-| 3A | `ddcore`, `debugdraw` | `w3-dd` | to do |
-| 3A | `ddgizmo` | `w3-gizmo` | to do |
+| 3A | `ddcore`, `debugdraw` | `w3-dd` | done (pixels, stats, math identical to KIT C) |
+| 3A | `ddgizmo` | `w3-gizmo` | done (deltas, hot axis, pixels identical to KIT C) |
 | 3B | `dd` re-export, Wave 3 demos | lead, `w3-demos` | to do |
 
 ## Gaps
@@ -632,6 +634,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `src/kit/app.nim` | C `argc`/`argv` for `SDL_EnterAppMainCallbacks` and `app.reload` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` and `posix.CCharArray` | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not the C `argv` vector; Nimony's `cmdLine` is `NC8**` (same as the `tests/tspike_callbacks.nim` row) |
 | `src/kit/app.nim` (`quit`) | `app.quit` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
 | `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md` |
+| `tests/tkit.nim`, Wave 3 demos (`dd.*` callers) | programs import `kit/dd` next to `kit` | Nimony does not resolve `dd.line` when `dd` (which re-exports `ddcore`/`ddgizmo`) is itself reached through the re-exporting façade `kit`; Nim 2 does; see `docs/bugs/qualified-access-through-reexported-module.md` |
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 
 ## C undefined behaviour
@@ -668,3 +671,9 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `demos/01_undecorated.c` `hit_test_callback`/`handle_titlebar_click`/`visualize` | `int w`/`h` are uninitialized and passed to `SDL_GetWindowSize`; if the call fails they are read uninitialized | initializes them to 0 before the query |
 | `demos/08_font.c` `main` | reads `text->h` in the `SDL_Log` call after `SDL_DestroySurface(text)` freed the surface | captures `text->h` before destroying the surface |
 | `kits/kit.ui/kit.ui2.h` `igButton2` | passes the tooltip text (`tooltip + 1`) directly as the `igSetTooltip` printf format string; a tooltip containing a conversion reads missing varargs | calls `igSetTooltip("%s", tooltip + 1)` |
+| `kits/kit.dd/dd3d.h` `dd_gizmoUpdateTranslate2D` | when `world_to_screen` returns false (gizmo origin behind the camera), `sx`/`sy` are uninitialized and read to compute `dx`/`dy` before the `visible &&` guard | initializes `sx`/`sy` to 0 and leaves the hot axis as `NONE` when the origin is not visible |
+| `kits/kit.dd/dd3d.h` `dd_gizmoUpdateRotate` (`DD_GIZMO_AXIS_VIEW` press) | calls `world_to_screen(g->origin, inp, &cx, &cy)` without checking its result and stores `cx`/`cy` and their angle in the pick state even when the origin is behind the camera | initializes `cx`/`cy` to 0 before the call, so a forced press behind the camera stores the defined (0,0) projection |
+| `kits/kit.dd/dd3d.h` `dd_pushColor` | the capacity check wraps the increment, so the 128th push increments `dd_color_inuse` to `dd_colors + DD_COLOR_CAPACITY` (aliasing the adjacent `dd_color_inuse` pointer field) and writes there; every later push also writes out of bounds | clamps the stack at the last slot: when `dd_color_inuse` is already at `dd_colors[127]`, writing a pushed colour replaces that slot instead of advancing past the array |
+| `kits/kit.dd/dd3d.h` `dd_destroyContext` | frees the active context but leaves the module global `dd_ctx` pointing at freed memory; any later call reads freed memory | clears the module context to NULL when the destroyed context is the active one (later calls then dereference NULL as they do before `dd_createContext` succeeds) |
+| `kits/kit.dd/dd3d.h` `dd__render_thick` | ignores the result of `SDL_GetRenderDrawColor`; if the query fails, `cr`/`cg`/`cb`/`ca` are uninitialized and converted to `SDL_FColor` | initializes the four colour bytes to 0 before the query |
+| `kits/kit.dd/dd3d.h` `dd_label`, `dd_labelTimed`, `dd_label3d`, `dd_label3dTimed` | printf-style `fmt`/varargs are passed to `SDL_vsnprintf`; a format/argument mismatch reads missing varargs (undefined behaviour) | takes a finished `string` instead of `fmt, ...` (callers format with `&`/`$`); label text is truncated to the same 127/255-character buffers as `SDL_vsnprintf` would produce for `"%s"` |

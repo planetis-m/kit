@@ -14,7 +14,7 @@ import kit/[json, xml, language, ease]
 import kit/[audio, speaker, listener]
 import kit/[display, window, render, texture, image, font, webcam, kitapi]
 import kit/[input, keyboard, mouse, gamepad, rumble, touch, gesture]
-import kit/[app, imgui, ui, fx]
+import kit/[app, imgui, ui, fx, dd, debugdraw]
 
 export sdl_core, sdl_runtime, sdl_system, sdl_video, sdl_input, sdl_gesture,
   sdl_gpu, cimgui, ttf, net, al, stb, vendor
@@ -25,4 +25,4 @@ export json, xml, language, ease
 export audio, speaker, listener
 export display, window, render, texture, image, font, webcam, kitapi
 export input, keyboard, mouse, gamepad, rumble, touch, gesture
-export app, imgui, ui, fx
+export app, imgui, ui, fx, dd, debugdraw

@@ -2,6 +2,7 @@
 ## its KIT name, including `kit.<x>` for the kit service.
 import std/[syncio, assertions, strutils]
 import kit
+import kit/dd  # GAP: see docs/bugs/qualified-access-through-reexported-module.md
 
 proc main() =
   assert color.hex("#fff") == 0xFFFFFFFF'u32
@@ -27,6 +28,16 @@ proc main() =
     discard ui.windowEnd()
   imgui.finish()
   assert imgui.close()
+  let ctx = dd.createContext(render.handle())
+  assert ctx != nil
+  dd.beginFrame(0.0, 320, 240)
+  dd.color(dd.ddRed)
+  dd.line(dd.dd3(0, 0, 0), dd.dd3(1, 1, 1))
+  debugdraw.box(dd.dd3(0, 0, 0), dd.dd3(1, 1, 1))
+  dd.endFrame()
+  assert dd.getStats().linesSubmitted > 0
+  dd.destroyContext(ctx)
+  assert color.r(0x11223344'u32) == 68
   echo "ok"
 
 main()
