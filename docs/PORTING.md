@@ -544,6 +544,13 @@ proc close()
 proc handle(): nil ptr SDL_GPUDevice               # KIT field fx.handle
 ```
 
+KIT's `kit.ui2.h` functions are public C API that programs call directly
+(`06_ui.c` calls `ui2_tick()` and `ui2_demo(1)`). They are ported into
+`ui` too, `ui2_` dropped: `ui2_tick()` → `ui.tick()`, `ui2_demo(1)` →
+`ui.demo(1)`, `ui2_label(…)` → `ui.label(…)`, with the same parameter rules
+as the five struct members (`T*` written → `var T`, C `int` results stay
+`int`). Where a `ui2_*` name equals a struct member it is the same proc.
+
 `ui` keeps KIT's call-site shape: `if ui.window("PostFX", open) != 0: …;
 discard ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
 `igButton`, `igSliderFloat`, …) go through `ffi/cimgui`, exported by the
@@ -587,8 +594,8 @@ a one-line call into `ddcore`: `debugdraw.aabb(mn, mx)`, …,
 ### Unimplemented in KIT (declared, never assigned)
 
 Not ported; listed so nobody adds them: `kit.post`, `user.name`,
-`texture.pitch`, and every `ui` member except `window`, `button`, `buttons`,
-`boolean` and `window_end` (Wave 2).
+`texture.pitch`. The unassigned `ui` struct members exist in the port only
+as the `ui2_*` functions of the same name (see *Layer 4: imgui, ui, fx*).
 
 ## Acceptance matrix
 
