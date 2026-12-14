@@ -512,7 +512,7 @@ demo, with the test that covers it and its debug/release state.
 | 1A | runtime layer 1 | `w1-runtime` | done |
 | 1A | input | `w1-input` | done |
 | 1A | data | `w1-data` | done |
-| 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
+| 1A | QA harness, KIT reference build | `w1-qa` | done; probe: 657/659 match, 2 known (glibc strsep) |
 | 1B | platform | `w1-platform` | done |
 | 1B | graphics | `w1-graphics` | done |
 | 1B | image and font | `w1-media` | done |
