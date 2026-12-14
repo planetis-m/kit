@@ -11,6 +11,11 @@ block render_open:
   assert render.open(320, 240, 0.5'f32, 0'u64)
   assert window.handle() != nil
   assert render.handle() != nil
+  let r = render.handle()
+  render.setHandle(nil)
+  assert render.handle() == nil
+  render.setHandle(r)
+  assert render.handle() == r
   let sz = render.size()
   assert sz.x > 0.0'f32 and sz.y > 0.0'f32
 

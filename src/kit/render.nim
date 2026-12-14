@@ -11,6 +11,10 @@ import kit/kitapi
 var renderHandle: nil ptr SDL_Renderer = nil
 var videoInitTried = false
 
+proc setHandle*(r: nil ptr SDL_Renderer) =
+  ## Set the renderer handle, as KIT code assigning `render.handle` does.
+  renderHandle = r
+
 proc open*(w, h: int; area: float32; flags: uint64): bool =
   result = false
   var videoOk = true
@@ -38,7 +42,7 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
       result = false
     else:
       window.setHandle(win)
-      renderHandle = ren
+      setHandle(ren)
       setTimingFrequency(1.0'f32)
       discard SDL_SetRenderVSync(ren, 1'i32)
       let logicalW = if w != 0: w else: phyw
