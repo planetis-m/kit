@@ -474,14 +474,20 @@ proc quit(rc: int);  proc reload();  proc event(): Event
 A program is:
 
 ```nim
+import std/syncio
 import kit
 proc demo(ev: Event) =
   if ev.init: discard render.open(640, 480, 0.75, 0)
-  if ev.tick: render.clear(0xFF4D2DD3'u32); render.present()
+  if ev.tick > 0: render.clear(0xFF4D2DD3'u32); render.present()
   if ev.kind == SDL_EVENT_QUIT: app.quit(0)
 app.main(demo, "01_empty.c")
-quit app.run()
+syncio.quit app.run()
 ```
+
+KIT's `if(ev.tick)` and `if(ev.step)` test floats: write `ev.tick > 0`.
+`quit` alone is ambiguous between `app.quit` and `syncio.quit`, so qualify
+it. A demo with its own globals puts `{.feature: "assumeSync".}` at the top,
+as the service modules do.
 
 ### Unimplemented in KIT (declared, never assigned)
 
@@ -508,7 +514,8 @@ demo, with the test that covers it and its debug/release state.
 | 1B | graphics | `w1-graphics` | done |
 | 1B | image and font | `w1-media` | done |
 | 1B | audio | `w1-audio` | done |
-| 1C | `app`, façade, Wave 1 demos | `w1-runtime`, lead, `w1-qa` | to do |
+| 1C | `app`, façade | `w1-runtime`, lead | done (Event aliasing fix pending) |
+| 1C | Wave 1 demos | `w1-qa` | to do |
 
 ## Gaps
 
