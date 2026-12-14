@@ -9,3 +9,5 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | Session id | Role | Wave | Task card summary | Start date |
 |---|---|---|---|---|
 | `w0-spike` | platform FFI spike | 0 | `ffi/sdl_core.nim` + `ffi/vendor.nim`: window, events, time, filesystem, main callbacks, clean shutdown | 2026-12-14 |
+| `w1-qa` | QA: harness, acceptance matrix, KIT reference build, differential probes | 1A | `tests/run.sh`, `tests/acceptance.md`, `tools/kitref/`, `tests/diff/` | 2026-12-14 |
+| `w1-data` | data/utils | 1A | `json`, `xml`, `language`, `ease` on std/json and std/xml | 2026-12-14 |

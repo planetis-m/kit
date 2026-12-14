@@ -2,3 +2,4 @@ nimcache/
 build/
 *.o
 *.a
+logs/

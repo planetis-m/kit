@@ -58,7 +58,8 @@ you do not own, say so in your report.
 | 2 | `archive`, `battery`, `clipboard`, `dll`, `folder`, `user`, `locale`; `ffi/sdl_system.nim` | `kit.c` 68–103, 114–122, 217–220, 246–260, 556–572, 922–925 | `w1-platform` |
 | 2 | `json`, `xml`, `language`, `ease` | `kits/kit.data/*` (not `3rd_*`), `kit.c` 532–552, `kits/kit.ease/kit.ease.h` | `w1-data` |
 | 2 | `audio`, `speaker`, `listener`; `ffi/al.nim` (+ C glue in `ffi/c/`) | `kits/kit.al/kit.h`, `kit.c` 111–112, 554, 808 | `w1-audio` |
-| 3 | `display`, `window`, `render`, `texture`, `image`, `font`, `webcam`, `kitapi`; `ffi/sdl_video.nim`, `ffi/ttf.nim`, `ffi/net.nim`, `ffi/stb.nim` (+ C glue in `ffi/c/`) | `kit.c` 199–215, 262–314, 322–367, 474–530, 730–800, 835–884, 927–1046 | `w1-graphics` |
+| 3 | `display`, `window`, `render`, `kitapi`, `texture`, `webcam`; `ffi/sdl_video.nim`, `ffi/net.nim` | `kit.c` 199–215, 474–530, 730–800, 835–884, 927–1046 | `w1-graphics` |
+| 3 | `image`, `font`; `ffi/stb.nim`, `ffi/ttf.nim` (+ C glue in `ffi/c/`) | `kit.c` 262–314, 322–367; `kits.c` (the image codec defines) | `w1-media` |
 | 3 | `input`, `keyboard`, `mouse`, `gamepad`, `rumble`, `touch`, `gesture`; `ffi/sdl_input.nim`, `ffi/sdl_gesture.nim` | `kits/kit.io/kit.input.h` without its Lua parts | `w1-input` |
 | 4 | `app` | `kit.c` 13–66, 1048–1089 | `w1-runtime` (phase C) |
 | 5 | `src/kit.nim` (façade: imports and re-exports every service and every `ffi` module, so programs can call raw SDL as KIT demos do) | `kit.h` | lead |
@@ -69,7 +70,10 @@ Wave 2 (UI backend, UI widgets, FX) gets its rows when it starts.
 
 Why audio is in Wave 1: `render.open` logs `kit.backends()`, which includes
 the OpenAL version, and KIT opens audio at startup (`kit.c:112`). Graphics
-therefore imports `ffi/al.nim`.
+therefore imports `ffi/al.nim`. Likewise `render.save` uses `stbi_write_png`
+from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
+`TTF_Version` from `ffi/ttf.nim`: `w1-graphics` writes those three last, after
+`w1-media` lands.
 
 ## Conventions
 
@@ -325,7 +329,7 @@ proc pongping(t01: float32; fn1, fn2: string): float32
 # audio (w1-audio); `audio` opens OpenAL at import (kit.c:112) and dies on failure
 proc open(file: string): Sample;  proc duration(s: Sample): int;  proc close(s: var Sample)
 # speaker  (setters return the speaker, for chaining, as KIT)
-proc open(position: array[3, float32]): Speaker
+proc open(position: array[3, float32]): Speaker;  proc open(): Speaker   # open() = KIT open(NULL)
 proc range(s: Speaker; minDistance, maxDistance, rollOff: float32): Speaker
 proc relative(s: Speaker; relativePos: bool): Speaker
 proc position(s: Speaker; p: array[3, float32]): Speaker
@@ -371,7 +375,7 @@ proc handle(): nil ptr SDL_Renderer
 proc open(path: string): Texture;  proc copy(pixels: pointer; w, h, n: int): Texture
 proc handle(t: Texture): pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
 proc close(t: var Texture)
-# image
+# image (w1-media)
 proc open(path: string; w, h, n: var int): pointer;  proc close(pixels: var pointer)
 # font
 proc open(ptsize: float32; files: string): Font
@@ -466,10 +470,11 @@ demo, with the test that covers it and its debug/release state.
 | 1A | runtime layer 1 | `w1-runtime` | to do |
 | 1A | input | `w1-input` | to do |
 | 1A | data | `w1-data` | to do |
-| 1A | audio | `w1-audio` | to do |
 | 1A | QA harness, KIT reference build | `w1-qa` | to do |
 | 1B | platform | `w1-platform` | to do |
 | 1B | graphics | `w1-graphics` | to do |
+| 1B | image and font | `w1-media` | to do |
+| 1B | audio | `w1-audio` | to do |
 | 1C | `app`, façade, Wave 1 demos | `w1-runtime`, lead, `w1-qa` | to do |
 
 ## Gaps
