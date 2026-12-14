@@ -17,3 +17,7 @@ Your input work is accepted and committed. `src/kit/window.nim` now exports
 
 Acceptance: `sh tests/run.sh tinput ttouch` passes. Same rules and report
 format as before.
+
+3. `SDL_GetWindowSize` in `ffi/sdl_input.nim` takes `w, h: ptr cint`, but
+   C allows NULL for either (KIT's `demos/01_undecorated.c` passes `NULL`).
+   Make both `nil ptr cint` and adjust your callers.
