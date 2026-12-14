@@ -15,8 +15,8 @@ behaviour**. Everything else changes only through the lead.
   `docs/docs.md`.
 - Vendored C is bound, never ported or copied. Reference it in place under the
   KIT tree through `kitDir` (see *FFI rules*).
-- Compiler: `nimony` 0.6.5 (checkout `/home/ageralis/Projects/nimony` at
-  58488f4c; never build or write inside it). Its `doc/porting.md` and
+- Compiler: `nimony` 0.6.5 (checkout `/home/ageralis/Projects/nimony`, at
+  2efa162f on 2026-12-14; never build or write inside it). Its `doc/porting.md` and
   `doc/differences.md` are worth reading.
 
 ## Scope
@@ -170,6 +170,36 @@ undefined behaviour* below.
   it for paths and `-I` flags instead of repeating the literal.
 - Read `nim-c-bindings`, `nim-c-wrappers` and `nimony-sso-strings` before
   writing FFI.
+
+### Binding pattern (from the spike)
+
+- Structs: `type SDL_Rect* {.bycopy, importc: "SDL_Rect", header: sdlHeader.} = object`
+  with fields in C order and exact C types. Unions add `union`:
+  `type SDL_Event* {.importc: "SDL_Event", header: sdlHeader, union.} = object`.
+  Fields named like Nim keywords are escaped: `` ev.`type` ``, `` key.`mod` ``.
+- C enums and typedefs: `importc` aliases of the integer type
+  (`SDL_AppResult* {.importc: "SDL_AppResult", header: sdlHeader.} = uint32`);
+  enum values are `const X* = 0x…'u32` (window flags `'u64`).
+- NULL-able pointers are `nil ptr T`, `nil pointer`, `nil cstring`.
+  `ptr nil ptr T` does not parse: declare an alias (`WindowPtr = nil ptr
+  SDL_Window`) and take `ptr WindowPtr`. Out-buffers filled by C use
+  `var x {.noinit.}: T`; `default(SDL_Event)` gives a zeroed union.
+- Varargs C functions: `{.importc, header: sdlHeader, cdecl, varargs.}`.
+  Never pass user text as a printf format: call `SDL_Log("%s", s)`.
+- Callbacks: the proc type and the implementation are both `{.cdecl.}`.
+  A `const char*` callback parameter cannot be `cstring` (Nimony emits
+  `unsigned char*`, see the Gaps table): use `SDL_ConstCString` from
+  `sdl_core` and `cast[cstring](p)` inside. A C `char**` is `SDL_Argv`
+  (`ptr UncheckedArray[ptr cchar]`), not `cstringArray`.
+- `SDL_main.h` declarations (`SDL_EnterAppMainCallbacks`) need
+  `header: "<SDL3/SDL_main.h>"`. The process `argc`/`argv` for it come from
+  the runtime globals `cmdCount`/`cmdLine` (see Gaps).
+- `{.compile.}` paths resolve relative to the Nimony source file:
+  `{.compile: "c/glue.c".}` from `src/kit/ffi/` finds `src/kit/ffi/c/glue.c`.
+  Paths built from `kitDir` work. Extra C flags for one file use the call
+  form `{.compile("c/glue.c", "-I" & kitDir & "/3rd").}`; the colon form with
+  two arguments is rejected. `{.passC: "-I" & kitDir & "/3rd".}` works
+  (it applies to every C file). stb-style code needs `{.passL: "-lm".}`.
 
 ## Gaps and bug reports
 
@@ -466,11 +496,11 @@ demo, with the test that covers it and its debug/release state.
 | Wave | Piece | Owner | State |
 |---|---|---|---|
 | 0 | brief, contracts | lead | done |
-| 0 | FFI spike: `ffi/sdl_core`, `ffi/vendor` | `w0-spike` | to do |
+| 0 | FFI spike: `ffi/sdl_core`, `ffi/vendor` | `w0-spike` | done |
 | 1A | runtime layer 1 | `w1-runtime` | to do |
 | 1A | input | `w1-input` | to do |
 | 1A | data | `w1-data` | to do |
-| 1A | QA harness, KIT reference build | `w1-qa` | to do |
+| 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | to do |
 | 1B | graphics | `w1-graphics` | to do |
 | 1B | image and font | `w1-media` | to do |
@@ -486,6 +516,8 @@ has a `# GAP:` comment in the code, and every comment has a row.
 |---|---|---|
 | `src/kit/ffi/sdl_core.nim` | callback `const char *` parameters use `SDL_ConstCString` instead of `cstring` | Nimony emits `cstring` as `NC8*` (`unsigned char*`), incompatible with C `const char*` in function-pointer types; see `docs/bugs/cstring-callback-const-char.md` |
 | `tests/tspike_callbacks.nim` | C `argc`/`argv` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` (`char**`) | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not a C `argv`; Nimony's `cmdLine` is `NC8**` |
+| `src/kit/json.nim` (`push`) | JSON5/SJSON syntax that needs unquoted keys, single-quoted strings, hex/leading-plus numbers, NaN/Infinity or a braceless root is rejected (std/json does accept comments and trailing commas) | the port uses `std/json`, a strict JSON parser, instead of bundling KIT's 3rd_json5 |
+| `src/kit/ease.nim` (`ping` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
 
 ## C undefined behaviour
 
@@ -493,3 +525,6 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 
 | Where (KIT) | UB | What the port does |
 |---|---|---|
+| `kits/kit.data/kit.json.h` `json_node`/`json_get`/`json_count` | empty document stack (`*array_back(roots)`) and array indexing `&j->array[atoi(key)]` without bounds check read outside memory | returns missing defaults (`0`, `0.0`, `""`, count 0, `node` false) for an empty stack or out-of-range index |
+| `kits/kit.data/kit.json.h` `json_get`/`json_integer` | reads the union's integer member for string/real nodes (pointer/double bits as an integer) | maps bool to 1/0 and returns 0 for other non-integer nodes |
+| `kits/kit.data/kit.xml.h` `xml_path`/`xml_count`/`xml_string`/`xml_integer`/`xml_floating` | a malformed `[n` without `]` advances `++path` past the terminating NUL; `[n]` on a text node passes `xml_tag`'s NULL to `strcmp`; `count` casts a text/attr pointer to `struct xml*`; `string` returns an element pointer when the key contains `@`/`$` but the path yields a node; empty stack uses `*array_back(xml_docs)` | treats end of path as a node; matches next sibling with empty tag; `count` returns 0 for non-node results; `string` returns `""` for non-text results; empty stack returns missing defaults |
