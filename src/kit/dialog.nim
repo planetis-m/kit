@@ -116,11 +116,13 @@ proc dialogCallback(userdata: pointer; filelist: SDL_DialogFileList;
   # the same userdata pointer.
   let slot = cast[FileSlot](userdata)
   slot.path = ""
-  slot.done = true
   if filelist != nil:
     let files = cast[ptr UncheckedArray[ptr cchar]](filelist)
     if files[0] != nil:
       slot.path = $cast[cstring](files[0])
+  # Set done last: the callback runs on SDL's dialog thread, so another thread
+  # checking done must see the selected path already published.
+  slot.done = true
 
 proc loadfile*(slot: FileSlot) =
   SDL_ShowOpenFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0'i32,
