@@ -47,13 +47,13 @@ block static_rgb_texture:
   assert closed == Texture(0'u32)
 
 block streaming_texture:
-  let t = texture.copy(cast[pointer](nil), 8, 6, 3)
+  let t = texture.copy(nil, 8, 6, 3)
   assert t != Texture(0'u32)
   assert texture.width(t) == 8
   assert texture.height(t) == 6
   assert texture.handle(t) != nil
   let sdlTex = cast[nil ptr SDL_Texture](texture.handle(t))
-  var pixels = cast[pointer](nil)
+  var pixels {.noinit.}: pointer
   var pitch = cint(0)
   assert SDL_LockTexture(sdlTex, nil, addr pixels, addr pitch)
   assert pixels != nil

@@ -109,7 +109,7 @@ proc capture*(camid: int): Texture =
             inc y
           SDL_UnlockTexture(tex)
       else:
-        texId = uint32(texture.copy(cast[pointer](nil), int(frame.w),
+        texId = uint32(texture.copy(nil, int(frame.w),
           int(frame.h), 3))
       SDL_ReleaseCameraFrame(camera, frame)
     camTextures[id] = texId

@@ -15,7 +15,7 @@ var emptyTexture = SDL_Texture(format: 0'u32, w: 0'i32, h: 0'i32,
 proc indexOf(t: Texture): int =
   result = int(uint32(t))
 
-proc copy*(pixels: pointer; w, h, n: int): Texture =
+proc copy*(pixels: nil pointer; w, h, n: int): Texture =
   SDL_assert(n >= 3)
   let fmt =
     if n == 3: SDL_PIXELFORMAT_RGB24
@@ -84,18 +84,18 @@ proc height*(t: Texture): int =
   else:
     result = 0
 
-proc handle*(t: Texture): pointer =
+proc handle*(t: Texture): nil pointer =
   let idx = indexOf(t)
   if idx == 0:
-    result = cast[pointer](nil)
+    result = nil
   elif idx >= 0 and idx < textures.len:
     let texture = textures[idx]
     if texture == nil:
-      result = cast[pointer](nil)
+      result = nil
     else:
-      result = cast[pointer](texture)
+      result = cast[nil pointer](texture)
   else:
-    result = cast[pointer](nil)
+    result = nil
 
 proc close*(t: var Texture) =
   let idx = indexOf(t)

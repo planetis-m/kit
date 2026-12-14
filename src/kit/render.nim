@@ -1,34 +1,15 @@
-## KIT's render service: window+renderer creation, frame timing state shared
-## with `kitapi`, clearing/presenting, queries and PNG saving.
+## KIT's render service: window+renderer creation, frame timing queries,
+## clearing/presenting and PNG saving.
 
 {.feature: "assumeSync".}
 
 import std/strutils
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
 import kit/[color as colors, dialog, display, os, types, window]
-import "kit/kitapi" {.cyclic.}
+import kit/kitapi
 
 var renderHandle: nil ptr SDL_Renderer = nil
-var kitFps = 0
-var kitDt = 0.0'f32
-var kitFrequency = 0.0'f32
 var videoInitTried = false
-
-# Frame-timing state shared with kitapi.kit.loop.
-proc timingFrequency*(): float32 =
-  result = kitFrequency
-
-proc setTimingFrequency*(v: float32) =
-  kitFrequency = v
-
-proc timingDt*(): float32 =
-  result = kitDt
-
-proc setTimingDt*(v: float32) =
-  kitDt = v
-
-proc setTimingFps*(v: int) =
-  kitFps = v
 
 proc open*(w, h: int; area: float32; flags: uint64): bool =
   result = false
@@ -58,7 +39,7 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
     else:
       window.setHandle(win)
       renderHandle = ren
-      kitFrequency = 1.0'f32
+      setTimingFrequency(1.0'f32)
       discard SDL_SetRenderVSync(ren, 1'i32)
       let logicalW = if w != 0: w else: phyw
       let logicalH = if h != 0: h else: phyh
@@ -79,10 +60,11 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
 proc vsync*(mode = -2): int =
   var outVsync = cint(mode)
   if mode >= -1:
-    kitFrequency = float32(mode)
+    setTimingFrequency(float32(mode))
+    let frequency = timingFrequency()
     let target =
-      if kitFrequency < 0.0'f32: SDL_RENDERER_VSYNC_ADAPTIVE
-      elif kitFrequency == 1.0'f32: 1'i32
+      if frequency < 0.0'f32: SDL_RENDERER_VSYNC_ADAPTIVE
+      elif frequency == 1.0'f32: 1'i32
       else: SDL_RENDERER_VSYNC_DISABLED
     discard SDL_SetRenderVSync(renderHandle, target)
   sdlCheck(SDL_GetRenderVSync(renderHandle, addr outVsync),
@@ -90,13 +72,14 @@ proc vsync*(mode = -2): int =
   result = int(outVsync)
 
 proc fps*(): int =
-  result = kitFps
+  result = timingFps()
 
 proc delta*(): float32 =
-  if kitDt > 1.0'f32:
+  let dt = timingDt()
+  if dt > 1.0'f32:
     result = 1.0'f32
   else:
-    result = kitDt
+    result = dt
 
 proc clear*(color: uint32) =
   discard SDL_SetRenderScale(renderHandle, 1.0'f32, 1.0'f32)

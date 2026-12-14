@@ -6,7 +6,10 @@ import std/strutils
 import kit/ffi/[al, net, sdl_core, sdl_video, ttf]
 import kit/elapsed
 import kit/window
-import "kit/render" {.cyclic.}
+
+var kitFps = 0
+var kitDt = 0.0'f32
+var kitFrequency = 0.0'f32
 
 var loopThen = 0.0'f64
 var loopAccumulator = 0.0'f64
@@ -16,6 +19,25 @@ var loopFpsCount = 0'u32
 var loopOld = 0.0'f64
 var loopHorizon = 0.0'f64
 var loopInitialized = false
+
+# Frame-timing state shared with render.vsync/fps/delta and kit.loop.
+proc timingFrequency*(): float32 =
+  result = kitFrequency
+
+proc setTimingFrequency*(v: float32) =
+  kitFrequency = v
+
+proc timingDt*(): float32 =
+  result = kitDt
+
+proc setTimingDt*(v: float32) =
+  kitDt = v
+
+proc timingFps*(): int =
+  result = kitFps
+
+proc setTimingFps*(v: int) =
+  kitFps = v
 
 proc version*(): string =
   result = "0.0.0"
