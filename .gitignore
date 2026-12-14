@@ -1,0 +1,4 @@
+nimcache/
+build/
+*.o
+*.a

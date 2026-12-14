@@ -1,0 +1,488 @@
+# Porting KIT to Nimony
+
+This is every porter's brief. The lead (coordinator) owns this file. Workers
+edit only two parts of it: they append rows to **Gaps** and **C undefined
+behaviour**. Everything else changes only through the lead.
+
+## Source of truth
+
+- Source: `/home/ageralis/Projects/kit` (read-only; never build or write
+  there). Its public contract is `kit.h`, implemented in `kit.c`, plus the
+  headers in `kits/*/`.
+- KIT's own tests are thin (one `AUTOTEST` for `random` in `kit.c`, and JSON
+  and XML `AUTOTEST`s in `kits/kit.data/kit.h`). Port those, and derive the
+  remaining expectations from the source code, the demos (`demos/*.c`) and
+  `docs/docs.md`.
+- Vendored C is bound, never ported or copied. Reference it in place under the
+  KIT tree through `kitDir` (see *FFI rules*).
+- Compiler: `nimony` 0.6.5 (checkout `/home/ageralis/Projects/nimony` at
+  58488f4c; never build or write inside it). Its `doc/porting.md` and
+  `doc/differences.md` are worth reading.
+
+## Scope
+
+**Ported:** the service façade and app/event model (`kit.h`, `kit.c`); the
+platform services; window and graphics; the runtime services; the `string`
+service's real behaviour (`count`, `match`, `matchi`, `hash`); raw input from
+`kits/kit.io` without Lua; audio (`kits/kit.al`); data (`json`, `xml`,
+`language`); `ease`. Later waves: `imgui`, `ui`, `kits/kit.ui`; then
+optionally `kit.fx`, `kit.dd`, `kit.gpu`.
+
+**Not ported** (do not bring any of it back):
+
+- KIT's containers and C machinery in `kit/` (`alloc`, `array`, `map`,
+  `bitpool`, `hash` tables, `stable`, `make`/`drop`, `zrealloc`, the ring-buffer
+  `va`). Use `seq`, `Table` and `string`.
+- Reflection and serialization (`kit.reflect.h`, `kit.obj`, `kit.serial`).
+- Lua: the `lua` service, `3rd/3rd_minilua.h`, and everything in `kit.io`
+  that runs on Lua: `input.bind`, `input.action`, `input.unbind`,
+  `input.eval`. The Lua demos (`05_lua.c`, `kits/kit.io/demo.c`, `_demo3.c`,
+  `demos/art/tick.lua`).
+- Build plumbing: the `main` macro rewrite, `AUTORUN`, `KIT_CODE` double
+  inclusion, `kits.c`, `kits.h`, `cl.bat`; unused files `_kitnew.h`,
+  `kit.ui.menu.c`, `kit.ui3.h`.
+- Dead code: `#if 0` blocks and commented-out code.
+
+## Layers, modules and owners
+
+One Nimony module per KIT service, named after the service, under
+`src/kit/`. Raw C bindings live under `src/kit/ffi/`. A module imports only
+from its own layer or lower, at module top level. Each file has exactly one
+writer; nobody edits another owner's file. To get something changed in a file
+you do not own, say so in your report.
+
+| Layer | Modules (`src/kit/…`) | KIT source | Owner |
+|---|---|---|---|
+| 0 | `ffi/sdl_core.nim`, `ffi/vendor.nim` | SDL3 headers | `w0-spike` |
+| 1 | `types`, `asserts`, `color`, `palette`, `endian`, `elapsed`, `sleep`, `random`, `strings`, `thread`, `timer`, `trace`, `dialog`, `os`, `file`; `ffi/sdl_runtime.nim` | `kit.h` 26–90; `kit.c` 105–109, 124–197, 222–244, 624–728, 802–806, 810–833, 886–900; `kit/kit.string.h`, `kit/kit.hash.h` (`hash` only), `kit/kit.argcv.h`, `kit/kit.trace.h` | `w1-runtime` |
+| 2 | `archive`, `battery`, `clipboard`, `dll`, `folder`, `user`, `locale`; `ffi/sdl_system.nim` | `kit.c` 68–103, 114–122, 217–220, 246–260, 556–572, 922–925 | `w1-platform` |
+| 2 | `json`, `xml`, `language`, `ease` | `kits/kit.data/*` (not `3rd_*`), `kit.c` 532–552, `kits/kit.ease/kit.ease.h` | `w1-data` |
+| 2 | `audio`, `speaker`, `listener`; `ffi/al.nim` (+ C glue in `ffi/c/`) | `kits/kit.al/kit.h`, `kit.c` 111–112, 554, 808 | `w1-audio` |
+| 3 | `display`, `window`, `render`, `texture`, `image`, `font`, `webcam`, `kitapi`; `ffi/sdl_video.nim`, `ffi/ttf.nim`, `ffi/net.nim`, `ffi/stb.nim` (+ C glue in `ffi/c/`) | `kit.c` 199–215, 262–314, 322–367, 474–530, 730–800, 835–884, 927–1046 | `w1-graphics` |
+| 3 | `input`, `keyboard`, `mouse`, `gamepad`, `rumble`, `touch`, `gesture`; `ffi/sdl_input.nim`, `ffi/sdl_gesture.nim` | `kits/kit.io/kit.input.h` without its Lua parts | `w1-input` |
+| 4 | `app` | `kit.c` 13–66, 1048–1089 | `w1-runtime` (phase C) |
+| 5 | `src/kit.nim` (façade: imports and re-exports every service and every `ffi` module, so programs can call raw SDL as KIT demos do) | `kit.h` | lead |
+| — | `tests/run.sh`, `tests/acceptance.md`, `tools/`, `demos/*.nim` | `demos/*.c` | `w1-qa` |
+| — | `tests/t<module>.nim` | — | owner of `<module>` |
+
+Wave 2 (UI backend, UI widgets, FX) gets its rows when it starts.
+
+Why audio is in Wave 1: `render.open` logs `kit.backends()`, which includes
+the OpenAL version, and KIT opens audio at startup (`kit.c:112`). Graphics
+therefore imports `ffi/al.nim`.
+
+## Conventions
+
+### Names and service access
+
+- Callers write services the KIT way, qualified by module:
+  `render.open(640, 480, 0.75, 0)`, `color.hex("#102")`,
+  `keyboard.down("escape")`. A service member is a plain exported proc in the
+  service's module. Do not add tag objects or singleton constants: a constant
+  named like its module is shadowed by the module.
+- Member names follow KIT, converted to camelCase (`delta_x` → `deltaX`,
+  `window_end` → `windowEnd`, `swipe_left` → `swipeLeft`).
+- Renamed because the KIT name is taken in Nim: service `string` → module
+  `strings`; service `assert` → module `asserts`; service `kit` lives in
+  `kitapi.nim` and is reached as `kit.loop(…)` through the façade module
+  `kit`; `thread.yield` → `thread.yieldCpu`; `language.import` →
+  `language.load`; `json.string`/`xml.string` → `json.str`/`xml.str`; event
+  field `type` → `kind`.
+- Types are PascalCase (`Float2`, `Event`), constants camelCase (`kitBlack`).
+- Callers that also need `std/os`, `std/random` or `std/json` import them
+  with `as` (`import std/os as stdos`).
+
+### State and globals
+
+KIT's services are main-thread singletons over global state, and the port
+keeps that shape. A module that owns mutable service state puts
+`{.feature: "assumeSync".}` at its top and keeps that state private (not
+exported). That matches KIT, where services are called from the main
+thread. Code that runs on another thread (thread bodies, timer callbacks,
+SDL dialog callbacks) must not touch module state except where KIT does the
+same; mark those spots with a comment. KIT's `THREAD` (thread-local) state
+(`string.va`, the JSON/XML stacks, `archive.dir`) becomes `{.threadvar.}`; if
+Nimony refuses it, use a plain global and record a gap.
+
+KIT's `AUTORUN` blocks become module top-level statements, which run at
+program start in import order (for example `elapsed` starts its clock and
+`random` seeds itself at import).
+
+### Values
+
+- Text: parameters are `string`; results are `string` (KIT's `text`, with
+  `NULL` returned as `""`, as `strvalid` does). Convert at the FFI edge with
+  `toCString` or a literal's `.cstring`; never `cast[cstring](addr s[0])`.
+- Booleans: KIT `int`/`bool` results that mean true/false become `bool`. KIT
+  `int` parameters that mean "set if 0 or 1, otherwise only query" stay `int`
+  with a query default (`window.show(on = -1)`).
+- Counts and sizes are `int`; colours are `uint32` (KIT's RGBA as
+  `r | g<<8 | b<<16 | a<<24`); KIT `float` → `float32`, `double` → `float64`.
+- `float[3]` parameters become `array[3, float32]`.
+- Handles stay KIT's 1-based indices with 0 meaning none: `Texture`, `Font`,
+  `Sample` and `Speaker` are `distinct uint32` declared in `types.nim` (with
+  `==` and `$`). `close` takes `var` and sets the handle to 0, as KIT does.
+- Raw SDL objects cross the API as `ptr` types from `ffi/`, nil-able as
+  `nil ptr T` (`render.handle()`, `window.handle()`, `font.bake`).
+- KIT's struct fields `render.handle`, `window.handle` and `fx.handle` become
+  procs: `render.handle()`.
+
+### Errors
+
+Keep KIT's reporting exactly: the same return values on failure (`false`, `0`,
+`""`, `nil`), the same `SDL_Log` lines, and `os.die` where KIT dies. Public
+procs do not raise. `SDL_CHECK(x)` becomes `sdlCheck(ok: bool; expr: string)`
+in `dialog.nim`: in debug builds a false `ok` shows the KIT "Fatal" prompt with
+`expr`, `SDL_GetError()` and the trace; in release builds it does nothing (the
+checked call still runs). Debug vs release: KIT's `NDEBUG` is
+`defined(release) or defined(danger)`.
+
+### Source bugs and C undefined behaviour
+
+Keep source bugs; mark each with `# KIT bug: <what>`. When KIT relies on C
+undefined behaviour that Nimony cannot express (out-of-bounds writes, reads of
+freed memory), write the nearest defined behaviour and add a row to *C
+undefined behaviour* below.
+
+## FFI rules
+
+- Raw bindings only in `src/kit/ffi/`. Bind with `importc` plus
+  `header: "<SDL3/SDL.h>"` (or the library's header) and keep C names
+  (`SDL_CreateWindow`), so the C compiler checks the signatures.
+- Each C symbol is declared once in the whole tree. Before declaring one, grep
+  `src/kit/ffi/`; if another owner declared it, import that module. If you
+  need it and it is not there, declare it in your own `ffi` module.
+- `ffi/sdl_core.nim` holds the shared SDL types (`SDL_Event` and its members,
+  `SDL_Window`, `SDL_Renderer`, `SDL_Surface`, `SDL_Texture`, rects, pixel
+  formats), init, errors, `SDL_free`, logging, hints, metadata, events, main
+  callbacks and timing. It is frozen once accepted; additions go through the
+  lead.
+- Link flags sit next to the bindings that need them (`{.passL: "-lSDL3".}`
+  in `sdl_core.nim`, `-lSDL3_ttf` in `ttf.nim`, `-lSDL3_net` in `net.nim`).
+- Vendored single-header C (stb, koi, webp, MojoAL, dr_libs, stb_vorbis,
+  SDL gesture) is compiled with `{.compile.}` from a small glue file in
+  `src/kit/ffi/c/` that sets the implementation define and includes the header
+  from the KIT tree. `ffi/vendor.nim` exports `kitDir`, the KIT root path; use
+  it for paths and `-I` flags instead of repeating the literal.
+- Read `nim-c-bindings`, `nim-c-wrappers` and `nimony-sso-strings` before
+  writing FFI.
+
+## Gaps and bug reports
+
+Follow `nimony-porting`. No workarounds, fallbacks or hand-rolled replacements
+for missing stdlib or compiler features, and no third-party Nim packages.
+Write the natural code; if it does not compile, use the simplest form that
+does. When the result is less accurate than KIT, mark it
+`# GAP: <what is inaccurate>, because <what is missing or owner/repo#N>` and
+add a row to **Gaps**. Draft suspected Nimony bugs with `nimony-bug-reporting`
+under `docs/bugs/<short-name>.md`; do not file them. If a gap weakens
+security, stop and report it.
+
+## Build and tests
+
+- Build and run one test:
+  ```sh
+  SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
+    nimony c -r --nimcache:nimcache/<agent> -p:src tests/t<module>.nim
+  ```
+  Release: add `-d:release` and use `--nimcache:nimcache/<agent>-rel`.
+  Executables land inside the nimcache.
+- Each module gets `tests/t<module>.nim` (several small modules may share one
+  test file named after the group, e.g. `tests/tcolor.nim` for `color` and
+  `palette`). Tests use `std/assertions` (`assert`/`doAssert`), print nothing
+  on success except a final `ok` line, use temp directories under
+  `nimcache/<agent>/tmp/` for files, and must pass in debug and release.
+  Tests that need a real display, camera, audio device or gamepad check for it
+  and print `skip: <reason>` instead of failing.
+- Do not commit; the lead reviews and commits each piece.
+- Report back: exported API, gaps (with Gaps rows), the exact test commands
+  you ran and their output, and any file outside your ownership you think
+  needs a change.
+
+## API manifest (Wave 1)
+
+Exact Nim signatures. Implement them as written; report a signature you think
+is wrong instead of changing it. `*` export marks are omitted for brevity.
+
+### `types` (`kit.h` 26–90)
+
+```nim
+const KiB = 1024; MiB = 1024*KiB; GiB = 1024*MiB
+const kitBlack, kitGray1, kitGray2, kitWhite, kitNavy, kitPurple, kitTeal,
+      kitBrown, kitBlue, kitRed, kitGreen, kitOrange, kitCyan, kitPink,
+      kitAqua, kitYellow: uint32          # KIT's P(0xRRGGBB) values
+type
+  Int2 = object  x, y: int32
+  Float2 = object  x, y: float32          # plus templates r,g / w,h
+  Float3 = object  x, y, z: float32       # plus r,g,b / w,h,d
+  Float4 = object  x, y, z, w: float32    # plus r,g,b,a
+  Rect = object  x, y, w, h: float32
+  Quat = object  x, y, z, w: float32
+  Uint24 = uint32;  Uint53 = uint64
+  Texture = distinct uint32;  Font = distinct uint32
+  Sample = distinct uint32;   Speaker = distinct uint32
+const uint24Max: Uint24; uint53Max: Uint53
+proc uint24(v: uint64): Uint24;  proc uint53(v: uint64): Uint53
+proc int2(x, y: SomeNumber): Int2   # likewise float2, float3, float4, rect, quat
+```
+
+### Layer 1 services (`w1-runtime`)
+
+```nim
+# asserts
+proc enabled(): bool;  proc debug(expr: bool): bool;  proc release(expr: bool): bool
+proc breakpoint()
+# color
+proc hex(s: string): uint32
+proc hsv(h, s, v: float32): uint32;  proc hsva(h, s, v, a: float32): uint32
+proc rgb(r, g, b: float32): uint32;  proc rgba(r, g, b, a: float32): uint32
+proc r(c: uint32): uint8;  proc g(c: uint32): uint8;  proc b(c: uint32): uint8;  proc a(c: uint32): uint8
+# palette
+proc set(index, color: uint32);  proc get(index: uint32): uint32
+# endian
+proc big(): bool;  proc little(): bool;  proc swapf(x: float32): float32
+proc swap16(x: uint16): uint16;  proc swap32(x: uint32): uint32;  proc swap64(x: uint64): uint64
+# elapsed
+proc hh(): float64;  proc mm(): float64;  proc ss(): float64;  proc ms(): float64
+proc us(): uint64;  proc ns(): uint64
+# sleep
+proc ns(ns: float64);  proc us(us: float64);  proc ms(ms: float64);  proc ss(ss: float64)
+# random
+proc seed(n: int);  proc boolean(): bool;  proc integer(max: int): int
+proc floating(max: float64): float64;  proc range(min, max: float64): float64
+# strings  (dup/open/close/va/valid/stable are plain Nim strings: not ported)
+proc count(s: string; ch: char): int
+proc match(s, wildcard: string): bool;  proc matchi(s, wildcard: string): bool
+proc hash(s: string): uint64            # kit.hash.h fnv1a, same values
+# thread
+type ThreadFn = proc (userdata: pointer): cint {.cdecl.}
+proc cores(): int;  proc yieldCpu();  proc primary(): bool;  proc self(): uint64
+proc create(name: string; fn: ThreadFn; userdata: pointer): uint64
+proc name(tid: uint64): string;  proc join(tid: uint64): int
+# timer  (fn runs on SDL's timer thread, as in KIT)
+proc once(intervalSs: float64; fn: proc () {.nimcall.})
+proc every(intervalSs: float64; fn: proc () {.nimcall.})
+# trace
+proc trace(depth: int): string          # KIT trace(16); "" + GAP if unavailable
+# dialog
+type FileSlot = ref object
+  path: string                          # "" when cancelled, as KIT
+  done: bool                            # set when the callback has fired
+proc alert(msg: string);  proc fatal(msg: string)
+proc prompt(head, body: string; buttons: int; labels: varargs[string]): int
+proc loadfile(slot: FileSlot);  proc savefile(slot: FileSlot);  proc folder(slot: FileSlot)
+proc sdlCheck(ok: bool; expr: string)
+# os
+proc arg(keyValue: string): string;  proc argc(): int;  proc argv(index: int): string
+proc memory(): int;  proc storage(): int;  proc name(): string
+proc browse(url: string);  proc beep();  proc die(msg: string) {.noreturn.}
+proc log(msg: string)                   # callers format with `&`; KIT colour bytes \1..\7 and '!' kept
+# file
+proc read(url: string): string          # "" on failure (KIT: NULL, len 0)
+proc write(url: string; data: string): bool
+proc exists(url: string): bool;  proc size(url: string): int
+```
+
+### Layer 2 services
+
+```nim
+# archive (w1-platform)
+proc dir(): seq[string];  proc dir(filter: string): seq[string]   # dir() = KIT filter NULL
+# battery
+proc time(): int;  proc power(): int;  proc inuse(): bool
+# clipboard
+proc set(contents: string);  proc get(): string;  proc empty(): bool
+# dll
+proc load(file, name: string): pointer;  proc unload(file: string)
+# folder
+proc home(): string;  proc desktop(): string;  proc documents(): string
+proc downloads(): string;  proc music(): string;  proc pictures(): string
+proc shared(): string;  proc savedgames(): string;  proc screenshots(): string
+proc templates(): string;  proc videos(): string;  proc working(): string
+proc install(): string;  proc storage(company, appname: string): string
+# user  (user.name is declared but never assigned in KIT: not ported)
+proc language(): string;  proc country(): string
+# locale
+proc date(): string;  proc time(): string
+
+# json (w1-data); path syntax and results as kits/kit.data/kit.json.h
+proc push(source: string): bool;  proc pushf(pathfile: string): bool
+proc integer(pathkey: string): int;  proc floating(pathkey: string): float64
+proc str(pathkey: string): string;  proc count(pathkey: string): int
+proc node(pathkey: string): bool        # KIT returns the node pointer; only nil-ness is observable here
+proc pop(): bool
+# xml
+proc push(source: string): bool;  proc pushf(pathfile: string): bool
+proc integer(key: string): int;  proc floating(key: string): float64
+proc str(key: string): string;  proc count(key: string): int;  proc pop()
+# language
+proc load(file: string): bool;  proc translate(key: string): string
+# ease
+proc ping(t01: float32; fn: string): float32;  proc pong(t01: float32; fn: string): float32
+proc pingpong(t01: float32; fn1, fn2: string): float32
+proc pongping(t01: float32; fn1, fn2: string): float32
+
+# audio (w1-audio); `audio` opens OpenAL at import (kit.c:112) and dies on failure
+proc open(file: string): Sample;  proc duration(s: Sample): int;  proc close(s: var Sample)
+# speaker  (setters return the speaker, for chaining, as KIT)
+proc open(position: array[3, float32]): Speaker
+proc range(s: Speaker; minDistance, maxDistance, rollOff: float32): Speaker
+proc relative(s: Speaker; relativePos: bool): Speaker
+proc position(s: Speaker; p: array[3, float32]): Speaker
+proc velocity(s: Speaker; v: array[3, float32]): Speaker
+proc direction(s: Speaker; d: array[3, float32]): Speaker
+proc loop(s: Speaker; on: bool): Speaker;  proc volume(s: Speaker; v: float32): Speaker
+proc pitch(s: Speaker; p: float32): Speaker;  proc play(s: Speaker; sample: Sample): Speaker
+proc pause(s: Speaker): Speaker;  proc resume(s: Speaker): Speaker;  proc stop(s: Speaker): Speaker
+proc playing(s: Speaker): Speaker;  proc stopped(s: Speaker): Speaker;  proc paused(s: Speaker): Speaker
+proc close(s: var Speaker)
+# listener
+proc volume(v: float32);  proc position(p: array[3, float32]);  proc velocity(v: array[3, float32])
+proc orientation(normDir, normUp: array[3, float32])
+proc doppler(factor, speedOfSound: float32);  proc model(distanceModel: string)
+```
+
+### Layer 3 services
+
+```nim
+# display (w1-graphics); monitor 0 = primary, N = Nth
+proc count(): int;  proc name(monitor: int): string
+proc width(monitor: int): int;  proc height(monitor: int): int;  proc bpp(monitor: int): int
+proc hz(monitor: int): float32;  proc scale(monitor: int): float32;  proc dpi(monitor: int): float32
+proc workarea(monitor: int): Float4
+# window
+proc icon(pngfile: string): string
+proc title(): string;  proc title(s: string): string
+proc show(on = -1): bool;  proc ontop(on = -1): bool;  proc flash(on = -1): bool
+proc confined(on = -1): bool;  proc decorated(on = -1): bool
+proc resizable(on = -1): bool;  proc fullscreen(on = -1): bool
+proc alpha(percent = -1'f32): float32;  proc progress(percent = -1'f32): float32
+proc aspect(minRatio = -1'f32; maxRatio = -1'f32): float32
+proc position(x = -1; y = -1): Float2;  proc size(w = 0; h = 0): Float2
+proc maximize(sz = -1'f32): float32
+proc handle(): nil ptr SDL_Window
+# render
+proc open(w, h: int; area: float32; flags: uint64): bool   # flags: SDL_WindowFlags
+proc clear(color: uint32);  proc vsync(mode = -2): int   # mode < -1 only queries
+proc fps(): int;  proc delta(): float32;  proc size(): Float2
+proc save(filePng: string): bool;  proc present()
+proc handle(): nil ptr SDL_Renderer
+# texture  (texture.pitch is declared but never assigned in KIT: not ported)
+proc open(path: string): Texture;  proc copy(pixels: pointer; w, h, n: int): Texture
+proc handle(t: Texture): pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
+proc close(t: var Texture)
+# image
+proc open(path: string; w, h, n: var int): pointer;  proc close(pixels: var pointer)
+# font
+proc open(ptsize: float32; files: string): Font
+proc size(f: Font; size = 0'f32): float32
+proc bold(f: Font; on = -1): bool;  proc italic(f: Font; on = -1): bool
+proc strike(f: Font; on = -1): bool;  proc underline(f: Font; on = -1): bool
+proc outline(f: Font; outline = -1): int
+proc spacing(f: Font; spacing = 0.5'f32): int    # sets only integral values, as KIT
+proc align(f: Font; mode = ""): char;  proc direction(f: Font; mode = ""): char
+proc hinting(f: Font; mode = ""): char
+proc bake(f: Font; quality03: int; fg, bg: uint32; width: int; s: string): nil ptr SDL_Surface
+proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
+# webcam
+proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: var int)
+# kitapi, reached as kit.<x> through the façade  (kit.post is never assigned in KIT: not ported)
+proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
+
+# input (w1-input): state, event pumping, key/button name tables
+proc pumpEvent(e: ptr SDL_Event);  proc nextFrame()
+# keyboard
+proc get(vk: string): float32;  proc up(vk: string): float32;  proc down(vk: string): float32
+proc idle(vk: string): float32;  proc held(vk: string): float32;  proc tapped(vk: string): float32
+proc repeat(vk: string; delayFrames: int): float32;  proc any(): float32
+# mouse: the keyboard set plus
+proc delta(vk: string): float32;  proc cursor(shape = -1): int
+# gamepad: the mouse set (without cursor) with a leading `gid: int`, plus
+proc connected(gid: int): float32
+# rumble
+proc device(amount01: float32; ms: int): bool
+proc motors(gid: int; lo01, hi01: float32; ms: int): bool
+proc triggers(gid: int; left01, right01: float32; ms: int): bool
+# touch
+proc count(): int;  proc x(id: int): float32;  proc y(id: int): float32
+proc pressure(id: int): float32;  proc deltaX(id: int): float32;  proc deltaY(id: int): float32
+proc down(id: int): float32;  proc up(id: int): float32;  proc held(id: int): float32
+proc tapped(id: int): float32;  proc any(): float32
+proc swipeX(id: int): float32;  proc swipeY(id: int): float32
+proc pinch(): float32;  proc rotate(): float32
+# gesture
+proc record(name: string): bool;  proc save(file: string): bool;  proc load(file: string): bool
+proc recognized(name: string): float32
+proc swipeUp(): float32;  proc swipeDown(): float32;  proc swipeLeft(): float32;  proc swipeRight(): float32
+proc tap(fingers: int): float32;  proc doubleTap(fingers: int): float32
+```
+
+### Layer 4: `app` (`kit.c` 13–66, 1048–1089)
+
+```nim
+type
+  Event = object
+    frame: uint64
+    init, quit: bool          # true on the init / quit event
+    step: float32             # fixed-rate update: the fixed delta, else 0
+    tick: float32             # variable-rate update: the delta, else 0
+    emit: nil ptr SDL_Event   # the SDL event being dispatched, else nil
+    kind: uint32              # emit's type (KIT field `type`)
+  EntryPoint = proc (ev: Event) {.nimcall.}
+proc main(fn: EntryPoint; name: string)   # register; KIT sorts by file name, then by registration order
+proc run(hints = ""): int                 # KIT's AUTORUN + SDL main callbacks; returns the exit code
+proc quit(rc: int);  proc reload();  proc event(): Event
+```
+
+A program is:
+
+```nim
+import kit
+proc demo(ev: Event) =
+  if ev.init: discard render.open(640, 480, 0.75, 0)
+  if ev.tick: render.clear(0xFF4D2DD3'u32); render.present()
+  if ev.kind == SDL_EVENT_QUIT: app.quit(0)
+app.main(demo, "01_empty.c")
+quit app.run()
+```
+
+### Unimplemented in KIT (declared, never assigned)
+
+Not ported; listed so nobody adds them: `kit.post`, `user.name`,
+`texture.pitch`, and every `ui` member except `window`, `button`, `buttons`,
+`boolean` and `window_end` (Wave 2).
+
+## Acceptance matrix
+
+Maintained by QA in `tests/acceptance.md`: one row per service member and per
+demo, with the test that covers it and its debug/release state.
+
+## Progress
+
+| Wave | Piece | Owner | State |
+|---|---|---|---|
+| 0 | brief, contracts | lead | done |
+| 0 | FFI spike: `ffi/sdl_core`, `ffi/vendor` | `w0-spike` | to do |
+| 1A | runtime layer 1 | `w1-runtime` | to do |
+| 1A | input | `w1-input` | to do |
+| 1A | data | `w1-data` | to do |
+| 1A | audio | `w1-audio` | to do |
+| 1A | QA harness, KIT reference build | `w1-qa` | to do |
+| 1B | platform | `w1-platform` | to do |
+| 1B | graphics | `w1-graphics` | to do |
+| 1C | `app`, façade, Wave 1 demos | `w1-runtime`, lead, `w1-qa` | to do |
+
+## Gaps
+
+Inaccuracies caused by stdlib, compiler or platform gaps and bugs. Every row
+has a `# GAP:` comment in the code, and every comment has a row.
+
+| Where | What is inaccurate | Because |
+|---|---|---|
+
+## C undefined behaviour
+
+KIT behaviour that relies on C undefined behaviour and is not reproduced.
+
+| Where (KIT) | UB | What the port does |
+|---|---|---|
