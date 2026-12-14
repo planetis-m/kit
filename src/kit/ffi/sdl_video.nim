@@ -1,0 +1,386 @@
+## Raw SDL3 video bindings that `sdl_core` lacks: displays and display modes,
+## window calls, renderer calls beyond clear/present, textures, surfaces,
+## image loading, cameras and the desktop tray. C names are kept;
+## declarations come from the installed SDL3 headers.
+
+import kit/ffi/sdl_core
+import kit/ffi/sdl_input
+
+const sdlHeader = "<SDL3/SDL.h>"
+
+type
+  SDL_DisplayMode* {.bycopy, importc: "SDL_DisplayMode", header: sdlHeader.} =
+    object
+      displayID*: SDL_DisplayID
+      format*: SDL_PixelFormat
+      w*, h*: cint
+      pixel_density*: float32
+      refresh_rate*: float32
+      refresh_rate_numerator*, refresh_rate_denominator*: cint
+      internal*: nil pointer
+
+  SDL_FlashOperation* {.importc: "SDL_FlashOperation", header: sdlHeader.} = uint32
+  SDL_ProgressState* {.importc: "SDL_ProgressState", header: sdlHeader.} = int32
+  SDL_HitTestResult* {.importc: "SDL_HitTestResult", header: sdlHeader.} = uint32
+
+# GAP: the hit-test callback's `const SDL_Point *` parameter uses
+# SDL_ConstPoint rather than ptr SDL_Point, because Nimony emits a non-const
+# pointer in function-pointer parameter types; see
+# docs/bugs/const-pointer-callback-param.md.
+  SDL_ConstPoint* {.importc: "const SDL_Point*", header: sdlHeader.} = ptr object
+  SDL_HitTest* = proc (win: ptr SDL_Window; area: SDL_ConstPoint;
+    data: nil pointer): SDL_HitTestResult {.cdecl.}
+
+  SDL_TextureAccess* {.importc: "SDL_TextureAccess", header: sdlHeader.} = uint32
+  SDL_RendererLogicalPresentation* {.importc: "SDL_RendererLogicalPresentation",
+    header: sdlHeader.} = uint32
+
+  SDL_Vertex* {.bycopy, importc: "SDL_Vertex", header: sdlHeader.} = object
+    position*: SDL_FPoint
+    color*: SDL_FColor
+    tex_coord*: SDL_FPoint
+
+  SDL_Colorspace* {.importc: "SDL_Colorspace", header: sdlHeader.} = uint32
+  SDL_CameraID* {.importc: "SDL_CameraID", header: sdlHeader.} = uint32
+  SDL_Camera* {.importc: "SDL_Camera", header: sdlHeader,
+      incompleteStruct.} = object
+  SDL_CameraSpec* {.bycopy, importc: "SDL_CameraSpec", header: sdlHeader.} =
+    object
+      format*: SDL_PixelFormat
+      colorspace*: SDL_Colorspace
+      width*, height*: cint
+      framerate_numerator*, framerate_denominator*: cint
+  SDL_CameraSpecPtr = nil ptr SDL_CameraSpec
+
+  SDL_Tray* {.importc: "SDL_Tray", header: sdlHeader,
+      incompleteStruct.} = object
+  SDL_TrayMenu* {.importc: "SDL_TrayMenu", header: sdlHeader,
+      incompleteStruct.} = object
+  SDL_TrayEntry* {.importc: "SDL_TrayEntry", header: sdlHeader,
+      incompleteStruct.} = object
+  SDL_TrayEntryFlags* {.importc: "SDL_TrayEntryFlags",
+    header: sdlHeader.} = uint32
+  SDL_TrayCallback* = proc (userdata: nil pointer;
+    entry: ptr SDL_TrayEntry) {.cdecl.}
+
+const
+  SDL_FLASH_CANCEL* = 0'u32
+  SDL_FLASH_BRIEFLY* = 1'u32
+  SDL_FLASH_UNTIL_FOCUSED* = 2'u32
+
+  SDL_PROGRESS_STATE_INVALID* = -1'i32
+  SDL_PROGRESS_STATE_NONE* = 0'i32
+  SDL_PROGRESS_STATE_INDETERMINATE* = 1'i32
+  SDL_PROGRESS_STATE_NORMAL* = 2'i32
+  SDL_PROGRESS_STATE_PAUSED* = 3'i32
+  SDL_PROGRESS_STATE_ERROR* = 4'i32
+
+  SDL_HITTEST_NORMAL* = 0'u32
+  SDL_HITTEST_DRAGGABLE* = 1'u32
+  SDL_HITTEST_RESIZE_TOPLEFT* = 2'u32
+  SDL_HITTEST_RESIZE_TOP* = 3'u32
+  SDL_HITTEST_RESIZE_TOPRIGHT* = 4'u32
+  SDL_HITTEST_RESIZE_RIGHT* = 5'u32
+  SDL_HITTEST_RESIZE_BOTTOMRIGHT* = 6'u32
+  SDL_HITTEST_RESIZE_BOTTOM* = 7'u32
+  SDL_HITTEST_RESIZE_BOTTOMLEFT* = 8'u32
+  SDL_HITTEST_RESIZE_LEFT* = 9'u32
+
+  SDL_TEXTUREACCESS_STATIC* = 0'u32
+  SDL_TEXTUREACCESS_STREAMING* = 1'u32
+  SDL_TEXTUREACCESS_TARGET* = 2'u32
+
+  SDL_LOGICAL_PRESENTATION_DISABLED* = 0'u32
+  SDL_LOGICAL_PRESENTATION_STRETCH* = 1'u32
+  SDL_LOGICAL_PRESENTATION_LETTERBOX* = 2'u32
+  SDL_LOGICAL_PRESENTATION_OVERSCAN* = 3'u32
+  SDL_LOGICAL_PRESENTATION_INTEGER_SCALE* = 4'u32
+
+  SDL_RENDERER_VSYNC_DISABLED* = 0'i32
+  SDL_RENDERER_VSYNC_ADAPTIVE* = -1'i32
+
+  SDL_TRAYENTRY_BUTTON* = 0x00000001'u32
+  SDL_TRAYENTRY_CHECKBOX* = 0x00000002'u32
+  SDL_TRAYENTRY_SUBMENU* = 0x00000004'u32
+  SDL_TRAYENTRY_DISABLED* = 0x80000000'u32
+  SDL_TRAYENTRY_CHECKED* = 0x40000000'u32
+
+# Version
+proc SDL_GetVersion*(): cint {.importc, header: sdlHeader, cdecl.}
+
+# Displays
+proc SDL_GetDisplays*(count: ptr cint): nil ptr SDL_DisplayID
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetPrimaryDisplay*(): SDL_DisplayID
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetDisplayName*(displayID: SDL_DisplayID): nil cstring
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetDesktopDisplayMode*(displayID: SDL_DisplayID):
+    nil ptr SDL_DisplayMode {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetDisplayContentScale*(displayID: SDL_DisplayID): float32
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetDisplayUsableBounds*(displayID: SDL_DisplayID;
+    rect: ptr SDL_Rect): bool {.importc, header: sdlHeader, cdecl.}
+
+# Windows
+proc SDL_CreateWindow*(title: cstring; w, h: cint; flags: SDL_WindowFlags):
+    nil ptr SDL_Window {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowFlags*(window: nil ptr SDL_Window): SDL_WindowFlags
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowTitle*(window: nil ptr SDL_Window; title: cstring): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowTitle*(window: nil ptr SDL_Window): nil cstring
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowIcon*(window: nil ptr SDL_Window;
+    icon: nil ptr SDL_Surface): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowOpacity*(window: nil ptr SDL_Window; opacity: float32): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowOpacity*(window: nil ptr SDL_Window): float32
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_FlashWindow*(window: nil ptr SDL_Window;
+    operation: SDL_FlashOperation): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowProgressState*(window: nil ptr SDL_Window;
+    state: SDL_ProgressState): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowProgressState*(window: nil ptr SDL_Window):
+    SDL_ProgressState {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowProgressValue*(window: nil ptr SDL_Window;
+    value: float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowProgressValue*(window: nil ptr SDL_Window): float32
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowAspectRatio*(window: nil ptr SDL_Window;
+    min_aspect, max_aspect: float32): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowAspectRatio*(window: nil ptr SDL_Window;
+    min_aspect, max_aspect: ptr float32): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowPosition*(window: nil ptr SDL_Window; x, y: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowPosition*(window: nil ptr SDL_Window; x, y: ptr cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowSize*(window: nil ptr SDL_Window; w, h: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowMinimumSize*(window: nil ptr SDL_Window;
+    min_w, min_h: cint): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowMinimumSize*(window: nil ptr SDL_Window;
+    w, h: ptr cint): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowMaximumSize*(window: nil ptr SDL_Window;
+    max_w, max_h: cint): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowMaximumSize*(window: nil ptr SDL_Window;
+    w, h: ptr cint): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_MaximizeWindow*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_MinimizeWindow*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RestoreWindow*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RaiseWindow*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SyncWindow*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_ShowWindow*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_HideWindow*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowFullscreen*(window: nil ptr SDL_Window;
+    fullscreen: bool): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowAlwaysOnTop*(window: nil ptr SDL_Window;
+    on_top: bool): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowBordered*(window: nil ptr SDL_Window;
+    bordered: bool): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowResizable*(window: nil ptr SDL_Window;
+    resizable: bool): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowMouseGrab*(window: nil ptr SDL_Window;
+    grabbed: bool): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowMouseGrab*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowDisplayScale*(window: nil ptr SDL_Window): float32
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetWindowHitTest*(window: nil ptr SDL_Window; callback: nil SDL_HitTest;
+    callback_data: nil pointer): bool {.importc, header: sdlHeader, cdecl.}
+
+# Renderers
+proc SDL_CreateRenderer*(window: nil ptr SDL_Window;
+    name: nil cstring): nil ptr SDL_Renderer
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRendererName*(renderer: nil ptr SDL_Renderer): nil cstring
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetRenderVSync*(renderer: nil ptr SDL_Renderer; vsync: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRenderVSync*(renderer: nil ptr SDL_Renderer;
+    vsync: ptr cint): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetRenderLogicalPresentation*(renderer: nil ptr SDL_Renderer;
+    w, h: cint; mode: SDL_RendererLogicalPresentation): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRenderLogicalPresentation*(renderer: nil ptr SDL_Renderer;
+    w, h: ptr cint; mode: ptr SDL_RendererLogicalPresentation): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetRenderScale*(renderer: nil ptr SDL_Renderer;
+    scaleX, scaleY: float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRenderScale*(renderer: nil ptr SDL_Renderer;
+    scaleX, scaleY: ptr float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRenderDrawColor*(renderer: nil ptr SDL_Renderer;
+    r, g, b, a: ptr uint8): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRenderOutputSize*(renderer: nil ptr SDL_Renderer;
+    w, h: ptr cint): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetCurrentRenderOutputSize*(renderer: nil ptr SDL_Renderer;
+    w, h: ptr cint): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderReadPixels*(renderer: nil ptr SDL_Renderer;
+    rect: nil ptr SDL_Rect): nil ptr SDL_Surface
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderFillRect*(renderer: nil ptr SDL_Renderer;
+    rect: ptr SDL_FRect): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderFillRects*(renderer: nil ptr SDL_Renderer;
+    rects: ptr SDL_FRect; count: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderRect*(renderer: nil ptr SDL_Renderer;
+    rect: ptr SDL_FRect): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderRects*(renderer: nil ptr SDL_Renderer;
+    rects: ptr SDL_FRect; count: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderLine*(renderer: nil ptr SDL_Renderer;
+    x1, y1, x2, y2: float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderLines*(renderer: nil ptr SDL_Renderer;
+    points: ptr SDL_FPoint; count: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderPoint*(renderer: nil ptr SDL_Renderer;
+    x, y: float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderPoints*(renderer: nil ptr SDL_Renderer;
+    points: ptr SDL_FPoint; count: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderTexture*(renderer: nil ptr SDL_Renderer;
+    texture: nil ptr SDL_Texture; srcrect, dstrect: nil ptr SDL_FRect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderGeometry*(renderer: nil ptr SDL_Renderer;
+    texture: nil ptr SDL_Texture; vertices: ptr SDL_Vertex;
+    num_vertices: cint; indices: nil ptr cint; num_indices: cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RenderDebugText*(renderer: nil ptr SDL_Renderer;
+    x, y: float32; str: cstring): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_ConvertEventToRenderCoordinates*(renderer: nil ptr SDL_Renderer;
+    event: ptr SDL_Event): bool {.importc, header: sdlHeader, cdecl.}
+
+# Rects
+proc SDL_PointInRect*(p: ptr SDL_Point; r: ptr SDL_Rect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RectEmpty*(r: ptr SDL_Rect): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_RectsEqual*(a, b: ptr SDL_Rect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_HasRectIntersection*(a, b: ptr SDL_Rect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRectIntersection*(a, b: ptr SDL_Rect; result: ptr SDL_Rect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRectUnion*(a, b: ptr SDL_Rect; result: ptr SDL_Rect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRectEnclosingPoints*(points: ptr SDL_Point; count: cint;
+    clip: nil ptr SDL_Rect; result: ptr SDL_Rect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_PointInRectFloat*(p: ptr SDL_FPoint; r: ptr SDL_FRect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RectEmptyFloat*(r: ptr SDL_FRect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_RectsEqualFloat*(a, b: ptr SDL_FRect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_HasRectIntersectionFloat*(a, b: ptr SDL_FRect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRectIntersectionFloat*(a, b: ptr SDL_FRect;
+    result: ptr SDL_FRect): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRectUnionFloat*(a, b: ptr SDL_FRect; result: ptr SDL_FRect): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRectEnclosingPointsFloat*(points: ptr SDL_FPoint; count: cint;
+    clip: nil ptr SDL_FRect; result: ptr SDL_FRect): bool
+  {.importc, header: sdlHeader, cdecl.}
+
+# Textures
+proc SDL_CreateTexture*(renderer: nil ptr SDL_Renderer;
+    format: SDL_PixelFormat; access: SDL_TextureAccess; w, h: cint):
+    nil ptr SDL_Texture {.importc, header: sdlHeader, cdecl.}
+proc SDL_CreateTextureFromSurface*(renderer: nil ptr SDL_Renderer;
+    surface: nil ptr SDL_Surface): nil ptr SDL_Texture
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTextureSize*(texture: nil ptr SDL_Texture;
+    w, h: ptr float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_LockTexture*(texture: nil ptr SDL_Texture; rect: nil ptr SDL_Rect;
+    pixels: ptr pointer; pitch: ptr cint): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_UnlockTexture*(texture: nil ptr SDL_Texture)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_DestroyTexture*(texture: nil ptr SDL_Texture)
+  {.importc, header: sdlHeader, cdecl.}
+
+# Surfaces
+proc SDL_CreateSurface*(width, height: cint;
+    format: SDL_PixelFormat): nil ptr SDL_Surface
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_CreateSurfaceFrom*(width, height: cint; format: SDL_PixelFormat;
+    pixels: nil pointer; pitch: cint): nil ptr SDL_Surface
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_ConvertSurface*(surface: nil ptr SDL_Surface;
+    format: SDL_PixelFormat): nil ptr SDL_Surface
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_LoadPNG*(file: cstring): nil ptr SDL_Surface
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_LoadBMP*(file: cstring): nil ptr SDL_Surface
+  {.importc, header: sdlHeader, cdecl.}
+
+# Cameras
+proc SDL_GetCameras*(count: ptr cint): nil ptr SDL_CameraID
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetCameraSupportedFormats*(instance_id: SDL_CameraID;
+    count: ptr cint): ptr UncheckedArray[SDL_CameraSpecPtr]
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_OpenCamera*(instance_id: SDL_CameraID;
+    spec: nil ptr SDL_CameraSpec): nil ptr SDL_Camera
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_AcquireCameraFrame*(camera: nil ptr SDL_Camera;
+    timestampNS: ptr uint64): nil ptr SDL_Surface
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_ReleaseCameraFrame*(camera: nil ptr SDL_Camera;
+    frame: nil ptr SDL_Surface) {.importc, header: sdlHeader, cdecl.}
+proc SDL_CloseCamera*(camera: nil ptr SDL_Camera)
+  {.importc, header: sdlHeader, cdecl.}
+
+# Tray
+proc SDL_CreateTray*(icon: nil ptr SDL_Surface;
+    tooltip: cstring): nil ptr SDL_Tray
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetTrayIcon*(tray: nil ptr SDL_Tray;
+    icon: nil ptr SDL_Surface) {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetTrayTooltip*(tray: nil ptr SDL_Tray; tooltip: cstring)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_DestroyTray*(tray: nil ptr SDL_Tray)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_CreateTrayMenu*(tray: nil ptr SDL_Tray): nil ptr SDL_TrayMenu
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_CreateTraySubmenu*(entry: nil ptr SDL_TrayEntry):
+    nil ptr SDL_TrayMenu {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTrayMenu*(tray: nil ptr SDL_Tray): nil ptr SDL_TrayMenu
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTraySubmenu*(entry: nil ptr SDL_TrayEntry): nil ptr SDL_TrayMenu
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTrayEntryParent*(entry: nil ptr SDL_TrayEntry):
+    nil ptr SDL_TrayMenu {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTrayMenuParentEntry*(menu: nil ptr SDL_TrayMenu):
+    nil ptr SDL_TrayEntry {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTrayMenuParentTray*(menu: nil ptr SDL_TrayMenu):
+    nil ptr SDL_Tray {.importc, header: sdlHeader, cdecl.}
+proc SDL_InsertTrayEntryAt*(menu: nil ptr SDL_TrayMenu; pos: cint;
+    label: cstring; flags: SDL_TrayEntryFlags): nil ptr SDL_TrayEntry
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetTrayEntryLabel*(entry: nil ptr SDL_TrayEntry; label: cstring)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTrayEntryLabel*(entry: nil ptr SDL_TrayEntry): nil cstring
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetTrayEntryChecked*(entry: nil ptr SDL_TrayEntry; checked: bool)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTrayEntryChecked*(entry: nil ptr SDL_TrayEntry): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetTrayEntryEnabled*(entry: nil ptr SDL_TrayEntry; enabled: bool)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTrayEntryEnabled*(entry: nil ptr SDL_TrayEntry): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetTrayEntryCallback*(entry: nil ptr SDL_TrayEntry;
+    callback: nil SDL_TrayCallback; userdata: nil pointer)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_ClickTrayEntry*(entry: nil ptr SDL_TrayEntry)
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_UpdateTrays*() {.importc, header: sdlHeader, cdecl.}

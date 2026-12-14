@@ -505,7 +505,7 @@ demo, with the test that covers it and its debug/release state.
 | 1A | data | `w1-data` | done |
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | done |
-| 1B | graphics | `w1-graphics` | to do |
+| 1B | graphics | `w1-graphics` | done |
 | 1B | image and font | `w1-media` | done |
 | 1B | audio | `w1-audio` | done |
 | 1C | `app`, façade, Wave 1 demos | `w1-runtime`, lead, `w1-qa` | to do |
@@ -522,6 +522,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `src/kit/json.nim` (`push`) | JSON5/SJSON syntax that needs unquoted keys, single-quoted strings, hex/leading-plus numbers, NaN/Infinity or a braceless/empty root is rejected (std/json does accept comments and trailing commas) | the port uses `std/json`, a strict JSON parser, instead of bundling KIT's 3rd_json5 |
 | `src/kit/ease.nim` (`ping` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
 | `src/kit/font.nim` (`spacing`) | always returns 0 and ignores integral spacing values | installed SDL3_ttf 3.2.2 has no `TTF_SetFontCharSpacing`/`TTF_GetFontCharSpacing` (added in SDL_ttf 3.3, which KIT targets) |
+| `src/kit/ffi/sdl_video.nim` | hit-test callback `const SDL_Point *` parameter uses `SDL_ConstPoint` (`const SDL_Point*`) instead of `ptr SDL_Point` | Nimony emits a non-const pointer in function-pointer parameter types, incompatible with C callback types taking a `const` pointer; see `docs/bugs/const-pointer-callback-param.md` |
 
 ## C undefined behaviour
 
@@ -548,3 +549,8 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kit.c` `image_open` | `va("%s%s", SDL_GetBasePath(), path)` passes a NULL base path to `%s` if `SDL_GetBasePath` fails, and the failure expression writes `*w = *h = *n = 0` even when callers pass NULL out-pointers | treats a nil base path as `""` and takes non-null `var int` out-params (`w`, `h`, `n`) as the manifest requires |
 | `kits/kit.al/kit.h` `al_audio_duration` | for an invalid buffer the `alGetBufferi` queries can leave `size`, `bits`, `channels` and `freq` uninitialized; zero channels or `bits < 8` divides by zero, and a negative frequency reaches an out-of-range double-to-unsigned conversion | initializes the fields to 0 and returns 0 unless `channels > 0`, `bits >= 8` and `freq >= 0` |
 | `kits/kit.al/kit.h` `al_speaker_playing`/`al_speaker_stopped`/`al_speaker_paused` | `ALint state` is uninitialized when `alGetSourcei` fails or returns early for an invalid source, then compared against the state enums | initializes `state` to 0, so a failed query reports neither playing, stopped nor paused and returns 0 |
+| `kit.c` `display_width`/`display_height`/`display_bpp`/`display_hz` | `SDL_GetDesktopDisplayMode(did(monitor))` is dereferenced without checking for NULL | returns `0` / `0.0f` when the display mode is NULL |
+| `kit.c` `did` (display index lookup) | when `SDL_GetDisplays` returns NULL (count 0), a nonzero index reads `ids[index % 1]` through a NULL pointer | falls back to `SDL_GetPrimaryDisplay()` |
+| `kit.c` `window_aspect` | `int x, y;` is uninitialized and passed to `SDL_GetWindowSize`; if that call fails, `x` and `y` are read uninitialized | initializes `x` and `y` to 0 before the query |
+| `kit.c` `texture_width`/`texture_height`/`texture_handle`/`texture_close` | index `textures[texture]` without a bounds check; `texture_close` passes the result to `SDL_DestroyTexture` | out-of-range `width`/`height` return 0, `handle` returns NULL, and `close` skips destroying but still zeroes the caller's handle |
+| `kit.c` `webcam_capture` | dereferences `specs[i]->format` without checking that the supported-format entry is non-NULL | skips NULL entries in the supported-format list |
