@@ -533,6 +533,12 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `src/kit/ffi/sdl_video.nim` | hit-test callback `const SDL_Point *` parameter uses `SDL_ConstPoint` (`const SDL_Point*`) instead of `ptr SDL_Point` | Nimony emits a non-const pointer in function-pointer parameter types, incompatible with C callback types taking a `const` pointer; see `docs/bugs/const-pointer-callback-param.md` |
 | `src/kit/app.nim` | C `argc`/`argv` for `SDL_EnterAppMainCallbacks` and `app.reload` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` and `posix.CCharArray` | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not the C `argv` vector; Nimony's `cmdLine` is `NC8**` (same as the `tests/tspike_callbacks.nim` row) |
 | `src/kit/app.nim` (`quit`) | `app.quit` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
+| `demos/01_loop.nim` | the elapsed-time fade color computation and `render.clear(color.rgb(...))` are skipped | `SDL_sin` and `SDL_PI_D` are not bound in `src/kit/ffi/` (missing bindings) |
+| `demos/01_undecorated.nim` | titlebar mouse-button click handling is skipped | `SDL_BUTTON_LEFT` is not bound in `src/kit/ffi/` (missing binding) |
+| `demos/01_undecorated.nim` | the renderer from `SDL_CreateWindowAndRenderer` is kept in a demo module global instead of `render.handle` | `src/kit/render.nim` exposes `render.handle()` with no setter for the handle |
+| `demos/01_vsync.nim` | escape/V/F key handling is skipped | `SDLK_ESCAPE`, `SDLK_V` and `SDLK_F` are not bound in `src/kit/ffi/sdl_input.nim` (missing bindings) |
+| `demos/08_font.nim` | the keydown style/alignment/direction/hinting/spacing switch is skipped | `SDLK_ESCAPE`, `SDLK_A`, `SDLK_B`, `SDLK_I`, `SDLK_S`, `SDLK_U`, `SDLK_O`, `SDLK_DOWN`, `SDLK_UP`, `SDLK_H`, `SDLK_R`, `SDLK_COMMA` and `SDLK_PERIOD` are not bound in `src/kit/ffi/sdl_input.nim` (missing bindings) |
+| `demos/*.nim` (digit-leading names) | demo files keep KIT's digit-leading file names, so they cannot be compiled directly as Nimony modules | Nimony rejects module names that start with a digit (`doc/language.md`, "Modules"); `demos/run.sh` compiles generated include-wrapper modules in the nimcache |
 
 ## C undefined behaviour
 
@@ -564,3 +570,6 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kit.c` `window_aspect` | `int x, y;` is uninitialized and passed to `SDL_GetWindowSize`; if that call fails, `x` and `y` are read uninitialized | initializes `x` and `y` to 0 before the query |
 | `kit.c` `texture_width`/`texture_height`/`texture_handle`/`texture_close` | index `textures[texture]` without a bounds check; `texture_close` passes the result to `SDL_DestroyTexture` | out-of-range `width`/`height` return 0, `handle` returns NULL, and `close` skips destroying but still zeroes the caller's handle |
 | `kit.c` `webcam_capture` | dereferences `specs[i]->format` without checking that the supported-format entry is non-NULL | skips NULL entries in the supported-format list |
+| `demos/01_tray.c` `on_tray_quit` | declares `SDL_Event e;` and sets only `e.type`, leaving the rest of the union uninitialized when passed to `SDL_PushEvent` | zero-initializes the event with `default(SDL_Event)` and sets `type` |
+| `demos/01_undecorated.c` `hit_test_callback`/`handle_titlebar_click`/`visualize` | `int w`/`h` are uninitialized and passed to `SDL_GetWindowSize`; if the call fails they are read uninitialized | initializes them to 0 before the query |
+| `demos/08_font.c` `main` | reads `text->h` in the `SDL_Log` call after `SDL_DestroySurface(text)` freed the surface | captures `text->h` before destroying the surface |
