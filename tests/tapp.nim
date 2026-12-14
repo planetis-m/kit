@@ -13,6 +13,8 @@ var tickCount = 0
 var stepCount = 0
 var lastTickFrame = 0'u64
 var quitting = false
+var quitCount = 0
+var quitCalledFromTick = false
 
 func atoiPrefix(s: string): int =
   var i = 0
@@ -47,7 +49,7 @@ proc expectedId(): int =
   result = SortedIds[idx]
 
 proc maybeQuit() =
-  if not quitting and sawInit and tickCount >= 10 and stepCount >= 1 and
+  if not quitting and sawInit and tickCount >= 11 and stepCount >= 1 and
       sawUserEmit:
     quitting = true
     app.quit(0)
@@ -83,7 +85,9 @@ proc handleEvent(id: int; ev: Event) =
     assert ev.emit == nil
     assert ev.kind == 0'u32
     sawQuit = true
+    inc quitCount
   else:
+    var isTickEvent = false
     let emitPtr = ev.emit
     if emitPtr != nil:
       assert sawInit
@@ -114,7 +118,12 @@ proc handleEvent(id: int; ev: Event) =
         assert ev.frame == lastTickFrame + 1'u64
       lastTickFrame = ev.frame
       inc tickCount
-  maybeQuit()
+      isTickEvent = true
+    if isTickEvent:
+      maybeQuit()
+      if quitting:
+        assert not ev.quit, "app.quit must not overwrite the dispatched event"
+        quitCalledFromTick = true
 
 proc entry0(ev: Event) = handleEvent(0, ev)
 proc entry1(ev: Event) = handleEvent(1, ev)
@@ -131,9 +140,11 @@ proc main() {.raises.} =
     "SDL_HINT_NO_SIGNAL_HANDLERS=1\r\nSDL.app.metadata.name=TappMeta\n")
   assert rc == 0
   assert sawInit and sawQuit and sawUserEmit
-  assert tickCount >= 10
+  assert tickCount >= 11
   assert stepCount >= 1
   assert quitting
+  assert quitCalledFromTick
+  assert quitCount == 1
   let lastEvent = app.event()
   assert lastEvent.quit and not lastEvent.init
   assert lastEvent.emit == nil

@@ -1,5 +1,6 @@
 import std/[assertions, syncio]
 import kit/[types, asserts]
+import kit/ffi/sdl_runtime
 
 # units and KIT's P(0xRRGGBB) colours
 assert KiB == 1024
@@ -91,5 +92,13 @@ when defined(release) or defined(danger):
   assert not asserts.enabled()
 else:
   assert asserts.enabled()
+
+# SDL math bindings used by the demos
+assert cast[uint64](SDL_PI_D) == 0x400921FB54442D18'u64
+assert cast[uint32](SDL_PI_F) == 0x40490FDB'u32
+assert SDL_sin(0.0'f64) == 0.0'f64
+assert SDL_cos(0.0'f64) == 1.0'f64
+assert SDL_sinf(0.0'f32) == 0.0'f32
+assert SDL_cosf(0.0'f32) == 1.0'f32
 
 echo "ok"

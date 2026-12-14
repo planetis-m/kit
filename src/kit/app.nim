@@ -46,6 +46,11 @@ var appEvent: Event = default(Event)
 var iterateCounter = 0'u32
 var exitProcRegistered = false
 
+proc dispatchEvent() =
+  # GAP: see docs/bugs/byvalue-param-aliases-global.md
+  let e = appEvent
+  currentEntry(e)
+
 proc sdlErrorString(): string =
   let p = SDL_GetError()
   if p == nil:
@@ -152,7 +157,7 @@ proc appInit(appstate: ptr pointer; argc: cint;
     initEvent.init = true
     appEvent = initEvent
     if entryActive:
-      currentEntry(appEvent)
+      dispatchEvent()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
 
 proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
@@ -165,7 +170,7 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
     tickEvent.tick = render.delta()
     appEvent = tickEvent
     if entryActive:
-      currentEntry(appEvent)
+      dispatchEvent()
   if iterateCounter == 0'u32 and entryActive:
     # KIT bug: the fixed step is 1.0 / fmod(display.hz(0), 10), which is not a
     # frame duration and divides by zero whenever hz is a multiple of 10.
@@ -176,7 +181,7 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
     stepEvent.step = float32(1.0'f64 / divisor)
     appEvent = stepEvent
     if entryActive:
-      currentEntry(appEvent)
+      dispatchEvent()
   input.nextFrame()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
 
@@ -192,7 +197,7 @@ proc appEventCallback(appstate: nil pointer;
     emitEvent.kind = ev.`type`
     appEvent = emitEvent
     if entryActive:
-      currentEntry(appEvent)
+      dispatchEvent()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
 
 proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
@@ -249,7 +254,7 @@ proc quit*(rc: int) =
     var quitEvent = default(Event)
     quitEvent.quit = true
     appEvent = quitEvent
-    currentEntry(appEvent)
+    dispatchEvent()
   entryActive = false
 
 proc reload*() =
