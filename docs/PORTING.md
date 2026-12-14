@@ -67,7 +67,11 @@ you do not own, say so in your report.
 | — | `demos/*.nim`, `demos/run.sh` | `demos/*.c` | `w1-demos` |
 | — | `tests/t<module>.nim` | — | owner of `<module>` |
 
-Wave 2 (UI backend, UI widgets, FX) gets its rows when it starts.
+| 4 | `imgui`, `ui`; `ffi/cimgui.nim` (+ C++/C glue in `ffi/c/`) | `kit.c` 369–472, 902–920; `kits/kit.ui/kit.h`, `kit.theme.h`, `kit.fonts.h`, `kit.ui.igextra.h`, and the parts of `kit.ui2.h` that `window`, `button`, `buttons`, `boolean`, `window_end` reach; `3rd/hey_imgui.*`, `3rd/cimgui`, `kits/kit.ui/3rd_*.h` are bound, not ported | `w2-ui` |
+| 4 | `fx`; `ffi/sdl_gpu.nim` | `kit.c` 316–320, `kits/kit.fx/kit.fx.h` | `w2-fx` |
+| — | Wave 2 demos: `demos/demo06_*.nim`, `demo07_input.nim`, `demo09_postfx.nim`, `demo10_sprite.nim` | `demos/06_*.c`, `07_input.c`, `09_postfx.c`, `10_sprite.c`, `_sprite.h` | `w2-demos` |
+
+Layer 4 modules may import `app` (KIT's `imgui.open` calls `app.quit`).
 
 Why audio is in Wave 1: `render.open` logs `kit.backends()`, which includes
 the OpenAL version, and KIT opens audio at startup (`kit.c:112`). Graphics
@@ -92,7 +96,8 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   `kitapi.nim` and is reached as `kit.loop(…)` through the façade module
   `kit`; `thread.yield` → `thread.yieldCpu`; `language.import` →
   `language.load`; `json.string`/`xml.string` → `json.str`/`xml.str`; event
-  field `type` → `kind`.
+  field `type` → `kind`; `imgui.end`/`fx.end` → `imgui.finish`/`fx.finish`
+  (`end` is a keyword; `begin` stays).
 - Types are PascalCase (`Float2`, `Event`), constants camelCase (`kitBlack`).
 - Callers that also need `std/os`, `std/random` or `std/json` import them
   with `as` (`import std/os as stdos`).
@@ -203,6 +208,15 @@ undefined behaviour* below.
   form `{.compile("c/glue.c", "-I" & kitDir & "/3rd").}`; the colon form with
   two arguments is rejected. `{.passC: "-I" & kitDir & "/3rd".}` works
   (it applies to every C file). stb-style code needs `{.passL: "-lm".}`.
+- Include KIT's vendored headers with `-idirafter <kitDir>/3rd`, never
+  `-I`: `3rd/` also holds an older SDL3 header copy, and the system SDL3 must
+  win.
+- C++ (Dear ImGui): `{.compile.}` accepts a `.cc` glue file and compiles it
+  as C++. The lead checked that a one-line glue `#include
+  "<kitDir>/3rd/hey_imgui.cc"` builds all of Dear ImGui 1.92.7, cimgui and the
+  SDL3 backends, with `{.passL: "-lstdc++ -lm".}`; Nimony then calls the
+  cimgui C API (`igCreateContext`, `ImGui_ImplSDL3_*`) directly. No prebuilt
+  library or build script.
 
 ## Gaps and bug reports
 
@@ -239,7 +253,7 @@ security, stop and report it.
   you ran and their output, and any file outside your ownership you think
   needs a change.
 
-## API manifest (Wave 1)
+## API manifest (Waves 1 and 2)
 
 Exact Nim signatures. Implement them as written; report a signature you think
 is wrong instead of changing it. `*` export marks are omitted for brevity.
@@ -492,6 +506,42 @@ KIT's `if(ev.tick)` and `if(ev.step)` test floats: write `ev.tick > 0`.
 it. A demo with its own globals puts `{.feature: "assumeSync".}` at the top,
 as the service modules do.
 
+### Layer 4: `imgui`, `ui`, `fx` (Wave 2)
+
+```nim
+# imgui (w2-ui): kit.c 369–472. open() runs KIT's theme (igThemeKit) and
+# fonts (igLoadFonts), ported from kit.theme.h / kit.fonts.h.
+proc open(): bool
+proc event(ev: ptr SDL_Event): nil ptr SDL_Event   # nil when imgui consumed it
+proc begin()                                       # also igNotifyUpdate, as KIT
+proc finish()                                      # KIT imgui.end
+proc close(): bool
+
+# ui (w2-ui): only the members KIT assigns (kit.c 914–920, kit.ui2.h)
+const uiOpen* = 1; uiMenus* = 2; uiTransparent* = 8; uiFullscreen* = 16   # UI2_* flags
+proc window(label: string; flags: var int): int
+proc button(label: string): int
+proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)
+proc boolean(label: string; b: var bool): int
+proc windowEnd(): int
+
+# fx (w2-fx): kits/kit.fx/kit.fx.h. Paths are as KIT passes them.
+proc open(): bool                                  # after render.open()
+proc add(fragSpv: string; vertSpv = ""): int       # KIT vert NULL -> ""
+proc enable(idx, on: int): bool                    # on outside 0..1 queries
+proc uniform(idx, slot: int;
+    v: nil ptr array[4, float32] = nil): nil ptr array[4, float32]   # KIT's pointer into pass state
+proc begin(): nil ptr SDL_GPUTexture
+proc finish()                                      # KIT fx.end
+proc close()
+proc handle(): nil ptr SDL_GPUDevice               # KIT field fx.handle
+```
+
+`ui` keeps KIT's call-site shape: `if ui.window("PostFX", open) != 0: …;
+discard ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
+`igButton`, `igSliderFloat`, …) go through `ffi/cimgui`, exported by the
+façade like the SDL bindings.
+
 ### Unimplemented in KIT (declared, never assigned)
 
 Not ported; listed so nobody adds them: `kit.post`, `user.name`,
@@ -519,6 +569,9 @@ demo, with the test that covers it and its debug/release state.
 | 1B | audio | `w1-audio` | done |
 | 1C | `app`, façade | `w1-runtime`, lead | done |
 | 1C | Wave 1 demos | `w1-demos` | done (dummy drivers only) |
+| 2A | `imgui`, `ui`, `ffi/cimgui` | `w2-ui` | to do |
+| 2A | `fx`, `ffi/sdl_gpu` | `w2-fx` | to do |
+| 2B | Wave 2 demos | `w2-demos` | to do |
 
 ## Gaps
 
