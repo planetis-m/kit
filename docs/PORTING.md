@@ -569,7 +569,7 @@ demo, with the test that covers it and its debug/release state.
 | 1B | audio | `w1-audio` | done |
 | 1C | `app`, façade | `w1-runtime`, lead | done |
 | 1C | Wave 1 demos | `w1-demos` | done (dummy drivers only) |
-| 2A | `imgui`, `ui`, `ffi/cimgui` | `w2-ui` | to do |
+| 2A | `imgui`, `ui`, `ffi/cimgui` | `w2-ui` | done (checked on the real display too) |
 | 2A | `fx`, `ffi/sdl_gpu` | `w2-fx` | done (real GPU chain checked on Wayland + Vulkan) |
 | 2B | Wave 2 demos | `w2-demos` | to do |
 
@@ -624,3 +624,4 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `demos/01_tray.c` `on_tray_quit` | declares `SDL_Event e;` and sets only `e.type`, leaving the rest of the union uninitialized when passed to `SDL_PushEvent` | zero-initializes the event with `default(SDL_Event)` and sets `type` |
 | `demos/01_undecorated.c` `hit_test_callback`/`handle_titlebar_click`/`visualize` | `int w`/`h` are uninitialized and passed to `SDL_GetWindowSize`; if the call fails they are read uninitialized | initializes them to 0 before the query |
 | `demos/08_font.c` `main` | reads `text->h` in the `SDL_Log` call after `SDL_DestroySurface(text)` freed the surface | captures `text->h` before destroying the surface |
+| `kits/kit.ui/kit.ui2.h` `igButton2` | passes the tooltip text (`tooltip + 1`) directly as the `igSetTooltip` printf format string; a tooltip containing a conversion reads missing varargs | calls `igSetTooltip("%s", tooltip + 1)` |

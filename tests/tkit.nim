@@ -19,6 +19,14 @@ proc main() =
   var e = default(Event)
   assert not e.init
   assert fx.handle() == nil
+  assert imgui.open()
+  imgui.begin()
+  var flags = uiOpen
+  if ui.window("tkit", flags) != 0:
+    assert ui.button("b") == 0
+    discard ui.windowEnd()
+  imgui.finish()
+  assert imgui.close()
   echo "ok"
 
 main()
