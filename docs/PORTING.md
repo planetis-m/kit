@@ -330,7 +330,7 @@ proc time(): int;  proc power(): int;  proc inuse(): bool
 # clipboard
 proc set(contents: string);  proc get(): string;  proc empty(): bool
 # dll
-proc load(file, name: string): pointer;  proc unload(file: string)
+proc load(file, name: string): nil pointer;  proc unload(file: string)
 # folder
 proc home(): string;  proc desktop(): string;  proc documents(): string
 proc downloads(): string;  proc music(): string;  proc pictures(): string
@@ -405,11 +405,11 @@ proc fps(): int;  proc delta(): float32;  proc size(): Float2
 proc save(filePng: string): bool;  proc present()
 proc handle(): nil ptr SDL_Renderer
 # texture  (texture.pitch is declared but never assigned in KIT: not ported)
-proc open(path: string): Texture;  proc copy(pixels: pointer; w, h, n: int): Texture
-proc handle(t: Texture): pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
+proc open(path: string): Texture;  proc copy(pixels: nil pointer; w, h, n: int): Texture
+proc handle(t: Texture): nil pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
 proc close(t: var Texture)
 # image (w1-media)
-proc open(path: string; w, h, n: var int): pointer;  proc close(pixels: var pointer)
+proc open(path: string; w, h, n: var int): nil pointer;  proc close(pixels: var nil pointer)
 # font
 proc open(ptsize: float32; files: string): Font
 proc size(f: Font; size = 0'f32): float32
