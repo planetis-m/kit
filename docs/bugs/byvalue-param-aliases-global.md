@@ -1,5 +1,7 @@
 # A by-value object parameter over 24 bytes changes when the callee writes the global it was passed from; the prover still assumes it cannot
 
+Filed upstream as nim-lang/nimony#3507 (https://github.com/nim-lang/nimony/issues/3507) on 2026-12-14.
+
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 
 Nimony passes a by-value parameter whose type is larger than 3 pointers (24
