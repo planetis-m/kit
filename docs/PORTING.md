@@ -497,7 +497,7 @@ demo, with the test that covers it and its debug/release state.
 |---|---|---|---|
 | 0 | brief, contracts | lead | done |
 | 0 | FFI spike: `ffi/sdl_core`, `ffi/vendor` | `w0-spike` | done |
-| 1A | runtime layer 1 | `w1-runtime` | to do |
+| 1A | runtime layer 1 | `w1-runtime` | done |
 | 1A | input | `w1-input` | done (cursor pending) |
 | 1A | data | `w1-data` | json, xml, ease done; language and pushf pending |
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
@@ -528,3 +528,9 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kits/kit.data/kit.json.h` `json_node`/`json_get`/`json_count` | empty document stack (`*array_back(roots)`) and array indexing `&j->array[atoi(key)]` without bounds check read outside memory | returns missing defaults (`0`, `0.0`, `""`, count 0, `node` false) for an empty stack or out-of-range index |
 | `kits/kit.data/kit.json.h` `json_get`/`json_integer` | reads the union's integer member for string/real nodes (pointer/double bits as an integer) | maps bool to 1/0 and returns 0 for other non-integer nodes |
 | `kits/kit.data/kit.xml.h` `xml_path`/`xml_count`/`xml_string`/`xml_integer`/`xml_floating` | a malformed `[n` without `]` advances `++path` past the terminating NUL; `[n]` on a text node passes `xml_tag`'s NULL to `strcmp`; `count` casts a text/attr pointer to `struct xml*`; `string` returns an element pointer when the key contains `@`/`$` but the path yields a node; empty stack uses `*array_back(xml_docs)` | treats end of path as a node; matches next sibling with empty tag; `count` returns 0 for non-node results; `string` returns `""` for non-text results; empty stack returns missing defaults |
+| `kit.c` `color_hex` | reads `s[4]`, `s[5]`, `s[7]` and `s[9]` without a length check; inputs shorter than the `#rgb`/`#rrggbb` forms read past the terminating NUL | treats characters at or past the end of the Nim string as NUL (and stops at an embedded NUL) |
+| `kit.c` `color_hsva`/`color_rgba`/`color_rgb` | implicit `float` to `uint8_t` conversion for values outside 0..255 or NaN | clamps to 0..255 and truncates toward zero; NaN becomes 0 |
+| `kit.c` `palette_set`/`palette_get` | `palette_set` resizes `palette_` to `index` then writes `palette_[index]` one past the end; `palette_get` reads `palette_[index]` without a bounds check | resizes to `index + 1` and writes `[index]`; `get` returns 0 when `index` is out of range |
+| `kit/kit.argcv.h` `arg` | fallback returns `opt + optlen + 1`, and the prefix-match branch returns `argv(i) + optlen + 1` (and `strcspn(...) + 1`), which can point past the terminating NUL for an empty option, an argument equal to the key prefix, or a matched argument without `=` | returns `""` when the slice starts at or past the end of the string |
+| `kit/kit.trace.h` `trace` | `strchr(symbols[i], ')')[1] = '\0'` dereferences NULL when a symbol has no `)`; `backtrace_symbols` returning NULL is dereferenced; a zero `backtrace` result with positive `traces` makes the pre-increment loop run forever | keeps the whole symbol when `)` is absent; returns `""` when `backtrace` or `backtrace_symbols` fails or returns 0 |
+| `kit.c` `dialog_prompt` | reads `buttons` `va_arg` labels even when fewer labels are supplied | uses `"Button"` for missing labels |

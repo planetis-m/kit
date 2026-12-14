@@ -1,0 +1,126 @@
+## KIT's units, packed colours, value types, 24/53-bit integers and handles.
+
+const
+  KiB* = 1024
+  MiB* = 1024 * KiB
+  GiB* = 1024 * MiB
+
+# KIT's P(0xRRGGBB): alpha 0xFF, then R in the low byte, G, B.
+const
+  kitBlack* = 0xFF000000'u32
+  kitGray1* = 0xFF505050'u32
+  kitGray2* = 0xFFB0B0B0'u32
+  kitWhite* = 0xFFCCF5FF'u32
+  kitNavy* = 0xFF773724'u32
+  kitPurple* = 0xFF8C0089'u32
+  kitTeal* = 0xFF508700'u32
+  kitBrown* = 0xFF001E80'u32
+  kitBlue* = 0xFFCC0000'u32
+  kitRed* = 0xFF0000CC'u32
+  kitGreen* = 0xFF00CC00'u32
+  kitOrange* = 0xFF0080FF'u32
+  kitCyan* = 0xFFFF8800'u32
+  kitPink* = 0xFF5000FF'u32
+  kitAqua* = 0xFF84F000'u32
+  kitYellow* = 0xFF00E6FF'u32
+
+type
+  Int2* = object
+    x*, y*: int32
+
+  Float2* = object
+    x*, y*: float32
+
+  Float3* = object
+    x*, y*, z*: float32
+
+  Float4* = object
+    x*, y*, z*, w*: float32
+
+  Rect* = object
+    x*, y*, w*, h*: float32
+
+  Quat* = object
+    x*, y*, z*, w*: float32
+
+  Uint24* = uint32
+  Uint53* = uint64
+
+  Texture* = distinct uint32
+  Font* = distinct uint32
+  Sample* = distinct uint32
+  Speaker* = distinct uint32
+
+# KIT's union field aliases.
+template r*(v: Float2): float32 = v.x
+template `r=`*(v: var Float2; value: float32) = v.x = value
+template g*(v: Float2): float32 = v.y
+template `g=`*(v: var Float2; value: float32) = v.y = value
+template w*(v: Float2): float32 = v.x
+template `w=`*(v: var Float2; value: float32) = v.x = value
+template h*(v: Float2): float32 = v.y
+template `h=`*(v: var Float2; value: float32) = v.y = value
+
+template r*(v: Float3): float32 = v.x
+template `r=`*(v: var Float3; value: float32) = v.x = value
+template g*(v: Float3): float32 = v.y
+template `g=`*(v: var Float3; value: float32) = v.y = value
+template b*(v: Float3): float32 = v.z
+template `b=`*(v: var Float3; value: float32) = v.z = value
+template w*(v: Float3): float32 = v.x
+template `w=`*(v: var Float3; value: float32) = v.x = value
+template h*(v: Float3): float32 = v.y
+template `h=`*(v: var Float3; value: float32) = v.y = value
+template d*(v: Float3): float32 = v.z
+template `d=`*(v: var Float3; value: float32) = v.z = value
+
+template r*(v: Float4): float32 = v.x
+template `r=`*(v: var Float4; value: float32) = v.x = value
+template g*(v: Float4): float32 = v.y
+template `g=`*(v: var Float4; value: float32) = v.y = value
+template b*(v: Float4): float32 = v.z
+template `b=`*(v: var Float4; value: float32) = v.z = value
+template a*(v: Float4): float32 = v.w
+template `a=`*(v: var Float4; value: float32) = v.w = value
+
+const
+  uint24Max*: Uint24 = 0xFFFFFF'u32
+  uint53Max*: Uint53 = 0x1FFFFFFFFFFFFF'u64
+
+proc uint24*(v: uint64): Uint24 =
+  result = uint32(v and 0xFFFFFF'u64)
+
+proc uint53*(v: uint64): Uint53 =
+  result = v and 0x1FFFFFFFFFFFFF'u64
+
+proc int2*[TX: SomeNumber; TY: SomeNumber](x: TX; y: TY): Int2 =
+  result = Int2(x: int32(x), y: int32(y))
+
+proc float2*[TX: SomeNumber; TY: SomeNumber](x: TX; y: TY): Float2 =
+  result = Float2(x: float32(x), y: float32(y))
+
+proc float3*[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber](
+    x: TX; y: TY; z: TZ): Float3 =
+  result = Float3(x: float32(x), y: float32(y), z: float32(z))
+
+proc float4*[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber; TW: SomeNumber](
+    x: TX; y: TY; z: TZ; w: TW): Float4 =
+  result = Float4(x: float32(x), y: float32(y), z: float32(z), w: float32(w))
+
+proc rect*[TX: SomeNumber; TY: SomeNumber; TW: SomeNumber; TH: SomeNumber](
+    x: TX; y: TY; w: TW; h: TH): Rect =
+  result = Rect(x: float32(x), y: float32(y), w: float32(w), h: float32(h))
+
+proc quat*[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber; TW: SomeNumber](
+    x: TX; y: TY; z: TZ; w: TW): Quat =
+  result = Quat(x: float32(x), y: float32(y), z: float32(z), w: float32(w))
+
+func `==`*(a, b: Texture): bool {.borrow.}
+func `==`*(a, b: Font): bool {.borrow.}
+func `==`*(a, b: Sample): bool {.borrow.}
+func `==`*(a, b: Speaker): bool {.borrow.}
+
+func `$`*(x: Texture): string = $uint32(x)
+func `$`*(x: Font): string = $uint32(x)
+func `$`*(x: Sample): string = $uint32(x)
+func `$`*(x: Speaker): string = $uint32(x)
