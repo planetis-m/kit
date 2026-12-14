@@ -506,7 +506,7 @@ demo, with the test that covers it and its debug/release state.
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | done |
 | 1B | graphics | `w1-graphics` | to do |
-| 1B | image and font | `w1-media` | to do |
+| 1B | image and font | `w1-media` | done |
 | 1B | audio | `w1-audio` | done |
 | 1C | `app`, façade, Wave 1 demos | `w1-runtime`, lead, `w1-qa` | to do |
 
