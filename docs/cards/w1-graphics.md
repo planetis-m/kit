@@ -31,6 +31,8 @@ The binding pattern is in the brief's *Binding pattern* section.
   textures (create, from surface, lock/unlock, destroy), surfaces (create,
   from, convert), `SDL_LoadPNG`/`SDL_LoadBMP`, cameras, and tray — what
   `kit.c` and the Wave 1 demos call (grep `demos/0[0-48]_*.c`).
+  `ffi/sdl_input.nim` (from `w1-input`) already declares `SDL_GetWindowSize`,
+  `SDL_GetWindowFromEvent` and the cursor calls: import it, do not redeclare.
 - `src/kit/ffi/net.nim`: `NET_Version` only, with `{.passL: "-lSDL3_net".}`.
 - `tests/tdisplay.nim`, `tests/twindow.nim` (window + render + kit.loop),
   `tests/ttexture.nim` (texture + webcam)

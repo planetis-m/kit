@@ -498,8 +498,8 @@ demo, with the test that covers it and its debug/release state.
 | 0 | brief, contracts | lead | done |
 | 0 | FFI spike: `ffi/sdl_core`, `ffi/vendor` | `w0-spike` | done |
 | 1A | runtime layer 1 | `w1-runtime` | to do |
-| 1A | input | `w1-input` | to do |
-| 1A | data | `w1-data` | to do |
+| 1A | input | `w1-input` | done (cursor pending) |
+| 1A | data | `w1-data` | json, xml, ease done; language and pushf pending |
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | to do |
 | 1B | graphics | `w1-graphics` | to do |
