@@ -372,14 +372,12 @@ proc demo(ev: Event) =
     var buf = ""
     var hy = 10
 
-    # MISSING BINDING: SDL_SetRenderDrawColorFloat
-    # SDL_SetRenderDrawColorFloat(render.handle(), 0.9'f32, 0.9'f32, 1.0'f32,
-    #   1.0'f32)
+    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.9'f32, 0.9'f32,
+      1.0'f32, 1.0'f32)
     hudLine(render.handle(), 8, hy, "Morton BVH " & BuildMode)
 
-    # MISSING BINDING: SDL_SetRenderDrawColorFloat
-    # SDL_SetRenderDrawColorFloat(render.handle(), 0.7'f32, 0.9'f32, 0.7'f32,
-    #   1.0'f32)
+    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.7'f32, 0.9'f32,
+      0.7'f32, 1.0'f32)
     buf = &("Boxes      : ", BoxCount)
     hudLine(render.handle(), 8, hy, buf)
 

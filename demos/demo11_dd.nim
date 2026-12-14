@@ -326,9 +326,7 @@ proc demo(ev: Event) =
   if ev.init:
     discard render.open(W, H, 0.85'f32, 0'u64)
 
-    # MISSING BINDING: SDL_SetRenderDrawBlendMode
-    # MISSING BINDING: SDL_BLENDMODE_BLEND
-    # SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
+    discard SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
 
     ctx = dd.createContext(render.handle())
 
