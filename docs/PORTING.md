@@ -63,7 +63,8 @@ you do not own, say so in your report.
 | 3 | `input`, `keyboard`, `mouse`, `gamepad`, `rumble`, `touch`, `gesture`; `ffi/sdl_input.nim`, `ffi/sdl_gesture.nim` | `kits/kit.io/kit.input.h` without its Lua parts | `w1-input` |
 | 4 | `app` | `kit.c` 13–66, 1048–1089 | `w1-runtime` (phase C) |
 | 5 | `src/kit.nim` (façade: imports and re-exports every service and every `ffi` module, so programs can call raw SDL as KIT demos do) | `kit.h` | lead |
-| — | `tests/run.sh`, `tests/acceptance.md`, `tools/`, `demos/*.nim` | `demos/*.c` | `w1-qa` |
+| — | `tests/run.sh`, `tests/acceptance.md`, `tools/` | — | `w1-qa` |
+| — | `demos/*.nim`, `demos/run.sh` | `demos/*.c` | `w1-demos` |
 | — | `tests/t<module>.nim` | — | owner of `<module>` |
 
 Wave 2 (UI backend, UI widgets, FX) gets its rows when it starts.
@@ -515,7 +516,7 @@ demo, with the test that covers it and its debug/release state.
 | 1B | image and font | `w1-media` | done |
 | 1B | audio | `w1-audio` | done |
 | 1C | `app`, façade | `w1-runtime`, lead | done (Event aliasing fix pending) |
-| 1C | Wave 1 demos | `w1-qa` | to do |
+| 1C | Wave 1 demos | `w1-demos` | to do |
 
 ## Gaps
 
