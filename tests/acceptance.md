@@ -2,7 +2,8 @@
 
 Maintained by `w1-qa`. One row per service member in the API manifest of
 `docs/PORTING.md` and per Wave 1 demo. `covering test`, `debug` and `release`
-are filled by the module owners/QA as tests land (currently empty).
+are filled by module owners/QA as tests land; rows for the latest landed or
+changed items (`app`, `setHandle`, the nil-pointer APIs, demos) are filled below.
 
 Owners are from the module table in `docs/PORTING.md`. `types` and the
 layer-1 services belong to `w1-runtime`; `app` is `w1-runtime` phase C;
@@ -241,7 +242,7 @@ through the façade module `kit` (owned by the lead).
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `dll.load` | w1-platform | | | | proc load(file, name: string): pointer |
+| `dll.load` | w1-platform | tests/tplatform.nim | pass | pass | proc load(file, name: string): nil pointer |
 | `dll.unload` | w1-platform | | | | proc unload(file: string) |
 
 ## `folder` (w1-platform)
@@ -395,6 +396,7 @@ through the façade module `kit` (owned by the lead).
 | `window.size` | w1-graphics | | | | proc size(w = 0; h = 0): Float2 |
 | `window.maximize` | w1-graphics | | | | proc maximize(sz = -1'f32): float32 |
 | `window.handle` | w1-graphics | | | | proc handle(): nil ptr SDL_Window |
+| `window.setHandle` | w1-graphics | tests/twindow.nim, demos/run.sh | pass | pass | proc setHandle(w: nil ptr SDL_Window); direct use in demo01_undecorated; twindow covers via render.open |
 
 ## `render` (w1-graphics)
 
@@ -409,14 +411,15 @@ through the façade module `kit` (owned by the lead).
 | `render.save` | w1-graphics | | | | proc save(filePng: string): bool |
 | `render.present` | w1-graphics | | | | proc present() |
 | `render.handle` | w1-graphics | | | | proc handle(): nil ptr SDL_Renderer |
+| `render.setHandle` | w1-graphics | tests/twindow.nim, demos/run.sh | pass | pass | proc setHandle(r: nil ptr SDL_Renderer); twindow checks nil and restore; demo01_undecorated sets it |
 
 ## `texture` (w1-graphics)
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
 | `texture.open` | w1-graphics | | | | proc open(path: string): Texture |
-| `texture.copy` | w1-graphics | | | | proc copy(pixels: pointer; w, h, n: int): Texture |
-| `texture.handle` | w1-graphics | | | | proc handle(t: Texture): pointer |
+| `texture.copy` | w1-graphics | tests/ttexture.nim | pass | pass | proc copy(pixels: nil pointer; w, h, n: int): Texture |
+| `texture.handle` | w1-graphics | tests/ttexture.nim | pass | pass | proc handle(t: Texture): nil pointer |
 | `texture.width` | w1-graphics | | | | proc width(t: Texture): int |
 | `texture.height` | w1-graphics | | | | proc height(t: Texture): int |
 | `texture.close` | w1-graphics | | | | proc close(t: var Texture) |
@@ -425,8 +428,8 @@ through the façade module `kit` (owned by the lead).
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `image.open` | w1-media | | | | proc open(path: string; w, h, n: var int): pointer |
-| `image.close` | w1-media | | | | proc close(pixels: var pointer) |
+| `image.open` | w1-media | tests/timage.nim | pass | pass | proc open(path: string; w, h, n: var int): nil pointer |
+| `image.close` | w1-media | tests/timage.nim | pass | pass | proc close(pixels: var nil pointer) |
 
 ## `font` (w1-media)
 
@@ -560,41 +563,43 @@ through the façade module `kit` (owned by the lead).
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `app.Event` | w1-runtime | | | | type object; phase C |
-| `app.Event.frame` | w1-runtime | | | | field uint64 |
-| `app.Event.init` | w1-runtime | | | | field bool; init event flag |
-| `app.Event.quit` | w1-runtime | | | | field bool; quit event flag |
-| `app.Event.step` | w1-runtime | | | | field float32; fixed-step delta or 0 |
-| `app.Event.tick` | w1-runtime | | | | field float32; variable-rate delta or 0 |
-| `app.Event.emit` | w1-runtime | | | | field nil ptr SDL_Event |
-| `app.Event.kind` | w1-runtime | | | | field uint32; KIT field type or emit.type |
-| `app.EntryPoint` | w1-runtime | | | | type proc (ev: Event) {.nimcall.} |
-| `app.main` | w1-runtime | | | | proc main(fn: EntryPoint; name: string) |
-| `app.run` | w1-runtime | | | | proc run(hints = ""): int |
-| `app.quit` | w1-runtime | | | | proc quit(rc: int) |
-| `app.reload` | w1-runtime | | | | proc reload() |
-| `app.event` | w1-runtime | | | | proc event(): Event |
+| `app.Event` | w1-runtime | tests/tapp.nim | pass | pass | type object; phase C |
+| `app.Event.frame` | w1-runtime | tests/tapp.nim | pass | pass | field uint64; frame checked on init/tick |
+| `app.Event.init` | w1-runtime | tests/tapp.nim | pass | pass | field bool; init event flag |
+| `app.Event.quit` | w1-runtime | tests/tapp.nim | pass | pass | field bool; quit event flag |
+| `app.Event.step` | w1-runtime | tests/tapp.nim | pass | pass | field float32; fixed-step delta or 0 |
+| `app.Event.tick` | w1-runtime | tests/tapp.nim | pass | pass | field float32; variable-rate delta or 0 |
+| `app.Event.emit` | w1-runtime | tests/tapp.nim | pass | pass | field nil ptr SDL_Event |
+| `app.Event.kind` | w1-runtime | tests/tapp.nim | pass | pass | field uint32; KIT field type or emit.type |
+| `app.EntryPoint` | w1-runtime | tests/tapp.nim | pass | pass | type proc (ev: Event) {.nimcall.} |
+| `app.main` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc main(fn: EntryPoint; name: string); sort and --main selection tested |
+| `app.run` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc run(hints = ""): int; hints and SDL main callbacks tested |
+| `app.quit` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc quit(rc: int) |
+| `app.reload` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc reload(); compiled in tapp/demo00_entrypoints; exec path not triggered |
+| `app.event` | w1-runtime | tests/tapp.nim | pass | pass | proc event(): Event; returns final quit event |
 
 ## Wave 1 demos
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `demos/00_entrypoints.c` | w1-qa | | | | Multiple `main` entrypoints; app lifecycle API, blocking loop and event loop variants. |
-| `demos/01_empty.c` | w1-qa | | | | Basic window + clear color. |
-| `demos/01_loop.c` | w1-qa | | | | Window + animated color fade using elapsed time. |
-| `demos/01_tray.c` | w1-qa | | | | System tray icon and menu (SDL tray API). |
-| `demos/01_triangle.c` | w1-qa | | | | Rendered geometry via `_mesh.h` in transparent window. |
-| `demos/01_undecorated.c` | w1-qa | | | | Borderless/resizable window with custom titlebar and hit testing. |
-| `demos/01_vsync.c` | w1-qa | | | | Vsync modes, FPS measurement and raw SDL rendering. |
-| `demos/02_list.c` | w1-qa | | | | Title storage enumeration via `archive.dir`. |
-| `demos/04_webcam.c` | w1-qa | | | | Webcam capture texture rendered via `_mesh.h`. |
-| `demos/08_font.c` | w1-qa | | | | TTF rendering, styles, alignment, direction, hinting, baking. |
+| `demos/demo00_entrypoints.nim` | w1-demos | demos/run.sh | pass | pass | KIT `00_entrypoints.c`; multiple `main` entrypoints, app lifecycle, blocking loop and event loop variants. |
+| `demos/demo01_empty.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_empty.c`; basic window + clear color. |
+| `demos/demo01_loop.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_loop.c`; window + animated color fade using elapsed time. |
+| `demos/demo01_tray.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_tray.c`; system tray icon and menu (SDL tray API). Run with `SDL_ASSERT=always_ignore` for dummy video. |
+| `demos/demo01_triangle.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_triangle.c`; rendered geometry via `mesh.nim` in transparent window. |
+| `demos/demo01_undecorated.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_undecorated.c`; borderless/resizable window, custom titlebar, hit testing, `setHandle`. |
+| `demos/demo01_vsync.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_vsync.c`; vsync modes, FPS measurement, raw SDL rendering and key handling. |
+| `demos/demo02_list.nim` | w1-demos | demos/run.sh | pass | pass | KIT `02_list.c`; title storage enumeration via `archive.dir`. |
+| `demos/demo03_audio.nim` | w1-demos | demos/run.sh | pass | pass | KIT `03_audio.c`; sample load/play loop with speaker/listener and `demos/art/tada.wav`. |
+| `demos/demo04_webcam.nim` | w1-demos | demos/run.sh | pass | pass | KIT `04_webcam.c`; webcam capture texture rendered via `mesh.nim`. |
+| `demos/demo08_font.nim` | w1-demos | demos/run.sh | pass | pass | KIT `08_font.c`; TTF rendering, styles, alignment, direction, hinting, baking, keydown handler. |
 
 ### Demo service and raw SDL usage
 
-Extracted from `demos/*.c` (and `demos/_mesh.h` where included) to plan
-the Nimony demo ports. "Raw SDL/TTF" lists direct calls, types and
-constants; KIT service calls are qualified by service module.
+Extracted from the KIT `demos/*.c` sources (and `demos/_mesh.h` where
+included); the Nimony ports are `demos/demoNN_*.nim` with the same services.
+"Raw SDL/TTF" lists direct calls, types and constants; KIT service calls are
+qualified by service module.
 
 #### `00_entrypoints`
 
@@ -623,7 +628,7 @@ constants; KIT service calls are qualified by service module.
 
 #### `01_undecorated`
 
-- Services: `app.quit`, `display.width`, `display.height`, `window.maximize`, `window.handle`, `render.handle`; Event fields: `ev.init`, `ev.emit`, `ev.emit->type`, `ev.emit->button.*`, `ev.tick`
+- Services: `app.quit`, `display.width`, `display.height`, `window.maximize`, `window.handle`, `render.handle`, `window.setHandle`, `render.setHandle`; Event fields: `ev.init`, `ev.emit`, `ev.emit->type`, `ev.emit->button.*`, `ev.tick`
 - Raw SDL/TTF: `SDL_CreateWindowAndRenderer`, `SDL_SetWindowHitTest`, `SDL_GetWindowSize`, `SDL_PointInRect`, `SDL_SetRenderDrawColor`, `SDL_RenderClear`, `SDL_RenderFillRect`, `SDL_RenderPresent`; Types/constants: `SDL_Window`, `SDL_Renderer`, `SDL_Rect`, `SDL_FRect`, `SDL_Point`, `SDL_HITTEST_RESIZE_*`, `SDL_HITTEST_DRAGGABLE`, `SDL_HITTEST_NORMAL`, `SDL_WINDOW_BORDERLESS`, `SDL_WINDOW_RESIZABLE`, `SDL_EVENT_QUIT`, `SDL_EVENT_MOUSE_BUTTON_DOWN`, `SDL_BUTTON_LEFT`
 
 #### `01_vsync`
@@ -634,6 +639,11 @@ constants; KIT service calls are qualified by service module.
 #### `02_list`
 
 - Services: `archive.dir` (filter `os.argv(1)` or `"*"`), `os.argc`, `os.argv`, `app.quit`; Uses KIT `array_(char*)`/`array_count` container (port uses `seq[string]`); no event fields used
+- Raw SDL/TTF: none
+
+#### `03_audio`
+
+- Services: `audio.open`, `audio.close`, `listener.position`, `speaker.open`, `speaker.play`, `speaker.playing`, `speaker.position`, `speaker.close`, `elapsed.ss`, `sleep.ms`, `os.arg`, `os.die`, `app.quit`; uses `sin`/`cos` math, `printf` (port: `std/math`, `std/syncio`), fixture `demos/art/tada.wav`; event parameter unused
 - Raw SDL/TTF: none
 
 #### `04_webcam`
@@ -653,7 +663,11 @@ constants; KIT service calls are qualified by service module.
   `nimcache/qa` and `nimcache/qa-rel`. A run passes on exit 0 with final
   line `ok`; a final line `skip: <reason>` is reported as `skip`.
 - Failing runs keep full logs in `nimcache/qa/logs/<test>-<mode>.log`.
-- `tools/kitref/build.sh` builds the KIT C reference; see its output for
-  the current Linux build blockers (documented in the w1-qa report).
+- `tools/kitref/build.sh` builds the patched KIT C reference and
+  `build/kitref/probe` from `tools/kitref/probe.c`; it prints the no-op
+  SDL3_ttf shim note when linking.
 - `tests/diff/compare.sh` builds/runs `tools/kitref/probe.c` and the
-  Nimony twin `tests/diff/probe.nim` and diffs their output.
+  Nimony twin `tests/diff/probe.nim`, drops probe lines listed in
+  `tests/diff/known.txt` from both outputs, reports how many were skipped,
+  and diffs the rest. Two accepted JSON bracket-path differences reflect
+  KIT-on-Linux glibc `strsep`.

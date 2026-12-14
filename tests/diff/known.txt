@@ -1,0 +1,2 @@
+json.integer(/array[2])	KIT-on-Linux glibc strsep emits a trailing empty token after ']', returning 0; port keeps KIT's Windows/AUTOTEST behaviour (-3).
+json.integer(/children[c])	KIT-on-Linux glibc strsep emits a trailing empty token after ']', returning 0; port keeps KIT's Windows/AUTOTEST behaviour (3).
