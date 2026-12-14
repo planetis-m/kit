@@ -8,7 +8,9 @@ import kit/ffi/vendor
 
 const sdlHeader = "<SDL3/SDL.h>"
 
-{.compile("c/sdl_gesture.c", "-I" & kitDir & "/3rd").}
+# -idirafter keeps the system SDL3 headers first; KIT's 3rd/ also carries a
+# vendored SDL3 copy and is only needed for headers the system lacks.
+{.compile("c/sdl_gesture.c", "-idirafter " & kitDir & "/3rd").}
 
 type
   SDL_IOStream* {.importc: "SDL_IOStream", header: sdlHeader,
