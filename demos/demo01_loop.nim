@@ -12,10 +12,16 @@ proc demo(ev: Event) =
     if not render.open(640, 480, 0.75'f32, 0'u64): # 640x480 logical coords in a 75% window
       app.quit(-1)
   if ev.tick > 0.0'f32:
-    # GAP: the elapsed-time fade color computation and render.clear(color.rgb(...))
-    # are skipped, because SDL_sin and SDL_PI_D are not bound in src/kit/ffi/.
-    # MISSING BINDING: SDL_sin
-    # MISSING BINDING: SDL_PI_D
+    # choose the color for the frame we will draw, colors fade smoothly via sin() wave.
+    let now = elapsed.ss() # time in seconds
+    let red = float32(0.5'f64 + 0.5'f64 * SDL_sin(now))
+    let green = float32(0.5'f64 + 0.5'f64 * SDL_sin(now + SDL_PI_D * 2.0'f64 / 3.0'f64))
+    let blue = float32(0.5'f64 + 0.5'f64 * SDL_sin(now + SDL_PI_D * 4.0'f64 / 3.0'f64))
+
+    # clear the window to the draw color.
+    render.clear(color.rgb(red * 255.0'f32, green * 255.0'f32, blue * 255.0'f32))
+
+    # bring the newly-cleared rendering on the screen.
     render.present()
   if ev.kind == SDL_EVENT_QUIT:
     app.quit(0)

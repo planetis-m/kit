@@ -5,8 +5,6 @@
 import std/syncio
 import kit
 
-{.feature: "assumeSync".}
-
 const
   TitlebarHeight = 32
   ButtonWidth = 46
@@ -103,10 +101,6 @@ proc handleTitlebarClick(hwnd: nil ptr SDL_Window; x, y, clicks: int) =
 # ----------------------------------------------------------------------------
 # visual button debugging
 
-# GAP: the renderer created by SDL_CreateWindowAndRenderer is kept here instead of
-# in render.handle, because src/kit/render.nim exposes render.handle() with no setter.
-var renderer: nil ptr SDL_Renderer = nil
-
 proc visualize() =
   var w = cint(0)
   var h = cint(0)
@@ -115,7 +109,7 @@ proc visualize() =
   let btns = getTitlebarButtons(int(w))
 
   # Background
-  let r = renderer
+  let r = render.handle()
   discard SDL_SetRenderDrawColor(r, 30'u8, 30'u8, 30'u8, 255'u8)
   discard SDL_RenderClear(r)
 
@@ -158,7 +152,7 @@ proc demo(ev: Event) =
         cint(h), flags, addr win, addr ren):
       app.quit(-1)
     window.setHandle(win)
-    renderer = ren
+    render.setHandle(ren)
     discard SDL_SetWindowHitTest(window.handle(), hitTestCallback, nil)
 
   let emitPtr = ev.emit
@@ -166,9 +160,12 @@ proc demo(ev: Event) =
     if emitPtr.`type` == SDL_EVENT_QUIT:
       app.quit(0)
 
-    # GAP: the titlebar mouse-button-down check is skipped, because SDL_BUTTON_LEFT
-    # is not bound in src/kit/ffi/.
-    # MISSING BINDING: SDL_BUTTON_LEFT
+    if emitPtr.`type` == SDL_EVENT_MOUSE_BUTTON_DOWN and
+        uint32(emitPtr.button.button) == SDL_BUTTON_LEFT:
+      handleTitlebarClick(window.handle(),
+                          int(emitPtr.button.x),
+                          int(emitPtr.button.y),
+                          int(emitPtr.button.clicks))
 
   if ev.tick > 0.0'f32:
     visualize()

@@ -69,23 +69,71 @@ proc adjustTextOffset(text: nil ptr TTF_Text; xoffset, yoffset: int) =
   discard TTF_SetTextPosition(text, x, y)
 
 proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
-  discard scene
-  discard event
-  # GAP: the keydown switch is skipped, because the SDLK_* constants are not bound
-  # in src/kit/ffi/sdl_input.nim.
-  # MISSING BINDING: SDLK_ESCAPE
-  # MISSING BINDING: SDLK_A
-  # MISSING BINDING: SDLK_B
-  # MISSING BINDING: SDLK_I
-  # MISSING BINDING: SDLK_S
-  # MISSING BINDING: SDLK_U
-  # MISSING BINDING: SDLK_O
-  # MISSING BINDING: SDLK_DOWN
-  # MISSING BINDING: SDLK_UP
-  # MISSING BINDING: SDLK_H
-  # MISSING BINDING: SDLK_R
-  # MISSING BINDING: SDLK_COMMA
-  # MISSING BINDING: SDLK_PERIOD
+  let f = Font(1'u32)
+  case event.key.key
+  of SDLK_ESCAPE:
+    scene.done = true
+  of SDLK_A:
+    # A: Cycle alignment
+    let wrap = font.align(f)
+    if wrap == 'l':
+      discard font.align(f, "c")
+    elif wrap == 'c':
+      discard font.align(f, "r")
+    elif wrap == 'r':
+      discard font.align(f, "l")
+  of SDLK_B:
+    # B: Toggle bold style
+    discard font.bold(f, if font.bold(f): 0 else: 1)
+  of SDLK_I:
+    # I: Toggle italic style
+    discard font.italic(f, if font.italic(f): 0 else: 1)
+  of SDLK_S:
+    # S: Toggle strike-through style
+    discard font.strike(f, if font.strike(f): 0 else: 1)
+  of SDLK_U:
+    # U: Toggle underline style
+    discard font.underline(f, if font.underline(f): 0 else: 1)
+  of SDLK_O:
+    # O: Toggle outline
+    discard font.outline(f, font.outline(f) xor 1)
+  of SDLK_DOWN:
+    # DOWN: Increase font size
+    discard font.size(f, font.size(f, -1.0'f32) + 1.0'f32)
+  of SDLK_UP:
+    # UP: Decrease font size
+    discard font.size(f, font.size(f, -1.0'f32) - 1.0'f32)
+  of SDLK_H:
+    # H: Toggle hinting & pixel grid
+    let hint = font.hinting(f)
+    echo hint
+    if hint == '0':
+      discard font.hinting(f, "n")
+    elif hint == 'n':
+      discard font.hinting(f, "l")
+    elif hint == 'l':
+      discard font.hinting(f, "m")
+    elif hint == 'm':
+      discard font.hinting(f, "0")
+  of SDLK_R:
+    # R: Toggle layout direction
+    let dir = font.direction(f)
+    if dir == 'l':
+      discard font.direction(f, "r")
+    elif dir == 'r':
+      discard font.direction(f, "t")
+    elif dir == 't':
+      discard font.direction(f, "b")
+    elif dir == 'b':
+      discard font.direction(f, "l")
+  of SDLK_COMMA:
+    # ,: Decrease layout spacing
+    discard font.spacing(f, float32(font.spacing(f, 0.5'f32) - 1))
+  of SDLK_PERIOD:
+    # .: Increase layout spacing
+    discard font.spacing(f, float32(font.spacing(f, 0.5'f32) + 1))
+  else:
+    discard
 
 proc demo(ev: Event) =
   discard ev

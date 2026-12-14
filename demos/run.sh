@@ -53,16 +53,7 @@ fi
 cache_debug="$root/nimcache/w1-demos"
 cache_release="$root/nimcache/w1-demos-rel"
 logs="$cache_debug/logs"
-wraps="$cache_debug/wraps"
-mkdir -p "$cache_debug/bin" "$cache_release/bin" "$logs" "$wraps" || exit 2
-
-# GAP: Nimony rejects module names that start with a digit while KIT's demo file
-# names do, so each port keeps the KIT file name and is compiled through a tiny
-# generated module in the nimcache that includes it.
-make_wrapper() {
-  name=$1
-  printf 'include "%s/demos/%s.nim"\n' "$root" "$name" >"$wraps/d${name}.nim"
-}
+mkdir -p "$cache_debug/bin" "$cache_release/bin" "$logs" || exit 2
 
 run_one() {
   binpath=$1
@@ -97,11 +88,10 @@ run_demo_mode() {
 
   log="$logs/$name-$mode.log"
   bin="$cache/bin/$name"
-  make_wrapper "$name" || return 1
 
   # shellcheck disable=SC2086
   nimony c $defs --nimcache:"$cache" -p:"$root/src" -o:"$bin" \
-    "$wraps/d${name}.nim" >"$log" 2>&1
+    "$root/demos/demo${name}.nim" >"$log" 2>&1
   build_status=$?
 
   result=FAIL

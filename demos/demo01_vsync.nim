@@ -44,12 +44,34 @@ proc demo(ev: Event) =
       app.quit(0)
 
     if event.`type` == SDL_EVENT_KEY_DOWN:
-      # GAP: the escape/V/F key handling is skipped, because the SDLK_* constants
-      # are not bound in src/kit/ffi/sdl_input.nim.
-      # MISSING BINDING: SDLK_ESCAPE
-      # MISSING BINDING: SDLK_V
-      # MISSING BINDING: SDLK_F
-      discard event.key.key
+      # ESC quits
+      if event.key.key == SDLK_ESCAPE:
+        app.quit(0)
+
+      # V toggles vsync
+      if event.key.key == SDLK_V:
+        var current = 0'i32
+
+        if SDL_GetRenderVSync(render.handle(), addr current):
+          let newValue = if current != 0'i32: 0'i32 else: 1'i32
+
+          if not SDL_SetRenderVSync(render.handle(), newValue):
+            SDL_Log("Failed to set vsync: %s", SDL_GetError())
+          else:
+            SDL_Log("VSync changed to: %d", newValue)
+
+      # F toggles fullscreen
+      if event.key.key == SDLK_F:
+        let flags = SDL_GetWindowFlags(window.handle())
+
+        let fullscreen = (flags and SDL_WINDOW_FULLSCREEN) != 0'u64
+
+        discard SDL_SetWindowFullscreen(window.handle(), not fullscreen)
+
+        if fullscreen:
+          SDL_Log("Fullscreen: %s", "OFF")
+        else:
+          SDL_Log("Fullscreen: %s", "ON")
 
   # --------------------------------------------------------
   # TIMING

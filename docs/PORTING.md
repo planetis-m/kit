@@ -517,8 +517,8 @@ demo, with the test that covers it and its debug/release state.
 | 1B | graphics | `w1-graphics` | done |
 | 1B | image and font | `w1-media` | done |
 | 1B | audio | `w1-audio` | done |
-| 1C | `app`, façade | `w1-runtime`, lead | done (Event aliasing fix pending) |
-| 1C | Wave 1 demos | `w1-demos` | to do |
+| 1C | `app`, façade | `w1-runtime`, lead | done |
+| 1C | Wave 1 demos | `w1-demos` | done (dummy drivers only) |
 
 ## Gaps
 
@@ -536,12 +536,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `src/kit/app.nim` | C `argc`/`argv` for `SDL_EnterAppMainCallbacks` and `app.reload` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` and `posix.CCharArray` | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not the C `argv` vector; Nimony's `cmdLine` is `NC8**` (same as the `tests/tspike_callbacks.nim` row) |
 | `src/kit/app.nim` (`quit`) | `app.quit` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
 | `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md` |
-| `demos/01_loop.nim` | the elapsed-time fade color computation and `render.clear(color.rgb(...))` are skipped | `SDL_sin` and `SDL_PI_D` are not bound in `src/kit/ffi/` (missing bindings) |
-| `demos/01_undecorated.nim` | titlebar mouse-button click handling is skipped | `SDL_BUTTON_LEFT` is not bound in `src/kit/ffi/` (missing binding) |
-| `demos/01_undecorated.nim` | the renderer from `SDL_CreateWindowAndRenderer` is kept in a demo module global instead of `render.handle` | `src/kit/render.nim` exposes `render.handle()` with no setter for the handle |
-| `demos/01_vsync.nim` | escape/V/F key handling is skipped | `SDLK_ESCAPE`, `SDLK_V` and `SDLK_F` are not bound in `src/kit/ffi/sdl_input.nim` (missing bindings) |
-| `demos/08_font.nim` | the keydown style/alignment/direction/hinting/spacing switch is skipped | `SDLK_ESCAPE`, `SDLK_A`, `SDLK_B`, `SDLK_I`, `SDLK_S`, `SDLK_U`, `SDLK_O`, `SDLK_DOWN`, `SDLK_UP`, `SDLK_H`, `SDLK_R`, `SDLK_COMMA` and `SDLK_PERIOD` are not bound in `src/kit/ffi/sdl_input.nim` (missing bindings) |
-| `demos/*.nim` (digit-leading names) | demo files keep KIT's digit-leading file names, so they cannot be compiled directly as Nimony modules | Nimony rejects module names that start with a digit (`doc/language.md`, "Modules"); `demos/run.sh` compiles generated include-wrapper modules in the nimcache |
+| `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 
 ## C undefined behaviour
 
