@@ -56,3 +56,11 @@ void KitNotify_SetOsDie(void (*fn)(const char *msg)) {
 
 #define KIT_CODE 1
 #include "kits/kit.ui/3rd_imgui_notify.h"
+
+const char *KitNotify_BuildDate(void) {
+    return __DATE__;
+}
+
+const char *KitNotify_BuildTime(void) {
+    return __TIME__;
+}

@@ -391,6 +391,12 @@ proc open*(): bool =
 
   result = true
 
+proc uiFontHandle*(slot: int): nil ptr ImFont =
+  if slot >= 0 and slot < 4:
+    result = ui2Fonts[slot]
+  else:
+    result = nil
+
 proc close*(): bool =
   ImGui_ImplSDLRenderer3_Shutdown()
   ImGui_ImplSDL3_Shutdown()
