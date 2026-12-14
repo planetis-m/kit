@@ -506,8 +506,8 @@ demo, with the test that covers it and its debug/release state.
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | done |
 | 1B | graphics | `w1-graphics` | to do |
-| 1B | image and font | `w1-media` | done |
-| 1B | audio | `w1-audio` | to do |
+| 1B | image and font | `w1-media` | to do |
+| 1B | audio | `w1-audio` | done |
 | 1C | `app`, façade, Wave 1 demos | `w1-runtime`, lead, `w1-qa` | to do |
 
 ## Gaps
@@ -546,3 +546,5 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kit.c` `font_hinting` | `modes[TTF_GetFontHinting(font)]` indexes `modes[-1]` when the hinting is `TTF_HINTING_INVALID` | returns `'\0'` when the hinting is invalid |
 | `kit.c` `font_close`/`font_handle`/other font accessors | index `fonts[idx]` without checking `idx` against the number of open handles; `font_handle(0)` dereferences the reserved NULL entry (`fonts[0][0]`) | `close` ignores out-of-range handles and still zeroes the caller's handle; the other accessors use Nimony seq indexing (bounds-checked abort) |
 | `kit.c` `image_open` | `va("%s%s", SDL_GetBasePath(), path)` passes a NULL base path to `%s` if `SDL_GetBasePath` fails, and the failure expression writes `*w = *h = *n = 0` even when callers pass NULL out-pointers | treats a nil base path as `""` and takes non-null `var int` out-params (`w`, `h`, `n`) as the manifest requires |
+| `kits/kit.al/kit.h` `al_audio_duration` | for an invalid buffer the `alGetBufferi` queries can leave `size`, `bits`, `channels` and `freq` uninitialized; zero channels or `bits < 8` divides by zero, and a negative frequency reaches an out-of-range double-to-unsigned conversion | initializes the fields to 0 and returns 0 unless `channels > 0`, `bits >= 8` and `freq >= 0` |
+| `kits/kit.al/kit.h` `al_speaker_playing`/`al_speaker_stopped`/`al_speaker_paused` | `ALint state` is uninitialized when `alGetSourcei` fails or returns early for an invalid source, then compared against the state enums | initializes `state` to 0, so a failed query reports neither playing, stopped nor paused and returns 0 |
