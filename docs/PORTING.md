@@ -502,7 +502,7 @@ demo, with the test that covers it and its debug/release state.
 | 0 | FFI spike: `ffi/sdl_core`, `ffi/vendor` | `w0-spike` | done |
 | 1A | runtime layer 1 | `w1-runtime` | done |
 | 1A | input | `w1-input` | done (cursor pending) |
-| 1A | data | `w1-data` | json, xml, ease done; language and pushf pending |
+| 1A | data | `w1-data` | done |
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | to do |
 | 1B | graphics | `w1-graphics` | to do |
@@ -519,7 +519,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 |---|---|---|
 | `src/kit/ffi/sdl_core.nim` | callback `const char *` parameters use `SDL_ConstCString` instead of `cstring` | Nimony emits `cstring` as `NC8*` (`unsigned char*`), incompatible with C `const char*` in function-pointer types; see `docs/bugs/cstring-callback-const-char.md` |
 | `tests/tspike_callbacks.nim` | C `argc`/`argv` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` (`char**`) | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not a C `argv`; Nimony's `cmdLine` is `NC8**` |
-| `src/kit/json.nim` (`push`) | JSON5/SJSON syntax that needs unquoted keys, single-quoted strings, hex/leading-plus numbers, NaN/Infinity or a braceless root is rejected (std/json does accept comments and trailing commas) | the port uses `std/json`, a strict JSON parser, instead of bundling KIT's 3rd_json5 |
+| `src/kit/json.nim` (`push`) | JSON5/SJSON syntax that needs unquoted keys, single-quoted strings, hex/leading-plus numbers, NaN/Infinity or a braceless/empty root is rejected (std/json does accept comments and trailing commas) | the port uses `std/json`, a strict JSON parser, instead of bundling KIT's 3rd_json5 |
 | `src/kit/ease.nim` (`ping` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
 
 ## C undefined behaviour
@@ -537,3 +537,5 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kit/kit.argcv.h` `arg` | fallback returns `opt + optlen + 1`, and the prefix-match branch returns `argv(i) + optlen + 1` (and `strcspn(...) + 1`), which can point past the terminating NUL for an empty option, an argument equal to the key prefix, or a matched argument without `=` | returns `""` when the slice starts at or past the end of the string |
 | `kit/kit.trace.h` `trace` | `strchr(symbols[i], ')')[1] = '\0'` dereferences NULL when a symbol has no `)`; `backtrace_symbols` returning NULL is dereferenced; a zero `backtrace` result with positive `traces` makes the pre-increment loop run forever | keeps the whole symbol when `)` is absent; returns `""` when `backtrace` or `backtrace_symbols` fails or returns 0 |
 | `kit.c` `dialog_prompt` | reads `buttons` `va_arg` labels even when fewer labels are supplied | uses `"Button"` for missing labels |
+| `kits/kit.data/kit.json.h` `json_pushf` | a missing file makes `file.read` return NULL, which `json_push` passes to `SDL_strdup` (libc `strdup(NULL)` on Linux) and `json5_parse` | reads `""` via `file.read` and `push("")` returns false without changing the stack |
+| `kit.c` `language_import` | trusts the `.mo` header size and `keys_offset`/`values_offset`/offset-table/string offsets without bounds checks, and reads keys/values as NUL-terminated strings ignoring their length fields (can over-read a buffer whose last string lacks a NUL) | checks header/table/string bounds, skips malformed entries, and stops NUL-terminated reads at the end of the buffer |

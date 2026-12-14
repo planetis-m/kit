@@ -76,4 +76,24 @@ block stack_behaviour:
   assert not xml.push("")
   assert not xml.push("   ")
 
+block pushf_behaviour:
+  assert xml.pushf("tests/data/numdoc.xml")
+  assert xml.integer("/root/num/$") == 42
+  assert xml.str("/root/item[1]/$") == "second"
+  xml.pop()
+  assert xml.pushf("tests/data/tiny.xml")
+  assert xml.str("/root/value/$") == "hello"
+  assert xml.str("/root/value[1]/$") == "world"
+  assert xml.count("/root/value") == 2
+  xml.pop()
+  # KIT's xml_push(NULL) returns 0 without touching the stack.
+  assert xml.push("<keep>yes</keep>")
+  assert not xml.pushf("tests/data/no_such_file.xml")
+  assert xml.str("/keep/$") == "yes"
+  xml.pop()
+  assert not xml.pushf("tests/data/no_such_file.xml")
+  assert xml.str("/keep/$") == ""
+  assert xml.count("/keep") == 0
+  xml.pop()
+
 echo "ok"

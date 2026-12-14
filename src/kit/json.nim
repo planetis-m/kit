@@ -5,6 +5,7 @@
 ## query behaviour on `std/json`.
 
 import std/[json as stdjson, opt]
+import kit/file
 
 {.feature: "assumeSync".}
 
@@ -109,11 +110,18 @@ proc resolve(key: string): Opt[stdjson.JsonNode] =
 proc push*(source: string): bool =
   result = false
   # GAP: std/json rejects JSON5 unquoted keys, single-quoted strings, hex and
-  # leading-plus numbers, NaN/Infinity and braceless objects; KIT accepts them.
+  # leading-plus numbers, NaN/Infinity and braceless/empty documents; KIT
+  # accepts them.
   var tree = stdjson.parseJson(source)
   if not stdjson.hasError(tree):
     docs.add move(tree)
     result = true
+
+proc pushf*(pathfile: string): bool =
+  # KIT's json_pushf passes file.read's NULL to json_push, which calls
+  # SDL_strdup(NULL) (libc strdup(NULL) on Linux: C UB). The port reads ""
+  # for a missing file and push("") refuses it, leaving the stack unchanged.
+  result = push(file.read(pathfile))
 
 proc pop*(): bool =
   result = false

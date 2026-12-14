@@ -86,4 +86,23 @@ block object_numeric_component:
   assert not json.node("/2")
   assert json.pop()
 
+block pushf_behaviour:
+  assert json.pushf("tests/data/strict.json")
+  assert json.floating("/abc") == 42.67
+  assert json.integer("/integer") == 0x100
+  assert json.pop()
+  assert json.pushf("tests/data/tiny.json")
+  assert json.str("/greeting") == "hi"
+  assert json.integer("/n") == 7
+  assert json.pop()
+  # KIT's missing-file path is UB (strdup(NULL)); the port returns false and
+  # leaves the stack unchanged.
+  assert json.push("{\"keep\": 5}")
+  assert not json.pushf("tests/data/no_such_file.json")
+  assert json.integer("/keep") == 5
+  assert json.pop()
+  assert not json.pushf("tests/data/no_such_file.json")
+  assert not json.node("/keep")
+  assert not json.pop()
+
 echo "ok"

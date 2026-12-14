@@ -5,6 +5,7 @@
 ## and `$`.
 
 import std/[parsexml, streams, syncio, parseutils]
+import kit/file
 
 {.feature: "assumeSync".}
 
@@ -168,6 +169,11 @@ proc push*(source: string): bool =
   else:
     if errMsg.len > 0:
       writeLine(stderr, errMsg)
+
+proc pushf*(pathfile: string): bool =
+  # KIT's xml_pushf passes file.read's NULL to xml_push, whose `if(xml_source)`
+  # check returns 0 for NULL; file.read returns "" and push("") returns false.
+  result = push(file.read(pathfile))
 
 proc pop*() =
   if docs.len > 0:
