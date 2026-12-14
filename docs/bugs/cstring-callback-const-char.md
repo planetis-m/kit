@@ -1,6 +1,6 @@
 # Manual says `cstring` is compatible with C `char*`, but it is emitted as `unsigned char*`, so a `cstring` callback is rejected for a `char*` callback type
 
-Filed upstream as nim-lang/nimony#3508 (https://github.com/nim-lang/nimony/issues/3508) on 2026-12-14.
+Filed upstream as planetis-m/nimony-bugs-llms#931 (https://github.com/planetis-m/nimony-bugs-llms/issues/931) on 2026-12-14.
 
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 

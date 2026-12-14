@@ -1,6 +1,6 @@
 # `type T {.importc: "const void*".} = pointer` is emitted as `void*`: the importc name of a `pointer` or `cstring` alias is dropped
 
-Filed upstream as nim-lang/nimony#3505 (https://github.com/nim-lang/nimony/issues/3505) on 2026-12-14.
+Filed upstream as planetis-m/nimony-bugs-llms#928 (https://github.com/planetis-m/nimony-bugs-llms/issues/928) on 2026-12-14.
 
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 

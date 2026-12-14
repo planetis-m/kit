@@ -233,7 +233,7 @@ Write the natural code; if it does not compile, use the simplest form that
 does. When the result is less accurate than KIT, mark it
 `# GAP: <what is inaccurate>, because <what is missing or owner/repo#N>` and
 add a row to **Gaps**. Draft suspected Nimony bugs with `nimony-bug-reporting`
-under `docs/bugs/<short-name>.md`; do not file them (the lead files them after the user approves). If a gap weakens
+under `docs/bugs/<short-name>.md`; do not file them (the lead files them in `planetis-m/nimony-bugs-llms`, never `nim-lang/nimony`, after the user approves). If a gap weakens
 security, stop and report it.
 
 ## Build and tests
@@ -632,16 +632,16 @@ has a `# GAP:` comment in the code, and every comment has a row.
 
 | Where | What is inaccurate | Because |
 |---|---|---|
-| `src/kit/ffi/sdl_core.nim` | callback `const char *` parameters use `SDL_ConstCString` instead of `cstring` | Nimony emits `cstring` as `NC8*` (`unsigned char*`), incompatible with C `const char*` in function-pointer types; see `docs/bugs/cstring-callback-const-char.md`, nim-lang/nimony#3508 |
+| `src/kit/ffi/sdl_core.nim` | callback `const char *` parameters use `SDL_ConstCString` instead of `cstring` | Nimony emits `cstring` as `NC8*` (`unsigned char*`), incompatible with C `const char*` in function-pointer types; see `docs/bugs/cstring-callback-const-char.md`, planetis-m/nimony-bugs-llms#931 |
 | `tests/tspike_callbacks.nim` | C `argc`/`argv` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` (`char**`) | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not a C `argv`; Nimony's `cmdLine` is `NC8**` |
 | `src/kit/json.nim` (`push`) | JSON5/SJSON syntax that needs unquoted keys, single-quoted strings, hex/leading-plus numbers, NaN/Infinity or a braceless/empty root is rejected (std/json does accept comments and trailing commas) | the port uses `std/json`, a strict JSON parser, instead of bundling KIT's 3rd_json5 |
 | `src/kit/ease.nim` (`ping` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
 | `src/kit/font.nim` (`spacing`) | always returns 0 and ignores integral spacing values | installed SDL3_ttf 3.2.2 has no `TTF_SetFontCharSpacing`/`TTF_GetFontCharSpacing` (added in SDL_ttf 3.3, which KIT targets) |
-| `src/kit/ffi/sdl_video.nim` | hit-test callback `const SDL_Point *` parameter uses `SDL_ConstPoint` (`const SDL_Point*`) instead of `ptr SDL_Point` | Nimony emits a non-const pointer in function-pointer parameter types, incompatible with C callback types taking a `const` pointer; see `docs/bugs/const-pointer-callback-param.md`, nim-lang/nimony#3509 |
+| `src/kit/ffi/sdl_video.nim` | hit-test callback `const SDL_Point *` parameter uses `SDL_ConstPoint` (`const SDL_Point*`) instead of `ptr SDL_Point` | Nimony emits a non-const pointer in function-pointer parameter types, incompatible with C callback types taking a `const` pointer; see `docs/bugs/const-pointer-callback-param.md`, planetis-m/nimony-bugs-llms#932 |
 | `src/kit/app.nim` | C `argc`/`argv` for `SDL_EnterAppMainCallbacks` and `app.reload` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` and `posix.CCharArray` | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not the C `argv` vector; Nimony's `cmdLine` is `NC8**` (same as the `tests/tspike_callbacks.nim` row) |
 | `src/kit/app.nim` (`quit`) | `app.quit` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
-| `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md`, nim-lang/nimony#3507 |
-| `tests/tkit.nim`, Wave 3 demos (`dd.*` callers) | programs import `kit/dd` next to `kit` | Nimony does not resolve `dd.line` when `dd` (which re-exports `ddcore`/`ddgizmo`) is itself reached through the re-exporting façade `kit`; Nim 2 does; see `docs/bugs/qualified-access-through-reexported-module.md`, nim-lang/nimony#3506 |
+| `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md`, planetis-m/nimony-bugs-llms#930 |
+| `tests/tkit.nim`, Wave 3 demos (`dd.*` callers) | programs import `kit/dd` next to `kit` | Nimony does not resolve `dd.line` when `dd` (which re-exports `ddcore`/`ddgizmo`) is itself reached through the re-exporting façade `kit`; Nim 2 does; see `docs/bugs/qualified-access-through-reexported-module.md`, planetis-m/nimony-bugs-llms#929 |
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 
 ## C undefined behaviour

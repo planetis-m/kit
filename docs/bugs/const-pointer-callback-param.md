@@ -1,6 +1,6 @@
 # Feature request: a way to declare a `const`-qualified pointer parameter for C callbacks
 
-Filed upstream as nim-lang/nimony#3509 (https://github.com/nim-lang/nimony/issues/3509) on 2026-12-14.
+Filed upstream as planetis-m/nimony-bugs-llms#932 (https://github.com/planetis-m/nimony-bugs-llms/issues/932) on 2026-12-14.
 
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 

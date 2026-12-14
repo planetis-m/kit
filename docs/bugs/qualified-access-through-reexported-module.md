@@ -1,6 +1,6 @@
 # `m.sym` is "undeclared identifier in module" when `m` is reached through a re-export and `sym` is something `m` re-exports
 
-Filed upstream as nim-lang/nimony#3506 (https://github.com/nim-lang/nimony/issues/3506) on 2026-12-14.
+Filed upstream as planetis-m/nimony-bugs-llms#929 (https://github.com/planetis-m/nimony-bugs-llms/issues/929) on 2026-12-14.
 
 Nimony 0.6.5, commit `2efa162f` (current master), Linux amd64, C backend (`nimony c`).
 
