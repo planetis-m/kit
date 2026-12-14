@@ -2,6 +2,7 @@
 #include "kit.h"
 
 #undef main
+#include <unistd.h>
 const char *hints;
 
 static void probe_u32(const char *name, unsigned v) {
@@ -269,5 +270,7 @@ int main(int argc, char **argv) {
     probe_json();
     probe_xml();
     probe_args();
-    return 0;
+    /* KIT registers an atexit ANSI reset; skip it so output is only probe lines. */
+    fflush(stdout);
+    _exit(0);
 }
