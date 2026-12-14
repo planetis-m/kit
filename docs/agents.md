@@ -13,3 +13,7 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w1-data` | data/utils | 1A | `json`, `xml`, `language`, `ease` on std/json and std/xml | 2026-12-14 |
 | `w1-runtime` | core runtime, layer 1 (later `app`) | 1A | types, asserts, color, palette, endian, elapsed, sleep, random, strings, thread, timer, trace, dialog, os, file; `ffi/sdl_runtime` | 2026-12-14 |
 | `w1-input` | raw input (kit.io without Lua) | 1A | input, keyboard, mouse, gamepad, rumble, touch, gesture; `ffi/sdl_input`, `ffi/sdl_gesture` | 2026-12-14 |
+| `w1-platform` | platform services | 1B | archive, battery, clipboard, dll, folder, user, locale; `ffi/sdl_system` | 2026-12-14 |
+| `w1-media` | image decoding, TrueType fonts | 1B | image, font; `ffi/stb` (+ glue), `ffi/ttf` | 2026-12-14 |
+| `w1-audio` | audio on MojoAL | 1B | audio, speaker, listener; `ffi/al` (+ MojoAL and decoder glue) | 2026-12-14 |
+| `w1-graphics` | window, render, texture, webcam, frame loop | 1B | display, window, render, kitapi, texture, webcam; `ffi/sdl_video`, `ffi/net` | 2026-12-14 |

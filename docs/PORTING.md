@@ -221,6 +221,9 @@ security, stop and report it.
   ```
   Release: add `-d:release` and use `--nimcache:nimcache/<agent>-rel`.
   Executables land inside the nimcache.
+  `nimony c -r` rewrites program arguments (`--key=value` arrives as
+  `--key:value`); a test that needs arguments builds without `-r` and runs
+  the executable from `nimcache/<agent>/c/<name>*/<name>` itself.
 - Each module gets `tests/t<module>.nim` (several small modules may share one
   test file named after the group, e.g. `tests/tcolor.nim` for `color` and
   `palette`). Tests use `std/assertions` (`assert`/`doAssert`), print nothing
