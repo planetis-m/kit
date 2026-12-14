@@ -134,6 +134,44 @@ block vsync_modes:
   assert render.vsync() >= -1
   assert render.vsync(1) == 1
 
+block draw_color_and_blend_mode:
+  assert SDL_SetRenderDrawColorFloat(render.handle(), 0.25'f32, 0.5'f32,
+    0.75'f32, 1.0'f32)
+  var cr = 0.0'f32
+  var cg = 0.0'f32
+  var cb = 0.0'f32
+  var ca = 0.0'f32
+  assert SDL_GetRenderDrawColorFloat(render.handle(), addr cr, addr cg,
+    addr cb, addr ca)
+  assert cr > 0.2'f32 and cr < 0.3'f32
+  assert cg > 0.45'f32 and cg < 0.55'f32
+  assert cb > 0.7'f32 and cb < 0.8'f32
+  assert ca > 0.95'f32
+
+  assert SDL_BLENDMODE_NONE == 0x00000000'u32
+  assert SDL_BLENDMODE_BLEND == 0x00000001'u32
+  assert SDL_BLENDMODE_BLEND_PREMULTIPLIED == 0x00000010'u32
+  assert SDL_BLENDMODE_ADD == 0x00000002'u32
+  assert SDL_BLENDMODE_ADD_PREMULTIPLIED == 0x00000020'u32
+  assert SDL_BLENDMODE_MOD == 0x00000004'u32
+  assert SDL_BLENDMODE_MUL == 0x00000008'u32
+  assert SDL_BLENDMODE_INVALID == 0x7FFFFFFF'u32
+  assert SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
+  var blendMode: SDL_BlendMode = 0'u32
+  assert SDL_GetRenderDrawBlendMode(render.handle(), addr blendMode)
+  assert blendMode == SDL_BLENDMODE_BLEND
+  assert SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_NONE)
+  assert SDL_GetRenderDrawBlendMode(render.handle(), addr blendMode)
+  assert blendMode == SDL_BLENDMODE_NONE
+
+block window_position_macros:
+  assert SDL_WINDOWPOS_CENTERED == 0x2FFF0000'i32
+  assert SDL_WINDOWPOS_UNDEFINED == 0x1FFF0000'i32
+  assert SDL_WINDOWPOS_CENTERED_DISPLAY(1'u32) == 0x2FFF0001'i32
+  assert SDL_WINDOWPOS_UNDEFINED_DISPLAY(1'u32) == 0x1FFF0001'i32
+  assert SDL_SetWindowPosition(window.handle(), SDL_WINDOWPOS_CENTERED,
+    SDL_WINDOWPOS_CENTERED)
+
 block render_save:
   render.clear(0xFF336699'u32)
   render.present()

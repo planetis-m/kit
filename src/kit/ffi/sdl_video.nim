@@ -22,6 +22,7 @@ type
   SDL_FlashOperation* {.importc: "SDL_FlashOperation", header: sdlHeader.} = uint32
   SDL_ProgressState* {.importc: "SDL_ProgressState", header: sdlHeader.} = int32
   SDL_HitTestResult* {.importc: "SDL_HitTestResult", header: sdlHeader.} = uint32
+  SDL_BlendMode* {.importc: "SDL_BlendMode", header: sdlHeader.} = uint32
 
 # GAP: the hit-test callback's `const SDL_Point *` parameter uses
 # SDL_ConstPoint rather than ptr SDL_Point, because Nimony emits a non-const
@@ -104,6 +105,24 @@ const
   SDL_TRAYENTRY_SUBMENU* = 0x00000004'u32
   SDL_TRAYENTRY_DISABLED* = 0x80000000'u32
   SDL_TRAYENTRY_CHECKED* = 0x40000000'u32
+
+  SDL_BLENDMODE_NONE* = 0x00000000'u32
+  SDL_BLENDMODE_BLEND* = 0x00000001'u32
+  SDL_BLENDMODE_BLEND_PREMULTIPLIED* = 0x00000010'u32
+  SDL_BLENDMODE_ADD* = 0x00000002'u32
+  SDL_BLENDMODE_ADD_PREMULTIPLIED* = 0x00000020'u32
+  SDL_BLENDMODE_MOD* = 0x00000004'u32
+  SDL_BLENDMODE_MUL* = 0x00000008'u32
+  SDL_BLENDMODE_INVALID* = 0x7FFFFFFF'u32
+
+  SDL_WINDOWPOS_UNDEFINED* = 0x1FFF0000'i32
+  SDL_WINDOWPOS_CENTERED* = 0x2FFF0000'i32
+
+proc SDL_WINDOWPOS_UNDEFINED_DISPLAY*(display: SDL_DisplayID): cint {.inline.} =
+  result = cint(0x1FFF0000'u32 or uint32(display))
+
+proc SDL_WINDOWPOS_CENTERED_DISPLAY*(display: SDL_DisplayID): cint {.inline.} =
+  result = cint(0x2FFF0000'u32 or uint32(display))
 
 # Version
 proc SDL_GetVersion*(): cint {.importc, header: sdlHeader, cdecl.}
@@ -220,6 +239,14 @@ proc SDL_GetRenderScale*(renderer: nil ptr SDL_Renderer;
     scaleX, scaleY: ptr float32): bool {.importc, header: sdlHeader, cdecl.}
 proc SDL_GetRenderDrawColor*(renderer: nil ptr SDL_Renderer;
     r, g, b, a: ptr uint8): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetRenderDrawColorFloat*(renderer: nil ptr SDL_Renderer;
+    r, g, b, a: float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRenderDrawColorFloat*(renderer: nil ptr SDL_Renderer;
+    r, g, b, a: ptr float32): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetRenderDrawBlendMode*(renderer: nil ptr SDL_Renderer;
+    blendMode: SDL_BlendMode): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetRenderDrawBlendMode*(renderer: nil ptr SDL_Renderer;
+    blendMode: ptr SDL_BlendMode): bool {.importc, header: sdlHeader, cdecl.}
 proc SDL_GetRenderOutputSize*(renderer: nil ptr SDL_Renderer;
     w, h: ptr cint): bool {.importc, header: sdlHeader, cdecl.}
 proc SDL_GetCurrentRenderOutputSize*(renderer: nil ptr SDL_Renderer;
