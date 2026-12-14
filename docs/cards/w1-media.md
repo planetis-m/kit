@@ -10,8 +10,7 @@ all of it), then the skills `nimony-porting`, `nimony-nim2-differences`,
 Already in the tree and frozen for you (read, import, never redeclare):
 `src/kit/ffi/sdl_core.nim`, `src/kit/ffi/vendor.nim` (`kitDir`),
 `src/kit/ffi/sdl_runtime.nim`, and the layer-1 modules (`os` for `os.die`
-and `os.arg`, `color`, `types` with the `Font` handle). Binding notes are at
-the end of this card.
+and `os.arg`, `color`, `types` with the `Font` handle). The binding pattern is in the brief's *Binding pattern* section.
 
 ## You own
 
@@ -56,7 +55,10 @@ Points to get right:
   handle 0 is reserved, handles count from 1.
 - The style getters/setters, `align`, `direction` and `hinting` with KIT's
   character tables and their exact accepted characters; `spacing` sets only
-  integral values; `bake` with the four quality levels and `INT_MAX` for a
+  integral values (but SDL3_ttf 3.2.2, the installed version, has no
+  `TTF_SetFontCharSpacing`/`TTF_GetFontCharSpacing`: KIT targets 3.3. Write
+  the natural call against the API KIT uses; if it cannot link, record a gap
+  with the version as the reason, and make `spacing` return 0); `bake` with the four quality levels and `INT_MAX` for a
   negative width; `close` closes all faces of the handle and zeroes it.
 
 ## Tests

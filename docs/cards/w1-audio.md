@@ -11,7 +11,7 @@ Already in the tree and frozen for you (read, import, never redeclare):
 `src/kit/ffi/sdl_core.nim`, `src/kit/ffi/vendor.nim` (`kitDir`), and the
 layer-1 modules from `w1-runtime` (`os` for `os.die`/`os.log`, `strings`,
 `types` with the `Sample` and `Speaker` handle types,
-`ffi/sdl_runtime.nim`). Binding notes are at the end of this card.
+`ffi/sdl_runtime.nim`). The binding pattern is in the brief's *Binding pattern* section.
 
 ## You own
 

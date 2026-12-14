@@ -10,8 +10,7 @@ read all of it), then the skills `nimony-porting`, `nimony-nim2-differences`,
 Already in the tree and frozen for you (read, import, never redeclare):
 `src/kit/ffi/sdl_core.nim`, `src/kit/ffi/sdl_runtime.nim` (it already
 declares `SDL_GetPrefPath`, among others) and the layer-1 modules
-(`strings` for `matchi`, `dialog` for `sdlCheck`, `os`, `types`). Binding
-notes are at the end of this card.
+(`strings` for `matchi`, `dialog` for `sdlCheck`, `os`, `types`). The binding pattern is in the brief's *Binding pattern* section.
 
 ## You own
 

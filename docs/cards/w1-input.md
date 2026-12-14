@@ -10,8 +10,7 @@ all of it), then the skills `nimony-porting`, `nimony-nim2-differences`,
 `src/kit/ffi/sdl_core.nim` (shared SDL types including the full `SDL_Event`
 union, init, errors, logging, events, time) already exists and is frozen:
 read it first, import it, follow its binding style, and never redeclare a
-symbol it declares. The binding notes from the spike are at the end of this
-card.
+symbol it declares. The binding pattern is in the brief's *Binding pattern* section.
 
 ## You own
 

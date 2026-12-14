@@ -17,7 +17,7 @@ present, surfaces and the shared video types), `src/kit/ffi/vendor.nim`,
 (`image.open`/`close`). Those three are being written in parallel with you:
 write `render.save`, `texture.open` and `kit.backends` last, and if their
 module is not there yet when you reach them, stop and say so in your report.
-Binding notes are at the end of this card.
+The binding pattern is in the brief's *Binding pattern* section.
 
 ## You own
 
