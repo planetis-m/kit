@@ -3,7 +3,7 @@
 
 import kit/ffi/[sdl_core, sdl_system, stb]
 
-proc open*(path: string; w, h, n: var int): pointer =
+proc open*(path: string; w, h, n: var int): nil pointer =
   let base = SDL_GetBasePath()
   var full = if base == nil: "" else: $base
   full.add path
@@ -12,7 +12,7 @@ proc open*(path: string; w, h, n: var int): pointer =
   var cw = cint(w)
   var ch = cint(h)
   var cn = cint(n)
-  var pixels = cast[nil pointer](nil)
+  var pixels: nil pointer = nil
 
   if pixels == nil:
     let req = cn
@@ -44,14 +44,14 @@ proc open*(path: string; w, h, n: var int): pointer =
     w = 0
     h = 0
     n = 0
-    result = cast[pointer](nil)
+    result = nil
   else:
     w = int(cw)
     h = int(ch)
     n = int(cn)
-    result = cast[pointer](pixels)
+    result = pixels
 
-proc close*(pixels: var pointer) =
+proc close*(pixels: var nil pointer) =
   if pixels != nil:
-    SDL_free(cast[nil pointer](pixels))
-    pixels = cast[pointer](nil)
+    SDL_free(pixels)
+    pixels = nil

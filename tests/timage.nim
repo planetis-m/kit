@@ -44,7 +44,7 @@ proc main() {.raises.} =
   image.close(px3)
   assert px3 == nil
 
-  var none = cast[pointer](nil)
+  var none: nil pointer = nil
   image.close(none)
   assert none == nil
 

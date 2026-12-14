@@ -7,8 +7,8 @@ import kit/ffi/sdl_system
 
 var dlls = initTable[string, SharedObjectPtr]()
 
-proc load*(file, name: string): pointer =
-  result = cast[pointer](nil)
+proc load*(file, name: string): nil pointer =
+  result = nil
   var lib: SharedObjectPtr = nil
   if dlls.hasKey(file):
     lib = dlls.getOrDefault(file)
@@ -18,9 +18,7 @@ proc load*(file, name: string): pointer =
     dlls[file] = lib
   if lib != nil:
     var nameC = name
-    let sym = SDL_LoadFunction(lib, toCString(nameC))
-    if sym != nil:
-      result = cast[pointer](sym)
+    result = SDL_LoadFunction(lib, toCString(nameC))
 
 proc unload*(file: string) =
   if dlls.hasKey(file):
