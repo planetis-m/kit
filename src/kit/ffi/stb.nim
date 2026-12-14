@@ -7,7 +7,7 @@ import kit/ffi/sdl_core
 import kit/ffi/vendor
 
 {.passL: "-lm".}
-{.compile("c/image_codecs.c", "-I" & kitDir & "/3rd").}
+{.compile("c/image_codecs.c", "-idirafter " & kitDir & "/3rd").}
 
 type
   twp_format* = cint
