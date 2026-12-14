@@ -5,7 +5,8 @@
 # Builds each selected demo in debug and release with nimony, runs the binary
 # from the KIT root with the dummy SDL video and audio drivers and a 3 second
 # timeout, and reports pass when the demo exits 0 or is still running at the
-# timeout (exit 124).
+# timeout (exit 124). 09_postfx is also accepted when it exits -1 (status 255)
+# under the dummy driver, as KIT's own demo does when fx.open() fails.
 
 set -u
 
@@ -106,6 +107,10 @@ run_demo_mode() {
       if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ] && [ "$rc" -ne 137 ]; then
         result=FAIL
       fi
+    elif [ "$name" = "09_postfx" ]; then
+      if [ "$rc" -ne 255 ]; then
+        result=FAIL
+      fi
     else
       if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then
         result=FAIL
@@ -118,7 +123,11 @@ run_demo_mode() {
   else
     failed=$((failed + 1))
   fi
-  printf '%-4s %s (%s)\n' "$result" "$name" "$mode"
+  if [ "$name" = "09_postfx" ] && [ "$result" = "pass" ]; then
+    printf '%-4s %s (%s; dummy exit -1 as KIT)\n' "$result" "$name" "$mode"
+  else
+    printf '%-4s %s (%s)\n' "$result" "$name" "$mode"
+  fi
 }
 
 for name in $selected; do

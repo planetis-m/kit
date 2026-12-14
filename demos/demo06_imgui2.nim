@@ -32,8 +32,8 @@ proc demo(ev: Event) =
     renderer = render.handle()
 
     # discard SDL_SetRenderVSync(renderer, 1)
-    # MISSING BINDING: SDL_WINDOWPOS_CENTERED
-    # SDL_SetWindowPosition(hwnd, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED)
+    discard SDL_SetWindowPosition(hwnd, SDL_WINDOWPOS_CENTERED,
+      SDL_WINDOWPOS_CENTERED)
     discard SDL_ShowWindow(hwnd)
 
     discard imgui.open()
@@ -54,15 +54,15 @@ proc demo(ev: Event) =
     if (SDL_GetWindowFlags(hwnd) and SDL_WINDOW_MINIMIZED) != 0'u64:
       SDL_Delay(10'u32)
     else:
-      # MISSING BINDING: SDL_SetRenderDrawColorFloat
-      # SDL_SetRenderDrawColorFloat(renderer, clear_color.x, clear_color.y, clear_color.z, clear_color.w)
+      discard SDL_SetRenderDrawColorFloat(renderer, clearColor.x, clearColor.y,
+        clearColor.z, clearColor.w)
       discard SDL_RenderClear(renderer)
       # render.clear(color.rgba(255*clear_color.x,255*clear_color.y,255*clear_color.z,255*clear_color.w))
 
       imgui.begin()
 
-      # MISSING BINDING: ui2_tick (kit.ui2.h API not in src/kit/ui.nim)
-      # MISSING BINDING: ui2_demo (kit.ui2.h API not in src/kit/ui.nim)
+      ui.tick()
+      discard ui.demo(1)
 
       # 1. Show the big demo window (Most of the sample code is in igShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
       if showDemoWindow:

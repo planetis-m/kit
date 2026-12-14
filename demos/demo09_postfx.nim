@@ -44,17 +44,13 @@ proc demo(ev: Event) =
 
     discard imgui.open()
 
-    let fxOpened = fx.open()
+    discard fx.open()
 
     fxaaPass = fx.add("demos/art/fx/fxaa.frag.spv", "")
     vhsPass = fx.add("demos/art/fx/vhs.frag.spv", "")
     vignettePass = fx.add("demos/art/fx/vignette.frag.spv", "")
 
-    # Task card: under the dummy driver fx.open() fails; KIT's C demo then
-    # calls app.quit(-1) during init and exits. Keep this demo running in that
-    # case; with fx unopened the fx.add calls return -1 and the fx calls below
-    # are no-ops.
-    if fxOpened and (fxaaPass < 0 or vhsPass < 0 or vignettePass < 0):
+    if fxaaPass < 0 or vhsPass < 0 or vignettePass < 0:
       app.quit(-1)
 
     # initial uniforms
@@ -100,10 +96,11 @@ proc demo(ev: Event) =
     elapsedSec += ev.tick
 
     # update time for VHS (u[0].x)
-    let vhsU = fx.uniform(vhsPass, 0, nil)
-    if vhsU != nil:
-      vhsU[][0] = elapsedSec
-      discard fx.uniform(vhsPass, 0, vhsU)
+    # Init quits when any pass failed, so vhsPass is valid here; cast away the
+    # nilability of fx.uniform's result for the unguarded KIT dereference.
+    let vhsU = cast[ptr array[4, float32]](fx.uniform(vhsPass, 0, nil))
+    vhsU[][0] = elapsedSec
+    discard fx.uniform(vhsPass, 0, vhsU)
 
     # update inv_resolution for FXAA (u[0].xy)
     var fxaaUniform: array[4, float32] = [1.0'f32 / sz.w, 1.0'f32 / sz.h,

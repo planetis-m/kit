@@ -28,8 +28,8 @@ proc demo(ev: Event) =
 
     imgui.begin()
 
-    # MISSING BINDING: ui2_tick (kit.ui2.h API not in src/kit/ui.nim)
-    # MISSING BINDING: ui2_demo (kit.ui2.h API not in src/kit/ui.nim)
+    ui.tick()
+    discard ui.demo(1)
 
     if ui.button("this is a button") != 0:
       os.log("clicked")
