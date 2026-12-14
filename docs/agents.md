@@ -23,3 +23,4 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w2-demos` | Wave 2 demo ports | 2B | `demos/demo06_*`, `demo07_input`, `demo09_postfx`, `demo10_sprite`, `demos/sprite.nim`, `demos/run2.sh` | 2026-12-14 |
 | `w3-dd` | debug draw core and the debugdraw service | 3A | `ddcore`, `debugdraw`, differential test vs KIT C | 2026-12-14 |
 | `w3-gizmo` | debug draw gizmos | 3A | `ddgizmo`, differential test vs KIT C | 2026-12-14 |
+| `w3-demos` | debug draw demos | 3B | `demos/demo11_dd`, `demo11_bvh`, `ddconsole`, `meshdemo`, `run3.sh` | 2026-12-14 |
