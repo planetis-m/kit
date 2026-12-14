@@ -71,7 +71,14 @@ you do not own, say so in your report.
 | 4 | `fx`; `ffi/sdl_gpu.nim` | `kit.c` 316–320, `kits/kit.fx/kit.fx.h` | `w2-fx` |
 | — | Wave 2 demos: `demos/demo06_*.nim`, `demo07_input.nim`, `demo09_postfx.nim`, `demo10_sprite.nim` | `demos/06_*.c`, `07_input.c`, `09_postfx.c`, `10_sprite.c`, `_sprite.h` | `w2-demos` |
 
+| 4 | `ddcore` | `kits/kit.dd/dd3d.h` 1–271, 386–1730 (API, math helpers, core implementation through the Hershey 3D labels) | `w3-dd` |
+| 4 | `ddgizmo` | `kits/kit.dd/dd3d.h` 272–385, 1731–2628 (gizmos) | `w3-gizmo` |
+| 4 | `dd` (re-exports `ddcore` and `ddgizmo`), `debugdraw` (the `debugdraw` service of `kits/kit.dd/kit.h`) | `kits/kit.dd/kit.h` | lead (`dd`), `w3-dd` (`debugdraw`) |
+| — | Wave 3 demos: `demos/demo11_dd.nim`, `demo11_bvh.nim` (+ `_dd_console.h`, `_mesh_demo.h` helpers) | `demos/11_*.c`, `_dd_console.h`, `_mesh_demo.h` | `w3-demos` |
+
 Layer 4 modules may import `app` (KIT's `imgui.open` calls `app.quit`).
+`kits/kit.gpu` is not ported: it is a standalone glTF renderer with its own
+`main` and build, not part of `kit.h`, and no service or demo uses it.
 
 Why audio is in Wave 1: `render.open` logs `kit.backends()`, which includes
 the OpenAL version, and KIT opens audio at startup (`kit.c:112`). Graphics
@@ -253,7 +260,7 @@ security, stop and report it.
   you ran and their output, and any file outside your ownership you think
   needs a change.
 
-## API manifest (Waves 1 and 2)
+## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
 is wrong instead of changing it. `*` export marks are omitted for brevity.
@@ -542,6 +549,39 @@ discard ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
 `igButton`, `igSliderFloat`, …) go through `ffi/cimgui`, exported by the
 façade like the SDL bindings.
 
+### Layer 4: `dd`, `debugdraw` (Wave 3)
+
+KIT exposes all of `dd3d.h` to programs (`kit.h` → `kits/kit.h` →
+`kit.dd/kit.h`), and the demos call `dd_*` directly. The port keeps that as
+module `dd`: `dd_line(a, b)` → `dd.line(a, b)`, `dd_gizmoTranslate(&g)` →
+`dd.gizmoTranslate(g)`. `dd.nim` (lead) is `import ddcore, ddgizmo; export
+ddcore, ddgizmo`; nobody imports `ddcore`/`ddgizmo` from outside except
+`ddgizmo` importing `ddcore`.
+
+Mapping rules for `dd3d.h` (both owners):
+
+- Procs drop the `dd_` prefix, camelCase as in C (`dd_setGroupVisible` →
+  `setGroupVisible`, `dd_lineTimed` → `lineTimed`).
+- Types drop `dd_` and `_t`, PascalCase: `dd_vec3` → `Vec3`, `dd_mat4` →
+  `Mat4`, `dd_rgba` → `Rgba` (an alias of `SDL_Color`), `dd_camera_t` →
+  `Camera`, `dd_style`, `dd_depthFade`, `dd_stats`, `dd_context`,
+  `dd_gizmoDesc`, `dd_gizmoInput`, `dd_gizmoDelta` → `Style`, `DepthFade`,
+  `Stats`, `Context`, `GizmoDesc`, `GizmoInput`, `GizmoDelta`. Fields as in
+  C, camelCase (`fov_y` → `fovY`).
+- Constants: `DD_RED` → `ddRed`, `DD_RGB(r,g,b)` → `proc rgb(r, g, b: uint8):
+  Rgba`, other `DD_*` → `dd` + PascalCase rest.
+- Pointer parameters: `const T*` input → `T` (by value) or `var T` when the
+  callee writes; `T*` written by the callee → `var T`; nullable → `nil ptr
+  T`. `dd_createContext` returns `nil ptr Context` (KIT returns NULL on
+  failure), `dd_getStats` returns `Stats`.
+- printf-style `dd_label`, `dd_label3d`, `dd_text`, `dd_print`, `dd_log`
+  and their `Timed` forms take a finished `string` instead of `fmt, ...`
+  (callers format with `&`/`$`); C UB around formats is not reproduced.
+
+`debugdraw` (w3-dd) has KIT's 24 members exactly (`kits/kit.dd/kit.h`), each
+a one-line call into `ddcore`: `debugdraw.aabb(mn, mx)`, …,
+`debugdraw.triangle(a, b, c)`.
+
 ### Unimplemented in KIT (declared, never assigned)
 
 Not ported; listed so nobody adds them: `kit.post`, `user.name`,
@@ -572,6 +612,9 @@ demo, with the test that covers it and its debug/release state.
 | 2A | `imgui`, `ui`, `ffi/cimgui` | `w2-ui` | done (checked on the real display too) |
 | 2A | `fx`, `ffi/sdl_gpu` | `w2-fx` | done (real GPU chain checked on Wayland + Vulkan) |
 | 2B | Wave 2 demos | `w2-demos` | to do |
+| 3A | `ddcore`, `debugdraw` | `w3-dd` | to do |
+| 3A | `ddgizmo` | `w3-gizmo` | to do |
+| 3B | `dd` re-export, Wave 3 demos | lead, `w3-demos` | to do |
 
 ## Gaps
 
