@@ -506,7 +506,7 @@ demo, with the test that covers it and its debug/release state.
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | done |
 | 1B | graphics | `w1-graphics` | to do |
-| 1B | image and font | `w1-media` | to do |
+| 1B | image and font | `w1-media` | done |
 | 1B | audio | `w1-audio` | to do |
 | 1C | `app`, façade, Wave 1 demos | `w1-runtime`, lead, `w1-qa` | to do |
 
@@ -521,6 +521,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `tests/tspike_callbacks.nim` | C `argc`/`argv` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` (`char**`) | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not a C `argv`; Nimony's `cmdLine` is `NC8**` |
 | `src/kit/json.nim` (`push`) | JSON5/SJSON syntax that needs unquoted keys, single-quoted strings, hex/leading-plus numbers, NaN/Infinity or a braceless/empty root is rejected (std/json does accept comments and trailing commas) | the port uses `std/json`, a strict JSON parser, instead of bundling KIT's 3rd_json5 |
 | `src/kit/ease.nim` (`ping` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
+| `src/kit/font.nim` (`spacing`) | always returns 0 and ignores integral spacing values | installed SDL3_ttf 3.2.2 has no `TTF_SetFontCharSpacing`/`TTF_GetFontCharSpacing` (added in SDL_ttf 3.3, which KIT targets) |
 
 ## C undefined behaviour
 
@@ -542,3 +543,6 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kit.c` `archive_dir` | `SDL_GlobStorageDirectory` returning NULL is dereferenced by the loop condition `for (int i = 0; results[i]; i++)` | returns an empty `seq` when the glob returns NULL |
 | `kit.c` `user_language`/`user_country` | after `SDL_GetPreferredLocales` returns NULL or an empty list, `list[0]->language` and `list[0]->country` dereference NULL | returns `""` when the locale list is NULL, its first entry is NULL, or the requested field is NULL |
 | `kit.c` `locale_datetime` | dereferences the result of `localtime(&mtime)` without checking for NULL, and uses `ticks` even when `SDL_GetCurrentTime` fails | initializes the SDL time to 0 and converts it with `std/times`, whose local-zone lookup falls back to UTC when the zone cannot be determined |
+| `kit.c` `font_hinting` | `modes[TTF_GetFontHinting(font)]` indexes `modes[-1]` when the hinting is `TTF_HINTING_INVALID` | returns `'\0'` when the hinting is invalid |
+| `kit.c` `font_close`/`font_handle`/other font accessors | index `fonts[idx]` without checking `idx` against the number of open handles; `font_handle(0)` dereferences the reserved NULL entry (`fonts[0][0]`) | `close` ignores out-of-range handles and still zeroes the caller's handle; the other accessors use Nimony seq indexing (bounds-checked abort) |
+| `kit.c` `image_open` | `va("%s%s", SDL_GetBasePath(), path)` passes a NULL base path to `%s` if `SDL_GetBasePath` fails, and the failure expression writes `*w = *h = *n = 0` even when callers pass NULL out-pointers | treats a nil base path as `""` and takes non-null `var int` out-params (`w`, `h`, `n`) as the manifest requires |
