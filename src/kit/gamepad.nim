@@ -65,10 +65,4 @@ proc repeat*(gid: int; vk: string; delayFrames: int): float32 =
     result = 0.0'f32
 
 proc any*(gid: int): float32 =
-  result = 0.0'f32
-  if gid >= 0 and gid < InputMaxGamepads:
-    let states = gamepadStates(gid)
-    for i in 0 ..< InputMaxGp:
-      if states[i].now != 0.0'f32:
-        result = 1.0'f32
-        break
+  result = gamepadAny(gid)

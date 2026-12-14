@@ -52,9 +52,4 @@ proc repeat*(vk: string; delayFrames: int): float32 =
     result = 0.0'f32
 
 proc any*(): float32 =
-  let states = keyboardStates()
-  result = 0.0'f32
-  for i in 0 ..< InputMaxKeys:
-    if states[i].now != 0.0'f32:
-      result = 1.0'f32
-      break
+  result = keyboardAny()

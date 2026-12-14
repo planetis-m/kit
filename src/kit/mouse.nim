@@ -1,8 +1,31 @@
-## Mouse service: per-frame button/axis/wheel state from KIT's `kit.input.h`.
-## `mouse.cursor` is not implemented yet because it needs the window handle
-## from the graphics agent's `window.handle()`.
+## Mouse service: per-frame button/axis/wheel state and system cursor shapes
+## from KIT's `kit.input.h`.
 
+import kit/ffi/[sdl_core, sdl_input]
 import kit/input
+import kit/window
+
+{.feature: "assumeSync".}
+
+const
+  cursorKindCount = 9
+  cursorKinds: array[cursorKindCount, uint32] = [
+    SDL_SYSTEM_CURSOR_DEFAULT,
+    SDL_SYSTEM_CURSOR_DEFAULT,
+    SDL_SYSTEM_CURSOR_CROSSHAIR,
+    SDL_SYSTEM_CURSOR_POINTER,
+    SDL_SYSTEM_CURSOR_TEXT,
+    SDL_SYSTEM_CURSOR_MOVE,
+    SDL_SYSTEM_CURSOR_PROGRESS,
+    SDL_SYSTEM_CURSOR_WAIT,
+    SDL_SYSTEM_CURSOR_NOT_ALLOWED,
+  ]
+  systemCursorCount = int(SDL_SYSTEM_CURSOR_COUNT)
+
+var mouseLast = 1
+var mouseCursors: array[systemCursorCount, nil ptr SDL_Cursor] =
+  default(array[systemCursorCount, nil ptr SDL_Cursor])
+var mouseCursorsCreated = false
 
 proc get*(vk: string): float32 =
   let s = mouseState(vk)
@@ -61,9 +84,24 @@ proc repeat*(vk: string; delayFrames: int): float32 =
     result = 0.0'f32
 
 proc any*(): float32 =
-  let states = mouseStates()
-  result = 0.0'f32
-  for i in 0 ..< 5:
-    if states[i].now != 0.0'f32:
-      result = 1.0'f32
-      break
+  result = mouseAny()
+
+proc cursor*(shape = -1): int =
+  if shape < 0:
+    result = mouseLast
+  else:
+    let normalized = shape mod cursorKindCount
+    if normalized != mouseLast:
+      if not mouseCursorsCreated:
+        mouseCursorsCreated = true
+        for i in 0 ..< systemCursorCount:
+          mouseCursors[i] = SDL_CreateSystemCursor(SDL_SystemCursor(i))
+      if normalized == 0:
+        discard SDL_SetWindowRelativeMouseMode(window.handle(), true)
+        discard SDL_HideCursor()
+      else:
+        discard SDL_SetCursor(mouseCursors[int(cursorKinds[normalized])])
+        discard SDL_SetWindowRelativeMouseMode(window.handle(), false)
+        discard SDL_ShowCursor()
+    mouseLast = normalized
+    result = normalized

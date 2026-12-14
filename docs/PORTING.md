@@ -226,7 +226,7 @@ security, stop and report it.
   the executable from `nimcache/<agent>/c/<name>*/<name>` itself.
 - Each module gets `tests/t<module>.nim` (several small modules may share one
   test file named after the group, e.g. `tests/tcolor.nim` for `color` and
-  `palette`). Tests use `std/assertions` (`assert`/`doAssert`), print nothing
+  `palette`). Tests use `std/assertions` (`assert`; Nimony has no `doAssert`), print nothing
   on success except a final `ok` line, use temp directories under
   `nimcache/<agent>/tmp/` for files, and must pass in debug and release.
   Tests that need a real display, camera, audio device or gamepad check for it
@@ -501,7 +501,7 @@ demo, with the test that covers it and its debug/release state.
 | 0 | brief, contracts | lead | done |
 | 0 | FFI spike: `ffi/sdl_core`, `ffi/vendor` | `w0-spike` | done |
 | 1A | runtime layer 1 | `w1-runtime` | done |
-| 1A | input | `w1-input` | done (cursor pending) |
+| 1A | input | `w1-input` | done |
 | 1A | data | `w1-data` | done |
 | 1A | QA harness, KIT reference build | `w1-qa` | harness done; KIT does not build on Linux |
 | 1B | platform | `w1-platform` | done |

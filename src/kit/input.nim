@@ -209,14 +209,27 @@ proc stateRepeat*(s: InputState; delayFrames: int): float32 =
 # ---------------------------------------------------------------------------
 # state access used by the sibling service modules
 
-proc keyboardStates*(): ptr UncheckedArray[InputState] =
-  result = cast[ptr UncheckedArray[InputState]](addr keyboards[0])
+proc keyboardAny*(): float32 =
+  result = 0.0'f32
+  for i in 0 ..< InputMaxKeys:
+    if keyboards[i].now != 0.0'f32:
+      result = 1.0'f32
+      break
 
-proc mouseStates*(): ptr UncheckedArray[InputState] =
-  result = cast[ptr UncheckedArray[InputState]](addr mice[0])
+proc mouseAny*(): float32 =
+  result = 0.0'f32
+  for i in 0 ..< 5:
+    if mice[i].now != 0.0'f32:
+      result = 1.0'f32
+      break
 
-proc gamepadStates*(gid: int): ptr UncheckedArray[InputState] =
-  result = cast[ptr UncheckedArray[InputState]](addr gamepads[gid][0])
+proc gamepadAny*(gid: int): float32 =
+  result = 0.0'f32
+  if gid >= 0 and gid < InputMaxGamepads:
+    for i in 0 ..< InputMaxGp:
+      if gamepads[gid][i].now != 0.0'f32:
+        result = 1.0'f32
+        break
 
 proc keyboardState*(vk: string): nil ptr InputState =
   let i = inputKeyIndex(vk)

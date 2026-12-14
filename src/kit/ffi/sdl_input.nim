@@ -79,7 +79,7 @@ proc SDL_GetScancodeFromKey*(key: SDL_Keycode; modstate: nil ptr SDL_Keymod):
 # Events, window coordinates for mouse motion
 proc SDL_GetWindowFromEvent*(event: ptr SDL_Event): nil ptr SDL_Window
   {.importc, header: sdlHeader, cdecl.}
-proc SDL_GetWindowSize*(window: nil ptr SDL_Window; w, h: ptr cint): bool
+proc SDL_GetWindowSize*(window: nil ptr SDL_Window; w, h: nil ptr cint): bool
   {.importc, header: sdlHeader, cdecl.}
 
 # Cursor
@@ -91,6 +91,9 @@ proc SDL_ShowCursor*(): bool {.importc, header: sdlHeader, cdecl.}
 proc SDL_HideCursor*(): bool {.importc, header: sdlHeader, cdecl.}
 proc SDL_SetWindowRelativeMouseMode*(window: nil ptr SDL_Window;
     enabled: bool): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetWindowRelativeMouseMode*(window: nil ptr SDL_Window): bool
+  {.importc, header: sdlHeader, cdecl.}
+proc SDL_CursorVisible*(): bool {.importc, header: sdlHeader, cdecl.}
 
 # Gamepad and joystick
 proc SDL_GetGamepads*(count: ptr cint): nil ptr SDL_JoystickID

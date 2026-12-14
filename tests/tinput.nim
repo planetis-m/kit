@@ -1,5 +1,5 @@
 import std/[assertions, syncio]
-import kit/[input, keyboard, mouse, gamepad, rumble]
+import kit/[input, keyboard, mouse, gamepad, render, rumble, window]
 import kit/ffi/[sdl_core, sdl_input]
 
 func near(got, exp: float32): bool =
@@ -76,10 +76,16 @@ proc gpadDeviceEvent(kind: uint32; which: SDL_JoystickID): SDL_Event =
   ev.gdevice.which = which
   result = ev
 
-proc clearGamepad(gid: int) =
-  let gp = gamepadStates(gid)
-  for i in 0 ..< InputMaxGp:
-    gp[i] = default(InputState)
+proc gpSet(gid: int; vk: string; now, prev: float32) =
+  let s = gamepadState(gid, vk)
+  assert s != nil
+  s[].now = now
+  s[].prev = prev
+
+proc gpSetNow(gid: int; vk: string; value: float32) =
+  let s = gamepadState(gid, vk)
+  assert s != nil
+  s[].now = value
 
 proc pumpKey(name: string; down: bool; repeat = false) =
   var ev = keyEvent(scancode(name), down, repeat)
@@ -114,19 +120,15 @@ block keyboard_selftest:
 # KIT self-test: gamepad state and delta (direct state, no device needed)
 
 block gamepad_selftest:
-  let gp = gamepadStates(0)
-  let lx = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTX)
-  let ly = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTY)
-  gp[lx].now = 0.8'f32
-  gp[lx].prev = 0.3'f32
-  gp[ly].now = -0.5'f32
-  gp[ly].prev = -0.2'f32
+  gpSet(0, "lx", 0.8'f32, 0.3'f32)
+  gpSet(0, "ly", -0.5'f32, -0.2'f32)
   assert near(gamepad.get(0, "lx"), 0.8'f32)
   assert gamepad.any(0) == 1.0'f32
   assert near(gamepad.delta(0, "lx"), 0.5'f32)
   assert near(gamepad.get(0, "ly"), -0.5'f32)
   assert near(gamepad.delta(0, "ly"), -0.3'f32)
-  clearGamepad(0)
+  gpSet(0, "lx", 0.0'f32, 0.0'f32)
+  gpSet(0, "ly", 0.0'f32, 0.0'f32)
   assert gamepad.get(0, "lx") == 0.0'f32
   assert gamepad.any(0) == 0.0'f32
 
@@ -360,86 +362,95 @@ block gamepad_no_device:
   assert gamepad.connected(0) == 0.0'f32
 
 block gamepad_aliases:
-  let gp = gamepadStates(0)
-  gp[int(SDL_GAMEPAD_BUTTON_SOUTH)].now = 1.0'f32
+  assert gamepadIndex("^") == int(SDL_GAMEPAD_BUTTON_DPAD_UP)
+  assert gamepadIndex("v") == int(SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+  assert gamepadIndex("<") == int(SDL_GAMEPAD_BUTTON_DPAD_LEFT)
+  assert gamepadIndex(">") == int(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
+  assert gamepadIndex("A") == int(SDL_GAMEPAD_BUTTON_SOUTH)
+  assert gamepadIndex("south") == int(SDL_GAMEPAD_BUTTON_SOUTH)
+  assert gamepadIndex("cross") == int(SDL_GAMEPAD_BUTTON_SOUTH)
+  assert gamepadIndex("B") == int(SDL_GAMEPAD_BUTTON_EAST)
+  assert gamepadIndex("east") == int(SDL_GAMEPAD_BUTTON_EAST)
+  assert gamepadIndex("circle") == int(SDL_GAMEPAD_BUTTON_EAST)
+  assert gamepadIndex("X") == int(SDL_GAMEPAD_BUTTON_WEST)
+  assert gamepadIndex("west") == int(SDL_GAMEPAD_BUTTON_WEST)
+  assert gamepadIndex("square") == int(SDL_GAMEPAD_BUTTON_WEST)
+  assert gamepadIndex("Y") == int(SDL_GAMEPAD_BUTTON_NORTH)
+  assert gamepadIndex("north") == int(SDL_GAMEPAD_BUTTON_NORTH)
+  assert gamepadIndex("triangle") == int(SDL_GAMEPAD_BUTTON_NORTH)
+  assert gamepadIndex("lx") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTX)
+  assert gamepadIndex("LY") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTY)
+  assert gamepadIndex("rx") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTX)
+  assert gamepadIndex("ry") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTY)
+  assert gamepadIndex("L2") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
+  assert gamepadIndex("R2") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
+  assert gamepadIndex("l1") == int(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+  assert gamepadIndex("R1") == int(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+  assert gamepadIndex("l3") == int(SDL_GAMEPAD_BUTTON_LEFT_STICK)
+  assert gamepadIndex("R3") == int(SDL_GAMEPAD_BUTTON_RIGHT_STICK)
+  assert gamepadIndex("start") == int(SDL_GAMEPAD_BUTTON_START)
+  assert gamepadIndex("BACK") == int(SDL_GAMEPAD_BUTTON_BACK)
+  assert gamepadIndex("guide") == int(SDL_GAMEPAD_BUTTON_GUIDE)
+  assert gamepadIndex("not-a-button") == -1
+  assert gamepadIndex("") == -1
+
+  gpSetNow(0, "A", 1.0'f32)
   assert gamepad.get(0, "A") == 1.0'f32
   assert gamepad.get(0, "south") == 1.0'f32
   assert gamepad.get(0, "cross") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_SOUTH)].now = 0.0'f32
+  assert gamepad.any(0) == 1.0'f32
+  gpSetNow(0, "A", 0.0'f32)
 
-  gp[int(SDL_GAMEPAD_BUTTON_EAST)].now = 1.0'f32
-  assert gamepad.get(0, "B") == 1.0'f32
+  gpSetNow(0, "B", 1.0'f32)
   assert gamepad.get(0, "east") == 1.0'f32
   assert gamepad.get(0, "circle") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_EAST)].now = 0.0'f32
+  gpSetNow(0, "B", 0.0'f32)
 
-  gp[int(SDL_GAMEPAD_BUTTON_WEST)].now = 1.0'f32
-  assert gamepad.get(0, "X") == 1.0'f32
+  gpSetNow(0, "X", 1.0'f32)
   assert gamepad.get(0, "west") == 1.0'f32
   assert gamepad.get(0, "square") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_WEST)].now = 0.0'f32
+  gpSetNow(0, "X", 0.0'f32)
 
-  gp[int(SDL_GAMEPAD_BUTTON_NORTH)].now = 1.0'f32
-  assert gamepad.get(0, "Y") == 1.0'f32
+  gpSetNow(0, "Y", 1.0'f32)
   assert gamepad.get(0, "north") == 1.0'f32
   assert gamepad.get(0, "triangle") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_NORTH)].now = 0.0'f32
+  gpSetNow(0, "Y", 0.0'f32)
 
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_UP)].now = 1.0'f32
-  assert gamepad.get(0, "^") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_UP)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_DOWN)].now = 1.0'f32
-  assert gamepad.get(0, "v") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_DOWN)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_LEFT)].now = 1.0'f32
-  assert gamepad.get(0, "<") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_LEFT)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)].now = 1.0'f32
-  assert gamepad.get(0, ">") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)].now = 0.0'f32
-
-  gp[int(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)].now = 1.0'f32
-  assert gamepad.get(0, "L1") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)].now = 1.0'f32
-  assert gamepad.get(0, "R1") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_LEFT_STICK)].now = 1.0'f32
-  assert gamepad.get(0, "L3") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_LEFT_STICK)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_RIGHT_STICK)].now = 1.0'f32
-  assert gamepad.get(0, "R3") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_RIGHT_STICK)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_START)].now = 1.0'f32
-  assert gamepad.get(0, "start") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_START)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_BACK)].now = 1.0'f32
-  assert gamepad.get(0, "back") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_BACK)].now = 0.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_GUIDE)].now = 1.0'f32
-  assert gamepad.get(0, "guide") == 1.0'f32
-  gp[int(SDL_GAMEPAD_BUTTON_GUIDE)].now = 0.0'f32
-
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTX)].now = 1.0'f32
-  assert gamepad.get(0, "lx") == 1.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTX)].now = 0.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTY)].now = 1.0'f32
-  assert gamepad.get(0, "ly") == 1.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTY)].now = 0.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTX)].now = 1.0'f32
-  assert gamepad.get(0, "rx") == 1.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTX)].now = 0.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTY)].now = 1.0'f32
-  assert gamepad.get(0, "ry") == 1.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTY)].now = 0.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)].now = 1.0'f32
-  assert gamepad.get(0, "L2") == 1.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)].now = 0.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)].now = 1.0'f32
-  assert gamepad.get(0, "R2") == 1.0'f32
-  gp[GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)].now = 0.0'f32
+  gpSetNow(0, "L2", 0.5'f32)
+  assert gamepad.get(0, "l2") == 0.5'f32
+  assert gamepad.any(0) == 1.0'f32
+  gpSetNow(0, "L2", 0.0'f32)
 
   assert gamepad.any(0) == 0.0'f32
   assert gamepad.get(0, "") == 0.0'f32
+
+# ---------------------------------------------------------------------------
+# mouse cursor shapes after render.open; runs under the dummy video driver
+
+block mouse_cursor:
+  assert render.open(320, 240, 0.5'f32, 0'u64)
+  assert window.handle() != nil
+  assert mouse.cursor() == 1
+  assert mouse.cursor(-1) == 1
+  assert mouse.cursor(0) == 0
+  assert mouse.cursor() == 0
+  assert SDL_GetWindowRelativeMouseMode(window.handle())
+  assert not SDL_CursorVisible()
+  assert mouse.cursor(2) == 2
+  assert mouse.cursor() == 2
+  assert not SDL_GetWindowRelativeMouseMode(window.handle())
+  assert SDL_CursorVisible()
+  assert mouse.cursor(3) == 3
+  assert mouse.cursor(4) == 4
+  assert mouse.cursor(5) == 5
+  assert mouse.cursor(6) == 6
+  assert mouse.cursor(7) == 7
+  assert mouse.cursor(8) == 8
+  assert mouse.cursor(9) == 0
+  assert SDL_GetWindowRelativeMouseMode(window.handle())
+  assert mouse.cursor(-7) == 0
+  assert mouse.cursor(10) == 1
+  assert not SDL_GetWindowRelativeMouseMode(window.handle())
+  assert mouse.cursor(1) == 1
 
 echo "ok"
