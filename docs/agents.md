@@ -20,3 +20,4 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w1-demos` | Wave 1 demo ports | 1C | `demos/*.nim` for 00–04 and 08, `demos/mesh.nim`, `demos/run.sh` | 2026-12-14 |
 | `w2-ui` | Dear ImGui backend and ui widgets | 2A | `ffi/cimgui` + C++ glue, `imgui`, `ui`, tests | 2026-12-14 |
 | `w2-fx` | post-processing on SDL_GPU | 2A | `ffi/sdl_gpu`, `fx`, test | 2026-12-14 |
+| `w2-demos` | Wave 2 demo ports | 2B | `demos/demo06_*`, `demo07_input`, `demo09_postfx`, `demo10_sprite`, `demos/sprite.nim`, `demos/run2.sh` | 2026-12-14 |
