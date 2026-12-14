@@ -18,6 +18,7 @@ proc main() =
   assert kit.backends().startsWith("SDL3-")
   var e = default(Event)
   assert not e.init
+  assert fx.handle() == nil
   echo "ok"
 
 main()

@@ -570,7 +570,7 @@ demo, with the test that covers it and its debug/release state.
 | 1C | `app`, façade | `w1-runtime`, lead | done |
 | 1C | Wave 1 demos | `w1-demos` | done (dummy drivers only) |
 | 2A | `imgui`, `ui`, `ffi/cimgui` | `w2-ui` | to do |
-| 2A | `fx`, `ffi/sdl_gpu` | `w2-fx` | to do |
+| 2A | `fx`, `ffi/sdl_gpu` | `w2-fx` | done (real GPU chain checked on Wayland + Vulkan) |
 | 2B | Wave 2 demos | `w2-demos` | to do |
 
 ## Gaps
