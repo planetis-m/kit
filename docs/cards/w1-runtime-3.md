@@ -28,3 +28,12 @@ documented, draft a bug report under `docs/bugs/`.
 
 Acceptance: `sh tests/run.sh tapp tkit`. Same rules and report format as
 before.
+
+Update: the lead has already drafted the report,
+`docs/bugs/byvalue-param-aliases-global.md`, and added the Gaps row for
+`app.nim`; do not write another. Mark the dispatch site with
+`# GAP: see docs/bugs/byvalue-param-aliases-global.md`.
+
+Also in this run: the `w1-runtime` part of `docs/cards/w1-bindings.md`
+(`SDL_sin`, `SDL_cos`, `SDL_sinf`, `SDL_cosf`, `SDL_PI_D`, `SDL_PI_F` in
+`src/kit/ffi/sdl_runtime.nim`, one assertion each in your tests).
