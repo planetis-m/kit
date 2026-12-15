@@ -7,7 +7,7 @@
 
 import kit/ffi/[sdl_core, sdl_runtime, sdl_system, sdl_video, sdl_input,
   sdl_gesture, sdl_gpu, cimgui, ttf, net, al, stb, vendor]
-import kit/[types, asserts, color, palette, endian, elapsed, sleep, random,
+import kit/[types, color, palette, endian, clock, random,
   strings, thread, timer, trace, dialog, os, file]
 import kit/[archive, battery, clipboard, dll, folder, user, locale]
 import kit/[language, ease]
@@ -18,7 +18,7 @@ import kit/[app, imgui, ui, fx, dd, debugdraw]
 
 export sdl_core, sdl_runtime, sdl_system, sdl_video, sdl_input, sdl_gesture,
   sdl_gpu, cimgui, ttf, net, al, stb, vendor
-export types, asserts, color, palette, endian, elapsed, sleep, random,
+export types, color, palette, endian, clock, random,
   strings, thread, timer, trace, dialog, os, file
 export archive, battery, clipboard, dll, folder, user, locale
 export language, ease

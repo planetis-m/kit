@@ -164,13 +164,16 @@ proc probeStrings() =
 proc probeEndian() =
   putBool("endian.big", endian.big())
   putBool("endian.little", endian.little())
-  putU32("endian.swap16(0x1234)", uint32(endian.swap16(0x1234)))
-  putU32("endian.swap32(0x12345678)", endian.swap32(0x12345678))
-  putU64("endian.swap64(0x0102030405060708)",
-    endian.swap64(0x0102030405060708'u64))
-  putFloat("endian.swapf(1)", endian.swapf(1))
-  putFloat("endian.swapf(0)", endian.swapf(0))
-  putFloat("endian.swapf(-2.5)", endian.swapf(-2.5))
+  # The port exposes overloaded swapBytes instead of KIT's swap16/32/64/swapf.
+  putU32("endian.swapBytes(0x1234)",
+    uint32(endian.swapBytes(0x1234'u16)))
+  putU32("endian.swapBytes(0x12345678)",
+    endian.swapBytes(0x12345678'u32))
+  putU64("endian.swapBytes(0x0102030405060708)",
+    endian.swapBytes(0x0102030405060708'u64))
+  putFloat("endian.swapBytes(1)", endian.swapBytes(1'f32))
+  putFloat("endian.swapBytes(0)", endian.swapBytes(0'f32))
+  putFloat("endian.swapBytes(-2.5)", endian.swapBytes(-2.5'f32))
 
 proc probeEase() =
   let names = ["zero", "one", "linear",

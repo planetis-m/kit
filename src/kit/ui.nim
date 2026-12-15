@@ -101,10 +101,11 @@ proc currentWindowStackSize(): int =
 proc isAnyWindowHovered(): bool =
   result = igIsWindowHovered(ImGuiHoveredFlags_AnyWindow)
 
-proc textWithHoverColor(col: uint32; indentsOffon: ImVec2;
-    textBegin: cstring) =
+proc textWithHoverColor(col: uint32; indentsOffon: ImVec2; text: string) =
   let window = igGetCurrentWindow()
   if not window.SkipItems:
+    var text = text
+    let textBegin = toCString(text)
     let textEnd: nil cstring = nil
     let textPos = ImVec2(x: window.DC.CursorPos.x,
       y: window.DC.CursorPos.y + window.DC.CurrLineTextBaseOffset)
@@ -168,11 +169,9 @@ proc label1Of2(label: string): bool =
         var copy = if tooltipAt > 0: substr(label, 0, tooltipAt - 1) else: ""
         copy.add " INFO"
         text = copy
-      var textBuf = text
-      let textPtr = toCString(textBuf)
       textWithHoverColor(
         igGetColorU32_Col(ImGuiCol_Text, 1.5),
-        ImVec2(x: 5, y: 10), textPtr)
+        ImVec2(x: 5, y: 10), text)
       uiLabelHovered = igIsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)
       uiLabelMin = igGetItemRectMin()
       uiLabelMin.y -= 2
@@ -203,15 +202,14 @@ proc label2Of2(rc: int): int =
   result = rc
 
 proc button2(text: string; align: ImVec2): int =
+  var text = text
   let at = text.find('@')
   if at < 0:
-    var textBuf = text
-    result = if igButton(toCString(textBuf), align): 1 else: 0
+    result = if igButton(toCString(text), align): 1 else: 0
   else:
     # KIT truncates this button label to 255 bytes.
     var label = if at > 0: substr(text, 0, at - 1) else: ""
-    var labelBuf = label
-    result = if igButton(toCString(labelBuf), align): 1 else: 0
+    result = if igButton(toCString(label), align): 1 else: 0
     if igIsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled):
       var tip = if at + 1 < text.len: substr(text, at + 1, text.len - 1)
         else: ""
@@ -264,8 +262,8 @@ proc panel*(label: string; flags: int): int =
     var igFlags: cint = ImGuiWindowFlags_NoDocking
     if (flags and UiMenus) != 0:
       igFlags = igFlags or ImGuiWindowFlags_MenuBar
-    var labelBuf = label
-    discard igBegin(toCString(labelBuf), nil, igFlags)
+    var label = label
+    discard igBegin(toCString(label), nil, igFlags)
     igPushItemWidth(NegFltMin)
     result = 1
 
@@ -343,6 +341,7 @@ proc windowShow*(name: string; vis: int): int =
   result = if vis != 0: 1 else: 0
 
 proc window*(label: string; flags: var int): int =
+  var label = label
   windowFlagsMap[label] = addr flags
   var wopen = (flags and UiOpen) != 0
   if wopen:
@@ -376,8 +375,7 @@ proc window*(label: string; flags: var int): int =
       igFlags = igFlags or ImGuiWindowFlags_NoFocusOnAppearing
       igFlags = igFlags or ImGuiWindowFlags_NoBringToFrontOnFocus
 
-    var labelBuf = label
-    discard igBegin(toCString(labelBuf), addr wopen, igFlags)
+    discard igBegin(toCString(label), addr wopen, igFlags)
     igPushItemWidth(NegFltMin)
     flags = (flags and not UiOpen) or (if wopen: UiOpen else: 0)
     result = 1
@@ -400,9 +398,9 @@ proc notify*(label, body: string): int =
   elif strstri(label, "random"):
     typ = ord("weik"[rand(3)])
   let timeout: float64 = if typ == ord('k') or typ == ord('i'): 3 else: -1
-  var labelBuf = label
-  var bodyBuf = body
-  igNotify(cchar(typ), timeout, toCString(labelBuf), toCString(bodyBuf))
+  var label = label
+  var body = body
+  igNotify(cchar(typ), timeout, toCString(label), toCString(body))
   result = 1
 
 proc tray*(): int =
@@ -418,8 +416,8 @@ proc trayEnd*(): int =
   result = 1
 
 proc menu*(label: string): int =
-  var labelBuf = label
-  let shown = igBeginMenu(toCString(labelBuf), true)
+  var label = label
+  let shown = igBeginMenu(toCString(label), true)
   result = if shown: 1 else: 0
 
 proc menuEnd*(): int =
@@ -427,10 +425,10 @@ proc menuEnd*(): int =
   result = 1
 
 proc caseItem*(label: string; disabled: bool): int =
-  var labelBuf = label
+  var label = label
   let enabled = not disabled
   let selected = false
-  let ret = igMenuItemEx(toCString(labelBuf), nil, nil, selected, enabled)
+  let ret = igMenuItemEx(toCString(label), nil, nil, selected, enabled)
   result = if ret: 1 else: 0
 
 proc labelWidget(label: string): int =
@@ -445,8 +443,8 @@ proc label*(label: string): int =
 
 proc label2*(label, text: string): int =
   if label1Of2(label):
-    var textBuf = text
-    igText("%s", toCString(textBuf))
+    var text = text
+    igText("%s", toCString(text))
     result = label2Of2(1)
   else:
     result = 0
@@ -460,8 +458,8 @@ proc str*(label: string; value: var string): int =
         value.len)
     let rawPtr = cast[pointer](raw)
     var user = InputTextUser(str: rawPtr)
-    var labelBuf = label
-    let changed = igInputText(toCString(labelBuf), cast[ptr cchar](raw),
+    var label = label
+    let changed = igInputText(toCString(label), cast[ptr cchar](raw),
       csize_t(n),
       ImGuiInputTextFlags_CallbackCharFilter or
         ImGuiInputTextFlags_CallbackResize,
@@ -481,11 +479,11 @@ proc text*(label: string; lines: int; value: var string): int =
         value.len)
     let rawPtr = cast[pointer](raw)
     var user = InputTextUser(str: rawPtr)
-    var labelBuf = label
+    var label = label
     let effectiveLines = if lines == 0: 1 else: lines
     let size = ImVec2(x: -1,
       y: float32(textLineHeight()) * float32(effectiveLines))
-    let changed = igInputTextMultiline(toCString(labelBuf),
+    let changed = igInputTextMultiline(toCString(label),
       cast[ptr cchar](raw), csize_t(n), size,
       ImGuiInputTextFlags_CallbackCharFilter or
         ImGuiInputTextFlags_CallbackResize,
@@ -508,24 +506,6 @@ proc buffer*(label: string; value: var string; buflen: int): int =
       nil, nil)
     value = $cast[cstring](cast[pointer](raw))
     dealloc(cast[pointer](raw))
-    result = label2Of2(if changed: 1 else: 0)
-  else:
-    result = 0
-
-proc clampi*(label: string; value: var int; mini, maxi: int): int =
-  if label1Of2(label):
-    var v = cint(value)
-    let changed = igSliderInt("##", addr v, cint(mini), cint(maxi), "%d",
-      Ui2SliderFlags)
-    value = int(v)
-    result = label2Of2(if changed: 1 else: 0)
-  else:
-    result = 0
-
-proc clampf*(label: string; value: var float32; minf, maxf: float32): int =
-  if label1Of2(label):
-    let changed = igSliderFloat("##", addr value, minf, maxf, "%.3f",
-      Ui2SliderFlags)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
@@ -622,11 +602,6 @@ proc floating*(label: string; value: var float32): int =
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
-
-proc floatabs*(label: string; value: var float32): int =
-  result = floating(label, value)
-  if value < 0:
-    value = 0
 
 proc float2*(label: string; value: var array[2, float32]): int =
   if label1Of2(label):
@@ -835,13 +810,12 @@ proc radio*(label: string; selected: var int; labels: varargs[string]): int =
 
 proc dialog*(label: string; text: string; choices: int): int =
   var selected = 0
-  var labelBuf = label
-  let labelC = toCString(labelBuf)
+  var label = label
   if button2(label, ImVec2(x: -1, y: 0)) != 0:
-    igOpenPopup_Str(labelC, 0)
-  if igBeginPopupModal(labelC, nil, 0):
-    var textBuf = text
-    igText("%s", toCString(textBuf))
+    igOpenPopup_Str(toCString(label), 0)
+  if igBeginPopupModal(toCString(label), nil, 0):
+    var text = text
+    igText("%s", toCString(text))
     if choices > 0:
       let n = if choices > 3: 3 else: choices
       if n >= 3:
@@ -864,8 +838,8 @@ proc alert*(message: string; open: var int): int =
     igOpenPopup_Str("Alert", 0)
     open = 2
   if igBeginPopupModal("Alert", nil, 0):
-    var messageBuf = message
-    igText("%s", toCString(messageBuf))
+    var message = message
+    igText("%s", toCString(message))
     let selected = buttons("OK")
     if selected != 0:
       igCloseCurrentPopup()
@@ -913,9 +887,8 @@ proc bitmask*(label: string; numbits: int; bits: pointer): int =
       igPushID_Int(cint(i))
       let bitMask = if j >= 0 and j < 64: 1'u64 shl uint64(j)
         else: 0
-      let bitText = if (value and bitMask) != 0: "1" else: "0"
-      var bitBuf = bitText
-      if igSmallButton(toCString(bitBuf)):
+      var bitText = if (value and bitMask) != 0: "1" else: "0"
+      if igSmallButton(toCString(bitText)):
         touched = i + 1
         value = value xor bitMask
         if nbytes > 0 and nbytes <= 8:
@@ -962,8 +935,8 @@ proc separator*(label: string): int =
     let font = uiFontHandle(1)
     if font != nil:
       igPushFont(font, 0)
-    var labelBuf = label
-    igSeparatorText(toCString(labelBuf))
+    var label = label
+    igSeparatorText(toCString(label))
     if font != nil:
       igPopFont()
     result = 0
@@ -975,8 +948,8 @@ proc section*(label: string): int =
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
   inc ui2GlobalId
   igPushID_Int(cint(ui2GlobalId))
-  var labelBuf = label
-  let ret = igCollapsingHeader_TreeNodeFlags(toCString(labelBuf), 0)
+  var label = label
+  let ret = igCollapsingHeader_TreeNodeFlags(toCString(label), 0)
   igPopID()
   result = if ret: 1 else: 0
 
@@ -1026,8 +999,8 @@ proc slider2*(label: string; pct: var float32; caption: string): int =
     igGetIO_Nil().ConfigWindowsMoveFromTitleBarOnly = true
     let area = igGetContentRegionAvail()
     var ret = 0
-    var capBuf = caption
-    igProgressBar(pct, ImVec2(x: -1, y: 0), toCString(capBuf))
+    var caption = caption
+    igProgressBar(pct, ImVec2(x: -1, y: 0), toCString(caption))
     if igIsItemHovered(0) and mouse.held(Left) != 0:
       let click = igGetMousePos()
       let src = igGetItemRectMin()
@@ -1040,11 +1013,11 @@ proc slider2*(label: string; pct: var float32; caption: string): int =
     result = label2Of2(ret)
 
 proc link*(label: string; url: string): int =
+  var label = label
+  var url = url
   if label1Of2(label):
-    var labelBuf = label
-    var urlBuf = url
     # KIT passes url as both the link label and the target, ignoring label.
-    discard igTextLinkOpenURL(toCString(labelBuf), toCString(urlBuf))
+    discard igTextLinkOpenURL(toCString(label), toCString(url))
     result = label2Of2(0)
   else:
     result = 0
@@ -1054,10 +1027,10 @@ proc collapse*(label, id: string): int =
     result = 0
   else:
     igIndent(12)
-    var idBuf = id
-    var labelBuf = label
-    let ret = igTreeNodeEx_StrStr(toCString(idBuf),
-      ImGuiTreeNodeFlags_CollapsingHeader, "%s", toCString(labelBuf))
+    var id = id
+    var label = label
+    let ret = igTreeNodeEx_StrStr(toCString(id),
+      ImGuiTreeNodeFlags_CollapsingHeader, "%s", toCString(label))
     igIndent(-12)
     if ret:
       igIndent(4)

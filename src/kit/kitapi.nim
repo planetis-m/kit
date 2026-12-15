@@ -4,12 +4,10 @@
 
 import std/strutils
 import kit/ffi/[al, net, sdl_core, sdl_video, ttf]
-import kit/elapsed
+import kit/clock
 import kit/window
+import kit/private/timing
 
-var kitFps = 0
-var kitDt: float32 = 0
-var kitFrequency: float32 = 0
 
 var loopThen: float64 = 0
 var loopAccumulator: float64 = 0
@@ -19,25 +17,6 @@ var loopFpsCount: uint32 = 0
 var loopOld: float64 = 0
 var loopHorizon: float64 = 0
 var loopInitialized = false
-
-# Frame-timing state shared with render.vsync/fps/delta and kit.loop.
-proc timingFrequency*(): float32 =
-  result = kitFrequency
-
-proc setTimingFrequency*(v: float32) =
-  kitFrequency = v
-
-proc timingDt*(): float32 =
-  result = kitDt
-
-proc setTimingDt*(v: float32) =
-  kitDt = v
-
-proc timingFps*(): int =
-  result = kitFps
-
-proc setTimingFps*(v: int) =
-  kitFps = v
 
 proc version*(): string =
   result = "0.0.0"
@@ -55,8 +34,7 @@ proc backends*(): string =
   let ttfMajor = ttfVersion div 1000000
   let ttfMinor = (ttfVersion div 1000) mod 1000
   let ttfMicro = ttfVersion mod 1000
-  let alPtr = alGetString(AL_VERSION)
-  let alVersion = if alPtr == nil: "" else: $alPtr
+  let alVersion = $alGetString(AL_VERSION)
   result = &("SDL3-", sdlMajor, ".", sdlMinor, ".", sdlMicro,
     " NET-", netMajor, ".", netMinor, ".", netMicro,
     " TTF-", ttfMajor, ".", ttfMinor, ".", ttfMicro,
@@ -78,18 +56,18 @@ func stripFpsSuffix(title: string): string =
     result = title
 
 proc loop*(pumps: bool): bool =
-  let now = elapsed.ss()
+  let now = clock.seconds()
 
   # frame limiter/locker: targetfps [-1=adaptive] [0=off] [1=vsync] [>1=Nth capped]
-  if timingFrequency() > 1:
+  if timing.frequency > 1:
     let dtRaw = now - loopThen
     loopThen = now
-    var dt = dtRaw
-    if dt > 1:
-      dt = 1
-    setTimingDt(float32(dt))
-    loopAccumulator += float64(timingDt())
-    let target = 1 / float64(timingFrequency())
+    var frameDt = dtRaw
+    if frameDt > 1:
+      frameDt = 1
+    timing.dt = float32(frameDt)
+    loopAccumulator += float64(timing.dt)
+    let target = 1 / float64(timing.frequency)
     if loopAccumulator < target:
       let sleepSec = target - loopAccumulator
       if sleepSec > 0.001:
@@ -103,7 +81,7 @@ proc loop*(pumps: bool): bool =
     loopInitialized = true
     loopHorizon = now
     loopOld = now
-  setTimingDt(float32(now - loopOld))
+  timing.dt = float32(now - loopOld)
   loopOld = now
   while loopHorizon + 0.5 < now:
     loopHorizon += 0.5
@@ -112,16 +90,13 @@ proc loop*(pumps: bool): bool =
     loopFpsCount = 0
   if loopFpsCount == 0:
     let fps = loopFps0 + loopFps1
-    setTimingFps(int(fps))
+    timing.fps = int(fps)
     let wh = window.handle()
     if wh != nil:
       var title = window.title()
       if title.len == 0:
-        let meta = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING)
-        if meta == nil:
-          title = ""
-        else:
-          title = $meta
+        title = $SDL_GetAppMetadataProperty(
+          SDL_PROP_APP_METADATA_NAME_STRING)
       # KIT truncates the title at its first " |" when writing the FPS suffix.
       let prefix = stripFpsSuffix(title)
       let suffix = if prefix.len > 0: " | " else: ""

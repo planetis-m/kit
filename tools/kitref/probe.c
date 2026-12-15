@@ -169,12 +169,13 @@ static void probe_strings(void) {
 static void probe_endian(void) {
     probe_bool("endian.big", endian.big());
     probe_bool("endian.little", endian.little());
-    probe_u32("endian.swap16(0x1234)", endian.swap16(0x1234u));
-    probe_u32("endian.swap32(0x12345678)", endian.swap32(0x12345678u));
-    probe_u64("endian.swap64(0x0102030405060708)", endian.swap64(0x0102030405060708ull));
-    probe_float("endian.swapf(1)", endian.swapf(1.0f));
-    probe_float("endian.swapf(0)", endian.swapf(0.0f));
-    probe_float("endian.swapf(-2.5)", endian.swapf(-2.5f));
+    /* KIT's swap16/32/64/swapf; the port exposes overloaded swapBytes. */
+    probe_u32("endian.swapBytes(0x1234)", endian.swap16(0x1234u));
+    probe_u32("endian.swapBytes(0x12345678)", endian.swap32(0x12345678u));
+    probe_u64("endian.swapBytes(0x0102030405060708)", endian.swap64(0x0102030405060708ull));
+    probe_float("endian.swapBytes(1)", endian.swapf(1.0f));
+    probe_float("endian.swapBytes(0)", endian.swapf(0.0f));
+    probe_float("endian.swapBytes(-2.5)", endian.swapf(-2.5f));
 }
 
 static void probe_ease(void) {

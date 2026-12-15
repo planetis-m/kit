@@ -1,5 +1,5 @@
-import std/[assertions, syncio, atomics]
-import kit/[thread, timer, sleep]
+import std/[assertions, syncio, atomics, cpuinfo, times]
+import kit/[thread, timer, clock]
 
 {.feature: "assumeSync".}
 
@@ -25,7 +25,7 @@ proc onEvery() {.nimcall.} =
   atomicInc(everyCount)
 
 # threads
-assert thread.cores() > 0
+assert countProcessors() > 0
 assert thread.primary()
 assert thread.self() != 0
 thread.yieldCpu()
@@ -46,17 +46,17 @@ assert thread.name(0) == ""
 timer.once(0.005, onOnce)
 var waited = 0
 while atomicLoad(onceCount) == 0 and waited < 3000:
-  sleep.ms(1)
+  clock.sleep(initDuration(milliseconds = 1))
   inc waited
 assert atomicLoad(onceCount) == 1
-sleep.ms(20)
+clock.sleep(initDuration(milliseconds = 20))
 assert atomicLoad(onceCount) == 1
 
 # timer.every
 timer.every(0.003, onEvery)
 var waitedEvery = 0
 while atomicLoad(everyCount) < 3 and waitedEvery < 3000:
-  sleep.ms(1)
+  clock.sleep(initDuration(milliseconds = 1))
   inc waitedEvery
 assert atomicLoad(everyCount) >= 3
 

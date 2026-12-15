@@ -7,6 +7,7 @@ import std/strutils
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
 import kit/[color as colors, dialog, display, os, types, window]
 import kit/kitapi
+import kit/private/timing
 
 var renderHandle: nil ptr SDL_Renderer = nil
 var videoInitTried = false
@@ -43,7 +44,7 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
     else:
       window.setHandle(win)
       setHandle(ren)
-      setTimingFrequency(1)
+      timing.frequency = 1
       discard SDL_SetRenderVSync(ren, 1)
       let logicalW = if w != 0: w else: phyw
       let logicalH = if h != 0: h else: phyh
@@ -64,11 +65,11 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
 proc vsync*(mode = -2): int =
   var outVsync = cint(mode)
   if mode >= -1:
-    setTimingFrequency(float32(mode))
-    let frequency = timingFrequency()
+    timing.frequency = float32(mode)
+    let freq = timing.frequency
     let target =
-      if frequency < 0: SDL_RENDERER_VSYNC_ADAPTIVE
-      elif frequency == 1: 1
+      if freq < 0: SDL_RENDERER_VSYNC_ADAPTIVE
+      elif freq == 1: 1
       else: SDL_RENDERER_VSYNC_DISABLED
     discard SDL_SetRenderVSync(renderHandle, target)
   sdlCheck(SDL_GetRenderVSync(renderHandle, addr outVsync),
@@ -76,10 +77,10 @@ proc vsync*(mode = -2): int =
   result = int(outVsync)
 
 proc fps*(): int =
-  result = timingFps()
+  result = timing.fps
 
 proc delta*(): float32 =
-  let dt = timingDt()
+  let dt = timing.dt
   if dt > 1:
     result = 1
   else:

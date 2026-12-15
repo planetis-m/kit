@@ -1,6 +1,6 @@
 # WIP! WIP! WIP! WIP! come back later
 
-import std/[syncio, strutils, parseutils]
+import std/[syncio, strutils, parseutils, times]
 import kit
 import mesh
 import sprite
@@ -64,7 +64,7 @@ proc luma(light: string): float32 =
   let text = if digits < light.len: substr(light, digits, light.len - 1)
     else: ""
   let repeatRate = speed + (if speed == 0: 1 else: 0)
-  let index = (int(elapsed.ss() * float64(repeatRate))) mod text.len
+  let index = (int(clock.seconds() * float64(repeatRate))) mod text.len
   result = float32(ord(text[index]) - ord('A')) /
     float32(ord('M') - ord('A'))
 
@@ -121,7 +121,7 @@ proc demo(ev: Event) =
 
   if ev.tick > 0:
     # we'll have the triangle grow and shrink over a few seconds.
-    let now = uint64(elapsed.ms())
+    let now = inMilliseconds(clock.elapsed())
     let direction: float32 = if (now mod 2000) >= 1000: 1 else: -1
     let scale = (float32(int(now mod 1000) - 500) / 500) * direction
     let size = 200 + (200 * scale)
@@ -138,7 +138,7 @@ proc demo(ev: Event) =
     sprite(uint32(tex), float2(0, 0), float2(WindowWidth, WindowHeight),
       float2(0, 0), tint, 1)
 
-    counter = int(elapsed.ss())
+    counter = int(clock.seconds())
     # Dead code in KIT skipped: if(0) sprite_blit(mou, ...)
     discard counter
 

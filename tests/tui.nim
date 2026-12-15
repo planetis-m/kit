@@ -104,8 +104,6 @@ for frame in 0 ..< 7:
     assert ui.text("Text", 3, textValue) == 0
     assert ui.buffer("Buffer", bufferValue, 64) == 0
 
-    assert ui.clampi("Clampi", intValue, 0, 10) == 0
-    assert ui.clampf("Clampf", floatValue, 0, 1) == 0
     assert ui.integer("Integer", intValue) == 0
     assert ui.int2("Int2", int2Value) == 0
     assert ui.int3("Int3", int3Value) == 0
@@ -115,7 +113,6 @@ for frame in 0 ..< 7:
     assert ui.percent("Percent", 0.5) == 0
     assert ui.percent("Percent NAN", float32(NaN)) == 0
     assert ui.floating("Floating", floatValue) == 0
-    assert ui.floatabs("FloatAbs", floatValue) == 0
     assert ui.float2("Float2", float2Value) == 0
     assert ui.float3("Float3", float3Value) == 0
     assert ui.float4("Float4", float4Value) == 0

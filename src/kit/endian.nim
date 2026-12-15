@@ -11,14 +11,14 @@ proc big*(): bool =
 proc little*(): bool =
   result = not big()
 
-proc swapf*(x: float32): float32 =
+proc swapBytes*(x: float32): float32 =
   result = cast[float32](byteSwap(cast[uint32](x)))
 
-proc swap16*(x: uint16): uint16 =
+proc swapBytes*(x: uint16): uint16 =
   result = byteSwap(x)
 
-proc swap32*(x: uint32): uint32 =
+proc swapBytes*(x: uint32): uint32 =
   result = byteSwap(x)
 
-proc swap64*(x: uint64): uint64 =
+proc swapBytes*(x: uint64): uint64 =
   result = byteSwap(x)

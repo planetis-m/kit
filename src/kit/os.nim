@@ -8,7 +8,7 @@ import std/os as stdos
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/dialog
-import kit/elapsed
+import kit/clock
 import kit/thread
 import kit/trace
 
@@ -87,7 +87,7 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
   discard priority
   let raw = if message == nil: "" else: $cast[cstring](message)
   # KIT calls elapsed.ss() from the SDL log callback thread.
-  let clk = elapsed.ss()
+  let clk = clock.seconds()
   var span = 0
   while span < raw.len and raw[span] >= '\1' and raw[span] <= '\7':
     inc span

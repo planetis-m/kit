@@ -1,6 +1,6 @@
-import std/[assertions, syncio, strutils, dirs, paths, files]
+import std/[assertions, syncio, strutils, dirs, paths, files, times]
 import std/posix/posix as posix
-import kit/[os, trace, dialog, asserts, file, sleep]
+import kit/[os, trace, dialog, file, clock]
 
 proc main() {.raises.} =
   # platform queries
@@ -21,7 +21,7 @@ proc main() {.raises.} =
   assert posix.dup2(nullFd, 2) == 2
   discard posix.close(nullFd)
   os.beep()
-  sleep.ms(20)
+  clock.sleep(initDuration(milliseconds = 20))
   assert posix.dup2(4, 2) == 2
   discard posix.close(4)
 
@@ -78,7 +78,6 @@ proc main() {.raises.} =
 
   # sdlCheck accepts success in both build modes
   dialog.sdlCheck(true, "ok")
-  assert asserts.debug(true)
 
   echo "ok"
 

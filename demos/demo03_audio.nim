@@ -1,4 +1,4 @@
-import std/[syncio, math, strutils, smartcli]
+import std/[syncio, math, strutils, smartcli, times]
 import kit
 
 {.feature: "assumeSync".}
@@ -17,15 +17,15 @@ proc demo(ev: Event) =
   var source = speaker.open(pos)
   discard speaker.play(source, sample)
 
-  var t = -elapsed.ss()
+  var t = -clock.seconds()
 
   while speaker.playing(source) != Speaker(0):
-    pos[0] = float32(sin(elapsed.ss()) * 10)
-    pos[2] = float32(cos(elapsed.ss()) * 10)
+    pos[0] = float32(sin(clock.seconds()) * 10)
+    pos[2] = float32(cos(clock.seconds()) * 10)
     discard speaker.position(source, pos)
-    sleep.ms(16)
+    clock.sleep(initDuration(milliseconds = 16))
 
-  t += elapsed.ss()
+  t += clock.seconds()
   var timeStr = formatFloat(t, ffDecimal, 2)
   while timeStr.len < 5:
     timeStr = " " & timeStr

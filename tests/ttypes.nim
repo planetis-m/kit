@@ -1,5 +1,5 @@
 import std/[assertions, syncio]
-import kit/[types, asserts]
+import kit/types
 
 # units and KIT's P(0xRRGGBB) colours
 assert KiB == 1024
@@ -63,13 +63,13 @@ assert a4.r == 1 and a4.g == 2 and a4.b == 3 and
 a4.a = 12
 assert a4.w == 12
 
-# 24/53-bit integers
+# 24/53-bit integer aliases and maxima
 assert Uint24Max == 0xFFFFFF
-assert uint24(0x123456) == 0x123456
-assert uint24(0xFFFFFFFF'u64) == 0xFFFFFF
+let mask24: Uint24 = Uint24Max
+assert mask24 == 0xFFFFFF
 assert Uint53Max == 0x1FFFFFFFFFFFFF'u64
-assert uint53(0x123456789ABC'u64) == 0x123456789ABC'u64
-assert uint53(0xFFFFFFFFFFFFFFFF'u64) == 0x1FFFFFFFFFFFFF'u64
+let mask53: Uint53 = Uint53Max
+assert mask53 == 0x1FFFFFFFFFFFFF'u64
 
 # handles: equality and text
 let t1 = Texture(1)
@@ -83,13 +83,5 @@ let s = Sample(4)
 assert s == Sample(4) and s != Sample(5) and $s == "4"
 let sp = Speaker(5)
 assert sp == Speaker(5) and sp != Speaker(6) and $sp == "5"
-
-# asserts service
-assert asserts.debug(true)
-assert asserts.release(true)
-when defined(release) or defined(danger):
-  assert not asserts.enabled()
-else:
-  assert asserts.enabled()
 
 echo "ok"

@@ -368,7 +368,7 @@ drops differential cases whose names changed, with a comment.
 | Before | After |
 |---|---|
 | `elapsed.ns/us/ms/ss/mm/hh`, `sleep.ns/us/ms/ss` | module `clock`: `proc elapsed(): Duration` (since start, `std/times`), `proc seconds(): float64` (the same, for animation), `proc sleep(d: Duration)` (SDL's precise delay); modules `elapsed` and `sleep` deleted |
-| `kit.timingDt/setTimingDt`, `timingFps/setTimingFps`, `timingFrequency/setTimingFrequency` | `kit.dt`/`kit.dt=`, `kit.fps`/`kit.fps=`, `kit.frequency`/`kit.frequency=` |
+| `kit.timingDt/setTimingDt`, `timingFps/setTimingFps`, `timingFrequency/setTimingFrequency` | not public: plain variables `dt`, `fps`, `frequency` in `src/kit/private/timing.nim`, written by `kit.loop` and `render.vsync`; programs read `render.delta()`/`render.fps()` |
 | `random.boolean/integer/floating/range` | `random.seed(n)`, `rand(max: int): int`, `rand(max: float64): float64`, `rand(x: Slice[float64]): float64`, `coin(): bool` |
 | `endian.swap16/swap32/swap64/swapf` | overloaded `endian.swapBytes(x)` for `uint16`, `uint32`, `uint64`, `float32`; `big()`/`little()` stay (Nimony has no `cpuEndian`) |
 | `thread.cores` | `std/cpuinfo` `countProcessors`; `thread.cores` deleted (`yieldCpu` stays: `yield` is a keyword) |
@@ -407,16 +407,13 @@ type
   Texture = distinct uint32;  Font = distinct uint32
   Sample = distinct uint32;   Speaker = distinct uint32
 const Uint24Max: Uint24; Uint53Max: Uint53
-proc uint24(v: uint64): Uint24;  proc uint53(v: uint64): Uint53
 proc int2(x, y: SomeNumber): Int2   # likewise float2, float3, float4, rect, quat
 ```
 
 ### Layer 1 services (`w1-runtime`)
 
 ```nim
-# asserts
-proc enabled(): bool;  proc debug(expr: bool): bool;  proc release(expr: bool): bool
-proc breakpoint()
+# asserts: deleted (use std/assertions; KIT's enabled is defined(release))
 # color
 proc hex(s: string): uint32
 proc hsv(h, s, v: float32): uint32;  proc hsva(h, s, v, a: float32): uint32
@@ -425,23 +422,22 @@ proc r(c: uint32): uint8;  proc g(c: uint32): uint8;  proc b(c: uint32): uint8; 
 # palette
 proc set(index, color: uint32);  proc get(index: uint32): uint32
 # endian
-proc big(): bool;  proc little(): bool;  proc swapf(x: float32): float32
-proc swap16(x: uint16): uint16;  proc swap32(x: uint32): uint32;  proc swap64(x: uint64): uint64
-# elapsed
-proc hh(): float64;  proc mm(): float64;  proc ss(): float64;  proc ms(): float64
-proc us(): uint64;  proc ns(): uint64
-# sleep
-proc ns(ns: float64);  proc us(us: float64);  proc ms(ms: float64);  proc ss(ss: float64)
+proc big(): bool;  proc little(): bool
+proc swapBytes(x: uint16): uint16;  proc swapBytes(x: uint32): uint32
+proc swapBytes(x: uint64): uint64;  proc swapBytes(x: float32): float32
+# clock  (elapsed time starts at module import; Duration is std/times.Duration)
+proc elapsed(): Duration;  proc seconds(): float64;  proc sleep(d: Duration)
 # random
-proc seed(n: int);  proc boolean(): bool;  proc integer(max: int): int
-proc floating(max: float64): float64;  proc range(min, max: float64): float64
+proc seed(n: int);  proc coin(): bool
+proc rand(max: int): int;  proc rand(max: float64): float64
+proc rand(x: Slice[float64]): float64
 # strings  (dup/open/close/va/valid/stable are plain Nim strings: not ported)
 proc count(s: string; ch: char): int
 proc match(s, wildcard: string): bool;  proc matchi(s, wildcard: string): bool
 proc hash(s: string): uint64            # kit.hash.h fnv1a, same values
-# thread
+# thread  (cores: use std/cpuinfo countProcessors)
 type ThreadFn = proc (userdata: pointer): cint {.cdecl.}
-proc cores(): int;  proc yieldCpu();  proc primary(): bool;  proc self(): uint64
+proc yieldCpu();  proc primary(): bool;  proc self(): uint64
 proc create(name: string; fn: ThreadFn; userdata: pointer): uint64
 proc name(tid: uint64): string;  proc join(tid: uint64): int
 # timer  (fn runs on SDL's timer thread, as in KIT)
@@ -660,6 +656,7 @@ proc button(label: string): int
 proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)
 proc boolean(label: string; b: var bool): int
 proc windowEnd(): int
+# ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
 
 # fx (w2-fx): kits/kit.fx/kit.fx.h. Paths are as KIT passes them.
 proc open(): bool                                  # after render.open()

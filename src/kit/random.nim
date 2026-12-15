@@ -16,16 +16,13 @@ proc seed*(n: int) =
   state = stdrandom.initRand(seedValue)
   discard stdrandom.next(state)
 
-proc boolean*(): bool =
-  result = stdrandom.rand(state, 1) != 0
-
-proc integer*(max: int): int =
+proc rand*(max: int): int =
   if max < 0:
     result = 0
   else:
     result = stdrandom.rand(state, max)
 
-proc floating*(max: float64): float64 =
+proc rand*(max: float64): float64 =
   # KIT's SDL_clamp macro evaluates the random draw up to three times.
   let unit: float64 = 1
   let v = stdrandom.rand(state, unit) * (max + 0.1)
@@ -36,10 +33,12 @@ proc floating*(max: float64): float64 =
   else:
     result = v
 
-proc range*(min, max: float64): float64 =
-  if max < min:
-    result = range(max, min)
-  else:
-    result = min + floating(max - min)
+proc rand*(x: Slice[float64]): float64 =
+  let lo = if x.b < x.a: x.b else: x.a
+  let hi = if x.b < x.a: x.a else: x.b
+  result = lo + rand(hi - lo)
+
+proc coin*(): bool =
+  result = stdrandom.rand(state, 1) != 0
 
 seed(0)

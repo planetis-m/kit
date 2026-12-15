@@ -87,12 +87,6 @@ const
   Uint24Max*: Uint24 = 0xFFFFFF
   Uint53Max*: Uint53 = 0x1FFFFFFFFFFFFF'u64
 
-proc uint24*(v: uint64): Uint24 =
-  result = uint32(v and 0xFFFFFF)
-
-proc uint53*(v: uint64): Uint53 =
-  result = v and 0x1FFFFFFFFFFFFF'u64
-
 proc int2*[TX: SomeNumber; TY: SomeNumber](x: TX; y: TY): Int2 =
   result = Int2(x: int32(x), y: int32(y))
 

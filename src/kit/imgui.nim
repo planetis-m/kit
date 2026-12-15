@@ -6,7 +6,7 @@
 
 import std/syncio
 import kit/ffi/[cimgui, sdl_core, sdl_video]
-import kit/[app, elapsed, file, os, render, window]
+import kit/[app, clock, file, os, render, window]
 
 var ui2Fonts = default(array[4, nil ptr ImFont])
 var fontBuffers: seq[string] = @[]
@@ -17,7 +17,7 @@ var themeLight, themeBorders, themeCompact: bool = false
 var themeOnce = false
 
 proc notifyElapsedMs(): float64 {.cdecl.} =
-  result = elapsed.ms()
+  result = clock.seconds() * 1000
 
 proc notifyOsDie(msg: SDL_ConstCString) {.cdecl.} =
   let text = if msg == nil: "" else: $cast[cstring](msg)

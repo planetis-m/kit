@@ -1,6 +1,6 @@
-import std/[assertions, dirs, strutils, syncio]
+import std/[assertions, dirs, strutils, syncio, times]
 import kit/ffi/[sdl_core, sdl_video, vendor]
-import kit/[file, kitapi, render, sleep, types, window]
+import kit/[file, kitapi, render, clock, types, window]
 
 try:
   createDir(path("nimcache/w1-graphics/tmp"))
@@ -116,7 +116,7 @@ block frame_loop:
   assert window.title().find(" fps") >= 0
 
   # A second FPS window still keeps the title format after a rewrite.
-  sleep.ms(520)
+  clock.sleep(initDuration(milliseconds = 520))
   render.clear(0xFF445566'u32)
   render.present()
   assert kitapi.loop(true)
@@ -126,12 +126,12 @@ block frame_loop:
 
   # A title containing " |" keeps its text when the FPS suffix is written.
   discard window.title("App | Window")
-  sleep.ms(520)
+  clock.sleep(initDuration(milliseconds = 520))
   assert kitapi.loop(true)
   let piped = window.title()
   assert piped.startsWith("App | Window | ")
   assert piped.endsWith(" fps")
-  sleep.ms(520)
+  clock.sleep(initDuration(milliseconds = 520))
   assert kitapi.loop(true)
   let pipedAgain = window.title()
   assert pipedAgain.startsWith("App | Window | ")
