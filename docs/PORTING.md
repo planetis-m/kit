@@ -472,6 +472,32 @@ drops down to C on purpose (`handle()`, `dll.load`).
 | `ddcore.getCamera()`, `ddcore.getStats()` | getters over public `Context` fields | dropped; read `ctx.cam` / `ctx.stats` |
 | `ddgizmo.updateTranslate/...` | `delta: var GizmoDelta` out-parameter | returns `GizmoDelta` |
 
+## Vector math (w16)
+
+`Vec2`, `Vec3` and `Vec4` (`ddcore`) carry `{.plugin: "std/deps/avoidtemps".}`
+and real operators, so `a + b*s - c` reads as math and compiles to in-place
+steps with no temporaries. The plugin's contract binds the type's author:
+for every `op` in `+ - * /` and every `y` that `x op y` accepts, `x op y`
+returns the type, `x op= y` exists, and `x op y` means
+`(var t = x; t op= y; t)`. So each binary operator is written as
+`result = a; result op= b`.
+
+| Before | After |
+|---|---|
+| `dd3(x, y, z)` | `vec3(x, y, z)` |
+| `add3(a, b)`, `sub3(a, b)` | `a + b`, `a - b`; `+=`, `-=` |
+| `scale3(a, s)` | `a * s`, `s * a`; `*=`; `/` and `/=` by a scalar |
+| (none) | unary `-a` |
+| `dot3`, `cross3`, `len3`, `norm3` | `dot`, `cross`, `length`, `normalize` (names as in `std/vectors`; `normalize` keeps KIT's zero-length result) |
+| `m4Mul(a, b)`, `m4MulVec4(m, v)` | `a * b`, `m * v` (`Mat4` has no plugin: `Mat4 * Vec4` returns a `Vec4`, which its contract forbids) |
+| `m4Identity()`, `m4Lookat`, `m4Perspective` | `Mat4Identity` (const), `lookAt`, `perspective` |
+
+Floating-point results stay bit-identical to KIT (`tddcore` compares with
+KIT's C): rewrite each call as the same operations in the same order, never
+reassociated. `scale3(a, 1 / l)` becomes `a * (1 / l)`, not `a / l`.
+`std/vectors` itself is not used: it has no vector-by-scalar operators, and
+`let e = a + b` on its `Vec3` fails to compile today.
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
