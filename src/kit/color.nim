@@ -1,51 +1,12 @@
-## KIT's colour packing and conversion helpers.
+## KIT's colour helpers and palette. `std/colors` supplies `Color`,
+## `rgb`/`rgba` (uint8), `parseColor`, CSS names and `r`/`g`/`b`/`a`; this
+## module re-exports it and keeps KIT's HSV and float-RGBA conversions and
+## the palette.
 
-func charAt(s: string; i: int): int =
-  # KIT reads past the terminator for short inputs; treat the end of the
-  # Nim string as NUL.
-  result = 0
-  if i >= 0 and i < s.len:
-    result = ord(s[i])
+{.feature: "assumeSync".}
 
-func arShift6(x: int): int =
-  if x >= 0:
-    result = x div 64
-  else:
-    result = -((-x + 63) div 64)
-
-# C computes H(c) with a signed char; reproduce its arithmetic shift.
-func hval(s: string; i: int): int =
-  let v = charAt(s, i)
-  let signed = if v >= 128: v - 256 else: v
-  result = (signed and 15) + arShift6(signed) * 9
-
-func packRgba(r, g, b, a: uint8): uint32 =
-  result = uint32(r) or (uint32(g) shl 8) or (uint32(b) shl 16) or
-    (uint32(a) shl 24)
-
-proc hex*(s: string): uint32 =
-  if charAt(s, 0) == ord('#') and
-      (charAt(s, 4) == 0 or charAt(s, 5) == 0):
-    let r = uint8((hval(s, 1) * 0x11) and 0xFF)
-    let g = uint8((hval(s, 2) * 0x11) and 0xFF)
-    let b = uint8((hval(s, 3) * 0x11) and 0xFF)
-    let a = if charAt(s, 4) != 0:
-      uint8((hval(s, 4) * 0x11) and 0xFF)
-    else:
-      255
-    result = packRgba(r, g, b, a)
-  elif not (charAt(s, 0) == ord('#') and
-      (charAt(s, 7) == 0 or charAt(s, 9) == 0)):
-    result = 0
-  else:
-    let r = uint8((hval(s, 1) * 16 + hval(s, 2)) and 0xFF)
-    let g = uint8((hval(s, 3) * 16 + hval(s, 4)) and 0xFF)
-    let b = uint8((hval(s, 5) * 16 + hval(s, 6)) and 0xFF)
-    let a = if charAt(s, 7) != 0:
-      uint8((hval(s, 7) * 16 + hval(s, 8)) and 0xFF)
-    else:
-      255
-    result = packRgba(r, g, b, a)
+import std/colors
+export colors
 
 # C converts a float to uint8_t without a range check (undefined outside
 # 0..255); clamp to the nearest valid value and truncate toward zero.
@@ -59,7 +20,11 @@ func toByte(x: float32): uint8 =
   else:
     result = 0
 
-proc hsva*(h, s, v, a: float32): uint32 =
+func packRgba(r, g, b, a: uint8): Color =
+  result = Color((uint32(r) shl 24) or (uint32(g) shl 16) or
+    (uint32(b) shl 8) or uint32(a))
+
+proc hsva*(h, s, v, a: float32): Color =
   let hb = int(toByte(h))
   let sb = int(toByte(s))
   let vb = int(toByte(v))
@@ -86,16 +51,25 @@ proc hsva*(h, s, v, a: float32): uint32 =
     else: q
   result = packRgba(uint8(rr), uint8(gg), uint8(bb), toByte(a))
 
-proc hsv*(h, s, v: float32): uint32 =
+proc hsv*(h, s, v: float32): Color =
   result = hsva(h, s, v, 255)
 
-proc rgba*(r, g, b, a: float32): uint32 =
+proc rgba*(r, g, b, a: float32): Color =
   result = packRgba(toByte(r), toByte(g), toByte(b), toByte(a))
 
-proc rgb*(r, g, b: float32): uint32 =
-  result = rgba(r, g, b, 255)
+var paletteStore: seq[Color] = @[]
 
-proc r*(c: uint32): uint8 = uint8(c and 0xFF)
-proc g*(c: uint32): uint8 = uint8((c shr 8) and 0xFF)
-proc b*(c: uint32): uint8 = uint8((c shr 16) and 0xFF)
-proc a*(c: uint32): uint8 = uint8((c shr 24) and 0xFF)
+proc setPaletteColor*(index: uint32; c: Color) =
+  let idx = int(index)
+  if idx >= paletteStore.len:
+    # KIT resizes the array to `index` and then writes palette_[index], one
+    # past the end; resize to index + 1 and write the requested slot.
+    paletteStore.setLen(idx + 1)
+  paletteStore[idx] = c
+
+proc paletteColor*(index: uint32): Color =
+  let idx = int(index)
+  # KIT reads palette_[index] without a bounds check.
+  result = Color(0)
+  if idx >= 0 and idx < paletteStore.len:
+    result = paletteStore[idx]

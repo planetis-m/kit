@@ -32,7 +32,7 @@ proc demo(ev: Event) =
     let right = c + float2(size * 0.75, size * 0.60)
 
     # Start with a dark blue transparent canvas.
-    render.clear(color.hex("#000011bb"))
+    render.clear(rgba(0'u8, 0'u8, 17'u8, 187'u8))
 
     # Draw a single triangle with a different color at each vertex.
     mesh.clear()

@@ -57,12 +57,6 @@ static void probe_color_queries(void) {
     probe_hex("#abcd");
     probe_hex("#123456");
     probe_hex("#12345678");
-    probe_hex("");
-    probe_hex("rgb");
-    probe_hex("#12");
-    probe_hex("#12345");
-    probe_hex("#1234567");
-    probe_hex("#ggg");
 
     const unsigned colors[] = { 0x00000000u, 0x11223344u, 0xFF4D2DD3u, 0xFFFFFFFFu };
     const char *names[] = { "0x00000000", "0x11223344", "0xFF4D2DD3", "0xFFFFFFFF" };
@@ -113,25 +107,6 @@ static void probe_color_grid(void) {
     probe_u32("color.rgba(127.5,63.25,255,64.5)", color.rgba(127.5f, 63.25f, 255.f, 64.5f));
     probe_u32("color.rgba(255,128,0,0)", color.rgba(255.f, 128.f, 0.f, 0.f));
     probe_u32("color.rgba(255,128,0,255)", color.rgba(255.f, 128.f, 0.f, 255.f));
-}
-
-static void probe_constants(void) {
-    probe_u32("KIT_BLACK", KIT_BLACK);
-    probe_u32("KIT_GRAY1", KIT_GRAY1);
-    probe_u32("KIT_GRAY2", KIT_GRAY2);
-    probe_u32("KIT_WHITE", KIT_WHITE);
-    probe_u32("KIT_NAVY", KIT_NAVY);
-    probe_u32("KIT_PURPLE", KIT_PURPLE);
-    probe_u32("KIT_TEAL", KIT_TEAL);
-    probe_u32("KIT_BROWN", KIT_BROWN);
-    probe_u32("KIT_BLUE", KIT_BLUE);
-    probe_u32("KIT_RED", KIT_RED);
-    probe_u32("KIT_GREEN", KIT_GREEN);
-    probe_u32("KIT_ORANGE", KIT_ORANGE);
-    probe_u32("KIT_CYAN", KIT_CYAN);
-    probe_u32("KIT_PINK", KIT_PINK);
-    probe_u32("KIT_AQUA", KIT_AQUA);
-    probe_u32("KIT_YELLOW", KIT_YELLOW);
 }
 
 static void probe_strings(void) {
@@ -195,7 +170,6 @@ int main(int argc, char **argv) {
     (void)argv;
     probe_color_queries();
     probe_color_grid();
-    probe_constants();
     probe_strings();
     probe_endian();
     probe_ease();

@@ -3,9 +3,9 @@
 
 {.feature: "assumeSync".}
 
-import std/paths
+import std/[colors, paths]
 import kit/ffi/[sdl_core, ttf]
-import kit/[color, dialog, types]
+import kit/[dialog, types]
 
 type
   Align* {.pure.} = enum
@@ -39,14 +39,15 @@ func fontIndex(f: Font): int =
 proc handle*(f: Font): ptr TTF_Font =
   result = cast[ptr TTF_Font](fonts[fontIndex(f)][0])
 
-proc open*(ptsize: float32; files: openArray[Path]; sdf = false): Font =
+proc loadFont*(files: openArray[Path]; size: float32;
+    sdf = false): Font =
   if TTF_WasInit() == 0:
     if not TTF_Init():
       dialog.fatal("cannot init ttf library")
   var handles: seq[nil ptr TTF_Font] = @[]
   for name in files:
     var file = $name
-    let font = TTF_OpenFont(toCString(file), ptsize)
+    let font = TTF_OpenFont(toCString(file), size)
     if font == nil:
       dialog.fatal("cannot load truetype file")
     handles.add font
@@ -68,56 +69,53 @@ proc open*(ptsize: float32; files: openArray[Path]; sdf = false): Font =
 proc size*(f: Font): float32 =
   result = TTF_GetFontSize(handle(f))
 
-proc size*(f: Font; size: float32): float32 =
+proc `size=`*(f: Font; size: float32) =
   let font = handle(f)
   if size > 0:
     discard TTF_SetFontSize(font, size)
-  result = TTF_GetFontSize(font)
 
 proc styleOn(f: Font; flag: uint32): bool =
   result = (uint32(TTF_GetFontStyle(handle(f))) and flag) != 0
 
-proc setStyle(f: Font; on: bool; flag: uint32): bool =
+proc setStyle(f: Font; on: bool; flag: uint32) =
   let font = handle(f)
   let current = uint32(TTF_GetFontStyle(font))
   let next =
     if on: current or flag
     else: current and not flag
   TTF_SetFontStyle(font, TTF_FontStyleFlags(next))
-  result = (uint32(TTF_GetFontStyle(font)) and flag) != 0
 
 proc bold*(f: Font): bool =
   result = styleOn(f, TTF_STYLE_BOLD)
 
-proc bold*(f: Font; on: bool): bool =
-  result = setStyle(f, on, TTF_STYLE_BOLD)
+proc `bold=`*(f: Font; on: bool) =
+  setStyle(f, on, TTF_STYLE_BOLD)
 
 proc italic*(f: Font): bool =
   result = styleOn(f, TTF_STYLE_ITALIC)
 
-proc italic*(f: Font; on: bool): bool =
-  result = setStyle(f, on, TTF_STYLE_ITALIC)
+proc `italic=`*(f: Font; on: bool) =
+  setStyle(f, on, TTF_STYLE_ITALIC)
 
 proc strike*(f: Font): bool =
   result = styleOn(f, TTF_STYLE_STRIKETHROUGH)
 
-proc strike*(f: Font; on: bool): bool =
-  result = setStyle(f, on, TTF_STYLE_STRIKETHROUGH)
+proc `strike=`*(f: Font; on: bool) =
+  setStyle(f, on, TTF_STYLE_STRIKETHROUGH)
 
 proc underline*(f: Font): bool =
   result = styleOn(f, TTF_STYLE_UNDERLINE)
 
-proc underline*(f: Font; on: bool): bool =
-  result = setStyle(f, on, TTF_STYLE_UNDERLINE)
+proc `underline=`*(f: Font; on: bool) =
+  setStyle(f, on, TTF_STYLE_UNDERLINE)
 
 proc outline*(f: Font): int =
   result = int(TTF_GetFontOutline(handle(f)))
 
-proc outline*(f: Font; outline: int): int =
+proc `outline=`*(f: Font; outline: int) =
   let font = handle(f)
   if outline >= 0:
     discard TTF_SetFontOutline(font, cint(outline))
-  result = int(TTF_GetFontOutline(font))
 
 proc spacing*(f: Font): int =
   # GAP: spacing always returns 0 and ignores integral values, because the
@@ -126,13 +124,12 @@ proc spacing*(f: Font): int =
   discard f
   result = 0
 
-proc spacing*(f: Font; spacing: float32): int =
+proc `spacing=`*(f: Font; spacing: float32) =
   # GAP: spacing always returns 0 and ignores integral values, because the
   # installed SDL3_ttf 3.2.2 has no TTF_SetFontCharSpacing /
   # TTF_GetFontCharSpacing (KIT targets SDL_ttf 3.3).
   discard f
   discard spacing
-  result = 0
 
 proc align*(f: Font): Align =
   let current = TTF_GetFontWrapAlignment(handle(f))
@@ -143,30 +140,29 @@ proc align*(f: Font): Align =
   else:
     result = Right
 
-proc align*(f: Font; a: Align) =
+proc `align=`*(f: Font; a: Align) =
   TTF_SetFontWrapAlignment(handle(f), TTF_HorizontalAlignment(ord(a)))
 
 proc direction*(f: Font): Direction =
   result = Direction(int(TTF_GetFontDirection(handle(f))))
 
-proc direction*(f: Font; a: Direction) =
+proc `direction=`*(f: Font; a: Direction) =
   if a != Invalid:
     discard TTF_SetFontDirection(handle(f), TTF_Direction(ord(a)))
 
 proc hinting*(f: Font): Hinting =
   result = Hinting(int(TTF_GetFontHinting(handle(f))))
 
-proc hinting*(f: Font; a: Hinting) =
+proc `hinting=`*(f: Font; a: Hinting) =
   if a != Invalid:
     TTF_SetFontHinting(handle(f), TTF_HintingFlags(ord(a)))
 
 proc bake*(f: Font; s: string; quality = Quality.Blended;
-    fg = 0xFFFFFFFF'u32; bg = 0xFF000000'u32; width = 0): nil ptr SDL_Surface =
+    fg: Color = colWhite; bg: Color = colBlack;
+    width = 0): nil ptr SDL_Surface =
   let font = handle(f)
-  let black = SDL_Color(r: color.r(fg), g: color.g(fg), b: color.b(fg),
-    a: color.a(fg))
-  let white = SDL_Color(r: color.r(bg), g: color.g(bg), b: color.b(bg),
-    a: color.a(bg))
+  let black = SDL_Color(r: r(fg), g: g(fg), b: b(fg), a: a(fg))
+  let white = SDL_Color(r: r(bg), g: g(bg), b: b(bg), a: a(bg))
   let wrap = if width < 0: high(cint) else: cint(width)
   var s = s
   let text = toCString(s)

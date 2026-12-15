@@ -12,9 +12,9 @@ proc demo(ev: Event) =
     if emitPtr.`type` == SDL_EVENT_QUIT:
       app.quit(0)
   if ev.tick > 0:
-    let tex = webcam.capture(1) # capture texture from webcam #1
+    let tex = captureWebcam(1) # capture texture from webcam #1
 
-    render.clear(color.hex("#001"))
+    render.clear(rgb(0, 0, 17))
 
     mesh.clear()
     mesh.vertex(float2(0, 0), float4(1, 1, 1, 1), float2(0, 0)) # xy, tint, uv

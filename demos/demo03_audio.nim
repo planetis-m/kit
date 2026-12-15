@@ -7,22 +7,22 @@ var audioFile = path("demos/art/tada.wav")
 
 proc demo(ev: Event) =
   discard ev
-  var sample = audio.open(audioFile)
-  if sample == Sample(0):
+  var sample = loadSound(audioFile)
+  if sample == Sound(0):
     syncio.quit("cannot load audio file")
 
-  listener.position([0'f32, 0, 0])
+  setListenerPosition([0'f32, 0, 0])
 
   var pos: array[3, float32] = [10, 0, 10]
-  var source = speaker.open(pos)
-  discard speaker.play(source, sample)
+  var source = newSpeaker(pos)
+  source.play(sample)
 
   var t = -clock.seconds()
 
-  while speaker.playing(source) != Speaker(0):
+  while source.playing:
     pos[0] = float32(sin(clock.seconds()) * 10)
     pos[2] = float32(cos(clock.seconds()) * 10)
-    discard speaker.position(source, pos)
+    source.position = pos
     clock.sleep(initDuration(milliseconds = 16))
 
   t += clock.seconds()
@@ -31,8 +31,8 @@ proc demo(ev: Event) =
     timeStr = " " & timeStr
   echo &(timeStr, "s")
 
-  speaker.close(source)
-  audio.close(sample)
+  close(source)
+  close(sample)
 
   app.quit(0)
 

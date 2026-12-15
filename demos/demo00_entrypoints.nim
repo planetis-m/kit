@@ -42,7 +42,7 @@ proc entry3(ev: Event) =
             keyboard.held(RightAlt))):
         app.quit(0)
 
-      render.clear(color.hex("#102"))
+      render.clear(rgb(17, 0, 34))
       render.present()
     echo "bye!\n"
     app.quit(0)
@@ -68,7 +68,7 @@ proc entry4(ev: Event) =
           keyboard.held(RightAlt))):
       app.quit(0)
 
-    render.clear(color.hex("#102"))
+    render.clear(rgb(17, 0, 34))
     render.present()
   if ev.quit:
     echo "bye!\n"

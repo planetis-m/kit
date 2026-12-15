@@ -4,15 +4,15 @@ import std/[syncio, assertions, strutils]
 import kit
 import kit/sdl
 
-proc main() =
-  assert color.hex("#fff") == 0xFFFFFFFF'u32
+proc main() {.raises.} =
+  assert parseColor("#fff") == colWhite
   assert strings.match("hello.c", "*.c")
   assert kit.version() == "0.0.0"
   assert ease.ping(1, Linear) == 1
   assert not keyboard.down(Escape)
   assert render.open(320, 240, area = 0.5)
   assert display.count() >= 1
-  render.clear(Black)
+  render.clear(colBlack)
   render.present()
   assert kit.loop(true)
   assert SDL_EVENT_QUIT == 0x100
@@ -37,7 +37,10 @@ proc main() =
   endFrame()
   assert ctx.stats.linesSubmitted > 0
   destroyContext(created)
-  assert color.r(0x11223344) == 68
+  assert r(Color(0x11223344)) == 0x11
   echo "ok"
 
-main()
+try:
+  main()
+except:
+  quit "FAILURE: tkit"

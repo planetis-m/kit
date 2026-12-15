@@ -5,7 +5,7 @@
 
 {.feature: "assumeSync".}
 
-import std/math
+import std/[colors, math]
 import kit/ffi/[sdl_core, sdl_video]
 
 # -----------------------------------------------------------------------------
@@ -56,39 +56,30 @@ type
     farZ*: float32
 
 # -----------------------------------------------------------------------------
-# Color helpers
-
-type
-  Rgba* = SDL_Color
-
-proc rgb*(r, g, b: uint8): Rgba =
-  result = Rgba(r: r, g: g, b: b, a: 255)
-
-proc rgba*(r, g, b, a: uint8): Rgba =
-  result = Rgba(r: r, g: g, b: b, a: a)
+# Colors (std/colors Color)
 
 const
-  DdBlack* = Rgba(r: 0, g: 0, b: 24, a: 255)
-  DdBlue* = Rgba(r: 0, g: 51, b: 225, a: 255)
-  DdRed* = Rgba(r: 140, g: 15, b: 0, a: 255)
-  DdBrown1* = Rgba(r: 140, g: 15, b: 0, a: 255)
-  DdBrown2* = Rgba(r: 216, g: 146, b: 1, a: 255)
-  DdLime* = Rgba(r: 164, g: 233, b: 0, a: 255)
-  DdGreen2* = Rgba(r: 164, g: 233, b: 0, a: 255)
-  DdGreen* = Rgba(r: 16, g: 180, b: 20, a: 255)
-  DdCyan* = Rgba(r: 0, g: 152, b: 196, a: 255)
-  DdBlue2* = Rgba(r: 0, g: 152, b: 196, a: 255)
-  DdWhite* = Rgba(r: 230, g: 230, b: 255, a: 255)
-  DdGray* = Rgba(r: 230, g: 230, b: 255, a: 255)
-  DdGray2* = Rgba(r: 145, g: 145, b: 145, a: 255)
-  DdPurple* = Rgba(r: 120, g: 0, b: 200, a: 255)
-  DdMagenta* = Rgba(r: 185, g: 0, b: 83, a: 255)
-  DdOrange* = Rgba(r: 240, g: 75, b: 0, a: 255)
-  DdYellow* = Rgba(r: 243, g: 232, b: 1, a: 255)
-  DdTurquoise* = Rgba(r: 0, g: 232, b: 145, a: 255)
-  DdCyan2* = Rgba(r: 0, g: 200, b: 255, a: 255)
-  DdWhite2* = Rgba(r: 255, g: 255, b: 200, a: 255)
-  DdYellow2* = Rgba(r: 255, g: 255, b: 200, a: 255)
+  DdBlack* = Color(0x000018FF)
+  DdBlue* = Color(0x0033E1FF)
+  DdRed* = Color(0x8C0F00FF'u32)
+  DdBrown1* = Color(0x8C0F00FF'u32)
+  DdBrown2* = Color(0xD89201FF'u32)
+  DdLime* = Color(0xA4E900FF'u32)
+  DdGreen2* = Color(0xA4E900FF'u32)
+  DdGreen* = Color(0x10B414FF)
+  DdCyan* = Color(0x0098C4FF)
+  DdBlue2* = Color(0x0098C4FF)
+  DdWhite* = Color(0xE6E6FFFF'u32)
+  DdGray* = Color(0xE6E6FFFF'u32)
+  DdGray2* = Color(0x919191FF'u32)
+  DdPurple* = Color(0x7800C8FF)
+  DdMagenta* = Color(0xB90053FF'u32)
+  DdOrange* = Color(0xF04B00FF'u32)
+  DdYellow* = Color(0xF3E801FF'u32)
+  DdTurquoise* = Color(0x00E891FF)
+  DdCyan2* = Color(0x00C8FFFF)
+  DdWhite2* = Color(0xFFFFC8FF'u32)
+  DdYellow2* = Color(0xFFFFC8FF'u32)
 
 # -----------------------------------------------------------------------------
 # Depth fade and style
@@ -118,7 +109,7 @@ const
 type
   Line* = object
     a*, b*: Vec3
-    color*: Rgba
+    color*: Color
     group*: GroupId
     noCull*: bool
     thickness*: float32
@@ -129,7 +120,7 @@ type
 
   Label* = object
     pos*: Vec3
-    color*: Rgba
+    color*: Color
     group*: GroupId
     expire*: float64
     text*: array[DdLabelMaxLen, char]
@@ -143,8 +134,8 @@ type
     labelsDrawn*: int
 
   Context* = object
-    ddColors*: array[DdColorCapacity, Rgba]
-    ddColorInuse*: ptr Rgba
+    ddColors*: array[DdColorCapacity, Color]
+    ddColorInuse*: ptr Color
     renderer*: nil ptr SDL_Renderer
     vpW*, vpH*: int
     cam*: Camera
@@ -449,13 +440,13 @@ proc setStyle*(style: Style) =
 proc resetStyle*() =
   ctx.curStyle = Style()
 
-proc color*(c: Rgba) =
+proc color*(c: Color) =
   ctx.ddColorInuse[] = c
 
-proc pushColor*(c: Rgba) =
+proc pushColor*(c: Color) =
   let base = cast[uint](addr ctx.ddColors[0])
   let cur = cast[uint](ctx.ddColorInuse)
-  let idx = int((cur - base) div uint(sizeof(Rgba)))
+  let idx = int((cur - base) div uint(sizeof(Color)))
   if idx < DdColorCapacity - 1:
     ctx.ddColorInuse = addr ctx.ddColors[idx + 1]
     ctx.ddColorInuse[] = c
@@ -470,7 +461,7 @@ proc popColors*(num: int) =
     let base = cast[uint](addr ctx.ddColors[0])
     let cur = cast[uint](ctx.ddColorInuse)
     if cur > base:
-      let idx = int((cur - base) div uint(sizeof(Rgba)))
+      let idx = int((cur - base) div uint(sizeof(Color)))
       ctx.ddColorInuse = addr ctx.ddColors[idx - 1]
     dec n
 
@@ -566,7 +557,7 @@ proc depth(p: Vec3): float32 =
     vec3(0, 1, 0), 1e-8)
   result = dot(p - ctx.cam.position, fwd)
 
-proc fade(c: Rgba; a, b: Vec3): Rgba =
+proc fade(c: Color; a, b: Vec3): Color =
   result = c
   if ctx.depthFade.enabled:
     let mid = 0.5 * (a + b)
@@ -1276,7 +1267,7 @@ proc axes*(origin, axisX, axisY, axisZ: Vec3; length: float32) =
   popColors(1)
 
 proc grid*(center: Vec3; cellSize: float32; cells: int;
-    majorColor, minorColor: Rgba; subdivisions: int) =
+    majorColor, minorColor: Color; subdivisions: int) =
   let half = cellSize * float32(cells) * 0.5
   if subdivisions > 1:
     let bak = ctx.ddColorInuse[]

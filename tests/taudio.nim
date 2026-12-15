@@ -1,5 +1,5 @@
 import std/[assertions, syncio, dirs, paths, strutils]
-import kit/[types, audio, speaker, listener, file]
+import kit/[types, audio, file]
 import kit/ffi/[al, sdl_core]
 
 {.feature: "assumeSync".}
@@ -58,72 +58,72 @@ proc main() {.raises.} =
 
   # durations: 8000 frames at 8000 Hz = 1000 ms; 4410 stereo frames at
   # 44100 Hz = 100 ms.
-  var mono = audio.open(monoPath)
-  assert mono != Sample(0)
-  assert audio.duration(mono) == 1000
-  var stereo = audio.open(stereoPath)
-  assert stereo != Sample(0)
-  assert audio.duration(stereo) == 100
+  var mono = loadSound(monoPath)
+  assert mono != Sound(0)
+  assert mono.duration == 1000
+  var stereo = loadSound(stereoPath)
+  assert stereo != Sound(0)
+  assert stereo.duration == 100
 
   # missing file: 0 and KIT's SDL_Log line
   SDL_SetLogOutputFunction(captureLog, nil)
   logCount = 0
   logText = ""
-  let missing = audio.open(missingPath)
-  assert missing == Sample(0)
+  let missing = loadSound(missingPath)
+  assert missing == Sound(0)
   assert logCount == 1
   assert logText.startsWith("Loading '" & $missingPath & "' failed!")
 
-  # speaker lifecycle and chaining setters
-  var spk = speaker.open([10'f32, 0, 10])
+  # speaker lifecycle and property setters
+  var spk = newSpeaker([10'f32, 0, 10])
   assert spk != Speaker(0)
-  var spk2 = speaker.open()
+  var spk2 = newSpeaker()
   assert spk2 != Speaker(0)
-  assert speaker.range(spk, minDistance = 1, maxDistance = 100,
-    rollOff = 2) == spk
-  assert speaker.relative(spk, false) == spk
-  assert speaker.position(spk, [1'f32, 2, 3]) == spk
-  assert speaker.velocity(spk, [0'f32, 0, 0]) == spk
-  assert speaker.direction(spk, [0'f32, 0, -1]) == spk
-  assert speaker.loop(spk, true) == spk
-  assert speaker.volume(spk, -1) == spk
-  assert speaker.pitch(spk, 0) == spk
-  assert speaker.play(spk, mono) == spk
-  assert speaker.playing(spk) == spk
-  assert speaker.stopped(spk) == Speaker(0)
-  assert speaker.paused(spk) == Speaker(0)
-  assert speaker.pause(spk) == spk
-  assert speaker.paused(spk) == spk
-  assert speaker.resume(spk) == spk
-  assert speaker.playing(spk) == spk
-  assert speaker.stop(spk) == spk
-  assert speaker.stopped(spk) == spk
-  assert speaker.playing(spk) == Speaker(0)
-  speaker.close(spk)
+  setRange(spk, minDistance = 1, maxDistance = 100, rollOff = 2)
+  spk.relative = false
+  spk.position = [1'f32, 2, 3]
+  spk.velocity = [0'f32, 0, 0]
+  spk.direction = [0'f32, 0, -1]
+  spk.looping = true
+  spk.volume = -1
+  spk.pitch = 0
+  spk.play(mono)
+  assert spk.playing
+  assert not spk.stopped
+  assert not spk.paused
+  spk.pause()
+  assert spk.paused
+  assert not spk.playing
+  spk.resume()
+  assert spk.playing
+  spk.stop()
+  assert spk.stopped
+  assert not spk.playing
+  close(spk)
   assert spk == Speaker(0)
-  speaker.close(spk2)
+  close(spk2)
   assert spk2 == Speaker(0)
 
   # listener setters and distance model names produce no OpenAL errors
   discard alGetError()
   logCount = 0
   logText = ""
-  listener.volume(0.5)
-  listener.volume(-1)
-  listener.volume(2)
-  listener.position([0'f32, 0, 0])
-  listener.velocity([0'f32, 0, 0])
-  listener.orientation([0'f32, 0, -1],
+  setListenerVolume(0.5)
+  setListenerVolume(-1)
+  setListenerVolume(2)
+  setListenerPosition([0'f32, 0, 0])
+  setListenerVelocity([0'f32, 0, 0])
+  setListenerOrientation([0'f32, 0, -1],
     [0'f32, 1, 0])
-  listener.doppler(1, 343.3)
-  listener.doppler(-1, 343.3)
-  listener.model(Inverse)
-  listener.model(InverseClamped)
-  listener.model(Linear)
-  listener.model(LinearClamped)
-  listener.model(Exponent)
-  listener.model(ExponentClamped)
-  listener.model(None)
+  setListenerDoppler(1, 343.3)
+  setListenerDoppler(-1, 343.3)
+  setListenerModel(Inverse)
+  setListenerModel(InverseClamped)
+  setListenerModel(Linear)
+  setListenerModel(LinearClamped)
+  setListenerModel(Exponent)
+  setListenerModel(ExponentClamped)
+  setListenerModel(None)
   assert logCount == 0
 
   # OpenAL version string
@@ -131,10 +131,10 @@ proc main() {.raises.} =
   assert version != nil
   assert ($version).len > 0
 
-  audio.close(mono)
-  assert mono == Sample(0)
-  audio.close(stereo)
-  assert stereo == Sample(0)
+  close(mono)
+  assert mono == Sound(0)
+  close(stereo)
+  assert stereo == Sound(0)
   discard tryRemoveFile(monoPath)
   discard tryRemoveFile(stereoPath)
   echo "ok"

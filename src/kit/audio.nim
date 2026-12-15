@@ -1,5 +1,6 @@
 ## KIT's audio service on MojoAL: decodes files to 16-bit PCM and stores them
-## in OpenAL buffers. Opening OpenAL is a module-init action (kit.c:112).
+## in OpenAL buffers, with OpenAL speaker sources and the listener. Opening
+## OpenAL is a module-init action (kit.c:112).
 
 {.feature: "assumeSync".}
 
@@ -105,11 +106,11 @@ proc decodeAudio(file: Path): DecodedAudio =
         cast[ptr int16](result.buf))
       drflac_close(flac)
 
-proc open*(file: Path): Sample =
+proc loadSound*(file: Path): Sound =
   let decoded = decodeAudio(file)
   if decoded.buf == nil:
     sdlLog(&("Loading '", $file, "' failed! ", $SDL_GetError()))
-    result = Sample(0)
+    result = Sound(0)
   else:
     var fmt: ALenum = AL_NONE
     if decoded.spec.format == SDL_AUDIO_U8 and decoded.spec.channels == 1:
@@ -142,22 +143,22 @@ proc open*(file: Path): Sample =
     if fmt == AL_NONE:
       sdlLog(&("Can't queue '", $file, "', format not supported by the AL."))
       SDL_free(decoded.buf)
-      result = Sample(0)
+      result = Sound(0)
     else:
       var bid: ALuint = 0
       alGenBuffers(1, addr bid)
       if alGetError() != AL_NO_ERROR:
         SDL_free(decoded.buf)
-        result = Sample(0)
+        result = Sound(0)
       else:
         alCheck("al_audio_new",
           "alBufferData(bid, fmt, buf, buflen, spec.freq)",
           alBufferData(bid, fmt, decoded.buf,
             ALsizei(decoded.buflen), decoded.spec.freq))
         SDL_free(decoded.buf)
-        result = Sample(bid)
+        result = Sound(bid)
 
-proc duration*(s: Sample): int =
+proc duration*(s: Sound): int =
   let buffer = ALuint(uint32(s))
   result = 0
   if buffer != 0:
@@ -177,8 +178,173 @@ proc duration*(s: Sample): int =
         let ms = (1000 * float64(frames)) / float64(hz)
         result = int(ms)
 
-proc close*(s: var Sample) =
+proc close*(s: var Sound) =
   var bid = ALuint(uint32(s))
   alCheck("al_audio_free", "alDeleteBuffers(1, &bid)",
     alDeleteBuffers(1, addr bid))
-  s = Sample(0)
+  s = Sound(0)
+
+proc initSpeaker(hasPosition: bool; position: array[3, float32]): Speaker =
+  var sid: ALuint = 0
+  alGenSources(1, addr sid)
+  if alGetError() != AL_NONE:
+    result = Speaker(0)
+  else:
+    alCheck("al_speaker_new", "alSourcef(sid, AL_MIN_GAIN, 0.0f)",
+      alSourcef(sid, AL_MIN_GAIN, 0))
+    alCheck("al_speaker_new", "alSourcef(sid, AL_MAX_GAIN, 1.0f)",
+      alSourcef(sid, AL_MAX_GAIN, 1))
+    let audio3d = hasPosition and
+      (position[0] > 1 or position[0] < -1 or
+       position[1] > 1 or position[1] < -1 or
+       position[2] > 1 or position[2] < -1)
+    let relativePos: cint = if audio3d: 0 else: 1
+    alSourcei(sid, AL_SOURCE_RELATIVE, relativePos)
+    if hasPosition:
+      var p = position
+      alSourcefv(sid, AL_POSITION, addr p[0])
+    result = Speaker(sid)
+
+proc newSpeaker*(position: array[3, float32]): Speaker =
+  result = initSpeaker(true, position)
+
+proc newSpeaker*(): Speaker =
+  result = initSpeaker(false, [0'f32, 0, 0])
+
+proc setRange*(s: Speaker; minDistance: float32 = 1;
+    maxDistance: float32 = high(float32); rollOff: float32 = 1) =
+  let source = ALuint(uint32(s))
+  # Distance at which attenuation begins.
+  alSourcef(source, AL_REFERENCE_DISTANCE, minDistance)
+  # Maximum distance for attenuation in clamped distance models.
+  alSourcef(source, AL_MAX_DISTANCE, maxDistance)
+  # How quickly the sound fades with distance.
+  alSourcef(source, AL_ROLLOFF_FACTOR, rollOff)
+
+proc `relative=`*(s: Speaker; relativePos: bool) =
+  let value: cint = if relativePos: 1 else: 0
+  alSourcei(ALuint(uint32(s)), AL_SOURCE_RELATIVE, value)
+
+proc `position=`*(s: Speaker; p: array[3, float32]) =
+  var v = p
+  alSourcefv(ALuint(uint32(s)), AL_POSITION, addr v[0])
+
+proc `velocity=`*(s: Speaker; v: array[3, float32]) =
+  var copy = v
+  alSourcefv(ALuint(uint32(s)), AL_VELOCITY, addr copy[0])
+
+proc `direction=`*(s: Speaker; d: array[3, float32]) =
+  var copy = d
+  alSourcefv(ALuint(uint32(s)), AL_DIRECTION, addr copy[0])
+
+proc `looping=`*(s: Speaker; on: bool) =
+  let value: cint = if on: 1 else: 0
+  alSourcei(ALuint(uint32(s)), AL_LOOPING, value)
+
+proc `volume=`*(s: Speaker; v: float32) =
+  let value: float32 =
+    if v <= 0: 1e-5
+    elif v >= 1: 1
+    else: v
+  alSourcef(ALuint(uint32(s)), AL_GAIN, value)
+
+proc `pitch=`*(s: Speaker; p: float32) =
+  let value: float32 =
+    if p <= 0: 1e-5
+    elif p >= 10: 10
+    else: p
+  alSourcef(ALuint(uint32(s)), AL_PITCH, value)
+
+proc stop*(s: Speaker) =
+  let source = ALuint(uint32(s))
+  alCheck("al_speaker_stop", "alSourceStop(source)",
+    alSourceStop(source))
+  alCheck("al_speaker_stop", "alSourcei(source, AL_BUFFER, 0)",
+    alSourcei(source, AL_BUFFER, 0))
+
+proc play*(s: Speaker; sample: Sound) =
+  stop(s)
+  if sample != Sound(0):
+    let source = ALuint(uint32(s))
+    alCheck("al_speaker_play", "alSourcei(source, AL_BUFFER, sample)",
+      alSourcei(source, AL_BUFFER, ALint(uint32(sample))))
+    alCheck("al_speaker_play", "alSourcePlay(source)",
+      alSourcePlay(source))
+
+proc pause*(s: Speaker) =
+  alSourcePause(ALuint(uint32(s)))
+
+proc resume*(s: Speaker) =
+  alSourcePlay(ALuint(uint32(s)))
+
+proc playing*(s: Speaker): bool =
+  var state: ALint = 0
+  alGetSourcei(ALuint(uint32(s)), AL_SOURCE_STATE, addr state)
+  result = state == AL_PLAYING
+
+proc stopped*(s: Speaker): bool =
+  var state: ALint = 0
+  alGetSourcei(ALuint(uint32(s)), AL_SOURCE_STATE, addr state)
+  result = state == AL_STOPPED
+
+proc paused*(s: Speaker): bool =
+  var state: ALint = 0
+  alGetSourcei(ALuint(uint32(s)), AL_SOURCE_STATE, addr state)
+  result = state == AL_PAUSED
+
+proc close*(s: var Speaker) =
+  stop(s)
+  var sid = ALuint(uint32(s))
+  alCheck("al_speaker_free", "alDeleteSources(1, &sid)",
+    alDeleteSources(1, addr sid))
+  s = Speaker(0)
+
+type
+  DistanceModel* {.pure.} = enum
+    None = 0
+    Inverse = 0xD001
+    InverseClamped = 0xD002
+    Linear = 0xD003
+    LinearClamped = 0xD004
+    Exponent = 0xD005
+    ExponentClamped = 0xD006
+
+proc setListenerVolume*(v: float32) =
+  let value: float32 =
+    if v <= 0: 1e-5
+    elif v >= 1: 1
+    else: v
+  alCheck("al_listener_volume",
+    "alListenerf( AL_GAIN, volume <= 0 ? 1e-5f : volume >= 1 ? 1.f : volume )",
+    alListenerf(AL_GAIN, value))
+
+proc setListenerPosition*(p: array[3, float32]) =
+  var v = p
+  alCheck("al_listener_position", "alListenerfv( AL_POSITION, position )",
+    alListenerfv(AL_POSITION, addr v[0]))
+
+proc setListenerVelocity*(v: array[3, float32]) =
+  var copy = v
+  alCheck("al_listener_velocity", "alListenerfv( AL_VELOCITY, velocity )",
+    alListenerfv(AL_VELOCITY, addr copy[0]))
+
+proc setListenerOrientation*(normDir, normUp: array[3, float32]) =
+  # KIT negates the up vector.
+  var orientation6: array[6, float32] = [
+    normDir[0], normDir[1], normDir[2],
+    normUp[0], normUp[1], normUp[2]
+  ]
+  alCheck("al_listener_orientation",
+    "alListenerfv( AL_ORIENTATION, orientation6 )",
+    alListenerfv(AL_ORIENTATION, addr orientation6[0]))
+
+proc setListenerDoppler*(factor, speedOfSound: float32) =
+  alCheck("al_listener_doppler", "alSpeedOfSound(speed_of_sound_meters_sec)",
+    alSpeedOfSound(speedOfSound))
+  let clamped: float32 = if factor < 0: 1e-5 else: factor
+  alCheck("al_listener_doppler", "alDopplerFactor(factor < 0 ? 1e-5f : factor )",
+    alDopplerFactor(clamped))
+
+proc setListenerModel*(distanceModel: DistanceModel) =
+  alCheck("al_listener_model", "alDistanceModel( value )",
+    alDistanceModel(ALenum(ord(distanceModel))))

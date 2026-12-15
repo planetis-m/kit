@@ -18,15 +18,15 @@ var by: float32 = 500
 # ---------------------------------------------------------------------------
 # tiny colored rectangle helper
 
-proc drawRect(x, y, w, h: float32; col: uint32) =
-  discard SDL_SetRenderDrawColor(render.handle(), color.r(col), color.g(col),
-    color.b(col), color.a(col))
+proc drawRect(x, y, w, h: float32; col: Color) =
+  discard SDL_SetRenderDrawColor(render.handle(), r(col), g(col),
+    b(col), a(col))
   var r = SDL_FRect(x: x, y: y, w: w, h: h)
   discard SDL_RenderFillRect(render.handle(), addr r)
 
-proc drawRectb(x, y, w, h: float32; col: uint32) =
-  discard SDL_SetRenderDrawColor(render.handle(), color.r(col), color.g(col),
-    color.b(col), color.a(col))
+proc drawRectb(x, y, w, h: float32; col: Color) =
+  discard SDL_SetRenderDrawColor(render.handle(), r(col), g(col),
+    b(col), a(col))
   var r = SDL_FRect(x: x, y: y, w: w, h: h)
   discard SDL_RenderRect(render.handle(), addr r)
 
@@ -63,10 +63,10 @@ proc section(title: string) =
 # key indicator: a small colored pill per key
 
 proc keyPill(labelStr: string; val: bool) =
-  let col = if val: color.hex("#4f8") else: color.hex("#444")
-  let cr = float32(color.r(col)) / 255
-  let cg = float32(color.g(col)) / 255
-  let cb = float32(color.b(col)) / 255
+  let col = if val: rgb(68, 255, 136) else: rgb(68, 68, 68)
+  let cr = float32(r(col)) / 255
+  let cg = float32(g(col)) / 255
+  let cb = float32(b(col)) / 255
   igPushStyleColor_Vec4(ImGuiCol_Button,
     ImVec4(x: cr, y: cg, z: cb, w: 0.9))
   igPushStyleColor_Vec4(ImGuiCol_ButtonHovered,
@@ -87,9 +87,9 @@ proc drawMouseVis(ox, oy: float32) =
   let mx = mouse.get(X)
   let my = mouse.get(Y)
   # crosshair at mouse position
-  let col = if mouse.held(Left): color.hex("#f84")
-    elif mouse.held(Right): color.hex("#48f")
-    else: color.hex("#fff")
+  let col = if mouse.held(Left): rgb(255, 136, 68)
+    elif mouse.held(Right): rgb(68, 136, 255)
+    else: rgb(255, 255, 255)
   var w = cint(0)
   var h = cint(0)
   discard SDL_GetWindowSize(window.handle(), addr w, addr h)
@@ -102,7 +102,7 @@ proc drawMouseVis(ox, oy: float32) =
   if wheel != 0:
     drawRect(px + 12,
       py + (if wheel > 0: -8'f32 else: 4'f32),
-      4, 4, color.hex("#ff0"))
+      4, 4, rgb(255, 255, 0))
 
 # ---------------------------------------------------------------------------
 # gamepad visualiser
@@ -189,22 +189,22 @@ proc drawTouchVis() =
       let ty = touch.y(i)
       let pr = touch.pressure(i)
       # outer ring
-      let col = color.rgba(80, 200, 255, 200)
+      let col = rgba(80'u8, 200'u8, 255'u8, 200'u8)
       let r = 20 + pr * 20
       drawRectb(tx - r, ty - r, r * 2, r * 2, col)
       # center dot
       drawRect(tx - 4, ty - 4, 8, 8,
-        color.rgba(255, 255, 255, 220))
+        rgba(255'u8, 255'u8, 255'u8, 220'u8))
     inc i
   # pinch / rotate indicators
   let pinch = touch.pinch()
   let rot = touch.rotate()
   if pinch != 0:
     drawRect(20, 20, 8 + pinch * 200, 8,
-      color.hex("#ff0"))
+      rgb(255, 255, 0))
   if rot != 0:
     drawRect(20, 36, 8 + rot * 2, 8,
-      color.hex("#f80"))
+      rgb(255, 136, 0))
 
 # ---------------------------------------------------------------------------
 # main demo
@@ -242,7 +242,7 @@ proc demo(ev: Event) =
     # NOT PORTED (Lua): if(input.action("fullscreen")) window_fullscreen(window_fullscreen(-1)^1);
 
     # --- render background ---
-    render.clear(color.hex("#0a0a14"))
+    render.clear(rgb(10, 10, 20))
 
     # draw touch points directly on screen (before imgui)
     drawTouchVis()
@@ -482,7 +482,7 @@ proc demo(ev: Event) =
     # NOT PORTED (Lua):                color.hex("#4f8");
     # NOT PORTED (Lua): draw_rect(bx-16, by-16, 32, 32, col);
     drawRectb(bx - 17, by - 17, 34, 34,
-      color.hex("#fff"))
+      rgb(255, 255, 255))
 
     imgui.finish()
     render.present()

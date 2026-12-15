@@ -20,7 +20,7 @@ proc demo(ev: Event) =
     let blue = float32(0.5 + 0.5 * sin(now + PI * 4 / 3))
 
     # clear the window to the draw color.
-    render.clear(color.rgb(red * 255, green * 255, blue * 255))
+    render.clear(rgba(red * 255, green * 255, blue * 255, 255))
 
     # bring the newly-cleared rendering on the screen.
     render.present()

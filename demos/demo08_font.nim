@@ -51,12 +51,12 @@ type
     messageTex: nil ptr SDL_Texture
     messageRect: SDL_FRect
 
-proc drawScene(scene: var Scene; rgba: uint32) =
+proc drawScene(scene: var Scene; col: Color) =
   let renderer = scene.renderer
 
   # Clear the background to background color
-  discard SDL_SetRenderDrawColor(renderer, color.r(rgba), color.g(rgba),
-    color.b(rgba), color.a(rgba))
+  discard SDL_SetRenderDrawColor(renderer, r(col), g(col), b(col),
+    a(col))
   discard SDL_RenderClear(renderer)
 
   # update text (1)
@@ -85,63 +85,63 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
     scene.done = true
   of SDLK_A:
     # A: Cycle alignment
-    let wrap = font.align(f)
+    let wrap = f.align
     if wrap == Left:
-      font.align(f, Center)
+      f.align = Center
     elif wrap == Center:
-      font.align(f, Right)
+      f.align = Right
     elif wrap == Right:
-      font.align(f, Left)
+      f.align = Left
   of SDLK_B:
     # B: Toggle bold style
-    discard font.bold(f, not font.bold(f))
+    f.bold = not f.bold
   of SDLK_I:
     # I: Toggle italic style
-    discard font.italic(f, not font.italic(f))
+    f.italic = not f.italic
   of SDLK_S:
     # S: Toggle strike-through style
-    discard font.strike(f, not font.strike(f))
+    f.strike = not f.strike
   of SDLK_U:
     # U: Toggle underline style
-    discard font.underline(f, not font.underline(f))
+    f.underline = not f.underline
   of SDLK_O:
     # O: Toggle outline
-    discard font.outline(f, font.outline(f) xor 1)
+    f.outline = f.outline xor 1
   of SDLK_DOWN:
     # DOWN: Increase font size
-    discard font.size(f, font.size(f) + 1)
+    f.size = f.size + 1
   of SDLK_UP:
     # UP: Decrease font size
-    discard font.size(f, font.size(f) - 1)
+    f.size = f.size - 1
   of SDLK_H:
     # H: Toggle hinting & pixel grid
-    let hint = font.hinting(f)
+    let hint = f.hinting
     echo hint
     if hint == None:
-      font.hinting(f, Normal)
+      f.hinting = Normal
     elif hint == Normal:
-      font.hinting(f, Light)
+      f.hinting = Light
     elif hint == Light:
-      font.hinting(f, Mono)
+      f.hinting = Mono
     elif hint == Mono:
-      font.hinting(f, None)
+      f.hinting = None
   of SDLK_R:
     # R: Toggle layout direction
-    let dir = font.direction(f)
+    let dir = f.direction
     if dir == Ltr:
-      font.direction(f, Rtl)
+      f.direction = Rtl
     elif dir == Rtl:
-      font.direction(f, Ttb)
+      f.direction = Ttb
     elif dir == Ttb:
-      font.direction(f, Btt)
+      f.direction = Btt
     elif dir == Btt:
-      font.direction(f, Ltr)
+      f.direction = Ltr
   of SDLK_COMMA:
     # ,: Decrease layout spacing
-    discard font.spacing(f, float32(font.spacing(f) - 1))
+    f.spacing = float32(f.spacing - 1)
   of SDLK_PERIOD:
     # .: Increase layout spacing
-    discard font.spacing(f, float32(font.spacing(f) + 1))
+    f.spacing = float32(f.spacing + 1)
   else:
     discard
 
@@ -155,11 +155,11 @@ proc demo(ev: Event) =
     captionRect: SDL_Rect(x: 0, y: 0, w: 0, h: 0),
     messageTex: nil,
     messageRect: SDL_FRect(x: 0, y: 0, w: 0, h: 0))
-  let white = color.rgba(200, 100, 0, 255)
-  let black = color.rgba(255, 255, 255, 255)
+  let white = rgb(200, 100, 0)
+  let black = rgb(255, 255, 255)
 
   # Open the font file with the requested point size
-  var myfont = font.open(fontSize, fontFiles, sdf = sdf)
+  var myfont = loadFont(fontFiles, fontSize, sdf = sdf)
 
   # Create a window
   scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0)
@@ -177,10 +177,10 @@ proc demo(ev: Event) =
 
   # Show which font file we're looking at
   var captionText = &("Font test\n", DefaultText, "\n", Help)
-  scene.caption = TTF_CreateText(engine, font.handle(myfont),
+  scene.caption = TTF_CreateText(engine, handle(myfont),
     toCString(captionText), csize_t(0))
-  discard TTF_SetTextColor(scene.caption, color.r(black), color.g(black),
-    color.b(black), color.a(black))
+  discard TTF_SetTextColor(scene.caption, r(black), g(black),
+    b(black), a(black))
   scene.captionRect.x = 4
   scene.captionRect.y = 4
   discard TTF_GetTextSize(scene.caption, addr scene.captionRect.w,
@@ -188,7 +188,7 @@ proc demo(ev: Event) =
 
   # Render and center the message
   let wrapWidth = 0
-  let text = font.bake(myfont, DefaultText, quality = quality, fg = black,
+  let text = bake(myfont, DefaultText, quality = quality, fg = black,
     bg = white, width = wrapWidth)
   if text == nil:
     syncio.quit(&("Couldn't bake font: ", $SDL_GetError()))
@@ -203,7 +203,7 @@ proc demo(ev: Event) =
 
   # KIT reads text->h after freeing the surface; the port keeps textH above.
   os.log(&("Font is generally ",
-    int(TTF_GetFontHeight(font.handle(myfont))), " big, and string is ",
+    int(TTF_GetFontHeight(handle(myfont))), " big, and string is ",
     textH, " big"))
 
   # Wait for a keystroke, and blit text on mouse press
@@ -226,7 +226,7 @@ proc demo(ev: Event) =
   SDL_DestroyTexture(scene.messageTex)
   TTF_DestroyText(scene.caption)
   TTF_DestroyRendererTextEngine(engine)
-  font.close(myfont)
+  close(myfont)
   TTF_Quit()
   SDL_Quit()
 

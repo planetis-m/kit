@@ -33,7 +33,7 @@ proc demo(ev: Event) =
 
   # Main loop
   if ev.tick > 0:
-    render.clear(color.hex("#001"))
+    render.clear(rgb(0, 0, 17))
     imgui.begin()
 
     # 1. Show the big demo window (Most of the sample code is in igShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).

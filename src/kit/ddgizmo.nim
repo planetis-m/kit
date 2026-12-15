@@ -7,7 +7,7 @@
 
 {.feature: "assumeSync".}
 
-import std/math
+import std/[colors, math]
 import kit/ddcore
 
 # -----------------------------------------------------------------------------
@@ -214,7 +214,7 @@ proc angleOnPlane(p, center, right, up: Vec3): float32 =
 # -----------------------------------------------------------------------------
 # COLOR
 
-proc gizmoCol(which, hot: GizmoAxis; dim: bool): Rgba =
+proc gizmoCol(which, hot: GizmoAxis; dim: bool): Color =
   var base =
     case which
     of X: DdRed
@@ -830,9 +830,9 @@ proc translate*(g: GizmoDesc) =
   # Centre sphere: 2D screen-pan handle: small yellow sphere
   let call =
     if g.hotAxis == All:
-      Rgba(r: 255, g: 255, b: 80, a: 255)
+      rgba(255, 255, 80, 255)
     else:
-      Rgba(r: 220, g: 200, b: 40, a: 200)
+      rgba(220, 200, 40, 200)
   color(call)
   sphereEx(g.origin, s * 0.045, 10)
 
@@ -864,9 +864,9 @@ proc rotate*(g: GizmoDesc) =
   let viewN = safeNormalize(g.origin - cam.position, vec3(0, 1, 0), 1e-8)
   let cview =
     if g.hotAxis == View:
-      Rgba(r: 255, g: 230, b: 50, a: 255)
+      rgba(255, 230, 50, 255)
     else:
-      Rgba(r: 200, g: 180, b: 40, a: 160)
+      rgba(200, 180, 40, 160)
 
   pushColor(cview)
   circle(g.origin, viewN, s * OuterRF, segs)
@@ -887,7 +887,7 @@ proc scale*(g: GizmoDesc) =
     if g.hotAxis == All:
       gizmoCol(All, g.hotAxis, false)
     else:
-      Rgba(r: 255, g: 220, b: 50, a: 255)
+      rgba(255, 220, 50, 255)
 
   let shaft = ShaftF
   let ch = CubeHF

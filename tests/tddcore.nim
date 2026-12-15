@@ -6,7 +6,7 @@
 ## are compared byte for byte. Math helpers and point projection are compared
 ## bit for bit.
 
-import std/[assertions, syncio, math]
+import std/[assertions, colors, syncio, math]
 import kit/sdl
 import kit/ffi/vendor
 import kit/[ddcore, dd]
@@ -194,7 +194,7 @@ proc cNdcToScreen(nx, ny: float32; out2: ptr CVec2)
 proc toC(v: Vec3): CVec3 =
   result = CVec3(x: v.x, y: v.y, z: v.z)
 
-proc toC(c: Rgba): CRgba =
+proc toC(c: Color): CRgba =
   result = CRgba(r: c.r, g: c.g, b: c.b, a: c.a)
 
 proc matToFlat(m: Mat4): array[16, float32] =
@@ -308,12 +308,12 @@ proc bEndFrame(b: Backend) =
   of C: cEndFrame()
   else: endFrame()
 
-proc bColor(b: Backend; c: Rgba) =
+proc bColor(b: Backend; c: Color) =
   case b
   of C: cColor(toC(c))
   else: color(c)
 
-proc bPushColor(b: Backend; c: Rgba) =
+proc bPushColor(b: Backend; c: Color) =
   case b
   of C: cPushColor(toC(c))
   else: pushColor(c)
@@ -435,7 +435,7 @@ proc bAxes(b: Backend; origin, axisX, axisY, axisZ: Vec3; length: float32) =
   of Debug: dd.axes(origin, axisX, axisY, axisZ, length)
 
 proc bGrid(b: Backend; center: Vec3; cellSize: float32; cells: int;
-    majorColor, minorColor: Rgba; subdivisions: int) =
+    majorColor, minorColor: Color; subdivisions: int) =
   case b
   of C: cGrid(toC(center), cellSize, cint(cells), toC(majorColor),
       toC(minorColor), cint(subdivisions))
@@ -1263,7 +1263,7 @@ proc checkPrismSegments() =
   pairEnd()
 
 proc main() =
-  assert sizeof(Rgba) == 4
+  assert sizeof(Color) == 4
   assert sizeof(CVec3) == 12
   assert sizeof(Mat4) == 64
 

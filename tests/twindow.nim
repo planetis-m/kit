@@ -1,4 +1,4 @@
-import std/[assertions, dirs, strutils, syncio, times]
+import std/[assertions, colors, dirs, strutils, syncio, times]
 import kit/ffi/[sdl_core, sdl_video, vendor]
 import kit/[file, kitapi, render, clock, types, window]
 
@@ -106,7 +106,7 @@ block frame_loop:
   assert title.find(" fps") >= 0
 
   for i in 0 ..< 3:
-    render.clear(0xFF112233'u32)
+    render.clear(rgb(0x33, 0x22, 0x11))
     render.present()
     assert kitapi.loop(true)
   assert window.title().find("KitWindowTest | ") >= 0
@@ -114,7 +114,7 @@ block frame_loop:
 
   # A second FPS window still keeps the title format after a rewrite.
   clock.sleep(initDuration(milliseconds = 520))
-  render.clear(0xFF445566'u32)
+  render.clear(rgb(0x66, 0x55, 0x44))
   render.present()
   assert kitapi.loop(true)
   let later = window.title()
@@ -190,7 +190,7 @@ block window_position_macros:
     SDL_WINDOWPOS_CENTERED)
 
 block render_save:
-  render.clear(0xFF336699'u32)
+  render.clear(rgb(0x99, 0x66, 0x33))
   render.present()
   let dir = path("nimcache/w1-graphics/tmp")
   let pngPath = dir / path("twindow.png")

@@ -603,6 +603,15 @@ works on the type and overloads by it: `close(tex)`, `tex.width`,
 replacing w14's `bold(f, on): bool` overloads. Setters return nothing; a
 setter that KIT chained (`speaker` returned the speaker) no longer does.
 
+**1a. No chaining, no echo.** A setter returns nothing: not the object
+(KIT's speaker chaining) and not the new or old value (KIT's
+`window_title(s)` returning the title, `fullscreen(on)` returning the
+state, `vsync(n)`, `cursor(shape)`, `fx.enable(i, on)`). This overrules the
+w14 exception "keep the write overload's result where KIT returns it". A
+caller that wants the value reads it with the getter. A setter that can
+fail returns `bool` only if failure is something a caller can act on;
+otherwise it logs as today.
+
 **1b. Colors are `std/colors`' `Color`.** Every color in the library's
 API (`clearBackground`, font `bake` fg/bg, `ui` color widgets, palette,
 debug-draw `Rgba`, `mesh` vertex colors where packed) is `Color`
@@ -681,6 +690,120 @@ filter, log stack traces) unless a program-facing use remains.
 compiles with only `import kit` (plus `kit/sdl` where it calls SDL
 directly). A name that needs a qualifier to resolve is a naming bug.
 
+### w20a-media old → new
+
+One row per public name of the media modules and the color boundaries this
+card changed. `types` constants are gone; `Sound` replaces `Sample`.
+
+| Old | New |
+|---|---|
+| `types.Black` | deleted; std/colors CSS names (`colBlack`, …) or `rgb`/`rgba` |
+| `types.Gray1` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Gray2` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.White` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Navy` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Purple` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Teal` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Brown` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Blue` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Red` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Green` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Orange` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Cyan` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Pink` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Aqua` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Yellow` | deleted; std/colors CSS names or `rgb`/`rgba` |
+| `types.Sample` | `types.Sound` |
+| `color.hex` | deleted; std/colors `parseColor` (raises ValueError) |
+| `color.hsv` | `hsv` (returns `Color`) |
+| `color.hsva` | `hsva` (returns `Color`) |
+| `color.rgb` (float) | deleted; std/colors `rgb(uint8)` or float `rgba(r, g, b, 255)` |
+| `color.rgba` (float) | `rgba` (float32 params, returns `Color`) |
+| `color.r` | std/colors `r(Color): uint8` |
+| `color.g` | std/colors `g(Color): uint8` |
+| `color.b` | std/colors `b(Color): uint8` |
+| `color.a` | std/colors `a(Color): uint8` |
+| `palette.set` | `setPaletteColor(index, c)` |
+| `palette.get` | `paletteColor(index)` |
+| `image.open` | `loadImage` |
+| `image.close` | `close` |
+| `Image` | `Image` (in module `image`) |
+| `texture.open` | `loadTexture` |
+| `texture.copy` | `createTexture` |
+| `texture.handle` | `handle` |
+| `texture.width` | `width` (`tex.width`) |
+| `texture.height` | `height` (`tex.height`) |
+| `texture.close` | `close` |
+| `Texture` | `Texture` (unchanged; in `types`) |
+| `webcam.count` | `webcamCount` |
+| `webcam.capture` | `captureWebcam` |
+| `webcam.close` | `closeWebcam` |
+| `Font` | `Font` (unchanged; in `types`) |
+| `Align` | `Align` (in module `font`) |
+| `Direction` | `Direction` (in module `font`) |
+| `Hinting` | `Hinting` (in module `font`) |
+| `Quality` | `Quality` (in module `font`) |
+| `font.open` | `loadFont(files, size; sdf = false)` |
+| `font.size(f)` | `size(f)` / `f.size` |
+| `font.size(f, size)` | `size=(f, size)` / `f.size = size` |
+| `font.bold(f)` | `bold(f)` / `f.bold` |
+| `font.bold(f, on)` | `bold=(f, on)` / `f.bold = on` |
+| `font.italic(f)` | `italic(f)` / `f.italic` |
+| `font.italic(f, on)` | `italic=(f, on)` / `f.italic = on` |
+| `font.strike(f)` | `strike(f)` / `f.strike` |
+| `font.strike(f, on)` | `strike=(f, on)` / `f.strike = on` |
+| `font.underline(f)` | `underline(f)` / `f.underline` |
+| `font.underline(f, on)` | `underline=(f, on)` / `f.underline = on` |
+| `font.outline(f)` | `outline(f)` / `f.outline` |
+| `font.outline(f, outline)` | `outline=(f, outline)` / `f.outline = outline` |
+| `font.spacing(f)` | `spacing(f)` / `f.spacing` |
+| `font.spacing(f, spacing)` | `spacing=(f, spacing)` / `f.spacing = spacing` |
+| `font.align(f)` | `align(f)` / `f.align` |
+| `font.align(f, a)` | `align=(f, a)` / `f.align = a` |
+| `font.direction(f)` | `direction(f)` / `f.direction` |
+| `font.direction(f, a)` | `direction=(f, a)` / `f.direction = a` |
+| `font.hinting(f)` | `hinting(f)` / `f.hinting` |
+| `font.hinting(f, a)` | `hinting=(f, a)` / `f.hinting = a` |
+| `font.bake` | `bake` (fg/bg are `Color`) |
+| `font.handle` | `handle(f)` / `f.handle` |
+| `font.close` | `close` |
+| `audio.open` | `loadSound` |
+| `audio.duration` | `duration(s)` / `snd.duration` |
+| `audio.close` | `close` |
+| `speaker.open(position)` | `newSpeaker(position)` |
+| `speaker.open()` | `newSpeaker()` |
+| `speaker.range` | `setRange(s, minDistance = 1, maxDistance = high(float32), rollOff = 1)` |
+| `speaker.relative` | `relative=(s, bool)` / `spk.relative = bool` |
+| `speaker.position` | `position=(s, p)` / `spk.position = p` |
+| `speaker.velocity` | `velocity=(s, v)` / `spk.velocity = v` |
+| `speaker.direction` | `direction=(s, d)` / `spk.direction = d` |
+| `speaker.loop` | `looping=(s, on)` / `spk.looping = on` |
+| `speaker.volume` | `volume=(s, v)` / `spk.volume = v` |
+| `speaker.pitch` | `pitch=(s, p)` / `spk.pitch = p` |
+| `speaker.play` | `play(s, sound)` / `spk.play(snd)` |
+| `speaker.pause` | `pause(s)` / `spk.pause()` |
+| `speaker.resume` | `resume(s)` / `spk.resume()` |
+| `speaker.stop` | `stop(s)` / `spk.stop()` |
+| `speaker.playing` | `playing(s): bool` / `spk.playing` |
+| `speaker.stopped` | `stopped(s): bool` / `spk.stopped` |
+| `speaker.paused` | `paused(s): bool` / `spk.paused` |
+| `speaker.close` | `close` |
+| `Speaker` | `Speaker` (unchanged; in `types`) |
+| `DistanceModel` | `DistanceModel` (in module `audio`) |
+| `listener.volume` | `setListenerVolume` |
+| `listener.position` | `setListenerPosition` |
+| `listener.velocity` | `setListenerVelocity` |
+| `listener.orientation` | `setListenerOrientation` |
+| `listener.doppler` | `setListenerDoppler` |
+| `listener.model` | `setListenerModel` |
+| `render.clear(color: uint32)` | `clear(color: Color)` (w20d renames to `clearBackground`) |
+| `ddcore.Rgba` | deleted; use std/colors `Color` |
+| `ddcore.rgb` / `ddcore.rgba` | deleted; use std/colors `rgb`/`rgba` |
+| `ddcore.Dd*` constants | same names, type `Color` |
+| `ddcore.color` / `pushColor` / `grid` colors | `Color` |
+| `ui.color3` / `ui.color4` | take `var Color` |
+| `font.bake` fg/bg | `Color` |
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
@@ -690,9 +813,7 @@ is wrong instead of changing it. `*` export marks are omitted for brevity.
 
 ```nim
 const KiB = 1024; MiB = 1024*KiB; GiB = 1024*MiB
-const Black, Gray1, Gray2, White, Navy, Purple, Teal,
-      Brown, Blue, Red, Green, Orange, Cyan, Pink,
-      Aqua, Yellow: uint32          # KIT's P(0xRRGGBB) values
+# KIT's colour constants are deleted (w20): use std/colors CSS names or rgb/rgba.
 type
   Int2 = object  x, y: int32
   Float2 {.plugin: "std/deps/avoidtemps".} = object  x, y: float32  # plus templates r,g / w,h
@@ -702,7 +823,7 @@ type
   Quat = object  x, y, z, w: float32
   Uint24 = uint32;  Uint53 = uint64
   Texture = distinct uint32;  Font = distinct uint32
-  Sample = distinct uint32;   Speaker = distinct uint32
+  Sound = distinct uint32;    Speaker = distinct uint32
 const Uint24Max: Uint24; Uint53Max: Uint53
 proc int2(x, y: SomeNumber): Int2   # likewise float2, float3, float4, rect, quat
 # Float2 and Float4 arithmetic (avoidtemps; in-place first, binary as
@@ -721,13 +842,11 @@ proc `/=`(a: var Float4; b: Float4);  proc `/`(a, b: Float4): Float4
 
 ```nim
 # asserts: deleted (use std/assertions; KIT's enabled is defined(release))
-# color
-proc hex(s: string): uint32
-proc hsv(h, s, v: float32): uint32;  proc hsva(h, s, v, a: float32): uint32
-proc rgb(r, g, b: float32): uint32;  proc rgba(r, g, b, a: float32): uint32
-proc r(c: uint32): uint8;  proc g(c: uint32): uint8;  proc b(c: uint32): uint8;  proc a(c: uint32): uint8
-# palette
-proc set(index, color: uint32);  proc get(index: uint32): uint32
+# color (w20: merged with palette; re-exports std/colors: Color, rgb/rgba
+# (uint8), parseColor, CSS names and r/g/b/a are used directly)
+proc hsv(h, s, v: float32): Color;  proc hsva(h, s, v, a: float32): Color
+proc rgba(r, g, b, a: float32): Color
+proc setPaletteColor(index: uint32; c: Color);  proc paletteColor(index: uint32): Color
 # endian
 proc big(): bool;  proc little(): bool
 proc swapBytes(x: uint16): uint16;  proc swapBytes(x: uint32): uint32
@@ -812,29 +931,33 @@ proc ping(t01: float32; fn: Ease): float32;  proc pong(t01: float32; fn: Ease): 
 proc pingpong(t01: float32; fn1, fn2: Ease): float32
 proc pongping(t01: float32; fn1, fn2: Ease): float32
 
-# audio (w1-audio); `audio` opens OpenAL at import (kit.c:112) and dies on failure
-proc open(file: Path): Sample;  proc duration(s: Sample): int;  proc close(s: var Sample)
-# speaker  (setters return the speaker, for chaining, as KIT)
-proc open(position: array[3, float32]): Speaker;  proc open(): Speaker   # open() = KIT open(NULL)
-proc range(s: Speaker; minDistance: float32 = 1;
-    maxDistance: float32 = high(float32); rollOff: float32 = 1): Speaker
-proc relative(s: Speaker; relativePos: bool): Speaker
-proc position(s: Speaker; p: array[3, float32]): Speaker
-proc velocity(s: Speaker; v: array[3, float32]): Speaker
-proc direction(s: Speaker; d: array[3, float32]): Speaker
-proc loop(s: Speaker; on: bool): Speaker;  proc volume(s: Speaker; v: float32): Speaker
-proc pitch(s: Speaker; p: float32): Speaker;  proc play(s: Speaker; sample: Sample): Speaker
-proc pause(s: Speaker): Speaker;  proc resume(s: Speaker): Speaker;  proc stop(s: Speaker): Speaker
-proc playing(s: Speaker): Speaker;  proc stopped(s: Speaker): Speaker;  proc paused(s: Speaker): Speaker
+# audio (w1-audio, merged speaker and listener in w20); opens OpenAL at import
+# (kit.c:112) and dies on failure
+proc loadSound(file: Path): Sound;  proc duration(s: Sound): int;  proc close(s: var Sound)
+# speaker  (resources are values; state uses `=` setters that return nothing)
+proc newSpeaker(position: array[3, float32]): Speaker;  proc newSpeaker(): Speaker
+proc setRange(s: Speaker; minDistance: float32 = 1;
+    maxDistance: float32 = high(float32); rollOff: float32 = 1)
+proc `relative=`(s: Speaker; relativePos: bool)
+proc `position=`(s: Speaker; p: array[3, float32])
+proc `velocity=`(s: Speaker; v: array[3, float32])
+proc `direction=`(s: Speaker; d: array[3, float32])
+proc `looping=`(s: Speaker; on: bool);  proc `volume=`(s: Speaker; v: float32)
+proc `pitch=`(s: Speaker; p: float32)
+proc play(s: Speaker; sound: Sound);  proc pause(s: Speaker);  proc resume(s: Speaker)
+proc stop(s: Speaker)
+proc playing(s: Speaker): bool;  proc stopped(s: Speaker): bool;  proc paused(s: Speaker): bool
 proc close(s: var Speaker)
-# listener
+# listener  (global engine listener; setListener* procs)
 type DistanceModel {.pure.} = enum    # ordinals = OpenAL AL_* distance models
   None = 0, Inverse = 0xD001, InverseClamped = 0xD002,
   Linear = 0xD003, LinearClamped = 0xD004,
   Exponent = 0xD005, ExponentClamped = 0xD006
-proc volume(v: float32);  proc position(p: array[3, float32]);  proc velocity(v: array[3, float32])
-proc orientation(normDir, normUp: array[3, float32])
-proc doppler(factor, speedOfSound: float32);  proc model(distanceModel: DistanceModel)
+proc setListenerVolume(v: float32);  proc setListenerPosition(p: array[3, float32])
+proc setListenerVelocity(v: array[3, float32])
+proc setListenerOrientation(normDir, normUp: array[3, float32])
+proc setListenerDoppler(factor, speedOfSound: float32)
+proc setListenerModel(distanceModel: DistanceModel)
 ```
 
 ### Layer 3 services
@@ -874,46 +997,48 @@ type WindowFlag {.pure.} = enum   # ordinals = SDL_WINDOW_* bit positions
   KeyboardGrabbed = 20, FillDocument = 21, Vulkan = 28, Metal = 29,
   Transparent = 30, NotFocusable = 31
 proc open(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool   # callers name area: render.open(640, 480, area = 0.75)
-proc clear(color: uint32)
+proc clear(color: Color)
 proc vsync(): int;  proc vsync(mode: VsyncMode): int   # returns SDL's current interval
 proc vsync(n: int): int   # every Nth frame through the limiter, as KIT allows
 proc fps(): int;  proc delta(): float32;  proc size(): Float2
 proc save(filePng: Path): bool;  proc present()
 proc handle(): nil ptr SDL_Renderer;  proc setHandle(r: nil ptr SDL_Renderer)
-# texture  (texture.pitch is declared but never assigned in KIT: not ported)
-proc open(path: Path): Texture
-proc copy(pixels: nil pointer; width, height: int;
-    channels: int = 4): Texture
-proc handle(t: Texture): nil pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
-proc close(t: var Texture)
-# image (w1-media)
+# image (w1-media, merged image, texture and webcam in w20; texture.pitch is
+# declared but never assigned in KIT: not ported)
 type Image = object
   width, height, channels: int
   pixels: nil pointer
-proc open(path: Path; channels = 0): Image   # channels = 0 decodes the file count
-proc close(img: var Image)                      # frees pixels, sets pixels to nil
+proc loadImage(path: Path; channels = 0): Image   # channels = 0 decodes the file count
+proc close(img: var Image)                        # frees pixels, sets pixels to nil
+proc loadTexture(path: Path): Texture
+proc createTexture(pixels: nil pointer; width, height: int;
+    channels: int = 4): Texture
+proc handle(t: Texture): nil pointer
+proc width(t: Texture): int;  proc height(t: Texture): int
+proc close(t: var Texture)
+proc webcamCount(): int
+proc captureWebcam(camid: int): Texture
+proc closeWebcam(camid: int)
 # font
 type Align {.pure.} = enum Left = 0, Center = 1, Right = 2
 type Direction {.pure.} = enum Invalid = 0, Ltr = 4, Rtl = 5, Ttb = 6, Btt = 7
 type Hinting {.pure.} = enum
   Invalid = -1, Normal = 0, Light = 1, Mono = 2, None = 3, LightSubpixel = 4
 type Quality {.pure.} = enum Solid, Shaded, Blended, Lcd
-proc open(ptsize: float32; files: openArray[Path]; sdf = false): Font   # sdf: KIT's --sdf switch
-proc size(f: Font): float32;  proc size(f: Font; size: float32): float32
-proc bold(f: Font): bool;  proc bold(f: Font; on: bool): bool
-proc italic(f: Font): bool;  proc italic(f: Font; on: bool): bool
-proc strike(f: Font): bool;  proc strike(f: Font; on: bool): bool
-proc underline(f: Font): bool;  proc underline(f: Font; on: bool): bool
-proc outline(f: Font): int;  proc outline(f: Font; outline: int): int
-proc spacing(f: Font): int;  proc spacing(f: Font; spacing: float32): int    # sets only integral values, as KIT
-proc align(f: Font): Align;  proc align(f: Font; a: Align)
-proc direction(f: Font): Direction;  proc direction(f: Font; a: Direction)
-proc hinting(f: Font): Hinting;  proc hinting(f: Font; a: Hinting)
-proc bake(f: Font; s: string; quality = Quality.Blended; fg = 0xFFFFFFFF'u32;
-    bg = 0xFF000000'u32; width = 0): nil ptr SDL_Surface
+proc loadFont(files: openArray[Path]; size: float32; sdf = false): Font   # sdf: KIT's --sdf switch
+proc size(f: Font): float32;  proc `size=`(f: Font; size: float32)
+proc bold(f: Font): bool;  proc `bold=`(f: Font; on: bool)
+proc italic(f: Font): bool;  proc `italic=`(f: Font; on: bool)
+proc strike(f: Font): bool;  proc `strike=`(f: Font; on: bool)
+proc underline(f: Font): bool;  proc `underline=`(f: Font; on: bool)
+proc outline(f: Font): int;  proc `outline=`(f: Font; outline: int)
+proc spacing(f: Font): int;  proc `spacing=`(f: Font; spacing: float32)    # sets only integral values, as KIT
+proc align(f: Font): Align;  proc `align=`(f: Font; a: Align)
+proc direction(f: Font): Direction;  proc `direction=`(f: Font; a: Direction)
+proc hinting(f: Font): Hinting;  proc `hinting=`(f: Font; a: Hinting)
+proc bake(f: Font; s: string; quality = Quality.Blended;
+    fg: Color = colWhite; bg: Color = colBlack; width = 0): nil ptr SDL_Surface
 proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
-# webcam
-proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: int)
 # kitapi, reached as kit.<x> through the façade  (kit.post is never assigned in KIT: not ported)
 proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
 # kit façade and kit/sdl (w11): `import kit` exports every service module and
@@ -1046,6 +1171,8 @@ proc boolean(label: string; b: var bool): bool
 proc windowEnd()
 proc alert(message: string; open: var AlertState): AlertState
 proc bitmask[T: SomeUnsignedInt](label: string; bits: var T): bool   # width from T
+proc color3(label: string; color: var Color): bool
+proc color4(label: string; color: var Color): bool
 # all other ui2_* result flags are bool too; buttons, toolbar, radio, dialog,
 # bitmask still return the chosen index (1..N or 0); notify, enable, hide,
 # separator, percent, link, demo and the *End calls return nothing
@@ -1120,15 +1247,15 @@ Mapping rules for `dd3d.h` (both owners):
   axes/normals/size; the `ddgizmo` mouse ray falls back to `fwd`);
   provably non-zero geometry and fixed test cameras keep `normalize`.
 - Types drop `dd_` and `_t`, PascalCase: `dd_vec3` → `Vec3`, `dd_mat4` →
-  `Mat4`, `dd_rgba` → `Rgba` (an alias of `SDL_Color`), `dd_camera_t` →
+  `Mat4`, `dd_rgba` → `Color` (std/colors, 0xRRGGBBAA), `dd_camera_t` →
   `Camera`, `dd_style`, `dd_depthFade`, `dd_stats`, `dd_context`,
   `dd_gizmoDesc`, `dd_gizmoInput`, `dd_gizmoDelta` → `Style`, `DepthFade`,
   `Stats`, `Context`, `GizmoDesc`, `GizmoInput`, `GizmoDelta`. Fields as in
   C, camelCase (`fov_y` → `fovY`); `Line.noCull` is `bool`. The gizmo update
   kind is `GizmoKind` (`{.pure.}` enum `Translate, Translate2D, Rotate,
   Rotate2D, Scale`), used by the pick state and the demo mode.
-- Constants: `DD_RED` → `ddRed`, `DD_RGB(r,g,b)` → `proc rgb(r, g, b: uint8):
-  Rgba`, other `DD_*` → `dd` + PascalCase rest.
+- Constants: `DD_RED` → `DdRed`, other `DD_*` → `Dd` + PascalCase rest, all
+  `Color`; `DD_RGB(r,g,b)` is std/colors `rgb(r, g, b: uint8)`.
 - Pointer parameters: `const T*` input → `T` (by value) or `var T` when the
   callee writes; `T*` written by the callee → `var T`; nullable → `nil ptr
   T`. `dd_createContext` returns `nil ptr Context` (KIT returns NULL on

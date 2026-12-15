@@ -1,28 +1,9 @@
-## KIT's units, packed colours, value types, 24/53-bit integers and handles.
+## KIT's units, value types, 24/53-bit integers and handles.
 
 const
   KiB* = 1024
   MiB* = 1024 * KiB
   GiB* = 1024 * MiB
-
-# KIT's P(0xRRGGBB): alpha 0xFF, then R in the low byte, G, B.
-const
-  Black* = 0xFF000000'u32
-  Gray1* = 0xFF505050'u32
-  Gray2* = 0xFFB0B0B0'u32
-  White* = 0xFFCCF5FF'u32
-  Navy* = 0xFF773724'u32
-  Purple* = 0xFF8C0089'u32
-  Teal* = 0xFF508700'u32
-  Brown* = 0xFF001E80'u32
-  Blue* = 0xFFCC0000'u32
-  Red* = 0xFF0000CC'u32
-  Green* = 0xFF00CC00'u32
-  Orange* = 0xFF0080FF'u32
-  Cyan* = 0xFFFF8800'u32
-  Pink* = 0xFF5000FF'u32
-  Aqua* = 0xFF84F000'u32
-  Yellow* = 0xFF00E6FF'u32
 
 type
   Int2* = object
@@ -48,7 +29,7 @@ type
 
   Texture* = distinct uint32
   Font* = distinct uint32
-  Sample* = distinct uint32
+  Sound* = distinct uint32
   Speaker* = distinct uint32
 
 # KIT's union field aliases.
@@ -207,10 +188,10 @@ proc `-`*(a: Float4): Float4 {.inline.} =
 
 func `==`*(a, b: Texture): bool {.borrow.}
 func `==`*(a, b: Font): bool {.borrow.}
-func `==`*(a, b: Sample): bool {.borrow.}
+func `==`*(a, b: Sound): bool {.borrow.}
 func `==`*(a, b: Speaker): bool {.borrow.}
 
 func `$`*(x: Texture): string = $uint32(x)
 func `$`*(x: Font): string = $uint32(x)
-func `$`*(x: Sample): string = $uint32(x)
+func `$`*(x: Sound): string = $uint32(x)
 func `$`*(x: Speaker): string = $uint32(x)

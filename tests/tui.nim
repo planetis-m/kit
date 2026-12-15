@@ -1,4 +1,4 @@
-import std/[assertions, math, syncio]
+import std/[assertions, colors, math, syncio]
 import kit/ffi/cimgui
 import kit/[imgui, render, ui]
 
@@ -23,7 +23,7 @@ var ivec3Value: array[3, int] = [0, 0, 0]
 var mat33Value: array[9, float32] = default(array[9, float32])
 var mat34Value: array[12, float32] = default(array[12, float32])
 var mat44Value: array[16, float32] = default(array[16, float32])
-var colorValue: uint32 = 0
+var colorValue = Color(0)
 var color3fValue: array[3, float32] = [0, 0, 0]
 var color4fValue: array[4, float32] =
   [0, 0, 0, 0]

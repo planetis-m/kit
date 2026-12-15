@@ -15,8 +15,8 @@ const
 var tex = Texture(0)
 var mou = Texture(0)
 var spk = Speaker(0)
-var bgm = Sample(0)
-var mus = Sample(0)
+var bgm = Sound(0)
+var mus = Sound(0)
 
 var wheelX: float32 = 0
 var wheelY: float32 = 0
@@ -31,10 +31,9 @@ var used: seq[int] = @[]
 var initialized = false
 var lmbOld = false
 
-proc ddText(x, y: float32; col: string; sc: float32; t: string) =
-  let rgba = color.hex(col)
-  discard SDL_SetRenderDrawColor(render.handle(), color.r(rgba), color.g(rgba),
-    color.b(rgba), 255)
+proc ddText(x, y: float32; col: Color; sc: float32; t: string) =
+  discard SDL_SetRenderDrawColor(render.handle(), r(col), g(col),
+    b(col), 255)
   var scale = sc
   if scale == 0:
     scale = 1
@@ -79,22 +78,23 @@ proc demo(ev: Event) =
 
     discard window.title("audio+sprite+mouse+text")
 
-    tex = texture.open(path("demos/art/Rusted Music Studio - Assets/Rusted (27).png"))
-    mou = texture.open(path("demos/art/Cursor_1.png"))
+    tex = loadTexture(path("demos/art/Rusted Music Studio - Assets/Rusted (27).png"))
+    mou = loadTexture(path("demos/art/Cursor_1.png"))
 
-    bgm = audio.open(path("demos/art/spacelifeNo14.ogg"))
+    bgm = loadSound(path("demos/art/spacelifeNo14.ogg"))
     # KIT opens `Dreaming-of-cyberpunk.ogg` with the wrong case.
-    mus = audio.open(path("demos/art/Dreaming-of-Cyberpunk.ogg"))
-    spk = speaker.loop(speaker.open(), true)
-    discard speaker.play(spk, bgm)
+    mus = loadSound(path("demos/art/Dreaming-of-Cyberpunk.ogg"))
+    spk = newSpeaker()
+    spk.looping = true
+    spk.play(bgm)
 
   if ev.quit:
     # KIT only closes `tex`; the port closes all resources.
-    speaker.close(spk)
-    audio.close(bgm)
-    audio.close(mus)
-    texture.close(tex)
-    texture.close(mou)
+    close(spk)
+    close(bgm)
+    close(mus)
+    close(tex)
+    close(mou)
 
   let emitPtr = ev.emit
   if emitPtr != nil:
@@ -126,7 +126,7 @@ proc demo(ev: Event) =
     discard size # KIT computes size but never uses it
 
     # start with a dark blue canvas.
-    render.clear(color.hex("#001"))
+    render.clear(rgb(0, 0, 17))
 
     let lit0 = luma("10MMMMMMMMKKLLLL")
     prev = lit0 * 0.05 + prev * 0.95
@@ -187,7 +187,7 @@ proc demo(ev: Event) =
       for s in split(look, '|'):
         if counter == times:
           ddText(float32((WindowWidth - s.len * 8 * 4) div 2),
-            float32(WindowHeight - 8 * 4), "#ff0", 4,
+            float32(WindowHeight - 8 * 4), rgb(255, 255, 0), 4,
             &(times, " ", s))
         inc counter
 
@@ -197,7 +197,7 @@ proc demo(ev: Event) =
         for s in split(scripts[item], '|'):
           if counter == times:
             ddText(float32((WindowWidth - s.len * 8 * 4) div 2),
-              float32(8), "#ff0", 4, &(times, " ", s))
+              float32(8), rgb(255, 255, 0), 4, &(times, " ", s))
           inc counter
 
         if down:
@@ -207,7 +207,7 @@ proc demo(ev: Event) =
             used[item] = cnt
 
           if used[item] == 1:
-            discard speaker.play(spk, mus)
+            spk.play(mus)
 
     render.present()
 

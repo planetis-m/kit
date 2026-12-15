@@ -3,7 +3,7 @@
 
 {.feature: "assumeSync".}
 
-import std/[math, random, strutils, syncio, tables]
+import std/[colors, math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
 import kit/[imgui, input, keyboard, mouse]
 import kit/dialog as kitdialog
@@ -69,8 +69,8 @@ var demoFloat3: array[3, float32] = [1, 2, 3]
 var demoFloat4: array[4, float32] = [1, 2, 3, 4]
 var demoRgbF: array[3, float32] = [0.84, 0.67, 0.17]
 var demoRgbaF: array[4, float32] = [0.67, 0.90, 0.12, 0.5]
-var demoRgb: uint32 = 0x22446688
-var demoRgba: uint32 = 0x88664422'u32
+var demoRgb = Color(0x88664422'u32)
+var demoRgba = Color(0x22446688)
 var demoSlider: float32 = 0.5
 var demoSlider2: float32 = 0.5
 var demoBuffer = "hello world 123"
@@ -678,13 +678,21 @@ proc color3f*(label: string; color: var array[3, float32]): bool =
   else:
     result = false
 
-proc color3*(label: string; color32: var uint32): bool =
-  var c = igColorConvertU32ToFloat4(color32)
+func imU32ToColor(v: uint32): Color =
+  result = rgba(uint8(v and 0xFF), uint8((v shr 8) and 0xFF),
+    uint8((v shr 16) and 0xFF), uint8((v shr 24) and 0xFF))
+
+func colorToImU32(c: Color): uint32 =
+  result = uint32(r(c)) or (uint32(g(c)) shl 8) or
+    (uint32(b(c)) shl 16) or (uint32(a(c)) shl 24)
+
+proc color3*(label: string; color: var Color): bool =
+  var c = igColorConvertU32ToFloat4(colorToImU32(color))
   var rgb: array[3, float32] = [c.x, c.y, c.z]
   let touched = color3f(label, rgb)
   if touched:
     c.x = rgb[0]; c.y = rgb[1]; c.z = rgb[2]
-    color32 = igColorConvertFloat4ToU32(c)
+    color = imU32ToColor(igColorConvertFloat4ToU32(c))
   result = touched
 
 proc color4f*(label: string; color: var array[4, float32]): bool =
@@ -696,13 +704,14 @@ proc color4f*(label: string; color: var array[4, float32]): bool =
   else:
     result = false
 
-proc color4*(label: string; color32: var uint32): bool =
-  var c = igColorConvertU32ToFloat4(color32)
-  var rgba: array[4, float32] = [c.x, c.y, c.z, c.w]
-  let touched = color4f(label, rgba)
+proc color4*(label: string; color: var Color): bool =
+  var c = igColorConvertU32ToFloat4(colorToImU32(color))
+  var rgbaVals: array[4, float32] = [c.x, c.y, c.z, c.w]
+  let touched = color4f(label, rgbaVals)
   if touched:
-    c.x = rgba[0]; c.y = rgba[1]; c.z = rgba[2]; c.w = rgba[3]
-    color32 = igColorConvertFloat4ToU32(c)
+    c.x = rgbaVals[0]; c.y = rgbaVals[1]; c.z = rgbaVals[2]
+    c.w = rgbaVals[3]
+    color = imU32ToColor(igColorConvertFloat4ToU32(c))
   result = touched
 
 proc button*(label: string): bool =

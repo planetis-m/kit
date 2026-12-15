@@ -25,7 +25,7 @@ proc demo(ev: Event) =
 
   # main loop
   if ev.tick > 0:
-    render.clear(color.hex("#001"))
+    render.clear(rgb(0, 0, 17))
 
     imgui.begin()
 

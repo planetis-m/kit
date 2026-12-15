@@ -3,11 +3,11 @@
 
 {.feature: "assumeSync".}
 
-import std/strutils
+import std/[colors, strutils]
 import std/paths
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
 import kit/private/sdllog
-import kit/[color as colors, display, os, types, window]
+import kit/[display, os, types, window]
 import kit/kitapi
 import kit/private/[sdlcheck, timing]
 
@@ -123,10 +123,10 @@ proc delta*(): float32 =
   else:
     result = dt
 
-proc clear*(color: uint32) =
+proc clear*(color: Color) =
   discard SDL_SetRenderScale(renderHandle, 1, 1)
-  discard SDL_SetRenderDrawColor(renderHandle, colors.r(color),
-    colors.g(color), colors.b(color), colors.a(color))
+  discard SDL_SetRenderDrawColor(renderHandle, r(color), g(color),
+    b(color), a(color))
   discard SDL_RenderClear(renderHandle)
 
 proc present*() =

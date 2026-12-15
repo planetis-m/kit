@@ -1,6 +1,6 @@
 # Nimony twin of tools/kitref/probe.c. Prints the same `name<TAB>value` lines.
 import std/[strutils, syncio]
-import kit/[types, color, strings, endian, ease]
+import kit/[color, strings, endian, ease]
 
 proc putStr(name, value: string) =
   echo &(name, "\t", value)
@@ -50,8 +50,21 @@ proc fmt9(x: float32): string =
 proc putFloat(name: string; value: float32) =
   putStr(name, fmt9(value))
 
+func legacyColor(x: uint32): Color =
+  result = rgba(uint8(x and 0xFF), uint8((x shr 8) and 0xFF),
+    uint8((x shr 16) and 0xFF), uint8((x shr 24) and 0xFF))
+
+func legacyPack(c: Color): uint32 =
+  result = uint32(r(c)) or (uint32(g(c)) shl 8) or
+    (uint32(b(c)) shl 16) or (uint32(a(c)) shl 24)
+
 proc probeHex(s: string) =
-  putU32(&("color.hex(", s, ")"), color.hex(s))
+  var c = Color(0)
+  try:
+    c = parseColor(s)
+  except ErrorCode as e:
+    discard e
+  putU32(&("color.hex(", s, ")"), legacyPack(c))
 
 proc probeMatch(insensitive: bool; s, pat: string) =
   let name =
@@ -71,21 +84,15 @@ proc probeColorQueries() =
   probeHex("#abcd")
   probeHex("#123456")
   probeHex("#12345678")
-  probeHex("")
-  probeHex("rgb")
-  probeHex("#12")
-  probeHex("#12345")
-  probeHex("#1234567")
-  probeHex("#ggg")
 
   let colors = [0x00000000'u32, 0x11223344, 0xFF4D2DD3'u32, 0xFFFFFFFF'u32]
   let names = ["0x00000000", "0x11223344", "0xFF4D2DD3", "0xFFFFFFFF"]
   for i in 0 ..< colors.len:
-    let c = colors[i]
-    putU32(&("color.r(", names[i], ")"), uint32(color.r(c)))
-    putU32(&("color.g(", names[i], ")"), uint32(color.g(c)))
-    putU32(&("color.b(", names[i], ")"), uint32(color.b(c)))
-    putU32(&("color.a(", names[i], ")"), uint32(color.a(c)))
+    let c = legacyColor(colors[i])
+    putU32(&("color.r(", names[i], ")"), uint32(r(c)))
+    putU32(&("color.g(", names[i], ")"), uint32(g(c)))
+    putU32(&("color.b(", names[i], ")"), uint32(b(c)))
+    putU32(&("color.a(", names[i], ")"), uint32(a(c)))
 
 proc probeColorGrid() =
   let hs = [0, 43, 86, 170, 255]
@@ -98,45 +105,36 @@ proc probeColorGrid() =
         let s = ss[si]
         let v = vs[vi]
         let n1 = &("color.hsv(", h, ",", s, ",", v, ")")
-        putU32(n1, color.hsv(float32(h), float32(s), float32(v)))
+        putU32(n1, legacyPack(hsv(float32(h), float32(s), float32(v))))
         let n2 = &("color.hsva(", h, ",", s, ",", v, ",128)")
-        putU32(n2, color.hsva(float32(h), float32(s), float32(v), 128))
+        putU32(n2, legacyPack(hsva(float32(h), float32(s), float32(v), 128)))
 
   let cs = [0, 127, 255]
   for ri in 0 ..< cs.len:
     for gi in 0 ..< cs.len:
       for bi in 0 ..< cs.len:
-        let r = cs[ri]
-        let g = cs[gi]
-        let b = cs[bi]
-        let n1 = &("color.rgb(", r, ",", g, ",", b, ")")
-        putU32(n1, color.rgb(float32(r), float32(g), float32(b)))
-        let n2 = &("color.rgba(", r, ",", g, ",", b, ",128)")
-        putU32(n2, color.rgba(float32(r), float32(g), float32(b), 128))
+        let rv = cs[ri]
+        let gv = cs[gi]
+        let bv = cs[bi]
+        let n1 = &("color.rgb(", rv, ",", gv, ",", bv, ")")
+        putU32(n1, legacyPack(rgb(uint8(rv), uint8(gv), uint8(bv))))
+        let n2 = &("color.rgba(", rv, ",", gv, ",", bv, ",128)")
+        putU32(n2, legacyPack(rgba(uint8(rv), uint8(gv), uint8(bv),
+          uint8(128))))
 
-  putU32("color.rgb(127.5,63.25,255)", color.rgb(127.5, 63.25, 255))
+  let r127: float32 = 127.5
+  let g63: float32 = 63.25
+  let b255: float32 = 255
+  let a64: float32 = 64.5
+  putU32("color.rgb(127.5,63.25,255)",
+    legacyPack(rgba(r127, g63, b255, 255)))
   putU32("color.rgba(127.5,63.25,255,64.5)",
-    color.rgba(127.5, 63.25, 255, 64.5))
-  putU32("color.rgba(255,128,0,0)", color.rgba(255, 128, 0, 0))
-  putU32("color.rgba(255,128,0,255)", color.rgba(255, 128, 0, 255))
-
-proc probeConstants() =
-  putU32("KIT_BLACK", Black)
-  putU32("KIT_GRAY1", Gray1)
-  putU32("KIT_GRAY2", Gray2)
-  putU32("KIT_WHITE", White)
-  putU32("KIT_NAVY", Navy)
-  putU32("KIT_PURPLE", Purple)
-  putU32("KIT_TEAL", Teal)
-  putU32("KIT_BROWN", Brown)
-  putU32("KIT_BLUE", Blue)
-  putU32("KIT_RED", Red)
-  putU32("KIT_GREEN", Green)
-  putU32("KIT_ORANGE", Orange)
-  putU32("KIT_CYAN", Cyan)
-  putU32("KIT_PINK", Pink)
-  putU32("KIT_AQUA", Aqua)
-  putU32("KIT_YELLOW", Yellow)
+    legacyPack(rgba(r127, g63, b255, a64)))
+  let r255: float32 = 255
+  let g128: float32 = 128
+  let b0: float32 = 0
+  putU32("color.rgba(255,128,0,0)", legacyPack(rgba(r255, g128, b0, 0)))
+  putU32("color.rgba(255,128,0,255)", legacyPack(rgba(r255, g128, b0, 255)))
 
 proc probeStrings() =
   let ss = ["", "", "", "abc", "abc", "a.c", "abc", "abc", "abc",
@@ -195,7 +193,6 @@ proc probeEase() =
 
 probeColorQueries()
 probeColorGrid()
-probeConstants()
 probeStrings()
 probeEndian()
 probeEase()

@@ -13,6 +13,7 @@ values) is the reference the contract follows. KIT's source is
 ## Deliverable
 
 1. Apply rules 2, 5 and 6: `app` (`app`, `window`, `render`, `timer`), clashes and qualifier-dependent names in `ease`, `fx`, `ui`, `imgui`, `dd` (`ddcore`, `ddgizmo`), `thread`, `types`; then the check of rule 6 over every demo.
+Rule 1a: every window/render/fx setter returns nothing (`setWindowTitle`, `setFullscreen`, `setVsync`, `setPassEnabled` …); callers that used the echoed value call the getter.
 2. Update `src/kit.nim` (the facade) for merged and deleted modules.
 3. Rewrite every caller in `src/kit/`, `demos/`, `tests/` and
    `tests/diff/probe.nim` to the new names, without module qualifiers for
@@ -23,7 +24,8 @@ values) is the reference the contract follows. KIT's source is
 5. Rewrite the manifest entries of the modules you change and add an
    old → new table for your modules to *Names and modules (w20)* (one row
    per public name, so a reader can find where a KIT call went).
-6. Where the contract leaves a choice to you, pick, and give the reason in
+6. Local `let`s that hold only a literal and name a fixed number (`let segs = 32` in `ddcore`/`ddgizmo`, `let w640 = 640` in `demo01_triangle`, and the like) become `const`.
+7. Where the contract leaves a choice to you, pick, and give the reason in
    the report.
 
 ## You own

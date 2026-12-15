@@ -13,6 +13,7 @@ values) is the reference the contract follows. KIT's source is
 ## Deliverable
 
 1. Apply rules 4 and 5 for `input` (`keyboard`, `mouse`, `gamepad`, `touch`, `gesture`, `rumble`); `src/kit/private/inputstate.nim` stays private.
+Rule 1a applies to your setters too (`setMouseCursor` returns nothing).
 2. Update `src/kit.nim` (the facade) for merged and deleted modules.
 3. Rewrite every caller in `src/kit/`, `demos/`, `tests/` and
    `tests/diff/probe.nim` to the new names, without module qualifiers for

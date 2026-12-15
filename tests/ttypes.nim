@@ -1,26 +1,10 @@
 import std/[assertions, syncio]
 import kit/types
 
-# units and KIT's P(0xRRGGBB) colours
+# units
 assert KiB == 1024
 assert MiB == 1024 * 1024
 assert GiB == 1024 * 1024 * 1024
-assert Black == 0xFF000000'u32
-assert Gray1 == 0xFF505050'u32
-assert Gray2 == 0xFFB0B0B0'u32
-assert White == 0xFFCCF5FF'u32
-assert Navy == 0xFF773724'u32
-assert Purple == 0xFF8C0089'u32
-assert Teal == 0xFF508700'u32
-assert Brown == 0xFF001E80'u32
-assert Blue == 0xFFCC0000'u32
-assert Red == 0xFF0000CC'u32
-assert Green == 0xFF00CC00'u32
-assert Orange == 0xFF0080FF'u32
-assert Cyan == 0xFFFF8800'u32
-assert Pink == 0xFF5000FF'u32
-assert Aqua == 0xFF84F000'u32
-assert Yellow == 0xFF00E6FF'u32
 
 # constructors and value fields
 let i2 = int2(1, 2)
@@ -107,8 +91,8 @@ assert t1 != t2
 assert $t1 == "1"
 let fh = Font(3)
 assert fh == Font(3) and fh != Font(4) and $fh == "3"
-let s = Sample(4)
-assert s == Sample(4) and s != Sample(5) and $s == "4"
+let s = Sound(4)
+assert s == Sound(4) and s != Sound(5) and $s == "4"
 let sp = Speaker(5)
 assert sp == Speaker(5) and sp != Speaker(6) and $sp == "5"
 

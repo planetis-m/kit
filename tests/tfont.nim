@@ -7,128 +7,130 @@ let boldItalic = path(KitDir) / path("demos/res/B612BoldItalic.ttf")
 
 assert TTF_Version() > 0
 
-let f = font.open(24, [regular])
+let f = loadFont([regular], 24)
 assert f != Font(0)
 assert $f == "1"
-assert font.handle(f) != nil
+assert handle(f) != nil
 
 # size get/set
-assert font.size(f) == 24
-assert font.size(f, 30) == 30
-assert font.size(f) == 30
+assert f.size == 24
+f.size = 30
+assert f.size == 30
 
 # style toggles and queries
-assert not font.bold(f)
-assert font.bold(f, true)
-assert font.bold(f)
-assert not font.bold(f, false)
-assert not font.bold(f)
+assert not f.bold
+f.bold = true
+assert f.bold
+f.bold = false
+assert not f.bold
 
-assert not font.italic(f)
-assert font.italic(f, true)
-assert font.italic(f)
-assert not font.italic(f, false)
-assert not font.italic(f)
+assert not f.italic
+f.italic = true
+assert f.italic
+f.italic = false
+assert not f.italic
 
-assert not font.strike(f)
-assert font.strike(f, true)
-assert font.strike(f)
-assert not font.strike(f, false)
-assert not font.strike(f)
+assert not f.strike
+f.strike = true
+assert f.strike
+f.strike = false
+assert not f.strike
 
-assert not font.underline(f)
-assert font.underline(f, true)
-assert font.underline(f)
-assert not font.underline(f, false)
-assert not font.underline(f)
+assert not f.underline
+f.underline = true
+assert f.underline
+f.underline = false
+assert not f.underline
 
 # outline
-assert font.outline(f) == 0
-assert font.outline(f, 2) == 2
-assert font.outline(f) == 2
-assert font.outline(f, 0) == 0
-assert font.outline(f) == 0
+assert f.outline == 0
+f.outline = 2
+assert f.outline == 2
+f.outline = 0
+assert f.outline == 0
 
 # align round trips
-assert font.align(f) == Left
-font.align(f, Center)
-assert font.align(f) == Center
-font.align(f, Right)
-assert font.align(f) == Right
-font.align(f, Left)
-assert font.align(f) == Left
+assert f.align == Left
+f.align = Center
+assert f.align == Center
+f.align = Right
+assert f.align == Right
+f.align = Left
+assert f.align == Left
 
 # direction round trips
-assert font.direction(f) == Ltr
-font.direction(f, Rtl)
-assert font.direction(f) == Rtl
-font.direction(f, Ttb)
-assert font.direction(f) == Ttb
-font.direction(f, Btt)
-assert font.direction(f) == Btt
-font.direction(f, Ltr)
-assert font.direction(f) == Ltr
+assert f.direction == Ltr
+f.direction = Rtl
+assert f.direction == Rtl
+f.direction = Ttb
+assert f.direction == Ttb
+f.direction = Btt
+assert f.direction == Btt
+f.direction = Ltr
+assert f.direction == Ltr
 
 # hinting round trips
-assert font.hinting(f) == Normal
-font.hinting(f, None)
-assert font.hinting(f) == None
-font.hinting(f, Light)
-assert font.hinting(f) == Light
-font.hinting(f, Mono)
-assert font.hinting(f) == Mono
+assert f.hinting == Normal
+f.hinting = None
+assert f.hinting == None
+f.hinting = Light
+assert f.hinting == Light
+f.hinting = Mono
+assert f.hinting == Mono
 # KIT notes that (s)ubpixel hinting is not working; SDL3_ttf 3.2.2
 # reports light hinting after setting it.
-font.hinting(f, LightSubpixel)
-let subpixel = font.hinting(f)
+f.hinting = LightSubpixel
+let subpixel = f.hinting
 assert subpixel == LightSubpixel or subpixel == Light
-font.hinting(f, Normal)
-assert font.hinting(f) == Normal
+f.hinting = Normal
+assert f.hinting == Normal
 
 # spacing: integral and fractional input both query the 3.2.2 gap result 0
-assert font.spacing(f, 2) == 0
-assert font.spacing(f, 1.5) == 0
-assert font.spacing(f) == 0
+f.spacing = 2
+assert f.spacing == 0
+f.spacing = 1.5
+assert f.spacing == 0
+assert f.spacing == 0
 
 # bake at each quality and with unlimited width
-for quality in [Quality.Solid, Shaded, Blended, Lcd]:
-  let surf = font.bake(f, "Hello", quality = quality)
+for quality in [Solid, Shaded, Blended, Lcd]:
+  let surf = bake(f, "Hello", quality = quality)
   assert surf != nil
   assert surf[].w > 0
   assert surf[].h > 0
   SDL_DestroySurface(surf)
 
-let unlimited = font.bake(f, "Hello wrapped", quality = Blended, width = -1)
+let unlimited = bake(f, "Hello wrapped", quality = Blended, width = -1)
 assert unlimited != nil
 assert unlimited[].w > 0
 assert unlimited[].h > 0
 SDL_DestroySurface(unlimited)
 
 # sdf flag passes through to the font
-let sdfFont = font.open(24, [regular], sdf = true)
+let sdfFont = loadFont([regular], 24, sdf = true)
 assert sdfFont != Font(0)
-assert font.handle(sdfFont) != nil
+assert handle(sdfFont) != nil
 
 # fallback list with two files
-let multi = font.open(20, [regular, boldItalic])
+let multi = loadFont([regular, boldItalic], 20)
 assert multi != Font(0)
 assert multi != f
-assert font.handle(multi) != nil
-assert font.size(multi) == 20
+assert handle(multi) != nil
+assert multi.size == 20
 
 # close closes all faces and zeroes the handle
 var h = f
-font.close(h)
+close(h)
 assert h == Font(0)
-font.close(h)
+close(h)
 assert h == Font(0)
 
 var mh = multi
-font.close(mh)
+close(mh)
 assert mh == Font(0)
 
 var sh = sdfFont
-font.close(sh)
+close(sh)
 assert sh == Font(0)
 
 echo "ok"

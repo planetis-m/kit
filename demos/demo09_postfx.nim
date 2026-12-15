@@ -104,7 +104,7 @@ proc demo(ev: Event) =
     fx.setUniform(fxaaPass, fxaaUniform)
 
     # --- render
-    render.clear(Black)
+    render.clear(colBlack)
 
     # 1. get scene render target (NULL if all passes disabled)
     let sceneRt = fx.begin()
