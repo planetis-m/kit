@@ -8,6 +8,7 @@ import kit/ffi/cimgui
 import kit/[dialog, imgui, input, types]
 
 const
+  NegFltMin = -minimumPositiveValue(float32)
   Ui2SliderFlags: cint = 0
 
 type
@@ -269,7 +270,7 @@ proc panel*(label: string; flags: set[UiFlag]): bool =
       igFlags = igFlags or ImGuiWindowFlags_MenuBar
     var label = label
     discard igBegin(toCString(label), nil, igFlags)
-    igPushItemWidth(-minimumPositiveValue(float32))
+    igPushItemWidth(NegFltMin)
     result = true
 
 proc panelEnd*() =
@@ -356,7 +357,7 @@ proc window*(label: string; flags: var set[UiFlag]): bool =
       igFlags = igFlags or ImGuiWindowFlags_NoBringToFrontOnFocus
 
     discard igBegin(toCString(label), addr wopen, igFlags)
-    igPushItemWidth(-minimumPositiveValue(float32))
+    igPushItemWidth(NegFltMin)
     if wopen:
       flags.incl Open
     else:
