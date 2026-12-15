@@ -124,7 +124,9 @@ var fingers: array[InputMaxFingers, Finger] =
 var fingersCount = 0
 var inputPinchDelta: float32 = 0
 var inputRotateDelta: float32 = 0
-var inputGest: GestureState = default(GestureState)
+# KIT starts last_tap_ms at 0, so its first tap within 300 ms counts as a
+# double tap; -1 means no previous tap.
+var inputGest: GestureState = GestureState(lastTapMs: -1)
 var frameNo = 0
 var gamepadConn: array[InputMaxGamepads, bool] =
   default(array[InputMaxGamepads, bool])
@@ -139,6 +141,7 @@ var dollarRecName = ""
 
 var inputInitialized = false
 let inputStartNs = getMonoTime().ticks
+var gestureTouchIds: seq[SDL_TouchID] = @[]
 
 # ---------------------------------------------------------------------------
 # generic state accessors
@@ -259,17 +262,20 @@ proc gamepadIsConnected*(gid: int): bool =
   else:
     result = false
 
-func dollarName(s: string): string =
-  result = ""
-  var i = 0
-  while i < s.len and i < 63:
-    if s[i] == '\0':
-      break
-    result.add s[i]
-    inc i
+proc noteGestureTouch(id: SDL_TouchID) =
+  var seen = false
+  for existing in gestureTouchIds:
+    if existing == id:
+      seen = true
+  if not seen:
+    gestureTouchIds.add id
+
+proc gestureTouches*(): seq[SDL_TouchID] =
+  result = gestureTouchIds
 
 proc beginDollarRecord*(name: string) =
-  dollarRecName = dollarName(name)
+  # KIT copies the name into a 63-byte char buffer.
+  dollarRecName = name
   dollarRecording = true
 
 proc takeDollarScore*(name: string): float32 =
@@ -404,6 +410,7 @@ proc pumpEvent*(e: ptr SDL_Event) =
   of SDL_EVENT_GAMEPAD_ADDED, SDL_EVENT_GAMEPAD_REMOVED:
     inputOpenGamepads()
   of SDL_EVENT_FINGER_DOWN:
+    noteGestureTouch(e.tfinger.touchID)
     let slot = allocFinger(e.tfinger.fingerID)
     if slot >= 0:
       let f = addr fingers[slot]
@@ -417,6 +424,7 @@ proc pumpEvent*(e: ptr SDL_Event) =
       f[].downFrame = frameNo
       f[].upFrame = -1
   of SDL_EVENT_FINGER_UP:
+    noteGestureTouch(e.tfinger.touchID)
     let slot = findFinger(e.tfinger.fingerID)
     if slot >= 0:
       let f = addr fingers[slot]
@@ -437,37 +445,39 @@ proc pumpEvent*(e: ptr SDL_Event) =
           inputGest.swipeDown = true
         else:
           inputGest.swipeUp = true
-      # KIT bug: tap finger count uses fingers_count from the previous
-      # next_frame, so fingers lifted before the next frame use the old count.
       # tap detection
       let isTap = (frameNo - f[].downFrame) < 20
       if isTap:
-        if fingersCount <= 1:
+        # KIT uses fingers_count from the previous next_frame.
+        var tapFingers = 0
+        for i in 0 ..< InputMaxFingers:
+          if fingers[i].active or fingers[i].upFrame == frameNo:
+            inc tapFingers
+        if tapFingers <= 1:
           inputGest.tap1 = true
         else:
           inputGest.tap2 = true
         let nowMs = float32((getMonoTime().ticks - inputStartNs) div
           1_000_000)
-        # KIT bug: last_tap_ms starts at 0, so the first tap within 300 ms of
-        # startup counts as a double tap.
-        if nowMs - inputGest.lastTapMs < float32(InputDtapMs):
-          if fingersCount <= 1:
+        if inputGest.lastTapMs >= 0 and
+            nowMs - inputGest.lastTapMs < float32(InputDtapMs):
+          if tapFingers <= 1:
             inputGest.dtap1 = true
           else:
             inputGest.dtap2 = true
         inputGest.lastTapMs = nowMs
       f[].active = false
   of SDL_EVENT_FINGER_MOTION:
+    noteGestureTouch(e.tfinger.touchID)
     let slot = findFinger(e.tfinger.fingerID)
     if slot >= 0:
       let f = addr fingers[slot]
-      f[].px = f[].x
-      f[].py = f[].y
       f[].x = e.tfinger.x
       f[].y = e.tfinger.y
       f[].pressure = e.tfinger.pressure
   of GESTURE_DOLLARRECORD:
     let ev = cast[ptr Gesture_DollarGestureEvent](e)
+    noteGestureTouch(ev[].touchID)
     if dollarRecording and dollarCount < InputMaxDollar:
       dollars[dollarCount].id = ev[].gestureId
       dollars[dollarCount].score = 0
@@ -476,11 +486,11 @@ proc pumpEvent*(e: ptr SDL_Event) =
       dollarRecording = false
   of GESTURE_DOLLARGESTURE:
     let ev = cast[ptr Gesture_DollarGestureEvent](e)
+    noteGestureTouch(ev[].touchID)
     for i in 0 ..< dollarCount:
       if dollars[i].id == ev[].gestureId:
-        # KIT bug: the score is 1/error, which can exceed the documented
-        # 0..1 match range when the error is small.
-        if ev[].error > 0:
+        # KIT computes 1/error unclamped; the match score is in 0..1.
+        if ev[].error > 1:
           dollars[i].score = 1 / ev[].error
         else:
           dollars[i].score = 1
@@ -500,15 +510,17 @@ proc nextFrame*() =
   for g in 0 ..< InputMaxGamepads:
     for i in 0 ..< InputMaxGp:
       gamepads[g][i].prev = gamepads[g][i].now
+  # KIT copies the wheel to prev before clearing now, so the next frame's
+  # delta is the negation of the previous frame's wheel.
+  mice[10].now = 0
   for i in 0 ..< InputMaxMs:
     mice[i].prev = mice[i].now
-  # KIT bug: wheel is cleared after prev=now, so the next frame's delta is
-  # the negation of the previous frame's wheel.
-  mice[10].now = 0
 
   fingersCount = 0
   for i in 0 ..< InputMaxFingers:
     fingers[i].wasActive = fingers[i].active
+    fingers[i].px = fingers[i].x
+    fingers[i].py = fingers[i].y
     if fingers[i].active:
       inc fingersCount
 

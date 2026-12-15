@@ -1,6 +1,6 @@
 # Nimony twin of tools/kitref/probe.c. Prints the same `name<TAB>value` lines.
 import std/[strutils, syncio]
-import kit/[types, color, strings, endian, ease, json, xml, os]
+import kit/[types, color, strings, endian, ease]
 
 proc putStr(name, value: string) =
   echo &(name, "\t", value)
@@ -187,68 +187,9 @@ proc probeEase() =
       let line = &("ease.ping(", names[i], ",", tenth, ")")
       putFloat(line, ease.ping(t, names[i]))
 
-proc probeJson() =
-  let doc = &("{\"abc\": 42.5, \"integer\": 256, \"hello\": \"world\", ",
-              "\"nullv\": null, \"children\": {\"a\": 1, \"b\": 2, \"c\": 3}, ",
-              "\"array\": [1, 2, -3, 4, 5]}")
-  putBool("json.push", json.push(doc))
-  putBool("json.node(/children/a)", json.node("/children/a"))
-  putInt("json.integer(/integer)", json.integer("/integer"))
-  putFloat("json.floating(/abc)", float32(json.floating("/abc")))
-  putFloat("json.floating(/integer)", float32(json.floating("/integer")))
-  putStr("json.str(/hello)", json.str("/hello"))
-  putStr("json.str(/nullv)", json.str("/nullv"))
-  putInt("json.count(/children)", json.count("/children"))
-  putInt("json.count(/array)", json.count("/array"))
-  putInt("json.integer(/array[2])", json.integer("/array[2]"))
-  putInt("json.integer(/children.b)", json.integer("/children.b"))
-  putInt("json.integer(/children[c])", json.integer("/children[c]"))
-  putInt("json.integer(/missing)", json.integer("/missing"))
-  putBool("json.node(/missing)", json.node("/missing"))
-  putBool("json.pop", json.pop())
-  putBool("json.pop_empty", json.pop())
-
-proc probeXml() =
-  let doc = &("<person created=\"2006-11-11T19:23\" modified=\"2006-12-31T23:59\">",
-              "<firstName>Robert</firstName>",
-              "<lastName>Smith</lastName>",
-              "<address type=\"home\">",
-              "<street>12345 Sixth Ave</street>",
-              "<city>Anytown</city>",
-              "<state>CA</state>",
-              "<postalCode>98765-4321</postalCode>",
-              "</address>",
-              "<answer>42</answer><ratio>3.5</ratio>",
-              "</person>")
-  putBool("xml.push", xml.push(doc))
-  putStr("xml.str(/person/firstName/$)", xml.str("/person/firstName/$"))
-  putStr("xml.str(/person/address/@type)", xml.str("/person/address/@type"))
-  putStr("xml.str(/person/address/city/$)", xml.str("/person/address/city/$"))
-  putInt("xml.count(/person)", xml.count("/person"))
-  putInt("xml.integer(/person/answer/$)", xml.integer("/person/answer/$"))
-  putFloat("xml.floating(/person/ratio/$)",
-    float32(xml.floating("/person/ratio/$")))
-  putStr("xml.str(/person/missing/$)", xml.str("/person/missing/$"))
-  xml.pop()
-
-proc probeArgs() =
-  putInt("os.argc", os.argc())
-  putStr("os.argv(1)", os.argv(1))
-  putStr("os.arg(--flag)", os.arg("--flag"))
-  putStr("os.arg(--missing)", os.arg("--missing"))
-  putStr("os.arg(--key=default)", os.arg("--key=default"))
-  putStr("os.arg(--key)", os.arg("--key"))
-  putStr("os.arg(--test=yes)", os.arg("--test=yes"))
-  putStr("os.arg(--plain=fallback)", os.arg("--plain=fallback"))
-  putStr("os.arg(--empty=fallback)", os.arg("--empty=fallback"))
-  putStr("os.arg(--empty)", os.arg("--empty"))
-
 probeColorQueries()
 probeColorGrid()
 probeConstants()
 probeStrings()
 probeEndian()
 probeEase()
-probeJson()
-probeXml()
-probeArgs()

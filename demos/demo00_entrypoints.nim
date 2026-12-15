@@ -1,4 +1,4 @@
-import std/syncio
+import std/[syncio, strutils, smartcli]
 import kit
 
 {.feature: "assumeSync".}
@@ -34,7 +34,7 @@ proc entry3(ev: Event) =
     while kit.loop(true):
       if keyboard.down(F5) > 0:
         app.reload()
-      # KIT bug: "alt" is not an SDL key name; KIT never sees it
+      # KIT's "alt" key name is not known to SDL; the port checks both Alt keys.
       if keyboard.down(Escape) > 0 or
           (keyboard.down(F4) > 0 and
            (keyboard.held(LeftAlt) > 0 or
@@ -60,7 +60,7 @@ proc entry4(ev: Event) =
   if ev.tick > 0:
     if keyboard.down(F5) > 0:
       app.reload()
-    # KIT bug: "alt" is not an SDL key name; KIT never sees it
+    # KIT's "alt" key name is not known to SDL; the port checks both Alt keys.
     if keyboard.down(Escape) > 0 or
         (keyboard.down(F4) > 0 and
          (keyboard.held(LeftAlt) > 0 or
@@ -72,8 +72,22 @@ proc entry4(ev: Event) =
   if ev.quit:
     echo "bye!\n"
 
-app.main(entry1, "00_entrypoints.c")
-app.main(entry2, "00_entrypoints.c")
-app.main(entry3, "00_entrypoints.c")
-app.main(entry4, "00_entrypoints.c")
-syncio.quit app.run()
+proc main() =
+  let options = cliapp("""Entry points demo
+Usage: 00_entrypoints [options]
+Options:
+  --main=N  Entry point index to run
+""")
+  var entry = -1
+  if options.main.len > 0:
+    try:
+      entry = parseInt(options.main)
+    except ErrorCode as e:
+      syncio.quit("--main: " & $e)
+  app.main(entry1, "00_entrypoints.c")
+  app.main(entry2, "00_entrypoints.c")
+  app.main(entry3, "00_entrypoints.c")
+  app.main(entry4, "00_entrypoints.c")
+  syncio.quit app.run(entry = entry)
+
+main()

@@ -99,12 +99,12 @@ proc handle*(t: Texture): nil pointer =
 
 proc close*(t: var Texture) =
   let idx = indexOf(t)
-  if idx != 0:
-    let p = handle(t)
-    if p != nil:
-      SDL_DestroyTexture(cast[nil ptr SDL_Texture](p))
-    # KIT bug: the destroyed pointer stays in the handle table, so another
-    # copy of this handle still points at freed memory.
-    t = Texture(0)
+  if idx > 0 and idx < textures.len:
+    let texture = textures[idx]
+    if texture != nil:
+      SDL_DestroyTexture(texture)
+      # KIT leaves the destroyed pointer in the handle table.
+      textures[idx] = nil
+  t = Texture(0)
 
 textures.add(addr emptyTexture)

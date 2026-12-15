@@ -110,6 +110,11 @@ assert unlimited[].w > 0
 assert unlimited[].h > 0
 SDL_DestroySurface(unlimited)
 
+# sdf flag passes through to the font
+let sdfFont = font.open(24, regular, true)
+assert sdfFont != Font(0)
+assert font.handle(sdfFont) != nil
+
 # fallback list with two files
 let multi = font.open(20, regular & "," & boldItalic)
 assert multi != Font(0)
@@ -127,5 +132,9 @@ assert h == Font(0)
 var mh = multi
 font.close(mh)
 assert mh == Font(0)
+
+var sh = sdfFont
+font.close(sh)
+assert sh == Font(0)
 
 echo "ok"

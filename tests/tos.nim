@@ -3,18 +3,6 @@ import std/posix/posix as posix
 import kit/[os, trace, dialog, asserts, file, sleep]
 
 proc main() {.raises.} =
-  # arguments: the acceptance command passes none, so argc is 1 (argv[0])
-  assert os.argc() == 1
-  assert os.argv(0).len > 0
-  assert os.argv(1) == os.argv(0)  # KIT's modulo wraps out-of-range indices
-  assert os.argv(0) == os.argv(-1)
-  assert os.arg("--main=-1") == "-1"
-  assert os.arg("--key=default") == "default"
-  assert os.arg("--flag") == "0"
-  assert os.arg("--missing") == "0"
-  assert os.arg("") == ""
-  assert os.arg("=x") == "x"
-
   # platform queries
   assert os.name() == "Linux"
   assert os.memory() > 0
@@ -48,7 +36,7 @@ proc main() {.raises.} =
 
   os.log("plain message")
   os.log("percent %s %d %")
-  os.log("\1red\7 plain")
+  os.log("\2red\7 plain")
   os.log("!bang")
   flushFile(stdout)
 
@@ -56,13 +44,14 @@ proc main() {.raises.} =
   discard posix.close(3)
   let captured = file.read(capPath)
   assert captured.startsWith("\e[0m")
-  assert captured.find(" plain message\e[0m\n\n") >= 0
-  assert captured.find(" percent %s %d %\e[0m\n\n") >= 0
-  assert captured.find("\e[34m") >= 0
-  assert captured.find(" red\e[0m plain\e[0m\n\n") >= 0
+  assert captured.find(" plain message\e[0m\n") >= 0
+  assert captured.find(" percent %s %d %\e[0m\n") >= 0
+  assert captured.find("\e[31m") >= 0
+  assert captured.find(" red\e[0m plain\e[0m\n") >= 0
   assert captured.find("001: 0x") >= 0
   assert captured.find("\e[6m") >= 0
-  assert captured.find(" bang\e[0m\n\n") >= 0
+  assert captured.find(" bang\e[0m\n") >= 0
+  assert captured.find("\n\n") < 0
   discard tryRemoveFile(path(capPath))
 
   # trace

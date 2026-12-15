@@ -32,6 +32,12 @@ block static_rgba_texture:
   var closed = t
   texture.close(closed)
   assert closed == Texture(0)
+  assert texture.handle(t) == nil
+  assert texture.width(t) == 0
+  assert texture.height(t) == 0
+  var closedAgain = t
+  texture.close(closedAgain)
+  assert closedAgain == Texture(0)
 
 block static_rgb_texture:
   var buf = default(array[2 * 2 * 3, uint8])

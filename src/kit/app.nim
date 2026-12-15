@@ -6,7 +6,6 @@
 import std/algorithm
 import std/envvars
 import std/exitprocs
-import std/math
 import std/strutils
 import std/syncio as io
 import std/posix/posix as posix
@@ -46,6 +45,8 @@ var entryActive = false
 var appEvent: Event = default(Event)
 var iterateCounter: uint32 = 0
 var exitProcRegistered = false
+var entrySelected = false
+var exitCode = 0
 
 proc dispatchEvent() =
   # GAP: see docs/bugs/byvalue-param-aliases-global.md
@@ -58,28 +59,6 @@ proc sdlErrorString(): string =
     result = ""
   else:
     result = $p
-
-func atoiPrefix(s: string): int =
-  # C atoi: leading whitespace, optional sign, then leading decimal digits.
-  var i = 0
-  while i < s.len and s[i] in {' ', '\t', '\n', '\r', '\v', '\f'}:
-    inc i
-  var negative = false
-  if i < s.len and s[i] in {'+', '-'}:
-    negative = s[i] == '-'
-    inc i
-  var value = 0
-  var any = false
-  while i < s.len and s[i] in {'0'..'9'}:
-    any = true
-    value = value * 10 + ord(s[i]) - ord('0')
-    inc i
-  if not any:
-    result = 0
-  elif negative:
-    result = -value
-  else:
-    result = value
 
 proc cmpRegistration(a, b: Registration): int =
   let byName = cmp(a.name, b.name)
@@ -144,14 +123,7 @@ proc appInit(appstate: ptr pointer; argc: cint;
   discard appstate
   discard argc
   discard argv
-  sort(registrations, cmpRegistration)
-  let count = registrations.len
-  let cnt = count + (if count == 0: 1 else: 0)
-  let num = atoiPrefix(os.arg("--main=-1"))
-  var idx = num mod cnt
-  idx = (idx + cnt) mod cnt
-  if idx >= 0 and idx < count:
-    currentEntry = registrations[idx].fn
+  if entrySelected:
     entryActive = true
     var initEvent = default(Event)
     initEvent.frame = 0
@@ -173,13 +145,13 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
     if entryActive:
       dispatchEvent()
   if iterateCounter == 0 and entryActive:
-    # KIT bug: the fixed step is 1.0 / fmod(display.hz(0), 10), which is not a
-    # frame duration and divides by zero whenever hz is a multiple of 10.
-    let hz = float64(display.hz(0))
-    let divisor = hz mod 10
+    # KIT divides by fmod(display.hz(0), 10), which is zero on 60/120 Hz
+    # displays; the step covers the ten frames since the previous one.
+    let hz = display.hz(0)
+    let stepTime: float32 = if hz > 0: 10 / hz else: 1 / 6
     var stepEvent = default(Event)
     stepEvent.frame = appEvent.frame
-    stepEvent.step = float32(1 / divisor)
+    stepEvent.step = stepTime
     appEvent = stepEvent
     if entryActive:
       dispatchEvent()
@@ -221,25 +193,49 @@ proc main*(fn: EntryPoint; name: string) =
   registrations.add Registration(fn: fn, name: name, order: registrationOrder)
   inc registrationOrder
 
-proc run*(hints = ""): int =
-  if not exitProcRegistered:
-    exitProcRegistered = true
-    addExitProc(ansiOff)
-  discard SDL_SetAppMetadata("Kit", "0.0.0", "com.kit.example")
-  when not (defined(release) or defined(danger)):
-    when defined(linux):
-      discard SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11")
-    discard SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1")
-  applyHints(hints)
-  if SDL_WasInit(SDL_INIT_VIDEO) == 0:
-    if not SDL_Init(SDL_INIT_VIDEO):
-      os.die(&("Couldn't initialize SDL: ", sdlErrorString()))
-  result = int(SDL_EnterAppMainCallbacks(cmdCount, cast[SDL_Argv](cmdLine),
-    appInit, appIterate, appEventCallback, appQuitCallback))
+proc run*(hints = ""; entry = -1): int =
+  sort(registrations, cmpRegistration)
+  let count = registrations.len
+  result = 0
+  if count == 0:
+    discard
+  else:
+    var idx = entry
+    if idx < 0:
+      idx += count
+    if idx < 0 or idx >= count:
+      let plural = if count == 1: "" else: "s"
+      let msg = &("app.run: entry index ", entry, " is out of range for ",
+        count, " registered entry point", plural)
+      var buf = msg
+      SDL_Log("%s", toCString(buf))
+      result = 1
+    else:
+      currentEntry = registrations[idx].fn
+      entrySelected = true
+      entryActive = false
+      exitCode = 0
+      if not exitProcRegistered:
+        exitProcRegistered = true
+        addExitProc(ansiOff)
+      discard SDL_SetAppMetadata("Kit", "0.0.0", "com.kit.example")
+      when not (defined(release) or defined(danger)):
+        when defined(linux):
+          discard SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11")
+        discard SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1")
+      applyHints(hints)
+      if SDL_WasInit(SDL_INIT_VIDEO) == 0:
+        if not SDL_Init(SDL_INIT_VIDEO):
+          os.die(&("Couldn't initialize SDL: ", sdlErrorString()))
+      result = int(SDL_EnterAppMainCallbacks(cmdCount, cast[SDL_Argv](cmdLine),
+        appInit, appIterate, appEventCallback, appQuitCallback))
+      if exitCode != 0:
+        result = exitCode
 
 proc quit*(rc: int) =
   if rc != 0:
     os.log(sdlErrorString())
+  exitCode = rc
   # GAP: KIT's fflush(0) flushes every open C stdio stream; Nimony's std/syncio
   # has no process-wide flush, so only the standard streams are flushed.
   io.flushFile(io.stdout)
@@ -248,8 +244,7 @@ proc quit*(rc: int) =
     discard window.show(0)
   if appEvent.init or appEvent.quit:
     io.quit(rc)
-  # KIT bug: a non-zero rc is only passed to exit() when quit is called during
-  # the init or quit event; a callback quit clears os_app and SDL returns success.
+  # KIT drops rc when quit is called from a callback; app.run returns it.
   if entryActive:
     var quitEvent = default(Event)
     quitEvent.quit = true

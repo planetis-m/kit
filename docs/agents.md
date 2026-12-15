@@ -39,6 +39,9 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w8-owned` | destructors for C memory (stopped and reverted: the originals stay) | 8 | `owned.nim`, SDL_free/DestroySurface sites | 2026-12-15 |
 | `w9-stdlib-fs` | SDL → stdlib: files, folders, env, dll, platform | 9 | `folder`, `image`, `file`, `app`, `dll`, `os` | 2026-12-15 |
 | `w9-stdlib-rt` | SDL → stdlib: time, random, threads, byte swaps, helpers | 9 | `random`, `elapsed`, `locale`, `input`, `endian`, `thread`, `font`, `json`; 3 demos | 2026-12-15 |
+| `w10-cli-data` | command line via smartcli; json/xml dropped; app.run entry, font.open sdf | 10 | `os`, `app`, `font`, `json`, `xml`, CLI demos, `tests/diff` | 2026-12-15 |
+| `w10-fix-io` | fix KIT bugs, drop C emulation | 10 | `input`, `touch`, `gesture`, `ui`, `fx`, `webcam`, `window`, `render`, `texture`, `kitapi` | 2026-12-15 |
+| `w10-fix-rt` | fix KIT bugs, drop C emulation | 10 | `random`, `elapsed`, `dll`, `clipboard`, `locale`, `listener`, `language`, `ddcore`, `strings`, `color`, `trace`; demos | 2026-12-15 |
 
 ## Cost by session (pi workers, deepseek-flash)
 
@@ -77,4 +80,6 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w8-owned` (reverted) | 78 | 242,144 | 98,643 | 17,783,936 | 0.30 |
 | `w9-stdlib-fs` | 27 | 153,451 | 43,650 | 3,576,704 | 0.12 |
 | `w9-stdlib-rt` | 36 | 147,111 | 49,956 | 5,007,872 | 0.13 |
-| **total** | 1,990 | 5,712,497 | 3,112,306 | 462,723,072 | **8.23** |
+| `w10-cli-data` | 65 | 169,909 | 84,320 | 11,006,592 | 0.22 |
+| `w10-fix-io` | 35 | 236,390 | 87,061 | 7,247,104 | 0.22 |
+| **total** | 2,090 | 6,118,796 | 3,283,687 | 480,976,768 | **8.67** |

@@ -52,31 +52,32 @@ proc capture*(camid: int): Texture =
       let devicesPtr = SDL_GetCameras(addr devcount)
       sdlCheck(devicesPtr != nil, "devices")
       let devcountInt = int(devcount)
-      if devicesPtr != nil and devcountInt > 0:
-        let devices = cast[ptr UncheckedArray[SDL_CameraID]](devicesPtr)
-        var numspecs = cint(0)
-        let specs = SDL_GetCameraSupportedFormats(devices[0], addr numspecs)
-        var chosen: nil ptr SDL_CameraSpec = nil
-        let specCount = int(numspecs)
-        # KIT bug: never frees the SDL_CameraSpec list returned by
-        # SDL_GetCameraSupportedFormats.
-        if specs != nil and specCount > 0:
-          var i = 0
-          var found = false
-          while i < specCount and not found:
-            let spec = specs[i]
-            if spec != nil:
-              # KIT skips YUY2 (likely interleaved) and accepts NV12 only.
-              if spec.format == SDL_PIXELFORMAT_YUY2:
-                discard
-              elif spec.format == SDL_PIXELFORMAT_NV12:
-                chosen = spec
-                found = true
-            inc i
-        if chosen != nil:
-          camDevices[id] = SDL_OpenCamera(devices[0], chosen)
-        # KIT bug: the device list is only freed when at least one camera
-        # exists, leaking a non-NULL empty list.
+      if devicesPtr != nil:
+        if devcountInt > 0:
+          let devices = cast[ptr UncheckedArray[SDL_CameraID]](devicesPtr)
+          var numspecs = cint(0)
+          let specs = SDL_GetCameraSupportedFormats(devices[0], addr numspecs)
+          var chosen: nil ptr SDL_CameraSpec = nil
+          let specCount = int(numspecs)
+          if specs != nil and specCount > 0:
+            var i = 0
+            var found = false
+            while i < specCount and not found:
+              let spec = specs[i]
+              if spec != nil:
+                # KIT skips YUY2 (likely interleaved) and accepts NV12 only.
+                if spec.format == SDL_PIXELFORMAT_YUY2:
+                  discard
+                elif spec.format == SDL_PIXELFORMAT_NV12:
+                  chosen = spec
+                  found = true
+              inc i
+          if chosen != nil:
+            camDevices[id] = SDL_OpenCamera(devices[0], chosen)
+          # KIT never frees the SDL_CameraSpec list.
+          if specs != nil:
+            SDL_free(cast[nil pointer](specs))
+        # KIT frees the device list only when at least one camera exists.
         SDL_free(cast[nil pointer](devicesPtr))
 
     let camera = camDevices[id]
@@ -91,8 +92,8 @@ proc capture*(camid: int): Texture =
         if SDL_LockTexture(tex, nil, addr pixels, addr pitch):
           let w = int(frame.w)
           let h = int(frame.h)
-          # KIT bug: the Y plane is indexed as y*w and the frame pitch is
-          # ignored.
+          # KIT indexes the Y plane as y*w and ignores frame.pitch.
+          let srcPitch = int(frame.pitch)
           let src = cast[ptr UncheckedArray[uint8]](frame.pixels)
           let dst = cast[ptr UncheckedArray[uint8]](pixels)
           var y = 0
@@ -100,7 +101,7 @@ proc capture*(camid: int): Texture =
             let rowBase = y * w * 3
             var x = 0
             while x < w:
-              let v = src[y * w + (w - 1 - x)]
+              let v = src[y * srcPitch + (w - 1 - x)]
               let o = rowBase + x * 3
               dst[o] = v
               dst[o + 1] = v

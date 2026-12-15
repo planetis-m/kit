@@ -10,7 +10,7 @@ import kit/ffi/[sdl_core, sdl_runtime, sdl_system, sdl_video, sdl_input,
 import kit/[types, asserts, color, palette, endian, elapsed, sleep, random,
   strings, thread, timer, trace, dialog, os, file]
 import kit/[archive, battery, clipboard, dll, folder, user, locale]
-import kit/[json, xml, language, ease]
+import kit/[language, ease]
 import kit/[audio, speaker, listener]
 import kit/[display, window, render, texture, image, font, webcam, kitapi]
 import kit/[input, keyboard, mouse, gamepad, rumble, touch, gesture]
@@ -21,7 +21,7 @@ export sdl_core, sdl_runtime, sdl_system, sdl_video, sdl_input, sdl_gesture,
 export types, asserts, color, palette, endian, elapsed, sleep, random,
   strings, thread, timer, trace, dialog, os, file
 export archive, battery, clipboard, dll, folder, user, locale
-export json, xml, language, ease
+export language, ease
 export audio, speaker, listener
 export display, window, render, texture, image, font, webcam, kitapi
 export input, keyboard, mouse, gamepad, rumble, touch, gesture

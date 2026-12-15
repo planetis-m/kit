@@ -118,8 +118,8 @@ block touch_lifecycle:
   input.nextFrame()
   assert touch.count() == 1
   assert touch.held(0) == 1
-  # KIT keeps px/py until the next motion event
-  assert near(touch.deltaX(0), 0.3)
+  assert touch.deltaX(0) == 0
+  assert touch.deltaY(0) == 0
 
   pumpMotion(100, 0.55, 0.4, 0.05, 0.05, 0.7)
   assert near(touch.x(0), 0.55)
@@ -128,7 +128,8 @@ block touch_lifecycle:
   assert near(touch.deltaX(0), 0.05)
   assert near(touch.deltaY(0), 0.05)
   input.nextFrame()
-  assert near(touch.deltaX(0), 0.05)
+  assert touch.deltaX(0) == 0
+  assert touch.deltaY(0) == 0
 
   pumpUp(100, 0.6, 0.4)
   # immediately after the up event, before nextFrame: up and tapped fire
@@ -141,10 +142,11 @@ block touch_lifecycle:
   assert near(touch.x(0), 0.6)
   assert near(touch.y(0), 0.4)
   assert touch.pressure(0) == 0
-  assert near(touch.deltaX(0), 0.1)
-  assert near(touch.deltaY(0), 0.05)
+  assert near(touch.deltaX(0), 0.05)
+  assert near(touch.deltaY(0), 0.0)
   assert gesture.tap(1) == 1
   assert gesture.tap(1) == 1  # tap flags are not consumed on read
+  assert gesture.doubleTap(1) == 0
 
   input.nextFrame()
   assert touch.count() == 0
@@ -155,6 +157,25 @@ block touch_lifecycle:
   assert touch.down(0) == 0
   assert gesture.tap(1) == 0
   assert near(touch.x(0), 0.6)  # KIT leaves finger fields in the slot
+
+# ---------------------------------------------------------------------------
+# per-frame deltas accumulate motion events in one frame and reset on nextFrame
+
+block touch_frame_delta:
+  input.nextFrame()
+  pumpDown(150, 0.1, 0.1, 1)
+  input.nextFrame()
+  pumpMotion(150, 0.2, 0.1, 0, 0, 1)
+  pumpMotion(150, 0.35, 0.2, 0, 0, 1)
+  assert near(touch.deltaX(0), 0.25)
+  assert near(touch.deltaY(0), 0.1)
+  assert near(touch.swipeX(0), 0.25)
+  assert near(touch.swipeY(0), 0.1)
+  input.nextFrame()
+  assert touch.deltaX(0) == 0
+  assert touch.deltaY(0) == 0
+  pumpUp(150, 0.35, 0.2)
+  input.nextFrame()
 
 # ---------------------------------------------------------------------------
 # long press: touch.tapped still fires, gesture.tap does not
@@ -211,6 +232,24 @@ block touch_two_fingers:
   pumpUp(302, 0.3, 0.3)
   input.nextFrame()
   assert touch.count() == 0
+
+# ---------------------------------------------------------------------------
+# two-finger taps lifted before nextFrame still count both fingers
+
+block touch_tap_before_frame:
+  input.nextFrame()
+  pumpDown(310, 0.1, 0.1, 1)
+  pumpDown(311, 0.2, 0.2, 1)
+  assert touch.count() == 0
+  pumpUp(310, 0.1, 0.1)
+  assert gesture.tap(2) == 1
+  assert gesture.tap(1) == 0
+  pumpUp(311, 0.2, 0.2)
+  assert gesture.tap(2) == 1
+  assert gesture.tap(1) == 0
+  input.nextFrame()
+  assert gesture.tap(2) == 0
+  assert gesture.tap(1) == 0
 
 # ---------------------------------------------------------------------------
 # directional swipes (fire once, consume on read) and threshold
@@ -317,6 +356,9 @@ block gesture_dollar:
   assert gesture.recognized("SQUARE") == 1  # error <= 0 gives score 1
   assert gesture.recognized("other") == 0
 
+  pumpDollar(GESTURE_DOLLARGESTURE, 12345, 0.5)
+  assert gesture.recognized("square") == 1  # small errors clamp to 1
+
   pumpDollar(GESTURE_DOLLARGESTURE, 12345, 4)
   input.nextFrame()
   assert gesture.recognized("square") == 0  # nextFrame clears scores
@@ -332,13 +374,11 @@ block gesture_dollar:
   assert gesture.load(emptyFile) == false
 
 # ---------------------------------------------------------------------------
-# vendored gesture library: record a template, save and load it. The touch id
-# is high(SDL_TouchID) because KIT's -1 ("all touches") matches only that id
-# with the vendored SDL3 header; see the KIT bug comment in gesture.nim.
+# vendored gesture library: record a template, save and load it.
 
 block vendored_gesture:
   assert SDL_Init(SDL_INIT_EVENTS)
-  let tid = high(SDL_TouchID)
+  let tid: SDL_TouchID = 700
   var ev = vendorFingerEvent(SDL_EVENT_FINGER_DOWN, 600, tid, 0.1,
     0.1, 0, 0, 1)
   Kit_GestureProcessEvent(addr ev)

@@ -198,66 +198,6 @@ static void probe_ease(void) {
     }
 }
 
-static void probe_json(void) {
-    const char *doc =
-        "{\"abc\": 42.5, \"integer\": 256, \"hello\": \"world\", \"nullv\": null, "
-        "\"children\": {\"a\": 1, \"b\": 2, \"c\": 3}, "
-        "\"array\": [1, 2, -3, 4, 5]}";
-    probe_bool("json.push", json.push(doc));
-    probe_bool("json.node(/children/a)", json.node("/children/a") != NULL);
-    probe_int("json.integer(/integer)", json.integer("/integer"));
-    probe_float("json.floating(/abc)", (float)json.floating("/abc"));
-    probe_float("json.floating(/integer)", (float)json.floating("/integer"));
-    probe_str("json.str(/hello)", json.string("/hello"));
-    probe_str("json.str(/nullv)", json.string("/nullv"));
-    probe_int("json.count(/children)", json.count("/children"));
-    probe_int("json.count(/array)", json.count("/array"));
-    probe_int("json.integer(/array[2])", json.integer("/array[2]"));
-    probe_int("json.integer(/children.b)", json.integer("/children.b"));
-    probe_int("json.integer(/children[c])", json.integer("/children[c]"));
-    probe_int("json.integer(/missing)", json.integer("/missing"));
-    probe_bool("json.node(/missing)", json.node("/missing") != NULL);
-    probe_bool("json.pop", json.pop());
-    probe_bool("json.pop_empty", json.pop());
-}
-
-static void probe_xml(void) {
-    const char *doc =
-        "<person created=\"2006-11-11T19:23\" modified=\"2006-12-31T23:59\">"
-        "<firstName>Robert</firstName>"
-        "<lastName>Smith</lastName>"
-        "<address type=\"home\">"
-        "<street>12345 Sixth Ave</street>"
-        "<city>Anytown</city>"
-        "<state>CA</state>"
-        "<postalCode>98765-4321</postalCode>"
-        "</address>"
-        "<answer>42</answer><ratio>3.5</ratio>"
-        "</person>";
-    probe_bool("xml.push", xml.push(doc) != 0);
-    probe_str("xml.str(/person/firstName/$)", xml.string("/person/firstName/$"));
-    probe_str("xml.str(/person/address/@type)", xml.string("/person/address/@type"));
-    probe_str("xml.str(/person/address/city/$)", xml.string("/person/address/city/$"));
-    probe_u32("xml.count(/person)", xml.count("/person"));
-    probe_int("xml.integer(/person/answer/$)", xml.integer("/person/answer/$"));
-    probe_float("xml.floating(/person/ratio/$)", (float)xml.floating("/person/ratio/$"));
-    probe_str("xml.str(/person/missing/$)", xml.string("/person/missing/$"));
-    xml.pop();
-}
-
-static void probe_args(void) {
-    probe_u32("os.argc", os.argc());
-    probe_str("os.argv(1)", os.argv(1));
-    probe_str("os.arg(--flag)", os.arg("--flag"));
-    probe_str("os.arg(--missing)", os.arg("--missing"));
-    probe_str("os.arg(--key=default)", os.arg("--key=default"));
-    probe_str("os.arg(--key)", os.arg("--key"));
-    probe_str("os.arg(--test=yes)", os.arg("--test=yes"));
-    probe_str("os.arg(--plain=fallback)", os.arg("--plain=fallback"));
-    probe_str("os.arg(--empty=fallback)", os.arg("--empty=fallback"));
-    probe_str("os.arg(--empty)", os.arg("--empty"));
-}
-
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -267,9 +207,6 @@ int main(int argc, char **argv) {
     probe_strings();
     probe_endian();
     probe_ease();
-    probe_json();
-    probe_xml();
-    probe_args();
     /* KIT registers an atexit ANSI reset; skip it so output is only probe lines. */
     fflush(stdout);
     _exit(0);

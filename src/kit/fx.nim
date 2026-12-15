@@ -199,7 +199,9 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: string;
   var data = ""
   var haveFile = false
   if path.len > 0:
-    haveFile = readBytes(path, data)
+    # KIT treats an empty file as a non-null zero-sized buffer because
+    # SDL_malloc(0) is non-null on glibc.
+    haveFile = readBytes(path, data) and data.len > 0
   var useBuiltin = false
   if not haveFile and stage == SDL_GPU_SHADERSTAGE_VERTEX:
     useBuiltin = true
@@ -216,13 +218,9 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: string;
     if useBuiltin:
       codePtr = cast[nil ptr uint8](addr FullQuadSpv[0])
       codeSize = FullQuadSpv.len
-    elif data.len > 0:
+    else:
       codePtr = cast[nil ptr uint8](readRawData(data))
       codeSize = data.len
-    else:
-      # KIT passes the non-null pointer SDL_malloc(0) returns on glibc.
-      codePtr = cast[nil ptr uint8](addr FullQuadSpv[0])
-      codeSize = 0
     var ci = default(SDL_GPUShaderCreateInfo)
     ci.code = codePtr
     ci.code_size = csize_t(codeSize)
@@ -255,9 +253,6 @@ proc makeRt(dev: nil ptr SDL_GPUDevice; w, h: int;
   result = t
 
 proc fxInit(): bool =
-  # KIT bug: opening again while already open resets FX without releasing the
-  # previous device, textures, sampler or pipelines, and a failed re-open
-  # leaves fx.handle pointing at the previous device.
   state = default(FxState)
   let rname = SDL_GetRendererName(render.handle())
   var isGpuRenderer = false
@@ -348,34 +343,66 @@ proc rebuildSdlTexReadback(srcGpuTex: nil ptr SDL_GPUTexture) =
     let surf = SDL_CreateSurface(cint(state.w), cint(state.h),
       SDL_PIXELFORMAT_RGBA32)
     if surf != nil:
-      # KIT bug: does not check command buffer, copy pass, transfer buffer,
-      # fence or mapping failures before using them.
+      # KIT uses these SDL results without checking for nil.
+      var readOk = false
       let cmdbuf = SDL_AcquireGPUCommandBuffer(state.dev)
-      let cp = SDL_BeginGPUCopyPass(cmdbuf)
-      var region = default(SDL_GPUTextureRegion)
-      region.texture = srcGpuTex
-      region.w = uint32(state.w)
-      region.h = uint32(state.h)
-      region.d = 1
-      var dst = default(SDL_GPUTextureTransferInfo)
-      dst.pixels_per_row = uint32(state.w)
-      dst.rows_per_layer = uint32(state.h)
-      var tbci = default(SDL_GPUTransferBufferCreateInfo)
-      tbci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD
-      tbci.size = uint32(state.w * state.h * 4)
-      let tb = SDL_CreateGPUTransferBuffer(state.dev, addr tbci)
-      dst.transfer_buffer = tb
-      SDL_DownloadFromGPUTexture(cp, addr region, addr dst)
-      SDL_EndGPUCopyPass(cp)
-      var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmdbuf)
-      discard SDL_WaitForGPUFences(state.dev, true, addr fence, 1)
-      SDL_ReleaseGPUFence(state.dev, fence)
-      let mapped = SDL_MapGPUTransferBuffer(state.dev, tb, false)
-      if mapped != nil:
-        copyMem(cast[pointer](surf.pixels), mapped, state.w * state.h * 4)
-        SDL_UnmapGPUTransferBuffer(state.dev, tb)
-      SDL_ReleaseGPUTransferBuffer(state.dev, tb)
-      discard SDL_UpdateTexture(state.sdlTex, nil, surf.pixels, surf.pitch)
+      if cmdbuf == nil:
+        SDL_Log("[kit.fx] SDL_AcquireGPUCommandBuffer failed: %s",
+          SDL_GetError())
+      else:
+        let cp = SDL_BeginGPUCopyPass(cmdbuf)
+        if cp == nil:
+          SDL_Log("[kit.fx] SDL_BeginGPUCopyPass failed: %s",
+            SDL_GetError())
+          discard SDL_SubmitGPUCommandBuffer(cmdbuf)
+        else:
+          var region = default(SDL_GPUTextureRegion)
+          region.texture = srcGpuTex
+          region.w = uint32(state.w)
+          region.h = uint32(state.h)
+          region.d = 1
+          var dst = default(SDL_GPUTextureTransferInfo)
+          dst.pixels_per_row = uint32(state.w)
+          dst.rows_per_layer = uint32(state.h)
+          var tbci = default(SDL_GPUTransferBufferCreateInfo)
+          tbci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD
+          tbci.size = uint32(state.w * state.h * 4)
+          let tb = SDL_CreateGPUTransferBuffer(state.dev, addr tbci)
+          if tb == nil:
+            SDL_Log("[kit.fx] SDL_CreateGPUTransferBuffer failed: %s",
+              SDL_GetError())
+            SDL_EndGPUCopyPass(cp)
+            discard SDL_SubmitGPUCommandBuffer(cmdbuf)
+          else:
+            dst.transfer_buffer = tb
+            SDL_DownloadFromGPUTexture(cp, addr region, addr dst)
+            SDL_EndGPUCopyPass(cp)
+            var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmdbuf)
+            if fence == nil:
+              SDL_Log(
+                "[kit.fx] SDL_SubmitGPUCommandBufferAndAcquireFence failed: %s",
+                SDL_GetError())
+              SDL_ReleaseGPUTransferBuffer(state.dev, tb)
+            else:
+              let waited = SDL_WaitForGPUFences(state.dev, true, addr fence, 1)
+              SDL_ReleaseGPUFence(state.dev, fence)
+              if not waited:
+                SDL_Log("[kit.fx] SDL_WaitForGPUFences failed: %s",
+                  SDL_GetError())
+                SDL_ReleaseGPUTransferBuffer(state.dev, tb)
+              else:
+                let mapped = SDL_MapGPUTransferBuffer(state.dev, tb, false)
+                if mapped == nil:
+                  SDL_Log("[kit.fx] SDL_MapGPUTransferBuffer failed: %s",
+                    SDL_GetError())
+                else:
+                  copyMem(cast[pointer](surf.pixels), mapped,
+                    state.w * state.h * 4)
+                  SDL_UnmapGPUTransferBuffer(state.dev, tb)
+                  readOk = true
+                SDL_ReleaseGPUTransferBuffer(state.dev, tb)
+      if readOk:
+        discard SDL_UpdateTexture(state.sdlTex, nil, surf.pixels, surf.pitch)
       SDL_DestroySurface(surf)
 
 proc destroy() =
@@ -401,9 +428,16 @@ proc destroy() =
   state = default(FxState)
 
 proc open*(): bool =
+  # KIT resets FX without releasing an existing chain and keeps fx.handle on
+  # a failed re-open.
+  if state.dev != nil:
+    destroy()
+  handleValue = nil
   result = fxInit()
   if result:
     handleValue = state.dev
+  else:
+    destroy()
 
 proc add*(fragSpv: string; vertSpv = ""): int =
   if state.passCount >= MaxPasses:
@@ -502,44 +536,50 @@ proc finish*() =
       inc i
     var read = state.src
     var write = 1 - read
-    # KIT bug: does not check that the command buffer was acquired.
     let cmdbuf = SDL_AcquireGPUCommandBuffer(state.dev)
-    var e = 0
-    while e < ec:
-      let idx = ei[e]
-      var ct = default(SDL_GPUColorTargetInfo)
-      ct.texture = state.rt[write]
-      ct.load_op = SDL_GPU_LOADOP_DONT_CARE
-      ct.store_op = SDL_GPU_STOREOP_STORE
-      ct.cycle = false
-      let rp = SDL_BeginGPURenderPass(cmdbuf, addr ct, 1, nil)
-      SDL_BindGPUGraphicsPipeline(rp, state.passes[idx].pipeline)
-      var tsb = default(SDL_GPUTextureSamplerBinding)
-      tsb.texture = state.rt[read]
-      tsb.sampler = state.sampler
-      SDL_BindGPUFragmentSamplers(rp, 0, addr tsb, 1)
-      var ucount = state.passes[idx].ucount
-      if ucount <= 0:
-        ucount = 1
-      SDL_PushGPUFragmentUniformData(cmdbuf, 0,
-        cast[nil pointer](addr state.passes[idx].u[0]),
-        uint32(ucount * sizeof(FxVec4)))
-      SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0)
-      SDL_EndGPURenderPass(rp)
-      read = write
-      write = 1 - write
-      inc e
-    discard SDL_SubmitGPUCommandBuffer(cmdbuf)
-    let finalRt = state.rt[read]
-    # KIT bug: when the GPU-wrap path fails, the frame is not read back until
-    # the next one (the flag only changes which branch runs next time).
-    if state.gpuRenderer:
-      rebuildSdlTexGpuPath(finalRt)
+    if cmdbuf == nil:
+      SDL_Log("[kit.fx] SDL_AcquireGPUCommandBuffer failed: %s",
+        SDL_GetError())
     else:
-      rebuildSdlTexReadback(finalRt)
-    let sdl = state.sdlTex
-    if sdl != nil:
-      discard SDL_RenderTexture(render.handle(), sdl, nil, nil)
+      # KIT does not check the acquired command buffer.
+      var e = 0
+      while e < ec:
+        let idx = ei[e]
+        var ct = default(SDL_GPUColorTargetInfo)
+        ct.texture = state.rt[write]
+        ct.load_op = SDL_GPU_LOADOP_DONT_CARE
+        ct.store_op = SDL_GPU_STOREOP_STORE
+        ct.cycle = false
+        let rp = SDL_BeginGPURenderPass(cmdbuf, addr ct, 1, nil)
+        SDL_BindGPUGraphicsPipeline(rp, state.passes[idx].pipeline)
+        var tsb = default(SDL_GPUTextureSamplerBinding)
+        tsb.texture = state.rt[read]
+        tsb.sampler = state.sampler
+        SDL_BindGPUFragmentSamplers(rp, 0, addr tsb, 1)
+        var ucount = state.passes[idx].ucount
+        if ucount <= 0:
+          ucount = 1
+        SDL_PushGPUFragmentUniformData(cmdbuf, 0,
+          cast[nil pointer](addr state.passes[idx].u[0]),
+          uint32(ucount * sizeof(FxVec4)))
+        SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0)
+        SDL_EndGPURenderPass(rp)
+        read = write
+        write = 1 - write
+        inc e
+      discard SDL_SubmitGPUCommandBuffer(cmdbuf)
+      let finalRt = state.rt[read]
+      # KIT only switches to readback on the next frame when the GPU wrap
+      # fails.
+      if state.gpuRenderer:
+        rebuildSdlTexGpuPath(finalRt)
+        if not state.gpuRenderer:
+          rebuildSdlTexReadback(finalRt)
+      else:
+        rebuildSdlTexReadback(finalRt)
+      let sdl = state.sdlTex
+      if sdl != nil:
+        discard SDL_RenderTexture(render.handle(), sdl, nil, nil)
 
 proc close*() =
   destroy()

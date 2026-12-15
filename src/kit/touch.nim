@@ -27,8 +27,8 @@ proc pressure*(id: int): float32 =
   else:
     result = 0
 
-# KIT bug: touch delta/swipe is x-px and persists across frames until the next
-# motion event; nextFrame does not reset px/py, so it is not a per-frame delta.
+# KIT keeps px/py until the next motion event, so the delta persists across
+# frames instead of being a per-frame delta.
 proc deltaX*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil:

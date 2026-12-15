@@ -62,6 +62,21 @@ proc backends*(): string =
     " TTF-", ttfMajor, ".", ttfMinor, ".", ttfMicro,
     " AL-", alVersion)
 
+func stripFpsSuffix(title: string): string =
+  let sep = title.rfind(" | ")
+  if sep >= 0 and title.endsWith(" fps"):
+    let digits = substr(title, sep + 3, title.len - 5)
+    var allDigits = digits.len > 0
+    for i in 0 ..< digits.len:
+      if digits[i] < '0' or digits[i] > '9':
+        allDigits = false
+    if allDigits:
+      result = substr(title, 0, sep - 1)
+    else:
+      result = title
+  else:
+    result = title
+
 proc loop*(pumps: bool): bool =
   let now = elapsed.ss()
 
@@ -107,15 +122,9 @@ proc loop*(pumps: bool): bool =
           title = ""
         else:
           title = $meta
-      # KIT bug: a title containing " |" is truncated at its first occurrence
-      # when the FPS suffix is written.
-      let sep = title.find(" |")
-      var prefix = ""
-      if sep > 0:
-        prefix = substr(title, 0, sep - 1)
-      elif sep < 0:
-        prefix = title
-      let suffix = if title.len > 0: " | " else: ""
+      # KIT truncates the title at its first " |" when writing the FPS suffix.
+      let prefix = stripFpsSuffix(title)
+      let suffix = if prefix.len > 0: " | " else: ""
       var fpsStr = ""
       if fps < 10:
         fpsStr.add '0'

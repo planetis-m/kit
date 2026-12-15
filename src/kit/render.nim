@@ -119,12 +119,11 @@ proc save*(filePng: string): bool =
         SDL_DestroySurface(surface)
         if rgba != nil:
           var path = filePng
-          # KIT bug: ignores stbi_write_png's return value and reports
-          # success even when the PNG cannot be written.
-          discard stbi_write_png(toCString(path), rgba.w, rgba.h, 4,
-            rgba.pixels, rgba.pitch)
+          # KIT ignores stbi_write_png's result and reports success even
+          # when the PNG cannot be written.
+          result = stbi_write_png(toCString(path), rgba.w, rgba.h, 4,
+            rgba.pixels, rgba.pitch) != 0
           SDL_DestroySurface(rgba)
-          result = true
 
 proc handle*(): nil ptr SDL_Renderer =
   result = renderHandle

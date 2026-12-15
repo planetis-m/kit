@@ -51,7 +51,7 @@ Optional skills, installed with `nyx install <name>` only when the need arises:
   - No workarounds, fallbacks, hand-rolled replacements or third-party Nim packages (unless the user approves).
   - Mark each inaccuracy with `# GAP: …` and add a row to the Gaps table in `docs/PORTING.md`.
   - Draft suspected compiler or stdlib bugs with `nimony-bug-reporting`.
-- **Keep the source's behaviour, including its bugs.** Mark a source bug with a comment instead of fixing it. Do not port dead code (`#if 0` blocks, unused files). C-only undefined behaviour that cannot be expressed in Nimony is noted in `docs/PORTING.md`, not reproduced.
+- **Nimony behaviour, not C behaviour** (since w10): fix KIT's bugs (write what KIT meant), no C emulation (atoi, NUL handling, buffer truncation, wraparound). C-only undefined behaviour gets the nearest defined behaviour, noted in `docs/PORTING.md`. Library code never reads the command line; programs use `std/smartcli`. Do not port dead code (`#if 0` blocks, unused files).
 - **Bind C, don't port it.** Bind C libraries through FFI (`importc`/`header`/`cdecl`) and link them as they are. Where the Nimony stdlib does the job, use it (`std/json`, `std/parsexml`/`std/xmlparser`).
 - **Builds:**
   - Each agent builds with its own `--nimcache:nimcache/<agent-name>`.

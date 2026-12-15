@@ -5,7 +5,7 @@
 
 import std/[math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
-import kit/imgui
+import kit/[imgui, input, keyboard, mouse]
 import kit/os
 
 const
@@ -76,20 +76,6 @@ var demoWindow3 = 0
 var demoDisableAll = 0
 var demoRadio = 0
 var demoShowAlert = 0
-
-# KIT bug: kits/kit.ui/kit.h defines key_down(x), key_held(x) and mouse(b) as
-# 0, so the filter toolbar never opens and slider2's drag test never fires.
-func keyDown(x: int): bool =
-  discard x
-  result = false
-
-func keyHeld(x: int): bool =
-  discard x
-  result = false
-
-func mouseHeld(b: char): bool =
-  discard b
-  result = false
 
 proc inputTextCallback(data: ptr ImGuiInputTextCallbackData): cint {.cdecl.} =
   if data.EventFlag == ImGuiInputTextFlags_CallbackResize:
@@ -178,10 +164,9 @@ proc label1Of2(label: string): bool =
       let tooltipAt = label.rfind('@')
       var text = label
       if tooltipAt >= 0:
+        # KIT truncates this label to 511 bytes.
         var copy = if tooltipAt > 0: substr(label, 0, tooltipAt - 1) else: ""
         copy.add " INFO"
-        if copy.len > 511:
-          copy.setLen(511)
         text = copy
       var textBuf = text
       let textPtr = toCString(textBuf)
@@ -223,16 +208,14 @@ proc button2(text: string; align: ImVec2): int =
     var textBuf = text
     result = if igButton(toCString(textBuf), align): 1 else: 0
   else:
+    # KIT truncates this button label to 255 bytes.
     var label = if at > 0: substr(text, 0, at - 1) else: ""
-    if label.len > 255:
-      label.setLen(255)
     var labelBuf = label
     result = if igButton(toCString(labelBuf), align): 1 else: 0
     if igIsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled):
       var tip = if at + 1 < text.len: substr(text, at + 1, text.len - 1)
         else: ""
-      # KIT bug: igButton2 passes tooltip text as the igSetTooltip format
-      # string; use "%s" so user text is never interpreted as a format.
+      # KIT passes tooltip text as the igSetTooltip format string.
       igSetTooltip("%s", toCString(tip))
 
 proc adjustNextPanel(label: string; flags: int): bool =
@@ -328,11 +311,11 @@ proc tick*() =
   if uiDebug != 0:
     if panel("Debug##Default", 0) != 0:
       discard panelEnd()
-  # KIT bug: kits/kit.ui/kit.h stubs key_down/key_held to 0, so the filter
-  # toolbar can never be opened.
-  if keyDown(ord('f')) and keyHeld(0):
+  # KIT's key_down/key_held macros are stubbed to 0, so the filter toolbar
+  # can never be opened.
+  if keyboard.down(F) != 0 and keyboard.held(LeftCtrl) != 0:
     uiFilterOpen = not uiFilterOpen
-  if keyDown(0):
+  if keyboard.down(Escape) != 0:
     uiFilterOpen = false
   if uiFilterOpen:
     filterBar()
@@ -369,9 +352,8 @@ proc window*(label: string; flags: var int): int =
     igSetNextWindowSize(ImVec2(x: 250, y: 375),
       ImGuiCond_FirstUseEver)
 
-    # KIT bug: the center branch tests UI2_OPEN (always true here) where the
-    # comment and flag table say UI2_CENTER, so every open window is centered.
-    if (flags and UiOpen) != 0:
+    # KIT tests UI2_OPEN here, so every open window is centered.
+    if (flags and UiCenter) != 0:
       let center = ImGuiViewport_GetCenter(igGetMainViewport())
       igSetNextWindowPos(center, ImGuiCond_FirstUseEver,
         ImVec2(x: 0.5, y: 0.5))
@@ -695,9 +677,9 @@ proc vec4*(label: string; value: var array[4, float32]): int =
   result = float4(label, value)
 
 proc mat33*(label: string; m: var array[9, float32]): int =
-  # KIT bug: changed starts with ui2_label()'s result (always 1), so the
-  # matrix widgets return 1 even when no field was edited.
-  var changed = labelWidget(label)
+  # KIT ORs the label's 1 into changed, so the matrix widgets always return 1.
+  discard labelWidget(label)
+  var changed = 0
   var row: array[3, float32] = [m[0], m[1], m[2]]
   changed = changed or float3("[0,1,2]", row)
   m[0] = row[0]; m[1] = row[1]; m[2] = row[2]
@@ -710,7 +692,9 @@ proc mat33*(label: string; m: var array[9, float32]): int =
   result = changed
 
 proc mat34*(label: string; m: var array[12, float32]): int =
-  var changed = labelWidget(label)
+  # KIT ORs the label's 1 into changed, so the matrix widgets always return 1.
+  discard labelWidget(label)
+  var changed = 0
   var row: array[4, float32] = [m[0], m[1], m[2], m[3]]
   changed = changed or float4("[0,1,2,3]", row)
   m[0] = row[0]; m[1] = row[1]; m[2] = row[2]; m[3] = row[3]
@@ -723,7 +707,9 @@ proc mat34*(label: string; m: var array[12, float32]): int =
   result = changed
 
 proc mat44*(label: string; m: var array[16, float32]): int =
-  var changed = labelWidget(label)
+  # KIT ORs the label's 1 into changed, so the matrix widgets always return 1.
+  discard labelWidget(label)
+  var changed = 0
   var row: array[4, float32] = [m[0], m[1], m[2], m[3]]
   changed = changed or float4("[0,1,2,3]", row)
   m[0] = row[0]; m[1] = row[1]; m[2] = row[2]; m[3] = row[3]
@@ -795,16 +781,16 @@ proc buttons*(labels: varargs[string]): int =
     if igSmallButton(toCString(lbl)):
       touched = 2
   else:
-    # KIT bug: with zero labels KIT calls igColumns(0, "##", false), which
-    # trips Dear ImGui's assertion `columns_count >= 1` and aborts.
-    igColumns(cint(labels.len), "##", false)
-    var i = 0
-    while i < labels.len:
-      if button2(labels[i], ImVec2(x: -1, y: 0)) != 0:
-        touched = i + 1
-      igNextColumn()
-      inc i
-    igColumns(1, "", false)
+    # KIT calls igColumns(0, "##", false) for zero labels, which aborts ImGui.
+    if labels.len > 0:
+      igColumns(cint(labels.len), "##", false)
+      var i = 0
+      while i < labels.len:
+        if button2(labels[i], ImVec2(x: -1, y: 0)) != 0:
+          touched = i + 1
+        igNextColumn()
+        inc i
+      igColumns(1, "", false)
   igPopID()
   result = touched
 
@@ -1042,7 +1028,7 @@ proc slider2*(label: string; pct: var float32; caption: string): int =
     var ret = 0
     var capBuf = caption
     igProgressBar(pct, ImVec2(x: -1, y: 0), toCString(capBuf))
-    if igIsItemHovered(0) and mouseHeld('l'):
+    if igIsItemHovered(0) and mouse.held(Left) != 0:
       let click = igGetMousePos()
       let src = igGetItemRectMin()
       pct = (click.x - src.x) / (area.x - 2)
@@ -1055,11 +1041,10 @@ proc slider2*(label: string; pct: var float32; caption: string): int =
 
 proc link*(label: string; url: string): int =
   if label1Of2(label):
+    var labelBuf = label
     var urlBuf = url
-    let urlC = toCString(urlBuf)
-    # KIT bug: ui2_link passes url as both the link label and the target,
-    # ignoring label.
-    discard igTextLinkOpenURL(urlC, urlC)
+    # KIT passes url as both the link label and the target, ignoring label.
+    discard igTextLinkOpenURL(toCString(labelBuf), toCString(urlBuf))
     result = label2Of2(0)
   else:
     result = 0
@@ -1180,9 +1165,8 @@ proc demo*(doWindows: int): int =
     discard panelEnd()
 
   if doWindows != 0:
-    # KIT bug: these windows pass the char* from ui2_string (capacity
-    # strlen+1) as a 64-byte buffer to ui2_buffer; the Nim string mapping uses
-    # a full buflen buffer (docs/PORTING.md UB table).
+    # KIT passes ui2_string's strlen+1 allocation as a 64-byte buffer to
+    # ui2_buffer; the Nim string mapping uses a full buflen buffer.
     if window("Container demo", demoWindow1) != 0:
       discard label("label #1")
       discard boolean("my bool", demoBoolean)

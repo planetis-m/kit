@@ -1,7 +1,7 @@
-import std/[assertions, strutils, math, dirs, paths, files]
+import std/[assertions, strutils, dirs, paths, files]
 import std/syncio as io
 import std/posix/posix as posix
-import kit/[app, file, os, display]
+import kit/[app, file, display]
 import kit/ffi/sdl_core
 
 {.feature: "assumeSync".}
@@ -16,37 +16,18 @@ var quitting = false
 var quitCount = 0
 var quitCalledFromTick = false
 
-func atoiPrefix(s: string): int =
-  var i = 0
-  while i < s.len and s[i] in {' ', '\t', '\n', '\r', '\v', '\f'}:
-    inc i
-  var negative = false
-  if i < s.len and s[i] in {'+', '-'}:
-    negative = s[i] == '-'
-    inc i
-  var value = 0
-  var any = false
-  while i < s.len and s[i] in {'0'..'9'}:
-    any = true
-    value = value * 10 + ord(s[i]) - ord('0')
-    inc i
-  if not any:
-    result = 0
-  elif negative:
-    result = -value
-  else:
-    result = value
-
 # Registration names sorted by name, then registration order:
 # "a.c" (reg 1), "a.c" (reg 3), "m.c" (reg 2), "z.c" (reg 0).
 const SortedIds = [1, 3, 2, 0]
 
-proc expectedId(): int =
-  let cnt = SortedIds.len
-  let num = atoiPrefix(os.arg("--main=-1"))
-  var idx = num mod cnt
-  idx = (idx + cnt) mod cnt
-  result = SortedIds[idx]
+var logged = ""
+proc captureLog(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
+    message: SDL_ConstCString) {.cdecl.} =
+  discard userdata
+  discard category
+  discard priority
+  if message != nil:
+    logged.add $cast[cstring](message)
 
 proc maybeQuit() =
   if not quitting and sawInit and tickCount >= 11 and stepCount >= 1 and
@@ -55,7 +36,8 @@ proc maybeQuit() =
     app.quit(0)
 
 proc handleEvent(id: int; ev: Event) =
-  assert expectedId() == id, "app.main sort or --main selection mismatch"
+  assert SortedIds[SortedIds.len - 1] == id,
+    "app.main default selection mismatch"
   if ev.init:
     assert not sawInit
     assert ev.frame == 0
@@ -104,6 +86,7 @@ proc handleEvent(id: int; ev: Event) =
       assert ev.tick == 0
       assert ev.kind == 0
       assert ev.frame == lastTickFrame
+      assert ev.step > 0 and ev.step < 1000
       inc stepCount
     else:
       assert sawInit
@@ -131,10 +114,23 @@ proc entry2(ev: Event) = handleEvent(2, ev)
 proc entry3(ev: Event) = handleEvent(3, ev)
 
 proc main() {.raises.} =
+  # No entry point registered yet: app.run returns 0.
+  assert app.run() == 0
+
   app.main(entry0, "z.c")
   app.main(entry1, "a.c")
   app.main(entry2, "m.c")
   app.main(entry3, "a.c")
+
+  # Out-of-range entry indices log a message and return 1 without running.
+  SDL_SetLogOutputFunction(captureLog, nil)
+  assert app.run(entry = 4) == 1
+  assert logged.find("entry index 4") >= 0 and
+    logged.find("out of range") >= 0
+  logged = ""
+  assert app.run(entry = -5) == 1
+  assert logged.find("entry index -5") >= 0 and
+    logged.find("out of range") >= 0
 
   let rc = app.run(
     "SDL_HINT_NO_SIGNAL_HANDLERS=1\r\nSDL.app.metadata.name=TappMeta\n")

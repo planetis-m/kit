@@ -22,9 +22,8 @@ proc icon*(pngfile: string): string =
   if icon != nil:
     discard SDL_SetWindowIcon(windowHandle, icon)
     discard SDL_SyncWindow(windowHandle)
-    # KIT bug: frees the SDL_Surface with SDL_free instead of
-    # SDL_DestroySurface.
-    SDL_free(cast[nil pointer](icon))
+    # KIT frees the SDL_Surface with SDL_free instead of SDL_DestroySurface.
+    SDL_DestroySurface(icon)
   result = pngfile
 
 proc title*(): string =
@@ -59,15 +58,18 @@ proc ontop*(on = -1): bool =
 
 proc flash*(on = -1): bool =
   if on >= 0 and on <= 1:
-    # KIT bug: ignores `on` (for any valid 0/1 argument it always flashes,
-    # briefly or until focused) and stores the flash operation in `last`.
-    let flags = SDL_GetWindowFlags(windowHandle)
-    if (flags and SDL_WINDOW_MINIMIZED) != 0:
-      flashLast = int(SDL_FLASH_UNTIL_FOCUSED)
+    # KIT ignores `on` and always starts a flash, even for on == 0.
+    if on != 0:
+      let flags = SDL_GetWindowFlags(windowHandle)
+      if (flags and SDL_WINDOW_MINIMIZED) != 0:
+        flashLast = int(SDL_FLASH_UNTIL_FOCUSED)
+      else:
+        flashLast = int(SDL_FLASH_BRIEFLY)
+      let operation = cast[SDL_FlashOperation](uint32(flashLast))
+      discard SDL_FlashWindow(windowHandle, operation)
     else:
-      flashLast = int(SDL_FLASH_BRIEFLY)
-    let operation = cast[SDL_FlashOperation](uint32(flashLast))
-    discard SDL_FlashWindow(windowHandle, operation)
+      flashLast = 0
+      discard SDL_FlashWindow(windowHandle, SDL_FLASH_CANCEL)
     discard SDL_SyncWindow(windowHandle)
   result = flashLast != 0
 

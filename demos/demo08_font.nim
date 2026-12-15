@@ -1,5 +1,7 @@
-import std/[syncio, parseutils]
+import std/[syncio, strutils, parseutils, smartcli]
 import kit
+
+{.feature: "assumeSync".}
 
 const
   Help = """
@@ -26,6 +28,13 @@ jumped over the 学习某课程必读的
   Height = 480
   MyFont = "demos/res/mplus-1p-medium.ttf" # "demos/art/fonts/NotoSansCJKjp-Regular.otf"
   MyEmoji = "demos/art/fonts/EmojiOneColor.otf" # "demos/art/fonts/NotoColorEmoji-Regular.ttf"
+  DefaultFonts = MyFont & "," & MyEmoji & ",c:\\windows\\fonts\\arial.ttf"
+
+var
+  fontSize: float32 = 18
+  fontFiles = DefaultFonts
+  quality = 2
+  sdf = false
 
 type
   Scene = object
@@ -148,17 +157,8 @@ proc demo(ev: Event) =
   let white = color.rgba(200, 100, 0, 255)
   let black = color.rgba(255, 255, 255, 255)
 
-  var i = 1
-  while i < os.argc() and os.argv(i).len > 0 and os.argv(i)[0] == '-':
-    inc i
-  # KIT's C demo adjusts argv/argc here but never reads them afterwards.
-
   # Open the font file with the requested point size
-  var size: float64 = 0
-  discard parseutils.parseFloat(os.arg("--size=18.0"), size)
-  let fontFiles = os.arg("--font=" & MyFont & "," & MyEmoji &
-    ",c:\\windows\\fonts\\arial.ttf")
-  var myfont = font.open(float32(size), fontFiles)
+  var myfont = font.open(fontSize, fontFiles, sdf)
 
   # Create a window
   scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0)
@@ -187,8 +187,6 @@ proc demo(ev: Event) =
 
   # Render and center the message
   let wrapWidth = 0
-  var quality = 0
-  discard parseutils.parseInt(os.arg("--quality=2"), quality)
   let text = font.bake(myfont, quality, black, white, wrapWidth, DefaultText)
   if text == nil:
     os.die(&("Couldn't bake font: ", SDL_GetError()))
@@ -201,7 +199,7 @@ proc demo(ev: Event) =
   scene.messageTex = SDL_CreateTextureFromSurface(scene.renderer, text)
   SDL_DestroySurface(text)
 
-  # KIT bug: text->h is read after SDL_DestroySurface(text) above.
+  # KIT reads text->h after freeing the surface; the port keeps textH above.
   SDL_Log("Font is generally %d big, and string is %d big",
     TTF_GetFontHeight(font.handle(myfont)), textH)
 
@@ -231,5 +229,29 @@ proc demo(ev: Event) =
 
   app.quit(0)
 
-app.main(demo, "08_font.c")
-syncio.quit app.run()
+proc main() =
+  let options = cliapp("""Font demo
+Usage: 08_font [options]
+Options:
+  --size=PT     Font size in points (default 18)
+  --font=FILES  Font files to load
+  --quality=N   Bake quality 0..3 (default 2)
+  --sdf         Use signed distance field rendering
+""")
+  # GAP: --size is scanned with parseutils and checked for full length,
+  # because Nimony's strutils has parseInt but no whole-string parseFloat.
+  if options.size.len > 0 and
+      parseutils.parseFloat(options.size, fontSize) != options.size.len:
+    syncio.quit("--size: not a number: " & options.size)
+  if options.quality.len > 0:
+    try:
+      quality = strutils.parseInt(options.quality)
+    except ErrorCode as e:
+      syncio.quit("--quality: " & $e)
+  if options.font.len > 0:
+    fontFiles = options.font
+  sdf = options.sdf
+  app.main(demo, "08_font.c")
+  syncio.quit app.run()
+
+main()

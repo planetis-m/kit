@@ -1,81 +1,16 @@
-## KIT's platform-flavoured os service: arguments, memory/storage, name,
+## KIT's platform-flavoured os service: memory/storage, name,
 ## browse, beep, die and coloured logging.
 
 {.feature: "assumeSync".}
 
-import std/[syncio, cmdline, strutils]
+import std/[syncio, strutils]
 import std/os as stdos
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/dialog
 import kit/elapsed
-import kit/strings
 import kit/thread
 import kit/trace
-
-func fromIndex(s: string; start: int): string =
-  if start >= 0 and start < s.len:
-    result = substr(s, start, s.len - 1)
-  else:
-    result = ""
-
-proc argc*(): int =
-  result = paramCount() + 1
-
-proc argv*(index: int): string =
-  let n = argc()
-  if n <= 0:
-    result = ""
-  else:
-    var i = index mod n
-    if i < 0:
-      i += n
-    result = paramStr(i)
-
-proc arg*(keyValue: string): string =
-  result = ""
-  let eq = keyValue.find('=')
-  let optlen = if eq >= 0: eq else: keyValue.len
-  if optlen > 0:
-    if eq < 0:
-      let alt = keyValue & "=*"
-      let n = argc()
-      var found = false
-      var i = 1
-      while i < n and not found:
-        let a = argv(i)
-        if a == keyValue:
-          result = "1"
-          found = true
-        elif strings.match(a, alt):
-          let e2 = a.find('=')
-          if e2 >= 0:
-            result = fromIndex(a, e2 + 1)
-          else:
-            result = ""
-          found = true
-        inc i
-      if not found:
-        result = "0"
-    else:
-      let n = argc()
-      let key = substr(keyValue, 0, optlen - 1)
-      var found = false
-      var i = 1
-      while i < n and not found:
-        let a = argv(i)
-        # KIT bug: only the key prefix is compared to the argument, so an
-        # argument like --foobar=1 matches --foo=default and is sliced at
-        # optlen + 1 without checking for '=' there.
-        if a.len > 0 and a[0] == '-' and a.len >= optlen and
-            substr(a, 0, optlen - 1) == key:
-          result = fromIndex(a, optlen + 1)
-          found = true
-        inc i
-      if not found:
-        result = fromIndex(keyValue, optlen + 1)
-  else:
-    result = fromIndex(keyValue, optlen + 1)
 
 proc memory*(): int =
   result = int(SDL_GetSystemRAM())
@@ -182,20 +117,32 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
   line.add '\n'
   write(stdout, line)
 
+const LogPriorities: array[8, SDL_LogPriority] = [
+  SDL_LOG_PRIORITY_INVALID,
+  SDL_LOG_PRIORITY_VERBOSE,
+  SDL_LOG_PRIORITY_CRITICAL,
+  SDL_LOG_PRIORITY_ERROR,
+  SDL_LOG_PRIORITY_TRACE,
+  SDL_LOG_PRIORITY_DEBUG,
+  SDL_LOG_PRIORITY_WARN,
+  SDL_LOG_PRIORITY_INFO
+]
+
+func logPriority(msg: string): SDL_LogPriority =
+  let i = if msg.len > 0 and msg[0] == '!': 1 else: 0
+  if i < msg.len and msg[i] >= '\1' and msg[i] <= '\7':
+    result = LogPriorities[ord(msg[i])]
+  else:
+    result = SDL_LOG_PRIORITY_INFO
+
 var loggerInstalled = false
 
 proc log*(msg: string) =
-  # KIT bug: the priority lookup forces priority[7] (INFO) for every line,
-  # regardless of the leading colour byte.
   if not loggerInstalled:
     loggerInstalled = true
     SDL_SetLogOutputFunction(osLogger, nil)
   var m = msg
   let mc = toCString(m)
-  SDL_LogMessage(0, SDL_LOG_PRIORITY_INFO, "%s", mc)
-  # KIT bug: KIT calls puts(SDL_GetError()) after every log line.
-  let err = SDL_GetError()
-  if err == nil:
-    writeLine(stdout, "")
-  else:
-    writeLine(stdout, $err)
+  SDL_LogMessage(0, logPriority(msg), "%s", mc)
+  # KIT prints SDL_GetError() after every line, which adds a blank line.
+

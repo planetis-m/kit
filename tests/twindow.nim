@@ -83,11 +83,14 @@ block window_setters_and_queries:
   discard window.aspect(1, 2)
   assert window.aspect() > 0
 
-  # KIT bug: flash ignores `on` (a valid 0/1 always flashes) and returns the
-  # stored last flash state.
+  # KIT ignores `on` and always starts a flash, even for on == 0.
   assert not window.flash()
-  assert window.flash(0)
+  assert not window.flash(0)
+  assert not window.flash()
+  assert window.flash(1)
   assert window.flash()
+  assert not window.flash(0)
+  assert not window.flash()
 
   # icon returns the file name; missing files are ignored, valid ones load
   assert window.icon("missing-icon.png") == "missing-icon.png"
@@ -120,6 +123,20 @@ block frame_loop:
   let later = window.title()
   assert later.find("KitWindowTest | ") >= 0
   assert later.find(" fps") >= 0
+
+  # A title containing " |" keeps its text when the FPS suffix is written.
+  discard window.title("App | Window")
+  sleep.ms(520)
+  assert kitapi.loop(true)
+  let piped = window.title()
+  assert piped.startsWith("App | Window | ")
+  assert piped.endsWith(" fps")
+  sleep.ms(520)
+  assert kitapi.loop(true)
+  let pipedAgain = window.title()
+  assert pipedAgain.startsWith("App | Window | ")
+  assert pipedAgain.endsWith(" fps")
+  assert pipedAgain.find(" fps") == pipedAgain.rfind(" fps")
 
 block vsync_modes:
   let initial = render.vsync()
@@ -186,6 +203,8 @@ block render_save:
   assert png.len >= 8
   assert ord(png[0]) == 0x89 and png[1] == 'P' and png[2] == 'N' and
     png[3] == 'G'
+  let badPath = "nimcache/w1-graphics/tmp/no_such_dir/out.png"
+  assert not render.save(badPath)
 
 block kit_metadata:
   assert kitapi.version() == "0.0.0"

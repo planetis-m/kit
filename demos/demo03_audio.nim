@@ -1,9 +1,13 @@
-import std/[syncio, math, strutils]
+import std/[syncio, math, strutils, smartcli]
 import kit
+
+{.feature: "assumeSync".}
+
+var audioFile = "demos/art/tada.wav"
 
 proc demo(ev: Event) =
   discard ev
-  var sample = audio.open(os.arg("--audio=demos/art/tada.wav"))
+  var sample = audio.open(audioFile)
   if sample == Sample(0):
     os.die("cannot load audio file")
 
@@ -32,5 +36,15 @@ proc demo(ev: Event) =
 
   app.quit(0)
 
-app.main(demo, "03_audio.c")
-syncio.quit app.run()
+proc main() =
+  let options = cliapp("""Audio demo
+Usage: 03_audio [options]
+Options:
+  --audio=FILE  Audio file to play (default demos/art/tada.wav)
+""")
+  if options.audio.len > 0:
+    audioFile = options.audio
+  app.main(demo, "03_audio.c")
+  syncio.quit app.run()
+
+main()

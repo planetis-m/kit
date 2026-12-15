@@ -335,8 +335,8 @@ block mouse_motion_wheel:
   assert near(mouse.delta(Wheel), 1.75)
   input.nextFrame()
   assert near(mouse.get(Wheel), 0)
-  # KIT bug: wheel is cleared after prev=now, so the next delta is negated
-  assert near(mouse.delta(Wheel), -1.75)
+  # KIT copies the wheel to prev before clearing now, negating the next delta.
+  assert near(mouse.delta(Wheel), 0)
   input.nextFrame()
   assert near(mouse.delta(Wheel), 0)
 

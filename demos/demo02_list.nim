@@ -1,18 +1,29 @@
 # enumerate all directories in title storage
 
-import std/syncio
+import std/[syncio, smartcli]
 import kit
 
-proc demo(ev: Event) =
-  discard ev
-  let iter = archive.dir(if os.argc() > 1: os.argv(1) else: "*") # use "**" for subdirs
-  var i = 0
-  while i < iter.len:
-    echo iter[i]
-    inc i
-  echo &(iter.len, " items")
+{.feature: "assumeSync".}
 
+var filters = @["*"]
+
+proc demo(ev: Event) =
+  for filter in filters:
+    let names = archive.dir(filter)
+    for name in names:
+      echo name
+    echo &(names.len, " items")
   app.quit(0)
 
-app.main(demo, "02_list.c")
-syncio.quit app.run()
+proc main() =
+  let options = cliapp("""List title storage
+Usage: 02_list [FILTER...]
+Arguments:
+  FILTER...  Filter patterns (default "*"; "**" includes subdirectories)
+""")
+  if options.filter.len > 0:
+    filters = options.filter
+  app.main(demo, "02_list.c")
+  syncio.quit app.run()
+
+main()

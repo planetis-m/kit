@@ -24,8 +24,10 @@ behaviour**. Everything else changes only through the lead.
 **Ported:** the service façade and app/event model (`kit.h`, `kit.c`); the
 platform services; window and graphics; the runtime services; the `string`
 service's real behaviour (`count`, `match`, `matchi`, `hash`); raw input from
-`kits/kit.io` without Lua; audio (`kits/kit.al`); data (`json`, `xml`,
-`language`); `ease`. Later waves: `imgui`, `ui`, `kits/kit.ui`; then
+`kits/kit.io` without Lua; audio (`kits/kit.al`); `language`; `ease`.
+KIT's `json` and `xml` query services are not ported: programs read JSON with
+`std/json`, write it with `std/jsonfmt`, and handle XML with
+`std/xmlparser`/`std/xmltree`. Later waves: `imgui`, `ui`, `kits/kit.ui`; then
 optionally `kit.fx`, `kit.dd`, `kit.gpu`.
 
 **Not ported** (do not bring any of it back):
@@ -56,7 +58,7 @@ you do not own, say so in your report.
 | 0 | `ffi/sdl_core.nim`, `ffi/vendor.nim` | SDL3 headers | `w0-spike` |
 | 1 | `types`, `asserts`, `color`, `palette`, `endian`, `elapsed`, `sleep`, `random`, `strings`, `thread`, `timer`, `trace`, `dialog`, `os`, `file`; `ffi/sdl_runtime.nim` | `kit.h` 26–90; `kit.c` 105–109, 124–197, 222–244, 624–728, 802–806, 810–833, 886–900; `kit/kit.string.h`, `kit/kit.hash.h` (`hash` only), `kit/kit.argcv.h`, `kit/kit.trace.h` | `w1-runtime` |
 | 2 | `archive`, `battery`, `clipboard`, `dll`, `folder`, `user`, `locale`; `ffi/sdl_system.nim` | `kit.c` 68–103, 114–122, 217–220, 246–260, 556–572, 922–925 | `w1-platform` |
-| 2 | `json`, `xml`, `language`, `ease` | `kits/kit.data/*` (not `3rd_*`), `kit.c` 532–552, `kits/kit.ease/kit.ease.h` | `w1-data` |
+| 2 | `language`, `ease` (`json`, `xml` dropped in w10) | `kits/kit.data/*` (not `3rd_*`), `kit.c` 532–552, `kits/kit.ease/kit.ease.h` | `w1-data` |
 | 2 | `audio`, `speaker`, `listener`; `ffi/al.nim` (+ C glue in `ffi/c/`) | `kits/kit.al/kit.h`, `kit.c` 111–112, 554, 808 | `w1-audio` |
 | 3 | `display`, `window`, `render`, `kitapi`, `texture`, `webcam`; `ffi/sdl_video.nim`, `ffi/net.nim` | `kit.c` 199–215, 474–530, 730–800, 835–884, 927–1046 | `w1-graphics` |
 | 3 | `image`, `font`; `ffi/stb.nim`, `ffi/ttf.nim` (+ C glue in `ffi/c/`) | `kit.c` 262–314, 322–367; `kits.c` (the image codec defines) | `w1-media` |
@@ -109,7 +111,7 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   `strings`; service `assert` → module `asserts`; service `kit` lives in
   `kitapi.nim` and is reached as `kit.loop(…)` through the façade module
   `kit`; `thread.yield` → `thread.yieldCpu`; `language.import` →
-  `language.load`; `json.string`/`xml.string` → `json.str`/`xml.str`; event
+  `language.load`; event
   field `type` → `kind`; `imgui.end`/`fx.end` → `imgui.finish`/`fx.finish`
   (`end` is a keyword; `begin` stays).
 - Naming, number types and literals follow `docs/STYLE.md`.
@@ -123,10 +125,9 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   picks `Key.Left` or `MouseInput.Left` from the parameter type, so qualify
   only where nothing gives the type (`let k = Key.Left`). A misspelt name is
   a compile error, not a key that never fires. Where a KIT caller passes a name SDL does
-  not know (`"enter"`, `"Alt"`), the port writes the key KIT meant and marks
-  it `# KIT bug: "<name>" is not an SDL key name; KIT never sees it`.
+  not know (`"enter"`, `"Alt"`), the port writes the key KIT meant.
   User-chosen names (gesture names, translation keys) stay strings.
-- Callers that also need `std/os`, `std/random` or `std/json` import them
+- Callers that also need `std/os` or `std/random` import them
   with `as` (`import std/os as stdos`).
 
 ### State and globals
@@ -177,12 +178,39 @@ in `dialog.nim`: in debug builds a false `ok` shows the KIT "Fatal" prompt with
 checked call still runs). Debug vs release: KIT's `NDEBUG` is
 `defined(release) or defined(danger)`.
 
-### Source bugs and C undefined behaviour
+### Nimony behaviour, not C behaviour
 
-Keep source bugs; mark each with `# KIT bug: <what>`. When KIT relies on C
-undefined behaviour that Nimony cannot express (out-of-bounds writes, reads of
-freed memory), write the nearest defined behaviour and add a row to *C
-undefined behaviour* below.
+The port behaves like Nimony code written from KIT's intent, not like C:
+
+- KIT bugs are fixed: write what KIT meant. No `# KIT bug` reproductions.
+  Where the fix is visible to someone comparing with KIT (a demo, a test),
+  one plain comment says what KIT does differently.
+- No C emulation: no `atoi`/`atof`/`strtol`-style prefix parsing (use
+  `parseInt`/`parseFloat`; a malformed number is the failure value), no
+  NUL-terminated handling of Nim strings, no truncation to C buffer sizes,
+  no reproduced unsigned wraparound, macro double evaluation or
+  modulo-wrapped indices.
+- C undefined behaviour in KIT (out-of-bounds reads, freed memory, NULL
+  dereferences) gets the nearest defined behaviour and a row in *C
+  undefined behaviour* below.
+- Differential tests against KIT's C (`tests/diff`, `tddcore`, `tddgizmo`)
+  compare what both should agree on; a case where the port fixed a KIT bug
+  is adapted or dropped from the comparison, with a comment.
+
+### Command line
+
+Library code never reads the command line. KIT's switches that services read
+become parameters: `--main=N` → `app.run(hints, entry)`, `--sdf` →
+`font.open(ptsize, files, sdf)`. Programs that take options declare them with
+`std/smartcli`'s `cliapp` and pass the values on. KIT's `os.arg`, `os.argc`
+and `os.argv` are not ported.
+
+Programs follow `nimony-error-handling`: a demo reads its options in a
+`main` proc that runs top to bottom (globals the entry points read get their
+defaults where they are declared, and `main` overrides them), and reports a
+bad option once with `quit(msg)`. No single-use helper procs. Whole values
+are parsed with `strutils.parseInt`; the `parseutils` scanners are only for
+numbers inside a larger text.
 
 ## FFI rules
 
@@ -372,8 +400,7 @@ proc alert(msg: string);  proc fatal(msg: string)
 proc prompt(head, body: string; buttons: int; labels: varargs[string]): int
 proc loadfile(slot: FileSlot);  proc savefile(slot: FileSlot);  proc folder(slot: FileSlot)
 proc sdlCheck(ok: bool; expr: string)
-# os
-proc arg(keyValue: string): string;  proc argc(): int;  proc argv(index: int): string
+# os  (KIT's arg/argc/argv are not ported: see *Command line*)
 proc memory(): int;  proc storage(): int;  proc name(): string
 proc browse(url: string);  proc beep();  proc die(msg: string) {.noreturn.}
 proc log(msg: string)                   # callers format with `&`; KIT colour bytes \1..\7 and '!' kept
@@ -405,16 +432,6 @@ proc language(): string;  proc country(): string
 # locale
 proc date(): string;  proc time(): string
 
-# json (w1-data); path syntax and results as kits/kit.data/kit.json.h
-proc push(source: string): bool;  proc pushf(pathfile: string): bool
-proc integer(pathkey: string): int;  proc floating(pathkey: string): float64
-proc str(pathkey: string): string;  proc count(pathkey: string): int
-proc node(pathkey: string): bool        # KIT returns the node pointer; only nil-ness is observable here
-proc pop(): bool
-# xml
-proc push(source: string): bool;  proc pushf(pathfile: string): bool
-proc integer(key: string): int;  proc floating(key: string): float64
-proc str(key: string): string;  proc count(key: string): int;  proc pop()
 # language
 proc load(file: string): bool;  proc translate(key: string): string
 # ease
@@ -474,7 +491,7 @@ proc close(t: var Texture)
 # image (w1-media)
 proc open(path: string; w, h, n: var int): nil pointer;  proc close(pixels: var nil pointer)
 # font
-proc open(ptsize: float32; files: string): Font
+proc open(ptsize: float32; files: string; sdf = false): Font   # sdf: KIT's --sdf switch
 proc size(f: Font; size = 0'f32): float32
 proc bold(f: Font; on = -1): bool;  proc italic(f: Font; on = -1): bool
 proc strike(f: Font; on = -1): bool;  proc underline(f: Font; on = -1): bool
@@ -542,7 +559,11 @@ type
     kind: uint32              # emit's type (KIT field `type`)
   EntryPoint = proc (ev: Event) {.nimcall.}
 proc main(fn: EntryPoint; name: string)   # register; KIT sorts by file name, then by registration order
-proc run(hints = ""): int                 # KIT's AUTORUN + SDL main callbacks; returns the exit code
+proc run(hints = ""; entry = -1): int     # KIT's AUTORUN + SDL main callbacks; returns the exit code.
+                                          # entry: which registered entry point runs (KIT's --main),
+                                          # an index after the sort; negative counts from the end, so
+                                          # the default -1 is the last one, as KIT. Out of range: SDL_Log
+                                          # and return 1. No entry points registered: return 0.
 proc quit(rc: int);  proc reload();  proc event(): Event
 ```
 
@@ -688,7 +709,6 @@ has a `# GAP:` comment in the code, and every comment has a row.
 |---|---|---|
 | `src/kit/ffi/sdl_core.nim` | callback `const char *` parameters use `SDL_ConstCString` instead of `cstring` | Nimony emits `cstring` as `NC8*` (`unsigned char*`), incompatible with C `const char*` in function-pointer types; see `docs/bugs/cstring-callback-const-char.md`, planetis-m/nimony-bugs-llms#931 |
 | `tests/tspike_callbacks.nim` | C `argc`/`argv` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` (`char**`) | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not a C `argv`; Nimony's `cmdLine` is `NC8**` |
-| `src/kit/json.nim` (`push`) | JSON5/SJSON syntax that needs unquoted keys, single-quoted strings, hex/leading-plus numbers, NaN/Infinity or a braceless/empty root is rejected (std/json does accept comments and trailing commas) | the port uses `std/json`, a strict JSON parser, instead of bundling KIT's 3rd_json5 |
 | `src/kit/ease.nim` (`ping` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
 | `src/kit/font.nim` (`spacing`) | always returns 0 and ignores integral spacing values | installed SDL3_ttf 3.2.2 has no `TTF_SetFontCharSpacing`/`TTF_GetFontCharSpacing` (added in SDL_ttf 3.3, which KIT targets) |
 | `src/kit/ffi/sdl_video.nim` | hit-test callback `const SDL_Point *` parameter uses `SDL_ConstPoint` (`const SDL_Point*`) instead of `ptr SDL_Point` | Nimony emits a non-const pointer in function-pointer parameter types, incompatible with C callback types taking a `const` pointer; see `docs/bugs/const-pointer-callback-param.md`, planetis-m/nimony-bugs-llms#932 |
@@ -699,6 +719,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 | `src/kit/random.nim` | seeded sequences and draws differ from KIT's SDL generator | the port uses `std/random` (`xoroshiro128+`) instead of `SDL_rand`/`SDL_randf`, per the FFI rule (SDL only for what the stdlib cannot do) |
 | `src/kit/os.nim` (`name`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
+| `demos/demo08_font.nim` (`--size`) | the option is scanned with `parseutils.parseFloat` and checked for full length | Nimony's `std/strutils` has `parseInt` but no whole-string `parseFloat` |
 
 ## C undefined behaviour
 
@@ -706,16 +727,11 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 
 | Where (KIT) | UB | What the port does |
 |---|---|---|
-| `kits/kit.data/kit.json.h` `json_node`/`json_get`/`json_count` | empty document stack (`*array_back(roots)`) and array indexing `&j->array[atoi(key)]` without bounds check read outside memory | returns missing defaults (`0`, `0.0`, `""`, count 0, `node` false) for an empty stack or out-of-range index |
-| `kits/kit.data/kit.json.h` `json_get`/`json_integer` | reads the union's integer member for string/real nodes (pointer/double bits as an integer) | maps bool to 1/0 and returns 0 for other non-integer nodes |
-| `kits/kit.data/kit.xml.h` `xml_path`/`xml_count`/`xml_string`/`xml_integer`/`xml_floating` | a malformed `[n` without `]` advances `++path` past the terminating NUL; `[n]` on a text node passes `xml_tag`'s NULL to `strcmp`; `count` casts a text/attr pointer to `struct xml*`; `string` returns an element pointer when the key contains `@`/`$` but the path yields a node; empty stack uses `*array_back(xml_docs)` | treats end of path as a node; matches next sibling with empty tag; `count` returns 0 for non-node results; `string` returns `""` for non-text results; empty stack returns missing defaults |
 | `kit.c` `color_hex` | reads `s[4]`, `s[5]`, `s[7]` and `s[9]` without a length check; inputs shorter than the `#rgb`/`#rrggbb` forms read past the terminating NUL | treats characters at or past the end of the Nim string as NUL (and stops at an embedded NUL) |
 | `kit.c` `color_hsva`/`color_rgba`/`color_rgb` | implicit `float` to `uint8_t` conversion for values outside 0..255 or NaN | clamps to 0..255 and truncates toward zero; NaN becomes 0 |
 | `kit.c` `palette_set`/`palette_get` | `palette_set` resizes `palette_` to `index` then writes `palette_[index]` one past the end; `palette_get` reads `palette_[index]` without a bounds check | resizes to `index + 1` and writes `[index]`; `get` returns 0 when `index` is out of range |
-| `kit/kit.argcv.h` `arg` | fallback returns `opt + optlen + 1`, and the prefix-match branch returns `argv(i) + optlen + 1` (and `strcspn(...) + 1`), which can point past the terminating NUL for an empty option, an argument equal to the key prefix, or a matched argument without `=` | returns `""` when the slice starts at or past the end of the string |
 | `kit/kit.trace.h` `trace` | `strchr(symbols[i], ')')[1] = '\0'` dereferences NULL when a symbol has no `)`; `backtrace_symbols` returning NULL is dereferenced; a zero `backtrace` result with positive `traces` makes the pre-increment loop run forever | keeps the whole symbol when `)` is absent; returns `""` when `backtrace` or `backtrace_symbols` fails or returns 0 |
 | `kit.c` `dialog_prompt` | reads `buttons` `va_arg` labels even when fewer labels are supplied | uses `"Button"` for missing labels |
-| `kits/kit.data/kit.json.h` `json_pushf` | a missing file makes `file.read` return NULL, which `json_push` passes to `SDL_strdup` (libc `strdup(NULL)` on Linux) and `json5_parse` | reads `""` via `file.read` and `push("")` returns false without changing the stack |
 | `kit.c` `language_import` | trusts the `.mo` header size and `keys_offset`/`values_offset`/offset-table/string offsets without bounds checks, and reads keys/values as NUL-terminated strings ignoring their length fields (can over-read a buffer whose last string lacks a NUL) | checks header/table/string bounds, skips malformed entries, and stops NUL-terminated reads at the end of the buffer |
 | `kit.c` `archive_dir` | `SDL_GlobStorageDirectory` returning NULL is dereferenced by the loop condition `for (int i = 0; results[i]; i++)` | returns an empty `seq` when the glob returns NULL |
 | `kit.c` `user_language`/`user_country` | after `SDL_GetPreferredLocales` returns NULL or an empty list, `list[0]->language` and `list[0]->country` dereference NULL | returns `""` when the locale list is NULL, its first entry is NULL, or the requested field is NULL |

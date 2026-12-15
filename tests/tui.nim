@@ -55,6 +55,7 @@ for frame in 0 ..< 7:
   assert not boolValue
   assert ui.button("Button") == 0
   assert ui.button("Button@tip") == 0
+  assert ui.buttons() == 0
   assert ui.buttons("One") == 0
   assert ui.buttons("Yes", "No") == 0
   assert ui.buttons("More", "...") == 0
@@ -123,9 +124,9 @@ for frame in 0 ..< 7:
     assert ui.vec2("Vec2", float2Value) == 0
     assert ui.vec3("Vec3", float3Value) == 0
     assert ui.vec4("Vec4", float4Value) == 0
-    assert ui.mat33("Mat33", mat33Value) == 1
-    assert ui.mat34("Mat34", mat34Value) == 1
-    assert ui.mat44("Mat44", mat44Value) == 1
+    assert ui.mat33("Mat33", mat33Value) == 0
+    assert ui.mat34("Mat34", mat34Value) == 0
+    assert ui.mat44("Mat44", mat44Value) == 0
     assert ui.color3("Color3", colorValue) == 0
     assert ui.color3f("Color3f", color3fValue) == 0
     assert ui.color4("Color4", colorValue) == 0

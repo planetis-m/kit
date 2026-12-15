@@ -4,7 +4,6 @@
 {.feature: "assumeSync".}
 
 from std/strutils import split
-from std/parseutils import skipWhitespace, parseInt
 import kit/ffi/[sdl_core, ttf]
 import kit/[color, os, types]
 
@@ -13,28 +12,10 @@ var fonts: seq[seq[nil ptr TTF_Font]] = @[]
 func fontIndex(f: Font): int =
   result = int(uint32(f))
 
-func atoi(s: string): int =
-  # C atoi: leading whitespace, optional sign, then leading decimal digits.
-  # Anything unparsed yields 0.
-  let start = skipWhitespace(s)
-  var stop = start
-  if stop < s.len and s[stop] in {'+', '-'}:
-    inc stop
-  while stop < s.len and s[stop] in {'0'..'9'}:
-    inc stop
-  if stop > start:
-    var value = 0
-    if parseInt(s.toOpenArray(start, stop - 1), value) > 0:
-      result = value
-    else:
-      result = 0
-  else:
-    result = 0
-
 proc handle*(f: Font): ptr TTF_Font =
   result = cast[ptr TTF_Font](fonts[fontIndex(f)][0])
 
-proc open*(ptsize: float32; files: string): Font =
+proc open*(ptsize: float32; files: string; sdf = false): Font =
   if TTF_WasInit() == 0:
     if not TTF_Init():
       os.die("cannot init ttf library")
@@ -51,8 +32,6 @@ proc open*(ptsize: float32; files: string): Font =
   let mainFont = handles[0]
   discard TTF_SetFontDirection(mainFont, TTF_DIRECTION_LTR)
   TTF_SetFontKerning(mainFont, true)
-  let sdfArg = os.arg("--sdf")
-  let sdf = atoi(sdfArg) != 0
   discard TTF_SetFontSDF(mainFont, sdf)
   TTF_SetFontHinting(mainFont, TTF_HINTING_NORMAL)
   if fonts.len == 0:

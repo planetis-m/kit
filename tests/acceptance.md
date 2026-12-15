@@ -195,9 +195,6 @@ through the façade module `kit` (owned by the lead).
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `os.arg` | w1-runtime | | | | proc arg(keyValue: string): string |
-| `os.argc` | w1-runtime | | | | proc argc(): int |
-| `os.argv` | w1-runtime | | | | proc argv(index: int): string |
 | `os.memory` | w1-runtime | | | | proc memory(): int |
 | `os.storage` | w1-runtime | | | | proc storage(): int |
 | `os.name` | w1-runtime | | | | proc name(): string |
@@ -277,31 +274,6 @@ through the façade module `kit` (owned by the lead).
 |---|---|---|---|---|---|
 | `locale.date` | w1-platform | | | | proc date(): string |
 | `locale.time` | w1-platform | | | | proc time(): string |
-
-## `json` (w1-data)
-
-| Item | Owner | Covering test | Debug | Release | Notes |
-|---|---|---|---|---|---|
-| `json.push` | w1-data | | | | proc push(source: string): bool |
-| `json.pushf` | w1-data | | | | proc pushf(pathfile: string): bool |
-| `json.integer` | w1-data | | | | proc integer(pathkey: string): int |
-| `json.floating` | w1-data | | | | proc floating(pathkey: string): float64 |
-| `json.str` | w1-data | | | | proc str(pathkey: string): string; renamed from json.string |
-| `json.count` | w1-data | | | | proc count(pathkey: string): int |
-| `json.node` | w1-data | | | | proc node(pathkey: string): bool; KIT returns node pointer |
-| `json.pop` | w1-data | | | | proc pop(): bool |
-
-## `xml` (w1-data)
-
-| Item | Owner | Covering test | Debug | Release | Notes |
-|---|---|---|---|---|---|
-| `xml.push` | w1-data | | | | proc push(source: string): bool |
-| `xml.pushf` | w1-data | | | | proc pushf(pathfile: string): bool |
-| `xml.integer` | w1-data | | | | proc integer(key: string): int |
-| `xml.floating` | w1-data | | | | proc floating(key: string): float64 |
-| `xml.str` | w1-data | | | | proc str(key: string): string; renamed from xml.string |
-| `xml.count` | w1-data | | | | proc count(key: string): int |
-| `xml.pop` | w1-data | | | | proc pop() |
 
 ## `language` (w1-data)
 
@@ -435,7 +407,7 @@ through the façade module `kit` (owned by the lead).
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `font.open` | w1-media | | | | proc open(ptsize: float32; files: string): Font |
+| `font.open` | w1-media | | | | proc open(ptsize: float32; files: string; sdf = false): Font |
 | `font.size` | w1-media | | | | proc size(f: Font; size = 0'f32): float32 |
 | `font.bold` | w1-media | | | | proc bold(f: Font; on = -1): bool |
 | `font.italic` | w1-media | | | | proc italic(f: Font; on = -1): bool |
@@ -572,8 +544,8 @@ through the façade module `kit` (owned by the lead).
 | `app.Event.emit` | w1-runtime | tests/tapp.nim | pass | pass | field nil ptr SDL_Event |
 | `app.Event.kind` | w1-runtime | tests/tapp.nim | pass | pass | field uint32; KIT field type or emit.type |
 | `app.EntryPoint` | w1-runtime | tests/tapp.nim | pass | pass | type proc (ev: Event) {.nimcall.} |
-| `app.main` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc main(fn: EntryPoint; name: string); sort and --main selection tested |
-| `app.run` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc run(hints = ""): int; hints and SDL main callbacks tested |
+| `app.main` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc main(fn: EntryPoint; name: string); sort and entry selection tested |
+| `app.run` | w1-runtime | tests/tapp.nim, tests/tapp_entry.nim, demos/run.sh | pass | pass | proc run(hints = ""; entry = -1): int; hints, entry selection, out-of-range and empty registration tested |
 | `app.quit` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc quit(rc: int) |
 | `app.reload` | w1-runtime | tests/tapp.nim, demos/run.sh | pass | pass | proc reload(); compiled in tapp/demo00_entrypoints; exec path not triggered |
 | `app.event` | w1-runtime | tests/tapp.nim | pass | pass | proc event(): Event; returns final quit event |
@@ -582,17 +554,17 @@ through the façade module `kit` (owned by the lead).
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `demos/demo00_entrypoints.nim` | w1-demos | demos/run.sh | pass | pass | KIT `00_entrypoints.c`; multiple `main` entrypoints, app lifecycle, blocking loop and event loop variants. |
+| `demos/demo00_entrypoints.nim` | w1-demos | demos/run.sh | pass | pass | KIT `00_entrypoints.c`; multiple `main` entrypoints, app lifecycle, blocking loop and event loop variants; `--main=N` parsed with cliapp and passed to `app.run(entry)`. |
 | `demos/demo01_empty.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_empty.c`; basic window + clear color. |
 | `demos/demo01_loop.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_loop.c`; window + animated color fade using elapsed time. |
 | `demos/demo01_tray.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_tray.c`; system tray icon and menu (SDL tray API). Run with `SDL_ASSERT=always_ignore` for dummy video. |
 | `demos/demo01_triangle.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_triangle.c`; rendered geometry via `mesh.nim` in transparent window. |
 | `demos/demo01_undecorated.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_undecorated.c`; borderless/resizable window, custom titlebar, hit testing, `setHandle`. |
 | `demos/demo01_vsync.nim` | w1-demos | demos/run.sh | pass | pass | KIT `01_vsync.c`; vsync modes, FPS measurement, raw SDL rendering and key handling. |
-| `demos/demo02_list.nim` | w1-demos | demos/run.sh | pass | pass | KIT `02_list.c`; title storage enumeration via `archive.dir`. |
-| `demos/demo03_audio.nim` | w1-demos | demos/run.sh | pass | pass | KIT `03_audio.c`; sample load/play loop with speaker/listener and `demos/art/tada.wav`. |
+| `demos/demo02_list.nim` | w1-demos | demos/run.sh | pass | pass | KIT `02_list.c`; title storage enumeration via `archive.dir`; optional `FILTER` via cliapp. |
+| `demos/demo03_audio.nim` | w1-demos | demos/run.sh | pass | pass | KIT `03_audio.c`; sample load/play loop with speaker/listener and `--audio` (default `demos/art/tada.wav`) via cliapp. |
 | `demos/demo04_webcam.nim` | w1-demos | demos/run.sh | pass | pass | KIT `04_webcam.c`; webcam capture texture rendered via `mesh.nim`. |
-| `demos/demo08_font.nim` | w1-demos | demos/run.sh | pass | pass | KIT `08_font.c`; TTF rendering, styles, alignment, direction, hinting, baking, keydown handler. |
+| `demos/demo08_font.nim` | w1-demos | demos/run.sh | pass | pass | KIT `08_font.c`; TTF rendering, styles, alignment, direction, hinting, baking, keydown handler; `--size`, `--font`, `--quality`, `--sdf` via cliapp. |
 
 ### Demo service and raw SDL usage
 
@@ -603,7 +575,7 @@ qualified by service module.
 
 #### `00_entrypoints`
 
-- Services: `app.quit`, `app.reload`, `render.open`, `render.clear`, `render.present`, `color.hex`, `keyboard.down`, `keyboard.held`, `kit.loop`; commented-out `dialog.prompt`; Event fields: `ev.init`, `ev.emit`, `ev.emit->type`, `ev.tick`, `ev.quit`
+- Services: `app.quit`, `app.reload`, `render.open`, `render.clear`, `render.present`, `color.hex`, `keyboard.down`, `keyboard.held`, `kit.loop`; `--main=N` via cliapp and `app.run(entry)`; commented-out `dialog.prompt`; Event fields: `ev.init`, `ev.emit`, `ev.emit->type`, `ev.tick`, `ev.quit`
 - Raw SDL/TTF: `SDL_EVENT_QUIT` constant (no direct SDL calls)
 
 #### `01_empty`
@@ -638,12 +610,12 @@ qualified by service module.
 
 #### `02_list`
 
-- Services: `archive.dir` (filter `os.argv(1)` or `"*"`), `os.argc`, `os.argv`, `app.quit`; Uses KIT `array_(char*)`/`array_count` container (port uses `seq[string]`); no event fields used
+- Services: `archive.dir` (optional positional filter via cliapp, default `"*"`), `app.quit`; Uses KIT `array_(char*)`/`array_count` container (port uses `seq[string]`); no event fields used
 - Raw SDL/TTF: none
 
 #### `03_audio`
 
-- Services: `audio.open`, `audio.close`, `listener.position`, `speaker.open`, `speaker.play`, `speaker.playing`, `speaker.position`, `speaker.close`, `elapsed.ss`, `sleep.ms`, `os.arg`, `os.die`, `app.quit`; uses `sin`/`cos` math, `printf` (port: `std/math`, `std/syncio`), fixture `demos/art/tada.wav`; event parameter unused
+- Services: `audio.open`, `audio.close`, `listener.position`, `speaker.open`, `speaker.play`, `speaker.playing`, `speaker.position`, `speaker.close`, `elapsed.ss`, `sleep.ms`, `os.die`, `app.quit`; `--audio=FILE` via cliapp (default `demos/art/tada.wav`); uses `sin`/`cos` math, `printf` (port: `std/math`, `std/syncio`), fixture `demos/art/tada.wav`; event parameter unused
 - Raw SDL/TTF: none
 
 #### `04_webcam`
@@ -653,7 +625,7 @@ qualified by service module.
 
 #### `08_font`
 
-- Services: `app.quit`, `color.rgba`, `color.r`, `color.g`, `color.b`, `color.a`, `font.open`, `font.bake`, `font.handle`, `font.close`, `os.arg`, `os.die`, free `font_size`/`font_bold`/`font_italic`/`font_strike`/`font_underline`/`font_outline`/`font_spacing`/`font_align`/`font_direction`/`font_hinting` (port calls `font.*`); uses `__argc`/`__argv` directly, not `kit.loop`
+- Services: `app.quit`, `color.rgba`, `color.r`, `color.g`, `color.b`, `color.a`, `font.open`, `font.bake`, `font.handle`, `font.close`, `os.die`, free `font_size`/`font_bold`/`font_italic`/`font_strike`/`font_underline`/`font_outline`/`font_spacing`/`font_align`/`font_direction`/`font_hinting` (port calls `font.*`); `--size`, `--font`, `--quality`, `--sdf` via cliapp; not `kit.loop`
 - Raw SDL/TTF: `SDL_CreateWindow`, `SDL_CreateRenderer`, `SDL_SetRenderVSync`, `SDL_CreateTextureFromSurface`, `SDL_RenderClear`, `SDL_RenderPresent`, `SDL_RenderTexture`, `SDL_SetRenderDrawColor`, `SDL_DestroySurface`, `SDL_DestroyTexture`, `SDL_PollEvent`, `SDL_GetError`, `SDL_Log`, `SDL_Quit`; `TTF_CreateRendererTextEngine`, `TTF_CreateText`, `TTF_DrawRendererText`, `TTF_GetTextSize`, `TTF_SetTextColor`, `TTF_GetTextPosition`, `TTF_SetTextPosition`, `TTF_GetFontHeight`, `TTF_DestroyText`, `TTF_DestroyRendererTextEngine`, `TTF_Quit`; Types/constants: `SDL_Window`, `SDL_Renderer`, `SDL_Rect`, `SDL_FRect`, `SDL_Surface`, `SDL_Event`, `SDL_EVENT_QUIT`, `SDL_EVENT_KEY_DOWN`, `SDLK_ESCAPE`, `SDLK_A`, `SDLK_B`, `SDLK_I`, `SDLK_S`, `SDLK_U`, `SDLK_O`, `SDLK_DOWN`, `SDLK_UP`, `SDLK_H`, `SDLK_R`, `SDLK_COMMA`, `SDLK_PERIOD`; commented-out `SDL_ConvertEventToRenderCoordinates`
 
 ## Harness notes
