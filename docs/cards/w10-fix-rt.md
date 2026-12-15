@@ -2,7 +2,7 @@
 
 You are `w10-fix-rt`, one of the agents working on the KIT → Nimony port.
 Read `AGENTS.md`, `docs/STYLE.md`, then in `docs/PORTING.md` the section
-*Nimony behaviour, not C behaviour* (new: your rule) and the manifest
+*Nimony behaviour, not C behaviour* (new: your rule), *Command line* (its last paragraph is how demos are written) and the manifest
 entries of your modules. Then the skills `nimony-porting`,
 `nim-style-guide`, `nim-string-parsing` and `nim-testing`. KIT's source is
 `/home/ageralis/Projects/kit` (read-only).
