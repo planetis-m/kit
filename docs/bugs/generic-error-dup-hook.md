@@ -1,5 +1,7 @@
 # Generic `{.error.}` `=dup` hook fails the signature check when a type instance is imported from another module
 
+Filed: https://github.com/planetis-m/nimony-bugs-llms/issues/933
+
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 
 An explicit generic `=dup` hook with `{.error.}` on a generic `object` type is
