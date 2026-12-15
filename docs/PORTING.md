@@ -706,6 +706,27 @@ cover it; otherwise fold into the one module that uses it), `dll`
 (`std/dynlib`). `strings` and `trace` move to `src/kit/private/` (archive
 filter, log stack traces) unless a program-facing use remains.
 
+**7. No C handles, units or flag structs (w20d).**
+
+- *Handles are types.* `addPass` returns a `Pass` (`distinct int`), with
+  `pass.enabled` / `pass.enabled = on` and `pass.uniform(slot = 0)` /
+  `pass.setUniform(v, slot = 0)` (or `pass.uniform = v` for slot 0); the
+  `enable(idx)` echo and every `discard fx.enable(…)` go. Webcams:
+  `webcams(): seq[Webcam]`, `cam.capture(): Texture`, `cam.close()`;
+  `webcamCount`/`captureWebcam`/`closeWebcam` go. The palette index is an
+  `int`. Failure reporting stays as it is (no `Result`).
+- *Durations are `std/times.Duration`.* `rumble`, `rumbleTriggers`, the
+  device `rumble`, `once` and `every` take a `Duration`. `types` adds
+  `func milliseconds*(n: int): Duration` and `func seconds*(n: int): Duration`
+  so calls read `pad.rumble(0.5, 0.5, milliseconds(200))`,
+  `every(milliseconds(3), onTick)`.
+- *`Event` is an object variant.* `kind: EventKind` with `Init`, `Tick`,
+  `Step`, `Sdl`, `Quit`; `frame` is common; `Tick` and `Step` carry
+  `dt: float32`; `Sdl` carries `sdl: SDL_Event` by value. The bools
+  `init`/`quit`, `tick > 0`, `step > 0` and `emit: nil ptr SDL_Event` go.
+  Callbacks are `case ev.kind`. KIT's SDL-type `EventKind` mirror is
+  deleted (programs compare `ev.sdl.type` with SDL's constants).
+
 **6. The check.** Every demo is written without module qualifiers and
 compiles with only `import kit` (plus `kit/sdl` where it calls SDL
 directly). A name that needs a qualifier to resolve is a naming bug.
