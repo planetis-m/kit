@@ -27,7 +27,7 @@ block json5_gap:
   assert not json.push(Json5Doc)
   assert not json.node("/abc")
   assert json.integer("/abc") == 0
-  assert json.floating("/abc") == 0.0
+  assert json.floating("/abc") == 0
   assert json.str("/abc") == ""
   assert json.count("/abc") == 0
 
@@ -51,9 +51,9 @@ block kit_autotest_strict:
   assert not json.node("/non_existing")
 
 block value_contract:
-  assert json.floating("/children/a") == 1.0
+  assert json.floating("/children/a") == 1
   assert json.integer("/non_existing") == 0
-  assert json.floating("/non_existing") == 0.0
+  assert json.floating("/non_existing") == 0
   assert json.str("/non_existing") == ""
   assert json.count("/non_existing") == 0
   assert not json.node("/non_existing")
@@ -73,7 +73,7 @@ block stack_behaviour:
   assert json.pop()
   assert not json.pop()
   assert json.integer("/a") == 0
-  assert json.floating("/a") == 0.0
+  assert json.floating("/a") == 0
   assert json.str("/a") == ""
   assert json.count("/a") == 0
   assert not json.node("/a")

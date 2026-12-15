@@ -8,14 +8,14 @@ proc main() =
   assert color.hex("#fff") == 0xFFFFFFFF'u32
   assert strings.match("hello.c", "*.c")
   assert kit.version() == "0.0.0"
-  assert ease.ping(1.0'f32, "linear") == 1.0'f32
-  assert keyboard.down("escape") == 0.0'f32
-  assert render.open(320, 240, 0.5'f32, 0'u64)
+  assert ease.ping(1, "linear") == 1
+  assert keyboard.down("escape") == 0
+  assert render.open(320, 240, 0.5, 0)
   assert display.count() >= 1
   render.clear(Black)
   render.present()
   assert kit.loop(true)
-  assert SDL_EVENT_QUIT == 0x100'u32
+  assert SDL_EVENT_QUIT == 0x100
   assert kit.backends().startsWith("SDL3-")
   var e = default(Event)
   assert not e.init
@@ -30,14 +30,14 @@ proc main() =
   assert imgui.close()
   let ctx = createContext(render.handle())
   assert ctx != nil
-  beginFrame(0.0, 320, 240)
+  beginFrame(0, 320, 240)
   color(DdRed)
   dd.line(dd3(0, 0, 0), dd3(1, 1, 1))
   debugdraw.box(dd3(0, 0, 0), dd3(1, 1, 1))
   endFrame()
   assert getStats().linesSubmitted > 0
   destroyContext(ctx)
-  assert color.r(0x11223344'u32) == 68
+  assert color.r(0x11223344) == 68
   echo "ok"
 
 main()

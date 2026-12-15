@@ -44,47 +44,47 @@ proc swipeUp*(): float32 =
   let v = g[].swipeUp
   g[].swipeUp = false
   if v:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc swipeDown*(): float32 =
   let g = inputGestureState()
   let v = g[].swipeDown
   g[].swipeDown = false
   if v:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc swipeLeft*(): float32 =
   let g = inputGestureState()
   let v = g[].swipeLeft
   g[].swipeLeft = false
   if v:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc swipeRight*(): float32 =
   let g = inputGestureState()
   let v = g[].swipeRight
   g[].swipeRight = false
   if v:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc tap*(fingers: int): float32 =
   let g = inputGestureState()
   if (fingers == 1 and g[].tap1) or (fingers == 2 and g[].tap2):
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc doubleTap*(fingers: int): float32 =
   let g = inputGestureState()
   if (fingers == 1 and g[].dtap1) or (fingers == 2 and g[].dtap2):
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0

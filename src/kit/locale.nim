@@ -37,7 +37,7 @@ proc datetime(): string =
   var ticks: SDL_Time = 0
   let ok = SDL_GetCurrentTime(addr ticks)
   sdlCheck(ok, "ok")
-  let dt = local(fromUnix(ticks div 1_000_000_000'i64))
+  let dt = local(fromUnix(ticks div 1_000_000_000))
   let year = dt.year
   let month = int(dt.month)
   let day = int(dt.monthday)

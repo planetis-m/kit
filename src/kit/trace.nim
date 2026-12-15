@@ -13,13 +13,13 @@ func pad3(n: int): string =
 
 func hexLower(v: uint64): string =
   const Digits = "0123456789abcdef"
-  if v == 0'u64:
+  if v == 0:
     result = "0"
   else:
     result = ""
     var x = v
-    while x != 0'u64:
-      result.add Digits[int(x and 0xF'u64)]
+    while x != 0:
+      result.add Digits[int(x and 0xF)]
       x = x shr 4
     var i = 0
     var j = result.len - 1

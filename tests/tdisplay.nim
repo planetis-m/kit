@@ -12,11 +12,11 @@ block display_queries:
   assert display.width(0) > 0
   assert display.height(0) > 0
   assert display.bpp(0) > 0
-  assert display.hz(0) >= 0.0'f32
-  assert display.scale(0) > 0.0'f32
-  assert display.dpi(0) == display.scale(0) * 160.0'f32
+  assert display.hz(0) >= 0
+  assert display.scale(0) > 0
+  assert display.dpi(0) == display.scale(0) * 160
   let wa = display.workarea(0)
-  assert wa.z >= 0.0'f32 and wa.w >= 0.0'f32
+  assert wa.z >= 0 and wa.w >= 0
 
 block display_index_rule:
   # 0 is the primary display; negative indices wrap by adding count, then

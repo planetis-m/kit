@@ -79,7 +79,7 @@ proc probeColorQueries() =
   probeHex("#1234567")
   probeHex("#ggg")
 
-  let colors = [0x00000000'u32, 0x11223344'u32, 0xFF4D2DD3'u32, 0xFFFFFFFF'u32]
+  let colors = [0x00000000'u32, 0x11223344, 0xFF4D2DD3'u32, 0xFFFFFFFF'u32]
   let names = ["0x00000000", "0x11223344", "0xFF4D2DD3", "0xFFFFFFFF"]
   for i in 0 ..< colors.len:
     let c = colors[i]
@@ -101,7 +101,7 @@ proc probeColorGrid() =
         let n1 = &("color.hsv(", h, ",", s, ",", v, ")")
         putU32(n1, color.hsv(float32(h), float32(s), float32(v)))
         let n2 = &("color.hsva(", h, ",", s, ",", v, ",128)")
-        putU32(n2, color.hsva(float32(h), float32(s), float32(v), 128'f32))
+        putU32(n2, color.hsva(float32(h), float32(s), float32(v), 128))
 
   let cs = [0, 127, 255]
   for ri in 0 ..< cs.len:
@@ -113,13 +113,13 @@ proc probeColorGrid() =
         let n1 = &("color.rgb(", r, ",", g, ",", b, ")")
         putU32(n1, color.rgb(float32(r), float32(g), float32(b)))
         let n2 = &("color.rgba(", r, ",", g, ",", b, ",128)")
-        putU32(n2, color.rgba(float32(r), float32(g), float32(b), 128'f32))
+        putU32(n2, color.rgba(float32(r), float32(g), float32(b), 128))
 
-  putU32("color.rgb(127.5,63.25,255)", color.rgb(127.5'f32, 63.25'f32, 255'f32))
+  putU32("color.rgb(127.5,63.25,255)", color.rgb(127.5, 63.25, 255))
   putU32("color.rgba(127.5,63.25,255,64.5)",
-    color.rgba(127.5'f32, 63.25'f32, 255'f32, 64.5'f32))
-  putU32("color.rgba(255,128,0,0)", color.rgba(255'f32, 128'f32, 0'f32, 0'f32))
-  putU32("color.rgba(255,128,0,255)", color.rgba(255'f32, 128'f32, 0'f32, 255'f32))
+    color.rgba(127.5, 63.25, 255, 64.5))
+  putU32("color.rgba(255,128,0,0)", color.rgba(255, 128, 0, 0))
+  putU32("color.rgba(255,128,0,255)", color.rgba(255, 128, 0, 255))
 
 proc probeConstants() =
   putU32("KIT_BLACK", Black)
@@ -164,13 +164,13 @@ proc probeStrings() =
 proc probeEndian() =
   putBool("endian.big", endian.big())
   putBool("endian.little", endian.little())
-  putU32("endian.swap16(0x1234)", uint32(endian.swap16(0x1234'u16)))
-  putU32("endian.swap32(0x12345678)", endian.swap32(0x12345678'u32))
+  putU32("endian.swap16(0x1234)", uint32(endian.swap16(0x1234)))
+  putU32("endian.swap32(0x12345678)", endian.swap32(0x12345678))
   putU64("endian.swap64(0x0102030405060708)",
     endian.swap64(0x0102030405060708'u64))
-  putFloat("endian.swapf(1)", endian.swapf(1.0'f32))
-  putFloat("endian.swapf(0)", endian.swapf(0.0'f32))
-  putFloat("endian.swapf(-2.5)", endian.swapf(-2.5'f32))
+  putFloat("endian.swapf(1)", endian.swapf(1))
+  putFloat("endian.swapf(0)", endian.swapf(0))
+  putFloat("endian.swapf(-2.5)", endian.swapf(-2.5))
 
 proc probeEase() =
   let names = ["zero", "one", "linear",
@@ -183,7 +183,7 @@ proc probeEase() =
     "inout.perlin"]
   for i in 0 ..< names.len:
     for tenth in 0 .. 10:
-      let t = float32(tenth) / 10.0'f32
+      let t = float32(tenth) / 10
       let line = &("ease.ping(", names[i], ",", tenth, ")")
       putFloat(line, ease.ping(t, names[i]))
 

@@ -15,6 +15,6 @@ proc set*(index, color: uint32) =
 proc get*(index: uint32): uint32 =
   let idx = int(index)
   # KIT reads palette_[index] without a bounds check.
-  result = 0'u32
+  result = 0
   if idx >= 0 and idx < paletteStore.len:
     result = paletteStore[idx]

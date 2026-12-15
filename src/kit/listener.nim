@@ -31,9 +31,9 @@ func containsAsciiCI(text, sub: string): bool =
         inc i
 
 proc volume*(v: float32) =
-  let value =
-    if v <= 0.0'f32: 1e-5'f32
-    elif v >= 1.0'f32: 1.0'f32
+  let value: float32 =
+    if v <= 0: 1e-5
+    elif v >= 1: 1
     else: v
   alCheck("al_listener_volume",
     "alListenerf( AL_GAIN, volume <= 0 ? 1e-5f : volume >= 1 ? 1.f : volume )",
@@ -62,7 +62,7 @@ proc orientation*(normDir, normUp: array[3, float32]) =
 proc doppler*(factor, speedOfSound: float32) =
   alCheck("al_listener_doppler", "alSpeedOfSound(speed_of_sound_meters_sec)",
     alSpeedOfSound(speedOfSound))
-  let clamped = if factor < 0.0'f32: 1e-5'f32 else: factor
+  let clamped: float32 = if factor < 0: 1e-5 else: factor
   alCheck("al_listener_doppler", "alDopplerFactor(factor < 0 ? 1e-5f : factor )",
     alDopplerFactor(clamped))
 

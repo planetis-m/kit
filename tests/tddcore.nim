@@ -545,15 +545,15 @@ proc bLabel3dTimed(b: Backend; pos: Vec3; scale, lifetimeSeconds: float32;
 
 proc setupCommon(b: Backend) =
   let cam = Camera(
-    position: Vec3(x: 5.0'f32, y: 4.0'f32, z: 5.0'f32),
-    target: Vec3(x: 0.0'f32, y: 0.0'f32, z: 0.0'f32),
-    up: Vec3(x: 0.0'f32, y: 1.0'f32, z: 0.0'f32),
-    fovY: 60.0'f32, nearZ: 0.1'f32, farZ: 1000.0'f32)
+    position: Vec3(x: 5, y: 4, z: 5),
+    target: Vec3(x: 0, y: 0, z: 0),
+    up: Vec3(x: 0, y: 1, z: 0),
+    fovY: 60, nearZ: 0.1, farZ: 1000)
   bSetCamera(b, cam)
 
 proc defaultDepthFade(): DepthFade =
-  result = DepthFade(enabled: false, fadeNear: 5.0'f32, fadeFar: 200.0'f32,
-    minAlpha: 30'u8)
+  result = DepthFade(enabled: false, fadeNear: 5, fadeFar: 200,
+    minAlpha: 30)
 
 proc scenePrimitives(b: Backend; now: float64) =
   setupCommon(b)
@@ -565,129 +565,129 @@ proc scenePrimitives(b: Backend; now: float64) =
   bSetGroup(b, 0)
 
   bColor(b, DdWhite)
-  bLine(b, dd3(-4.0'f32, 0.0'f32, 0.0'f32), dd3(4.0'f32, 0.0'f32, 0.0'f32))
-  bLineDashed(b, dd3(-4.0'f32, 0.0'f32, 1.0'f32),
-    dd3(4.0'f32, 0.5'f32, 1.0'f32))
+  bLine(b, dd3(-4, 0, 0), dd3(4, 0, 0))
+  bLineDashed(b, dd3(-4, 0, 1),
+    dd3(4, 0.5, 1))
   bColor(b, DdCyan)
-  bPoint(b, dd3(0.0'f32, 1.0'f32, 0.0'f32), 0.3'f32)
+  bPoint(b, dd3(0, 1, 0), 0.3)
   bColor(b, DdRed)
-  bAabb(b, dd3(-3.0'f32, 0.0'f32, -2.0'f32),
-    dd3(-1.0'f32, 2.0'f32, 0.0'f32))
+  bAabb(b, dd3(-3, 0, -2),
+    dd3(-1, 2, 0))
   bColor(b, DdOrange)
-  bAabbCorners(b, dd3(1.0'f32, 0.0'f32, -2.0'f32),
-    dd3(3.0'f32, 2.0'f32, 0.0'f32))
+  bAabbCorners(b, dd3(1, 0, -2),
+    dd3(3, 2, 0))
   bColor(b, DdGreen)
-  bBox(b, dd3(0.0'f32, 1.5'f32, 2.0'f32),
-    dd3(0.5'f32, 0.5'f32, 0.5'f32))
-  bObb(b, dd3(-2.0'f32, 1.0'f32, 2.0'f32),
-    dd3(1.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.5'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 0.7'f32))
+  bBox(b, dd3(0, 1.5, 2),
+    dd3(0.5, 0.5, 0.5))
+  bObb(b, dd3(-2, 1, 2),
+    dd3(1, 0, 0),
+    dd3(0, 0.5, 0),
+    dd3(0, 0, 0.7))
   bColor(b, DdYellow)
-  bSphere(b, dd3(2.0'f32, 1.0'f32, 1.0'f32), 0.6'f32)
-  bSphereEx(b, dd3(-1.0'f32, 1.0'f32, 4.0'f32), 0.5'f32, 12)
+  bSphere(b, dd3(2, 1, 1), 0.6)
+  bSphereEx(b, dd3(-1, 1, 4), 0.5, 12)
   bColor(b, DdLime)
-  bCapsule(b, dd3(3.0'f32, -0.5'f32, 3.0'f32),
-    dd3(3.0'f32, 1.5'f32, 3.0'f32), 0.4'f32)
+  bCapsule(b, dd3(3, -0.5, 3),
+    dd3(3, 1.5, 3), 0.4)
   bColor(b, DdBlue)
-  bCone(b, dd3(0.0'f32, 3.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 0.0'f32), 1.0'f32, 12)
-  bCircle(b, dd3(5.0'f32, 0.01'f32, -2.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), 1.0'f32, 24)
+  bCone(b, dd3(0, 3, 0),
+    dd3(0, 0, 0), 1, 12)
+  bCircle(b, dd3(5, 0.01, -2),
+    dd3(0, 1, 0), 1, 24)
   bColor(b, DdMagenta)
-  bRay(b, dd3(0.0'f32, 0.1'f32, 0.0'f32),
-    dd3(1.0'f32, 0.4'f32, 1.0'f32), 3.0'f32)
-  let fr = m4Mul(m4Perspective(45.0'f32, 1.0'f32, 0.5'f32, 20.0'f32),
-    m4Lookat(dd3(8.0'f32, 5.0'f32, -4.0'f32),
-      dd3(0.0'f32, 0.0'f32, 0.0'f32),
-      dd3(0.0'f32, 1.0'f32, 0.0'f32)))
+  bRay(b, dd3(0, 0.1, 0),
+    dd3(1, 0.4, 1), 3)
+  let fr = m4Mul(m4Perspective(45, 1, 0.5, 20),
+    m4Lookat(dd3(8, 5, -4),
+      dd3(0, 0, 0),
+      dd3(0, 1, 0)))
   bColor(b, DdPurple)
   bFrustum(b, fr)
   bColor(b, DdTurquoise)
-  bTriangle(b, dd3(-3.0'f32, 0.2'f32, -3.0'f32),
-    dd3(-1.0'f32, 0.2'f32, -3.0'f32),
-    dd3(-2.0'f32, 2.0'f32, -3.0'f32))
+  bTriangle(b, dd3(-3, 0.2, -3),
+    dd3(-1, 0.2, -3),
+    dd3(-2, 2, -3))
   bColor(b, DdWhite)
-  bNormal(b, dd3(1.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32))
-  bAxes(b, dd3(0.0'f32, 0.0'f32, -4.0'f32),
-    dd3(1.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 1.0'f32), 1.5'f32)
-  bGrid(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), 1.0'f32, 4,
+  bNormal(b, dd3(1, 0, 0),
+    dd3(0, 1, 0))
+  bAxes(b, dd3(0, 0, -4),
+    dd3(1, 0, 0),
+    dd3(0, 1, 0),
+    dd3(0, 0, 1), 1.5)
+  bGrid(b, dd3(0, 0, 0), 1, 4,
     rgb(100, 100, 100), rgb(50, 50, 50), 2)
   bColor(b, DdPurple)
-  bPrism(b, dd3(4.0'f32, 0.0'f32, -4.0'f32), 0.8'f32, 0.0'f32,
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), 5)
+  bPrism(b, dd3(4, 0, -4), 0.8, 0,
+    dd3(0, 1, 0), 5)
   bColor(b, DdCyan)
-  bPrism(b, dd3(6.0'f32, 0.0'f32, -4.0'f32), 0.8'f32, 0.0'f32,
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), 6)
+  bPrism(b, dd3(6, 0, -4), 0.8, 0,
+    dd3(0, 1, 0), 6)
   bColor(b, DdGreen)
-  bPrism(b, dd3(5.0'f32, 0.0'f32, -6.0'f32), 0.6'f32, -1.5'f32,
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), 6)
+  bPrism(b, dd3(5, 0, -6), 0.6, -1.5,
+    dd3(0, 1, 0), 6)
   bColor(b, DdYellow2)
-  bPrism(b, dd3(1.0'f32, 0.0'f32, -6.0'f32), 0.6'f32, 1.0'f32,
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), 6)
+  bPrism(b, dd3(1, 0, -6), 0.6, 1,
+    dd3(0, 1, 0), 6)
   bColor(b, DdOrange)
-  bCamera(b, dd3(8.0'f32, 5.0'f32, -4.0'f32),
-    dd3(-8.0'f32, -5.0'f32, 4.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32))
+  bCamera(b, dd3(8, 5, -4),
+    dd3(-8, -5, 4),
+    dd3(0, 1, 0))
   bColor(b, rgba(255, 160, 80, 200))
-  bPosition(b, dd3(-6.0'f32, 3.0'f32, 2.0'f32), 0.6'f32)
-  bPositionDir(b, dd3(-8.0'f32, -3.0'f32, 2.0'f32),
-    dd3(1.0'f32, 0.0'f32, 0.0'f32), 0.5'f32)
+  bPosition(b, dd3(-6, 3, 2), 0.6)
+  bPositionDir(b, dd3(-8, -3, 2),
+    dd3(1, 0, 0), 0.5)
   bColor(b, DdMagenta)
-  bBoid(b, dd3(6.0'f32, 0.1'f32, 0.0'f32),
-    dd3(-1.0'f32, 0.0'f32, -0.5'f32))
+  bBoid(b, dd3(6, 0.1, 0),
+    dd3(-1, 0, -0.5))
   bColor(b, DdCyan)
-  bDiamond(b, dd3(-4.0'f32, 1.0'f32, -4.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), 0.4'f32)
+  bDiamond(b, dd3(-4, 1, -4),
+    dd3(0, 1, 0), 0.4)
 
   bPushColor(b, DdRed)
-  bLine(b, dd3(-4.0'f32, 2.0'f32, 0.0'f32),
-    dd3(-3.0'f32, 2.0'f32, 0.0'f32))
+  bLine(b, dd3(-4, 2, 0),
+    dd3(-3, 2, 0))
   bColor(b, DdGreen)
-  bLine(b, dd3(-4.0'f32, 2.2'f32, 0.0'f32),
-    dd3(-3.0'f32, 2.2'f32, 0.0'f32))
+  bLine(b, dd3(-4, 2.2, 0),
+    dd3(-3, 2.2, 0))
   bPopColors(b, 1)
-  bLine(b, dd3(-4.0'f32, 2.4'f32, 0.0'f32),
-    dd3(-3.0'f32, 2.4'f32, 0.0'f32))
+  bLine(b, dd3(-4, 2.4, 0),
+    dd3(-3, 2.4, 0))
   bEndFrame(b)
 
 proc sceneTimedDraw(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdYellow)
-  bLineTimed(b, dd3(-3.0'f32, 1.0'f32, 0.0'f32),
-    dd3(3.0'f32, 1.0'f32, 0.0'f32), 0.5'f32)
-  bLineTimed(b, dd3(-3.0'f32, 1.5'f32, 0.0'f32),
-    dd3(3.0'f32, 1.5'f32, 0.0'f32), 0.2'f32)
+  bLineTimed(b, dd3(-3, 1, 0),
+    dd3(3, 1, 0), 0.5)
+  bLineTimed(b, dd3(-3, 1.5, 0),
+    dd3(3, 1.5, 0), 0.2)
   bColor(b, DdCyan)
-  bPointTimed(b, dd3(0.0'f32, 2.0'f32, 0.0'f32), 0.4'f32, 0.5'f32)
+  bPointTimed(b, dd3(0, 2, 0), 0.4, 0.5)
   bColor(b, DdRed)
-  bSphereTimed(b, dd3(1.0'f32, 1.0'f32, 0.0'f32), 0.5'f32, 0.5'f32)
+  bSphereTimed(b, dd3(1, 1, 0), 0.5, 0.5)
   bColor(b, DdGreen)
-  bBoxTimed(b, dd3(-1.0'f32, 1.0'f32, 1.0'f32),
-    dd3(0.3'f32, 0.3'f32, 0.3'f32), 0.5'f32)
+  bBoxTimed(b, dd3(-1, 1, 1),
+    dd3(0.3, 0.3, 0.3), 0.5)
   bColor(b, DdBlue)
-  bRayTimed(b, dd3(0.0'f32, 0.0'f32, 0.0'f32),
-    dd3(1.0'f32, 0.0'f32, 0.0'f32), 2.0'f32, 0.5'f32)
+  bRayTimed(b, dd3(0, 0, 0),
+    dd3(1, 0, 0), 2, 0.5)
   bColor(b, DdWhite)
-  bLabelTimed(b, dd3(0.0'f32, 2.5'f32, 0.0'f32), 0.5'f32, "timed label")
-  bLabelTimed(b, dd3(0.0'f32, 2.8'f32, 0.0'f32), 0.2'f32, "short timed")
+  bLabelTimed(b, dd3(0, 2.5, 0), 0.5, "timed label")
+  bLabelTimed(b, dd3(0, 2.8, 0), 0.2, "short timed")
   bColor(b, DdMagenta)
-  bLabel3dTimed(b, dd3(1.0'f32, 3.0'f32, 0.0'f32), 0.02'f32, 0.5'f32, "T3D")
+  bLabel3dTimed(b, dd3(1, 3, 0), 0.02, 0.5, "T3D")
   bColor(b, DdWhite)
-  bLine(b, dd3(-2.0'f32, 0.0'f32, 0.0'f32),
-    dd3(2.0'f32, 0.0'f32, 0.0'f32))
+  bLine(b, dd3(-2, 0, 0),
+    dd3(2, 0, 0))
   bEndFrame(b)
 
 proc sceneTimedMid(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdCyan)
-  bLine(b, dd3(-2.0'f32, -1.0'f32, 0.0'f32),
-    dd3(2.0'f32, -1.0'f32, 0.0'f32))
+  bLine(b, dd3(-2, -1, 0),
+    dd3(2, -1, 0))
   bEndFrame(b)
 
 proc sceneTimedExpire(b: Backend; now: float64) =
@@ -699,9 +699,9 @@ proc sceneTimedClear(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
-  bLineTimed(b, dd3(-2.0'f32, 0.0'f32, 0.0'f32),
-    dd3(2.0'f32, 0.0'f32, 0.0'f32), 5.0'f32)
-  bLabelTimed(b, dd3(0.0'f32, 1.0'f32, 0.0'f32), 5.0'f32, "will clear")
+  bLineTimed(b, dd3(-2, 0, 0),
+    dd3(2, 0, 0), 5)
+  bLabelTimed(b, dd3(0, 1, 0), 5, "will clear")
   bClearTimed(b)
   bEndFrame(b)
 
@@ -710,26 +710,26 @@ proc sceneGroupsA(b: Backend; now: float64) =
   bBeginFrame(b, now, W, H)
   bSetGroup(b, 0)
   bColor(b, DdWhite)
-  bLine(b, dd3(-2.0'f32, 0.0'f32, 0.0'f32),
-    dd3(2.0'f32, 0.0'f32, 0.0'f32))
+  bLine(b, dd3(-2, 0, 0),
+    dd3(2, 0, 0))
   bSetGroup(b, 1)
   bColor(b, DdRed)
-  bLine(b, dd3(-2.0'f32, 1.0'f32, 0.0'f32),
-    dd3(2.0'f32, 1.0'f32, 0.0'f32))
-  bLabel(b, dd3(0.0'f32, 1.5'f32, 0.0'f32), "g1 label")
+  bLine(b, dd3(-2, 1, 0),
+    dd3(2, 1, 0))
+  bLabel(b, dd3(0, 1.5, 0), "g1 label")
   bSetGroup(b, 2)
   bColor(b, DdGreen)
-  bLine(b, dd3(-2.0'f32, 2.0'f32, 0.0'f32),
-    dd3(2.0'f32, 2.0'f32, 0.0'f32))
+  bLine(b, dd3(-2, 2, 0),
+    dd3(2, 2, 0))
   bSetGroup(b, 0)
   bSetGroupVisible(b, 1, false)
   bSetGroup(b, 1)
-  bLine(b, dd3(-2.0'f32, 1.2'f32, 0.0'f32),
-    dd3(2.0'f32, 1.2'f32, 0.0'f32))
+  bLine(b, dd3(-2, 1.2, 0),
+    dd3(2, 1.2, 0))
   bSetGroup(b, 3)
   bColor(b, DdCyan)
-  bLine(b, dd3(-2.0'f32, 3.0'f32, 0.0'f32),
-    dd3(2.0'f32, 3.0'f32, 0.0'f32))
+  bLine(b, dd3(-2, 3, 0),
+    dd3(2, 3, 0))
   bSetGroupVisible(b, 3, false)
   bSetGroup(b, 0)
   bEndFrame(b)
@@ -740,12 +740,12 @@ proc sceneGroupsAllOff(b: Backend; now: float64) =
   bSetAllGroupsVisible(b, false)
   bSetGroup(b, 0)
   bColor(b, DdYellow)
-  bLine(b, dd3(-2.0'f32, 0.5'f32, 0.0'f32),
-    dd3(2.0'f32, 0.5'f32, 0.0'f32))
-  bLabel(b, dd3(0.0'f32, 0.8'f32, 0.0'f32), "hidden")
+  bLine(b, dd3(-2, 0.5, 0),
+    dd3(2, 0.5, 0))
+  bLabel(b, dd3(0, 0.8, 0), "hidden")
   bSetGroup(b, 2)
-  bLine(b, dd3(-2.0'f32, 2.5'f32, 0.0'f32),
-    dd3(2.0'f32, 2.5'f32, 0.0'f32))
+  bLine(b, dd3(-2, 2.5, 0),
+    dd3(2, 2.5, 0))
   bSetGroup(b, 0)
   bEndFrame(b)
 
@@ -756,48 +756,48 @@ proc sceneGroupsRestore(b: Backend; now: float64) =
   bSetGroupVisible(b, 1, false)
   bSetGroup(b, 0)
   bColor(b, DdMagenta)
-  bLine(b, dd3(-2.0'f32, -0.5'f32, 0.0'f32),
-    dd3(2.0'f32, -0.5'f32, 0.0'f32))
+  bLine(b, dd3(-2, -0.5, 0),
+    dd3(2, -0.5, 0))
   bSetGroup(b, 1)
-  bLine(b, dd3(-2.0'f32, 1.0'f32, 0.0'f32),
-    dd3(2.0'f32, 1.0'f32, 0.0'f32))
+  bLine(b, dd3(-2, 1, 0),
+    dd3(2, 1, 0))
   bSetGroup(b, 4)
   bColor(b, DdWhite)
-  bLine(b, dd3(-1.0'f32, 1.0'f32, 0.0'f32),
-    dd3(1.0'f32, 1.0'f32, 0.0'f32))
+  bLine(b, dd3(-1, 1, 0),
+    dd3(1, 1, 0))
   bSetGroup(b, 0)
   bEndFrame(b)
 
 proc sceneDepthFade(b: Backend; now: float64) =
   setupCommon(b)
-  bSetDepthFade(b, DepthFade(enabled: true, fadeNear: 2.0'f32,
-    fadeFar: 8.0'f32, minAlpha: 30'u8))
+  bSetDepthFade(b, DepthFade(enabled: true, fadeNear: 2,
+    fadeFar: 8, minAlpha: 30))
   bEnableDepthFade(b, true)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
-  bLine(b, dd3(-3.0'f32, 0.0'f32, 3.0'f32),
-    dd3(3.0'f32, 0.0'f32, 3.0'f32))
-  bLine(b, dd3(-4.0'f32, 2.0'f32, -8.0'f32),
-    dd3(4.0'f32, 2.0'f32, -8.0'f32))
-  bSphere(b, dd3(0.0'f32, 1.0'f32, 0.0'f32), 0.5'f32)
-  bLabel(b, dd3(0.0'f32, 1.5'f32, 0.0'f32), "fade label")
-  bLabel(b, dd3(0.0'f32, 3.0'f32, -8.0'f32), "far label")
+  bLine(b, dd3(-3, 0, 3),
+    dd3(3, 0, 3))
+  bLine(b, dd3(-4, 2, -8),
+    dd3(4, 2, -8))
+  bSphere(b, dd3(0, 1, 0), 0.5)
+  bLabel(b, dd3(0, 1.5, 0), "fade label")
+  bLabel(b, dd3(0, 3, -8), "far label")
   bColor(b, rgba(255, 255, 255, 255))
-  bLabelTimed(b, dd3(0.0'f32, 2.0'f32, 0.0'f32), 10.0'f32,
+  bLabelTimed(b, dd3(0, 2, 0), 10,
     "timed no fade")
   bEndFrame(b)
 
 proc sceneDepthFadeZero(b: Backend; now: float64) =
   setupCommon(b)
-  bSetDepthFade(b, DepthFade(enabled: true, fadeNear: 0.0'f32,
-    fadeFar: 1.0'f32, minAlpha: 0'u8))
+  bSetDepthFade(b, DepthFade(enabled: true, fadeNear: 0,
+    fadeFar: 1, minAlpha: 0))
   bEnableDepthFade(b, true)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
   # Faded all the way to alpha 0: render_line returns before projecting.
-  bLine(b, dd3(-4.0'f32, 2.0'f32, -8.0'f32),
-    dd3(4.0'f32, 2.0'f32, -8.0'f32))
-  bLabel(b, dd3(0.0'f32, 3.0'f32, -8.0'f32), "gone")
+  bLine(b, dd3(-4, 2, -8),
+    dd3(4, 2, -8))
+  bLabel(b, dd3(0, 3, -8), "gone")
   bEndFrame(b)
 
 proc sceneDepthFadeOff(b: Backend; now: float64) =
@@ -805,64 +805,64 @@ proc sceneDepthFadeOff(b: Backend; now: float64) =
   bEnableDepthFade(b, false)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
-  bLine(b, dd3(-4.0'f32, 2.0'f32, -8.0'f32),
-    dd3(4.0'f32, 2.0'f32, -8.0'f32))
+  bLine(b, dd3(-4, 2, -8),
+    dd3(4, 2, -8))
   bEndFrame(b)
 
 proc sceneStyle(b: Backend; now: float64) =
   setupCommon(b)
   bEnableDepthFade(b, false)
   bBeginFrame(b, now, W, H)
-  bSetStyle(b, Style(thickness: 3.0'f32, stipple: DdStippleSolid,
-    stipplePx: 16'u8, stippleSpeed: 0.0'f32))
+  bSetStyle(b, Style(thickness: 3, stipple: DdStippleSolid,
+    stipplePx: 16, stippleSpeed: 0))
   bColor(b, DdRed)
-  bLine(b, dd3(-4.0'f32, 0.0'f32, 0.0'f32),
-    dd3(4.0'f32, 0.0'f32, 0.0'f32))
-  bBox(b, dd3(0.0'f32, 1.0'f32, 0.0'f32),
-    dd3(0.5'f32, 0.5'f32, 0.5'f32))
-  bSetStyle(b, Style(thickness: 1.0'f32, stipple: DdStippleDash,
-    stipplePx: 16'u8, stippleSpeed: 0.0'f32))
+  bLine(b, dd3(-4, 0, 0),
+    dd3(4, 0, 0))
+  bBox(b, dd3(0, 1, 0),
+    dd3(0.5, 0.5, 0.5))
+  bSetStyle(b, Style(thickness: 1, stipple: DdStippleDash,
+    stipplePx: 16, stippleSpeed: 0))
   bColor(b, DdCyan)
-  bLine(b, dd3(-4.0'f32, 1.0'f32, 0.0'f32),
-    dd3(4.0'f32, 1.0'f32, 0.0'f32))
-  bBox(b, dd3(2.0'f32, 2.0'f32, 0.0'f32),
-    dd3(0.4'f32, 0.4'f32, 0.4'f32))
-  bSetStyle(b, Style(thickness: 2.0'f32, stipple: DdStippleDot,
-    stipplePx: 12'u8, stippleSpeed: 8.0'f32))
+  bLine(b, dd3(-4, 1, 0),
+    dd3(4, 1, 0))
+  bBox(b, dd3(2, 2, 0),
+    dd3(0.4, 0.4, 0.4))
+  bSetStyle(b, Style(thickness: 2, stipple: DdStippleDot,
+    stipplePx: 12, stippleSpeed: 8))
   bColor(b, DdYellow)
-  bLine(b, dd3(-4.0'f32, 2.0'f32, 0.0'f32),
-    dd3(4.0'f32, 2.0'f32, 0.0'f32))
-  bSetStyle(b, Style(thickness: 4.0'f32, stipple: DdStippleDashDot,
-    stipplePx: 20'u8, stippleSpeed: -6.0'f32))
+  bLine(b, dd3(-4, 2, 0),
+    dd3(4, 2, 0))
+  bSetStyle(b, Style(thickness: 4, stipple: DdStippleDashDot,
+    stipplePx: 20, stippleSpeed: -6))
   bColor(b, DdMagenta)
-  bCircle(b, dd3(0.0'f32, 1.0'f32, 1.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), 1.0'f32, 16)
-  bSetStyle(b, Style(thickness: 0.0'f32, stipple: 0'u8,
-    stipplePx: 0'u8, stippleSpeed: 0.0'f32))
+  bCircle(b, dd3(0, 1, 1),
+    dd3(0, 1, 0), 1, 16)
+  bSetStyle(b, Style(thickness: 0, stipple: 0,
+    stipplePx: 0, stippleSpeed: 0))
   bColor(b, DdWhite)
-  bLine(b, dd3(-4.0'f32, -1.0'f32, 0.0'f32),
-    dd3(4.0'f32, -1.0'f32, 0.0'f32))
-  bLine(b, dd3(0.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.001'f32, 0.0'f32, 0.0'f32))
+  bLine(b, dd3(-4, -1, 0),
+    dd3(4, -1, 0))
+  bLine(b, dd3(0, 0, 0),
+    dd3(0.001, 0, 0))
   bResetStyle(b)
   bColor(b, DdGreen)
-  bLine(b, dd3(-4.0'f32, -2.0'f32, 0.0'f32),
-    dd3(4.0'f32, -2.0'f32, 0.0'f32))
+  bLine(b, dd3(-4, -2, 0),
+    dd3(4, -2, 0))
   bEndFrame(b)
 
 proc sceneText(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdYellow)
-  bLabel(b, dd3(0.0'f32, 1.0'f32, 0.0'f32), "hello dd label")
+  bLabel(b, dd3(0, 1, 0), "hello dd label")
   bColor(b, DdCyan)
-  bLabelTimed(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), 10.0'f32,
+  bLabelTimed(b, dd3(0, 0, 0), 10,
     "timed hello")
   bColor(b, DdWhite)
-  bLabel(b, dd3(0.0'f32, 2.0'f32, 0.0'f32),
+  bLabel(b, dd3(0, 2, 0),
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@$%^&*()_+-=[]{}|;:',.<>/?`~ more text to exceed one hundred twenty eight chars total and be truncated")
   bColor(b, DdLime)
-  bLabel3d(b, dd3(-3.0'f32, 3.0'f32, 0.0'f32), 0.02'f32, "hello\ndd3d v5")
+  bLabel3d(b, dd3(-3, 3, 0), 0.02, "hello\ndd3d v5")
   bColor(b, DdWhite)
   let all = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
   assert all.len == 95
@@ -877,57 +877,57 @@ proc sceneText(b: Backend; now: float64) =
     while k < endp:
       chunk.add all[k]
       inc k
-    bLabel3d(b, dd3(-4.0'f32, 2.0'f32 - float32(row) * 0.35'f32, 0.0'f32),
-      0.015'f32, chunk)
+    bLabel3d(b, dd3(-4, 2 - float32(row) * 0.35, 0),
+      0.015, chunk)
     start = endp
     inc row
   var longStr = ""
   for i in 0 ..< 140:
     longStr.add "ab"
-  bLabel3d(b, dd3(0.0'f32, 3.5'f32, 0.0'f32), 0.01'f32, longStr)
-  bLabel3dTimed(b, dd3(1.0'f32, 3.0'f32, 0.0'f32), 0.01'f32, 10.0'f32,
+  bLabel3d(b, dd3(0, 3.5, 0), 0.01, longStr)
+  bLabel3dTimed(b, dd3(1, 3, 0), 0.01, 10,
     "timed 3d")
   bEndFrame(b)
 
 proc sceneClipping(b: Backend; now: float64) =
   let cam = Camera(
-    position: Vec3(x: 0.0'f32, y: 0.0'f32, z: 5.0'f32),
-    target: Vec3(x: 0.0'f32, y: 0.0'f32, z: 0.0'f32),
-    up: Vec3(x: 0.0'f32, y: 1.0'f32, z: 0.0'f32),
-    fovY: 60.0'f32, nearZ: 0.5'f32, farZ: 10.0'f32)
+    position: Vec3(x: 0, y: 0, z: 5),
+    target: Vec3(x: 0, y: 0, z: 0),
+    up: Vec3(x: 0, y: 1, z: 0),
+    fovY: 60, nearZ: 0.5, farZ: 10)
   bSetCamera(b, cam)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
   # Inside to inside.
-  bLine(b, dd3(-1.0'f32, -1.0'f32, 0.0'f32),
-    dd3(1.0'f32, 1.0'f32, 0.0'f32))
+  bLine(b, dd3(-1, -1, 0),
+    dd3(1, 1, 0))
   # Crosses the near plane (one endpoint behind the camera).
-  bLine(b, dd3(0.0'f32, 0.0'f32, 6.0'f32),
-    dd3(0.0'f32, 0.0'f32, 0.0'f32))
+  bLine(b, dd3(0, 0, 6),
+    dd3(0, 0, 0))
   # Entirely behind the camera.
-  bLine(b, dd3(-1.0'f32, 0.0'f32, 6.0'f32),
-    dd3(1.0'f32, 0.0'f32, 7.0'f32))
+  bLine(b, dd3(-1, 0, 6),
+    dd3(1, 0, 7))
   # Crosses the far plane.
-  bLine(b, dd3(0.0'f32, 0.5'f32, 0.0'f32),
-    dd3(0.0'f32, 0.5'f32, -10.0'f32))
+  bLine(b, dd3(0, 0.5, 0),
+    dd3(0, 0.5, -10))
   # Entirely beyond the far plane.
-  bLine(b, dd3(-1.0'f32, -0.5'f32, -12.0'f32),
-    dd3(1.0'f32, -0.5'f32, -15.0'f32))
+  bLine(b, dd3(-1, -0.5, -12),
+    dd3(1, -0.5, -15))
   # Outside the right plane, both endpoints.
-  bLine(b, dd3(100.0'f32, 0.0'f32, 0.0'f32),
-    dd3(120.0'f32, 0.0'f32, 0.0'f32))
+  bLine(b, dd3(100, 0, 0),
+    dd3(120, 0, 0))
   # Crosses the right plane.
-  bLine(b, dd3(100.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 0.0'f32))
+  bLine(b, dd3(100, 0, 0),
+    dd3(0, 0, 0))
   # Outside the left/top planes.
-  bLine(b, dd3(-100.0'f32, 100.0'f32, 0.0'f32),
-    dd3(-120.0'f32, 120.0'f32, 0.0'f32))
+  bLine(b, dd3(-100, 100, 0),
+    dd3(-120, 120, 0))
   # Crosses near and right planes together.
-  bLine(b, dd3(10.0'f32, 0.0'f32, 6.0'f32),
-    dd3(0.0'f32, 0.0'f32, 0.0'f32))
+  bLine(b, dd3(10, 0, 6),
+    dd3(0, 0, 0))
   # Exactly on the near plane threshold.
-  bLine(b, dd3(-1.0'f32, 0.0'f32, 4.5'f32),
-    dd3(1.0'f32, 0.0'f32, 4.5'f32))
+  bLine(b, dd3(-1, 0, 4.5),
+    dd3(1, 0, 4.5))
   bEndFrame(b)
 
 proc sceneCapLines(b: Backend; now: float64) =
@@ -936,8 +936,8 @@ proc sceneCapLines(b: Backend; now: float64) =
   bColor(b, DdRed)
   var i = 0
   while i < DdLineCapacity + 4:
-    bLine(b, dd3(1000.0'f32, 0.0'f32, 0.0'f32),
-      dd3(1001.0'f32, 0.0'f32, 0.0'f32))
+    bLine(b, dd3(1000, 0, 0),
+      dd3(1001, 0, 0))
     inc i
   bEndFrame(b)
 
@@ -947,8 +947,8 @@ proc sceneCapTimed(b: Backend; now: float64) =
   bColor(b, DdCyan)
   var i = 0
   while i < DdTimedCapacity + 4:
-    bLineTimed(b, dd3(1000.0'f32, 0.0'f32, 0.0'f32),
-      dd3(1001.0'f32, 0.0'f32, 0.0'f32), 10.0'f32)
+    bLineTimed(b, dd3(1000, 0, 0),
+      dd3(1001, 0, 0), 10)
     inc i
   bEndFrame(b)
 
@@ -958,7 +958,7 @@ proc sceneCapLabels(b: Backend; now: float64) =
   bColor(b, DdWhite)
   var i = 0
   while i < DdLabelCapacity + 4:
-    bLabel(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), "x")
+    bLabel(b, dd3(0, 0, 0), "x")
     inc i
   bEndFrame(b)
 
@@ -968,7 +968,7 @@ proc sceneCapTimedLabels(b: Backend; now: float64) =
   bColor(b, DdWhite)
   var i = 0
   while i < DdTLabelCapacity + 4:
-    bLabelTimed(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), 10.0'f32, "y")
+    bLabelTimed(b, dd3(0, 0, 0), 10, "y")
     inc i
   bEndFrame(b)
 
@@ -992,7 +992,7 @@ proc pairEnd() =
 proc pairStep(scene: SceneProc; name: string; now: float64;
     nimBackend = bkNim) =
   let total = W * H * 4
-  rendererClear(gRenderer, 0'u8, 0'u8, 0'u8, 255'u8)
+  rendererClear(gRenderer, 0, 0, 0, 255)
   scene(bkC, now)
   let cStats = cStatsNow()
   gLastCStats = cStats
@@ -1000,7 +1000,7 @@ proc pairStep(scene: SceneProc; name: string; now: float64;
   var gotC = rendererRead(gRenderer, addr cpix[0], cint(total))
   assert gotC == cint(total)
 
-  rendererClear(gRenderer, 0'u8, 0'u8, 0'u8, 255'u8)
+  rendererClear(gRenderer, 0, 0, 0, 255)
   scene(nimBackend, now)
   let nStats = getStats()
   var npix = newSeq[uint8](total)
@@ -1043,7 +1043,7 @@ proc pairStep(scene: SceneProc; name: string; now: float64;
   if cStats.linesDrawn > 0 or cStats.labelsDrawn > 0:
     var nonBlack = 0
     for i in 0 ..< total:
-      if cpix[i] != 0'u8:
+      if cpix[i] != 0:
         inc nonBlack
     assert nonBlack > 0, &(name, " drew no pixels")
 
@@ -1077,20 +1077,20 @@ proc checkMath() =
 
   # lookat
   let eyes = [
-    dd3(5.0'f32, 4.0'f32, 5.0'f32),
-    dd3(8.0'f32, 5.0'f32, -4.0'f32),
-    dd3(0.0'f32, 0.0'f32, 5.0'f32),
-    dd3(-1.5'f32, 2.25'f32, 3.5'f32)]
+    dd3(5, 4, 5),
+    dd3(8, 5, -4),
+    dd3(0, 0, 5),
+    dd3(-1.5, 2.25, 3.5)]
   let targets = [
-    dd3(0.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.5'f32, -1.0'f32, 2.0'f32)]
+    dd3(0, 0, 0),
+    dd3(0, 0, 0),
+    dd3(0, 0, 0),
+    dd3(0.5, -1, 2)]
   let ups = [
-    dd3(0.0'f32, 1.0'f32, 0.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32),
-    dd3(0.20000000298023224'f32, 0.9797959'f32, 0.0'f32)]
+    dd3(0, 1, 0),
+    dd3(0, 1, 0),
+    dd3(0, 1, 0),
+    dd3(0.20000000298023224, 0.9797959, 0)]
   for i in 0 ..< eyes.len:
     var cLook = default(array[16, float32])
     cM4Lookat(toC(eyes[i]), toC(targets[i]), toC(ups[i]), addr cLook[0])
@@ -1098,10 +1098,10 @@ proc checkMath() =
       m4Lookat(eyes[i], targets[i], ups[i]))
 
   # perspective
-  let fovs = [60.0'f32, 45.0'f32, 90.0'f32, 30.0'f32]
-  let aspects = [1.0'f32, 1.7770001'f32, 0.5'f32, 1.3333334'f32]
-  let nears = [0.1'f32, 0.5'f32, 1.0'f32, 0.01'f32]
-  let fars = [1000.0'f32, 15.0'f32, 100.0'f32, 500.0'f32]
+  let fovs = [60'f32, 45, 90, 30]
+  let aspects = [1'f32, 1.7770001, 0.5, 1.3333334]
+  let nears = [0.1'f32, 0.5, 1, 0.01]
+  let fars = [1000'f32, 15, 100, 500]
   for i in 0 ..< fovs.len:
     var cP = default(array[16, float32])
     cM4Perspective(fovs[i], aspects[i], nears[i], fars[i], addr cP[0])
@@ -1110,7 +1110,7 @@ proc checkMath() =
 
   # multiply and transform
   let la = m4Lookat(eyes[1], targets[1], ups[1])
-  let pa = m4Perspective(60.0'f32, 1.7770001'f32, 0.1'f32, 1000.0'f32)
+  let pa = m4Perspective(60, 1.7770001, 0.1, 1000)
   let laF = matToFlat(la)
   let paF = matToFlat(pa)
   var cMul = default(array[16, float32])
@@ -1119,14 +1119,14 @@ proc checkMath() =
   checkMatFlat("m4Mul", cMul, nMul)
 
   let vecs = [
-    Vec4(x: 0.0'f32, y: 0.0'f32, z: 0.0'f32, w: 1.0'f32),
-    Vec4(x: 1.0'f32, y: 2.0'f32, z: -3.0'f32, w: 1.0'f32),
-    Vec4(x: 0.0'f32, y: 0.0'f32, z: 5.0'f32, w: 1.0'f32),
-    Vec4(x: -4.0'f32, y: 1.5'f32, z: 8.0'f32, w: 1.0'f32)]
+    Vec4(x: 0, y: 0, z: 0, w: 1),
+    Vec4(x: 1, y: 2, z: -3, w: 1),
+    Vec4(x: 0, y: 0, z: 5, w: 1),
+    Vec4(x: -4, y: 1.5, z: 8, w: 1)]
   for i in 0 ..< vecs.len:
     let v = vecs[i]
     var cv = CVec4(x: v.x, y: v.y, z: v.z, w: v.w)
-    var co = CVec4(x: 0.0'f32, y: 0.0'f32, z: 0.0'f32, w: 0.0'f32)
+    var co = CVec4(x: 0, y: 0, z: 0, w: 0)
     cM4MulVec4(addr cMul[0], cv, addr co)
     let nv = m4MulVec4(flatToMat(cMul), v)
     checkVec4(&("m4MulVec4/", i), Vec4(x: co.x, y: co.y, z: co.z, w: co.w),
@@ -1139,23 +1139,23 @@ proc checkProjection(now: float64) =
   bBeginFrame(bkC, now, W, H)
   bBeginFrame(bkNim, now, W, H)
   let points = [
-    dd3(0.0'f32, 0.0'f32, 0.0'f32),
-    dd3(1.0'f32, 2.0'f32, -3.0'f32),
-    dd3(-4.0'f32, 1.5'f32, 8.0'f32),
-    dd3(5.0'f32, 4.0'f32, 4.9'f32),
-    dd3(5.0'f32, 4.0'f32, 5.1'f32)]
+    dd3(0, 0, 0),
+    dd3(1, 2, -3),
+    dd3(-4, 1.5, 8),
+    dd3(5, 4, 4.9),
+    dd3(5, 4, 5.1)]
   for i in 0 ..< points.len:
-    var co = CVec4(x: 0.0'f32, y: 0.0'f32, z: 0.0'f32, w: 0.0'f32)
+    var co = CVec4(x: 0, y: 0, z: 0, w: 0)
     cProject(toC(points[i]), addr co)
     let nv = project(points[i])
     checkVec4(&("project/", i), Vec4(x: co.x, y: co.y, z: co.z, w: co.w), nv)
   let ndc = [
-    [0.0'f32, 0.0'f32],
-    [-1.0'f32, -1.0'f32],
-    [1.0'f32, 1.0'f32],
-    [0.25'f32, -0.75'f32]]
+    [0'f32, 0],
+    [-1, -1],
+    [1, 1],
+    [0.25, -0.75]]
   for i in 0 ..< ndc.len:
-    var co = CVec2(x: 0.0'f32, y: 0.0'f32)
+    var co = CVec2(x: 0, y: 0)
     cNdcToScreen(ndc[i][0], ndc[i][1], addr co)
     let nv = ndcToScreen(ndc[i][0], ndc[i][1])
     assert sameBits(co.x, nv.x), &("ndcToScreen/", i, " x")
@@ -1189,86 +1189,86 @@ proc main() =
 
   # Primitives (C vs Nim, then C vs debugdraw service).
   pairBegin()
-  pairStep(scenePrimitives, "primitives", 1.0'f64)
+  pairStep(scenePrimitives, "primitives", 1)
   checkViewportOverloads()
   pairEnd()
 
   pairBegin()
-  pairStep(scenePrimitives, "debugdraw", 1.0'f64, bkDebug)
+  pairStep(scenePrimitives, "debugdraw", 1, bkDebug)
   pairEnd()
 
   # Timed primitives across expiry and clearTimed.
   pairBegin()
-  pairStep(sceneTimedDraw, "timed/draw", 10.0'f64)
-  pairStep(sceneTimedMid, "timed/mid", 10.4'f64)
-  pairStep(sceneTimedExpire, "timed/expire", 10.5'f64)
-  pairStep(sceneTimedClear, "timed/clear", 11.0'f64)
+  pairStep(sceneTimedDraw, "timed/draw", 10)
+  pairStep(sceneTimedMid, "timed/mid", 10.4)
+  pairStep(sceneTimedExpire, "timed/expire", 10.5)
+  pairStep(sceneTimedClear, "timed/clear", 11)
   pairEnd()
 
   # Groups on/off.
   pairBegin()
-  pairStep(sceneGroupsA, "groups/a", 20.0'f64)
-  pairStep(sceneGroupsAllOff, "groups/all-off", 20.1'f64)
-  pairStep(sceneGroupsRestore, "groups/restore", 20.2'f64)
+  pairStep(sceneGroupsA, "groups/a", 20)
+  pairStep(sceneGroupsAllOff, "groups/all-off", 20.1)
+  pairStep(sceneGroupsRestore, "groups/restore", 20.2)
   pairEnd()
 
   # Depth fade on, to zero, off.
   pairBegin()
-  pairStep(sceneDepthFade, "depthFade/on", 30.0'f64)
-  pairStep(sceneDepthFadeZero, "depthFade/zero", 30.1'f64)
-  pairStep(sceneDepthFadeOff, "depthFade/off", 30.2'f64)
+  pairStep(sceneDepthFade, "depthFade/on", 30)
+  pairStep(sceneDepthFadeZero, "depthFade/zero", 30.1)
+  pairStep(sceneDepthFadeOff, "depthFade/off", 30.2)
   pairEnd()
 
   # Thick and stippled styles, animated across frames.
   pairBegin()
-  pairStep(sceneStyle, "style/0", 40.0'f64)
-  pairStep(sceneStyle, "style/1", 40.125'f64)
-  pairStep(sceneStyle, "style/2", 40.25'f64)
+  pairStep(sceneStyle, "style/0", 40)
+  pairStep(sceneStyle, "style/1", 40.125)
+  pairStep(sceneStyle, "style/2", 40.25)
   pairEnd()
 
   # 2D text and 3D labels, all glyphs, truncation.
   pairBegin()
-  pairStep(sceneText, "text", 50.0'f64)
+  pairStep(sceneText, "text", 50)
   pairEnd()
 
   # Clipping and culling counters.
   pairBegin()
-  rendererClear(gRenderer, 0'u8, 0'u8, 0'u8, 255'u8)
-  sceneClipping(bkC, 60.0'f64)
+  rendererClear(gRenderer, 0, 0, 0, 255)
+  sceneClipping(bkC, 60)
   let clipStats = cStatsNow()
   assert clipStats.linesCulled > 0
   assert clipStats.linesDrawn > 0
   pairEnd()
   pairBegin()
-  pairStep(sceneClipping, "clipping", 60.0'f64)
+  pairStep(sceneClipping, "clipping", 60)
   pairEnd()
 
   # Capacities.
   pairBegin()
-  pairStep(sceneCapLines, "capacity/lines", 65.0'f64)
+  pairStep(sceneCapLines, "capacity/lines", 65)
   assert gLastCStats.linesSubmitted == DdLineCapacity
   assert gLastCStats.linesCulled == DdLineCapacity
   pairEnd()
 
   pairBegin()
-  pairStep(sceneCapTimed, "capacity/timed", 66.0'f64)
+  pairStep(sceneCapTimed, "capacity/timed", 66)
   assert gLastCStats.linesSubmitted == 0
   assert gLastCStats.timedLinesActive == DdTimedCapacity
   assert gLastCStats.linesCulled == DdTimedCapacity
   pairEnd()
 
   pairBegin()
-  pairStep(sceneCapLabels, "capacity/labels", 67.0'f64)
+  pairStep(sceneCapLabels, "capacity/labels", 67)
   assert gLastCStats.labelsDrawn == DdLabelCapacity
   pairEnd()
 
   pairBegin()
-  pairStep(sceneCapTimedLabels, "capacity/timed-labels", 68.0'f64)
+  pairStep(sceneCapTimedLabels, "capacity/timed-labels", 68)
   assert gLastCStats.labelsDrawn == DdTLabelCapacity
   pairEnd()
 
   # Point projection bit checks need an active context pair.
-  checkProjection(70.0'f64)
+  checkProjection(70)
 
   rendererFree(gRenderer)
   gRenderer = nil

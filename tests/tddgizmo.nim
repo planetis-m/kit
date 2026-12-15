@@ -21,9 +21,9 @@ const
 const
   W = 320
   H = 240
-  ScreenSize = 120.0'f32
-  VpX = 12.0'f32
-  VpY = 7.0'f32
+  ScreenSize = 120'f32
+  VpX = 12'f32
+  VpY = 7'f32
 
 type
   TddRenderer {.importc: "TddgizmoRenderer", header: GlueHeader,
@@ -205,10 +205,10 @@ proc comparePixels(label: string) =
 
 proc drawCompare(kind: UpdateKind; cdesc: CGizmoDesc; ndesc: GizmoDesc;
     label: string) =
-  rendererClear(rendererC, 18'u8, 18'u8, 22'u8, 255'u8)
-  rendererClear(rendererN, 18'u8, 18'u8, 22'u8, 255'u8)
-  cBeginFrame(0.0'f64, cint(W), cint(H))
-  beginFrame(0.0'f64, W, H)
+  rendererClear(rendererC, 18, 18, 22, 255)
+  rendererClear(rendererN, 18, 18, 22, 255)
+  cBeginFrame(0, cint(W), cint(H))
+  beginFrame(0, W, H)
   case kind
   of ukTranslate, ukTranslate2D:
     cGizmoTranslate(addr cdesc)
@@ -266,7 +266,7 @@ proc scriptPart(kind: UpdateKind; part: GizmoAxis; start, drag1, drag2,
     makeInput(start.x, start.y, true, true, false), false, &(label, " press"))
   assert not pressDelta.active
   assert pressDelta.part == ddGizmoAxisNone
-  assert pressDelta.scale == 1.0'f32
+  assert pressDelta.scale == 1
   assert cGizmoIsDragging()
   assert gizmoIsDragging()
   let drag1Delta = step(kind, cdesc, ndesc,
@@ -276,12 +276,12 @@ proc scriptPart(kind: UpdateKind; part: GizmoAxis; start, drag1, drag2,
   assert cdesc.hot_axis == target
   case kind
   of ukTranslate, ukTranslate2D:
-    assert drag1Delta.translate.x != 0.0'f32 or
-      drag1Delta.translate.y != 0.0'f32 or drag1Delta.translate.z != 0.0'f32
+    assert drag1Delta.translate.x != 0 or
+      drag1Delta.translate.y != 0 or drag1Delta.translate.z != 0
   of ukRotate, ukRotate2D:
-    assert drag1Delta.rotate != 0.0'f32
+    assert drag1Delta.rotate != 0
   of ukScale:
-    assert drag1Delta.scale != 1.0'f32
+    assert drag1Delta.scale != 1
   let drag2Delta = step(kind, cdesc, ndesc,
     makeInput(drag2.x, drag2.y, true, false, false), false, &(label, " drag2"))
   assert drag2Delta.active
@@ -292,13 +292,13 @@ proc scriptPart(kind: UpdateKind; part: GizmoAxis; start, drag1, drag2,
     makeInput(drag3.x, drag3.y, false, false, true), true, &(label, " release"))
   assert not releaseDelta.active
   assert releaseDelta.part == ddGizmoAxisNone
-  assert releaseDelta.scale == 1.0'f32
+  assert releaseDelta.scale == 1
   assert cdesc.hot_axis == 0
   assert not cGizmoIsDragging()
 
 proc scriptEmpty(kind: UpdateKind; cdesc: var CGizmoDesc;
     ndesc: var GizmoDesc; label: string) =
-  let p = ScreenPos(x: 5.0'f32, y: 5.0'f32)
+  let p = ScreenPos(x: 5, y: 5)
   let hoverDelta = step(kind, cdesc, ndesc,
     makeInput(p.x, p.y, false, false, false), true, &(label, " empty hover"))
   assert not hoverDelta.active
@@ -319,10 +319,10 @@ proc testWorldScale(origin: Vec3; size: float32): float32 =
   getViewport(vpW, vpH)
   let to = sub3(origin, cam.position)
   var d = len3(to)
-  if d < 0.001'f32:
-    d = 0.001'f32
-  let tanHalf = tan(cam.fovY * (DdPi / 180.0'f32) * 0.5'f32)
-  let ppu = float32(vpH) / (2.0'f32 * d * tanHalf)
+  if d < 0.001:
+    d = 0.001
+  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
+  let ppu = float32(vpH) / (2 * d * tanHalf)
   result = size / ppu
 
 proc projectPoint(p: Vec3): ScreenPos =
@@ -335,19 +335,19 @@ proc projectPoint(p: Vec3): ScreenPos =
   let up = cross3(right, fwd)
   let d = sub3(p, cam.position)
   let z = dot3(d, fwd)
-  let tanHalf = tan(cam.fovY * (DdPi / 180.0'f32) * 0.5'f32)
+  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
   let aspect = float32(vpW) / float32(vpH)
   let px = dot3(d, right) / (z * aspect * tanHalf)
   let py = dot3(d, up) / (z * tanHalf)
   result = ScreenPos(
-    x: (px * 0.5'f32 + 0.5'f32) * float32(vpW) + VpX,
-    y: (-py * 0.5'f32 + 0.5'f32) * float32(vpH) + VpY)
+    x: (px * 0.5 + 0.5) * float32(vpW) + VpX,
+    y: (-py * 0.5 + 0.5) * float32(vpH) + VpY)
 
 proc axisOf(id: GizmoAxis): Vec3 =
   case id
-  of ddGizmoAxisX: result = dd3(1.0'f32, 0.0'f32, 0.0'f32)
-  of ddGizmoAxisY: result = dd3(0.0'f32, 1.0'f32, 0.0'f32)
-  of ddGizmoAxisZ: result = dd3(0.0'f32, 0.0'f32, 1.0'f32)
+  of ddGizmoAxisX: result = dd3(1, 0, 0)
+  of ddGizmoAxisY: result = dd3(0, 1, 0)
+  of ddGizmoAxisZ: result = dd3(0, 0, 1)
   else: result = Vec3()
 
 proc offset(p: ScreenPos; dx, dy: float32): ScreenPos =
@@ -366,10 +366,10 @@ proc main() =
   assert rendererN != nil
 
   let cam = Camera(
-    position: Vec3(x: 4.0'f32, y: 3.0'f32, z: 5.0'f32),
-    target: Vec3(x: 0.0'f32, y: 0.0'f32, z: 0.0'f32),
-    up: Vec3(x: 0.0'f32, y: 1.0'f32, z: 0.0'f32),
-    fovY: 60.0'f32, nearZ: 0.1'f32, farZ: 1000.0'f32)
+    position: Vec3(x: 4, y: 3, z: 5),
+    target: Vec3(x: 0, y: 0, z: 0),
+    up: Vec3(x: 0, y: 1, z: 0),
+    fovY: 60, nearZ: 0.1, farZ: 1000)
   var cCam = toC(cam)
   ctxC = cCreateContext(rendererHandle(rendererC))
   ctxN = createContext(rendererHandle(rendererN))
@@ -386,14 +386,14 @@ proc main() =
 
   let baseDesc = GizmoDesc(
     origin: origin,
-    axisX: dd3(1.0'f32, 0.0'f32, 0.0'f32),
-    axisY: dd3(0.0'f32, 1.0'f32, 0.0'f32),
-    axisZ: dd3(0.0'f32, 0.0'f32, 1.0'f32),
+    axisX: dd3(1, 0, 0),
+    axisY: dd3(0, 1, 0),
+    axisZ: dd3(0, 0, 1),
     screenSize: ScreenSize,
-    scale: 1.0'f32,
-    scaleX: 1.0'f32,
-    scaleY: 1.0'f32,
-    scaleZ: 1.0'f32,
+    scale: 1,
+    scaleX: 1,
+    scaleY: 1,
+    scaleZ: 1,
     hotAxis: ddGizmoAxisNone)
 
   # --- translate 3D: arrows, planes and centre pan ---
@@ -402,28 +402,28 @@ proc main() =
     var ndesc = baseDesc
     let axes = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
     for axis in axes:
-      let p = projectPoint(add3(origin, scale3(axisOf(axis), s * 0.45'f32)))
-      scriptPart(ukTranslate, axis, p, offset(p, 14.0'f32, -9.0'f32),
-        offset(p, 28.0'f32, -17.0'f32), offset(p, 43.0'f32, -26.0'f32),
+      let p = projectPoint(add3(origin, scale3(axisOf(axis), s * 0.45)))
+      scriptPart(ukTranslate, axis, p, offset(p, 14, -9),
+        offset(p, 28, -17), offset(p, 43, -26),
         cdesc, ndesc, &("translate ", axis))
     let planePts = [
       add3(origin, scale3(add3(axisOf(ddGizmoAxisX), axisOf(ddGizmoAxisY)),
-        s * 0.32'f32)),
+        s * 0.32)),
       add3(origin, scale3(add3(axisOf(ddGizmoAxisX), axisOf(ddGizmoAxisZ)),
-        s * 0.32'f32)),
+        s * 0.32)),
       add3(origin, scale3(add3(axisOf(ddGizmoAxisY), axisOf(ddGizmoAxisZ)),
-        s * 0.32'f32))]
+        s * 0.32))]
     let planeIds = [ddGizmoAxisXy, ddGizmoAxisXz, ddGizmoAxisYz]
     for i in 0..<3:
       let p = projectPoint(planePts[i])
       scriptPart(ukTranslate, planeIds[i], p,
-        offset(p, -15.0'f32, 11.0'f32), offset(p, -31.0'f32, 22.0'f32),
-        offset(p, -46.0'f32, 34.0'f32), cdesc, ndesc,
+        offset(p, -15, 11), offset(p, -31, 22),
+        offset(p, -46, 34), cdesc, ndesc,
         &("translate plane ", planeIds[i]))
     scriptPart(ukTranslate, ddGizmoAxisAll, center,
-      offset(center, 17.0'f32, -12.0'f32),
-      offset(center, 35.0'f32, -25.0'f32),
-      offset(center, 52.0'f32, -38.0'f32), cdesc, ndesc, "translate all")
+      offset(center, 17, -12),
+      offset(center, 35, -25),
+      offset(center, 52, -38), cdesc, ndesc, "translate all")
     scriptEmpty(ukTranslate, cdesc, ndesc, "translate")
 
   # --- translate 2D: centre handle ---
@@ -431,9 +431,9 @@ proc main() =
     var cdesc = toC(baseDesc)
     var ndesc = baseDesc
     scriptPart(ukTranslate2D, ddGizmoAxisXy, center,
-      offset(center, 18.0'f32, -13.0'f32),
-      offset(center, 37.0'f32, -27.0'f32),
-      offset(center, 55.0'f32, -40.0'f32), cdesc, ndesc, "translate2d")
+      offset(center, 18, -13),
+      offset(center, 37, -27),
+      offset(center, 55, -40), cdesc, ndesc, "translate2d")
     scriptEmpty(ukTranslate2D, cdesc, ndesc, "translate2d")
 
   # --- rotate 3D: axis rings and outer view ring ---
@@ -446,26 +446,26 @@ proc main() =
     for axis in axes:
       let normal = axisOf(axis)
       let tangent = sub3(camVec, scale3(normal, dot3(camVec, normal)))
-      let ringPt = add3(origin, scale3(norm3(tangent), s * 0.5'f32))
+      let ringPt = add3(origin, scale3(norm3(tangent), s * 0.5))
       let p = projectPoint(ringPt)
-      scriptPart(ukRotate, axis, p, offset(p, 13.0'f32, -10.0'f32),
-        offset(p, 27.0'f32, -21.0'f32), offset(p, 41.0'f32, -32.0'f32),
+      scriptPart(ukRotate, axis, p, offset(p, 13, -10),
+        offset(p, 27, -21), offset(p, 41, -32),
         cdesc, ndesc, &("rotate ", axis))
 
     let viewN = norm3(sub3(origin, camNow.position))
-    let ref2 = if abs(viewN.x) < 0.9'f32:
-        dd3(1.0'f32, 0.0'f32, 0.0'f32)
-      else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+    let ref2 = if abs(viewN.x) < 0.9:
+        dd3(1, 0, 0)
+      else: dd3(0, 1, 0)
     let right2 = norm3(cross3(ref2, viewN))
-    let ringPt = add3(origin, scale3(right2, s * 0.54'f32))
+    let ringPt = add3(origin, scale3(right2, s * 0.54))
     let ringScr = projectPoint(ringPt)
     let radius = sqrt((ringScr.x - center.x) * (ringScr.x - center.x) +
       (ringScr.y - center.y) * (ringScr.y - center.y))
     scriptPart(ukRotate, ddGizmoAxisView,
-      circlePoint(center, radius, 0.0'f32),
-      circlePoint(center, radius, 0.35'f32),
-      circlePoint(center, radius, 0.80'f32),
-      circlePoint(center, radius, 1.25'f32),
+      circlePoint(center, radius, 0),
+      circlePoint(center, radius, 0.35),
+      circlePoint(center, radius, 0.80),
+      circlePoint(center, radius, 1.25),
       cdesc, ndesc, "rotate view")
     scriptEmpty(ukRotate, cdesc, ndesc, "rotate")
 
@@ -473,12 +473,12 @@ proc main() =
   block rotate_2d:
     var cdesc = toC(baseDesc)
     var ndesc = baseDesc
-    let radius = ScreenSize * 0.54'f32
+    let radius = ScreenSize * 0.54
     scriptPart(ukRotate2D, ddGizmoAxisView,
-      circlePoint(center, radius, 0.0'f32),
-      circlePoint(center, radius, 0.4'f32),
-      circlePoint(center, radius, 0.9'f32),
-      circlePoint(center, radius, 1.4'f32),
+      circlePoint(center, radius, 0),
+      circlePoint(center, radius, 0.4),
+      circlePoint(center, radius, 0.9),
+      circlePoint(center, radius, 1.4),
       cdesc, ndesc, "rotate2d")
     scriptEmpty(ukRotate2D, cdesc, ndesc, "rotate2d")
 
@@ -488,14 +488,14 @@ proc main() =
     var ndesc = baseDesc
     let axes = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
     for axis in axes:
-      let p = projectPoint(add3(origin, scale3(axisOf(axis), s * 0.45'f32)))
-      scriptPart(ukScale, axis, p, offset(p, 15.0'f32, -11.0'f32),
-        offset(p, 31.0'f32, -23.0'f32), offset(p, 47.0'f32, -35.0'f32),
+      let p = projectPoint(add3(origin, scale3(axisOf(axis), s * 0.45)))
+      scriptPart(ukScale, axis, p, offset(p, 15, -11),
+        offset(p, 31, -23), offset(p, 47, -35),
         cdesc, ndesc, &("scale ", axis))
     scriptPart(ukScale, ddGizmoAxisAll, center,
-      offset(center, 0.0'f32, -14.0'f32),
-      offset(center, 0.0'f32, -29.0'f32),
-      offset(center, 0.0'f32, -44.0'f32), cdesc, ndesc, "scale all")
+      offset(center, 0, -14),
+      offset(center, 0, -29),
+      offset(center, 0, -44), cdesc, ndesc, "scale all")
     scriptEmpty(ukScale, cdesc, ndesc, "scale")
 
   cDestroyContext(ctxC)

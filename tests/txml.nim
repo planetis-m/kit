@@ -47,18 +47,18 @@ block numbers:
   assert xml.integer("/root/dec/$") == 12
   assert xml.floating("/root/dec/$") == 12.5
   assert xml.integer("/root/sci/$") == 1
-  assert xml.floating("/root/sci/$") == 150.0
+  assert xml.floating("/root/sci/$") == 150
   assert xml.integer("/root/item/$") == 0
-  assert xml.floating("/root/item/$") == 0.0
+  assert xml.floating("/root/item/$") == 0
 
 block missing_paths:
   assert xml.str("/root/nope/$") == ""
   assert xml.integer("/root/nope/$") == 0
-  assert xml.floating("/root/nope/$") == 0.0
+  assert xml.floating("/root/nope/$") == 0
   assert xml.count("/root/nope") == 0
   assert xml.str("/root/nope/@attr") == ""
   assert xml.integer("/root/nope/@attr") == 0
-  assert xml.floating("/root/nope/@attr") == 0.0
+  assert xml.floating("/root/nope/@attr") == 0
   assert xml.count("/root/nope") == 0
 
 block stack_behaviour:
@@ -70,7 +70,7 @@ block stack_behaviour:
   xml.pop()
   assert xml.str("/person/firstName/$") == ""
   assert xml.integer("/person/firstName/$") == 0
-  assert xml.floating("/person/firstName/$") == 0.0
+  assert xml.floating("/person/firstName/$") == 0
   assert xml.count("/person") == 0
   xml.pop()
   assert not xml.push("")

@@ -119,10 +119,10 @@ const
   SDL_WINDOWPOS_CENTERED* = 0x2FFF0000'i32
 
 proc SDL_WINDOWPOS_UNDEFINED_DISPLAY*(display: SDL_DisplayID): cint {.inline.} =
-  result = cint(0x1FFF0000'u32 or uint32(display))
+  result = cint(0x1FFF0000 or uint32(display))
 
 proc SDL_WINDOWPOS_CENTERED_DISPLAY*(display: SDL_DisplayID): cint {.inline.} =
-  result = cint(0x2FFF0000'u32 or uint32(display))
+  result = cint(0x2FFF0000 or uint32(display))
 
 # Version
 proc SDL_GetVersion*(): cint {.importc, header: SdlHeader, cdecl.}

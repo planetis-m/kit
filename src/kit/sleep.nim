@@ -4,16 +4,16 @@ import kit/ffi/sdl_core
 import kit/thread
 
 proc ns*(n: float64) =
-  if n > 0.0'f64:
+  if n > 0:
     SDL_DelayNS(uint64(n))
   else:
     yieldCpu()
 
 proc us*(u: float64) =
-  ns(u * 1000.0'f64)
+  ns(u * 1000)
 
 proc ms*(m: float64) =
-  us(m * 1000.0'f64)
+  us(m * 1000)
 
 proc ss*(s: float64) =
-  ms(s * 1000.0'f64)
+  ms(s * 1000)

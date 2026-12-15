@@ -57,14 +57,14 @@ proc main() {.raises.} =
 
   var window {.noinit.}: nil ptr SDL_Window
   var renderer {.noinit.}: nil ptr SDL_Renderer
-  assert SDL_CreateWindowAndRenderer("spike", 320, 240, 0'u64,
+  assert SDL_CreateWindowAndRenderer("spike", 320, 240, 0,
     addr window, addr renderer)
   assert window != nil
   assert renderer != nil
 
   for frame in 0..<3:
     discard frame
-    assert SDL_SetRenderDrawColor(renderer, 0x20'u8, 0x40'u8, 0x60'u8, 0xff'u8)
+    assert SDL_SetRenderDrawColor(renderer, 0x20, 0x40, 0x60, 0xff)
     assert SDL_RenderClear(renderer)
     assert SDL_RenderPresent(renderer)
     SDL_PumpEvents()
@@ -75,35 +75,35 @@ proc main() {.raises.} =
   var userEvent = default(SDL_Event)
   userEvent.`type` = SDL_EVENT_USER
   userEvent.user.`type` = SDL_EVENT_USER
-  userEvent.user.code = 42'i32
+  userEvent.user.code = 42
   assert SDL_PushEvent(addr userEvent)
 
   var got {.noinit.}: SDL_Event
   var sawUser = false
   while SDL_PollEvent(addr got):
     if got.`type` == SDL_EVENT_USER:
-      assert got.user.code == 42'i32
+      assert got.user.code == 42
       sawUser = true
       break
   assert sawUser
 
   let before = SDL_GetTicksNS()
-  SDL_DelayNS(1000000'u64)
+  SDL_DelayNS(1000000)
   let after = SDL_GetTicksNS()
   assert after > before
 
   let perf = SDL_GetPerformanceCounter()
-  assert perf > 0'u64
-  assert SDL_GetPerformanceFrequency() > 0'u64
+  assert perf > 0
+  assert SDL_GetPerformanceFrequency() > 0
   var now {.noinit.}: SDL_Time
   assert SDL_GetCurrentTime(addr now)
-  assert now > 0'i64
+  assert now > 0
 
   SDL_SetLogOutputFunction(onLog, nil)
   SDL_Log("spike log")
   assert logCalls == 1
   assert logMessage == "spike log"
-  SDL_LogMessage(0'i32, SDL_LOG_PRIORITY_WARN, "spike log")
+  SDL_LogMessage(0, SDL_LOG_PRIORITY_WARN, "spike log")
   assert logCalls == 2
   assert logPriority == SDL_LOG_PRIORITY_WARN
 
@@ -139,7 +139,7 @@ proc main() {.raises.} =
   SDL_DestroyRenderer(renderer)
   SDL_DestroyWindow(window)
   SDL_Quit()
-  assert SDL_WasInit(SDL_INIT_VIDEO) == 0'u32
+  assert SDL_WasInit(SDL_INIT_VIDEO) == 0
   echo "ok"
 
 try:

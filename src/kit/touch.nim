@@ -11,21 +11,21 @@ proc x*(id: int): float32 =
   if f != nil:
     result = f[].x
   else:
-    result = 0.0'f32
+    result = 0
 
 proc y*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil:
     result = f[].y
   else:
-    result = 0.0'f32
+    result = 0
 
 proc pressure*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil:
     result = f[].pressure
   else:
-    result = 0.0'f32
+    result = 0
 
 # KIT bug: touch delta/swipe is x-px and persists across frames until the next
 # motion event; nextFrame does not reset px/py, so it is not a per-frame delta.
@@ -34,49 +34,49 @@ proc deltaX*(id: int): float32 =
   if f != nil:
     result = f[].x - f[].px
   else:
-    result = 0.0'f32
+    result = 0
 
 proc deltaY*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil:
     result = f[].y - f[].py
   else:
-    result = 0.0'f32
+    result = 0
 
 proc down*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil and f[].active and not f[].wasActive:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc up*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil and not f[].active and f[].wasActive:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc held*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil and f[].active and f[].wasActive:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc tapped*(id: int): float32 =
   let f = fingerAt(id)
   if f != nil and not f[].active and f[].wasActive and
       f[].upFrame == inputFrameNumber() and f[].downFrame >= 0:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc any*(): float32 =
   if fingerCount() > 0:
-    result = 1.0'f32
+    result = 1
   else:
-    result = 0.0'f32
+    result = 0
 
 proc swipeX*(id: int): float32 =
   result = deltaX(id)

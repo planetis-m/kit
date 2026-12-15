@@ -3,11 +3,11 @@ import kit
 
 proc demo(ev: Event) =
   if ev.init:
-    let scale = 0.85'f32
+    let scale: float32 = 0.85
     let w1280 = display.width(0)
     let h800 = display.height(0)
     if not render.open(int(float32(w1280) * scale),
-        int(float32(h800) * scale), scale, 0'u64):
+        int(float32(h800) * scale), scale, 0):
       app.quit(-1)
     discard imgui.open()
 
@@ -23,7 +23,7 @@ proc demo(ev: Event) =
         app.quit(0)
 
   # main loop
-  if ev.tick > 0.0'f32:
+  if ev.tick > 0:
     render.clear(color.hex("#001"))
 
     imgui.begin()

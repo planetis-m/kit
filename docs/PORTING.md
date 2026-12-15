@@ -154,7 +154,10 @@ program start in import order (for example `elapsed` starts its clock and
   Keep `'f32` (or `float32(x)`) where the literal alone decides the type, so
   it would otherwise be float64 (`let half = 0.5'f32`, an untyped `const`,
   the first element of an inferred array); likewise `'u32`/`'u8` on untyped
-  constants. Nimony converts literals implicitly but not float64 variables,
+  constants; the branches of an `if`/`case` expression with no declared
+  type; integer literals above `high(int32)` meant as unsigned
+  (`0xFF4D2DD3'u32`), which Nim lexes as `int64`. These are language rules,
+  not gaps. Nimony converts literals implicitly but not float64 variables,
   so a float64 value needs `float32(x)`. Never write C suffixes (`0.0f`).
 - Handles stay KIT's 1-based indices with 0 meaning none: `Texture`, `Font`,
   `Sample` and `Speaker` are `distinct uint32` declared in `types.nim` (with

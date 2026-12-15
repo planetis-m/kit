@@ -73,7 +73,7 @@ proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
         texts[i] = "Button"
       ctexts[i] = toCString(texts[i])
       btnData[i].flags =
-        if i == 0: SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT else: 0'u32
+        if i == 0: SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT else: 0
       btnData[i].buttonID = cint(i + 1)
       btnData[i].text = ctexts[i]
 
@@ -96,7 +96,7 @@ proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
     data.buttons = addr btnData[0]
     data.colorScheme = nil
 
-    var buttonId = 0'i32
+    var buttonId: cint = 0
     let ok = SDL_ShowMessageBox(addr data, addr buttonId)
     # KIT uses SDL_assert_release here, not SDL_CHECK (which would recurse).
     SDL_assert_release(ok)
@@ -125,11 +125,11 @@ proc dialogCallback(userdata: pointer; filelist: SDL_DialogFileList;
   slot.done = true
 
 proc loadfile*(slot: FileSlot) =
-  SDL_ShowOpenFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0'i32,
+  SDL_ShowOpenFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0,
     nil, false)
 
 proc savefile*(slot: FileSlot) =
-  SDL_ShowSaveFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0'i32,
+  SDL_ShowSaveFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0,
     nil)
 
 proc folder*(slot: FileSlot) =

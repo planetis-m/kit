@@ -21,15 +21,15 @@ const
   DdGroupCount* = 64        ## bitmask group slots
   DdGroupAll* = 0xFFFFFFFFFFFFFFFF'u64
 
-  DdPi* = 3.14159265358979'f32
-  DdTau* = 6.28318530717959'f32
+  DdPi*: float32 = 3.14159265358979
+  DdTau*: float32 = 6.28318530717959
 
-  DdStippleSparse* = 0x88'u8
-  DdStippleDot* = 0xAA'u8
-  DdStippleDash* = 0xF0'u8
-  DdStippleDashDot* = 0xE4'u8
-  DdStippleDashDot2* = 0xF4'u8
-  DdStippleSolid* = 0xFF'u8
+  DdStippleSparse*: uint8 = 0x88
+  DdStippleDot*: uint8 = 0xAA
+  DdStippleDash*: uint8 = 0xF0
+  DdStippleDashDot*: uint8 = 0xE4
+  DdStippleDashDot2*: uint8 = 0xF4
+  DdStippleSolid*: uint8 = 0xFF
 
 # -----------------------------------------------------------------------------
 # Math types
@@ -63,33 +63,33 @@ type
   Rgba* = SDL_Color
 
 proc rgb*(r, g, b: uint8): Rgba =
-  result = Rgba(r: r, g: g, b: b, a: 255'u8)
+  result = Rgba(r: r, g: g, b: b, a: 255)
 
 proc rgba*(r, g, b, a: uint8): Rgba =
   result = Rgba(r: r, g: g, b: b, a: a)
 
 const
-  DdBlack* = Rgba(r: 0'u8, g: 0'u8, b: 24'u8, a: 255'u8)
-  DdBlue* = Rgba(r: 0'u8, g: 51'u8, b: 225'u8, a: 255'u8)
-  DdRed* = Rgba(r: 140'u8, g: 15'u8, b: 0'u8, a: 255'u8)
-  DdBrown1* = Rgba(r: 140'u8, g: 15'u8, b: 0'u8, a: 255'u8)
-  DdBrown2* = Rgba(r: 216'u8, g: 146'u8, b: 1'u8, a: 255'u8)
-  DdLime* = Rgba(r: 164'u8, g: 233'u8, b: 0'u8, a: 255'u8)
-  DdGreen2* = Rgba(r: 164'u8, g: 233'u8, b: 0'u8, a: 255'u8)
-  DdGreen* = Rgba(r: 16'u8, g: 180'u8, b: 20'u8, a: 255'u8)
-  DdCyan* = Rgba(r: 0'u8, g: 152'u8, b: 196'u8, a: 255'u8)
-  DdBlue2* = Rgba(r: 0'u8, g: 152'u8, b: 196'u8, a: 255'u8)
-  DdWhite* = Rgba(r: 230'u8, g: 230'u8, b: 255'u8, a: 255'u8)
-  DdGray* = Rgba(r: 230'u8, g: 230'u8, b: 255'u8, a: 255'u8)
-  DdGray2* = Rgba(r: 145'u8, g: 145'u8, b: 145'u8, a: 255'u8)
-  DdPurple* = Rgba(r: 120'u8, g: 0'u8, b: 200'u8, a: 255'u8)
-  DdMagenta* = Rgba(r: 185'u8, g: 0'u8, b: 83'u8, a: 255'u8)
-  DdOrange* = Rgba(r: 240'u8, g: 75'u8, b: 0'u8, a: 255'u8)
-  DdYellow* = Rgba(r: 243'u8, g: 232'u8, b: 1'u8, a: 255'u8)
-  DdTurquoise* = Rgba(r: 0'u8, g: 232'u8, b: 145'u8, a: 255'u8)
-  DdCyan2* = Rgba(r: 0'u8, g: 200'u8, b: 255'u8, a: 255'u8)
-  DdWhite2* = Rgba(r: 255'u8, g: 255'u8, b: 200'u8, a: 255'u8)
-  DdYellow2* = Rgba(r: 255'u8, g: 255'u8, b: 200'u8, a: 255'u8)
+  DdBlack* = Rgba(r: 0, g: 0, b: 24, a: 255)
+  DdBlue* = Rgba(r: 0, g: 51, b: 225, a: 255)
+  DdRed* = Rgba(r: 140, g: 15, b: 0, a: 255)
+  DdBrown1* = Rgba(r: 140, g: 15, b: 0, a: 255)
+  DdBrown2* = Rgba(r: 216, g: 146, b: 1, a: 255)
+  DdLime* = Rgba(r: 164, g: 233, b: 0, a: 255)
+  DdGreen2* = Rgba(r: 164, g: 233, b: 0, a: 255)
+  DdGreen* = Rgba(r: 16, g: 180, b: 20, a: 255)
+  DdCyan* = Rgba(r: 0, g: 152, b: 196, a: 255)
+  DdBlue2* = Rgba(r: 0, g: 152, b: 196, a: 255)
+  DdWhite* = Rgba(r: 230, g: 230, b: 255, a: 255)
+  DdGray* = Rgba(r: 230, g: 230, b: 255, a: 255)
+  DdGray2* = Rgba(r: 145, g: 145, b: 145, a: 255)
+  DdPurple* = Rgba(r: 120, g: 0, b: 200, a: 255)
+  DdMagenta* = Rgba(r: 185, g: 0, b: 83, a: 255)
+  DdOrange* = Rgba(r: 240, g: 75, b: 0, a: 255)
+  DdYellow* = Rgba(r: 243, g: 232, b: 1, a: 255)
+  DdTurquoise* = Rgba(r: 0, g: 232, b: 145, a: 255)
+  DdCyan2* = Rgba(r: 0, g: 200, b: 255, a: 255)
+  DdWhite2* = Rgba(r: 255, g: 255, b: 200, a: 255)
+  DdYellow2* = Rgba(r: 255, g: 255, b: 200, a: 255)
 
 # -----------------------------------------------------------------------------
 # Depth fade and style
@@ -108,8 +108,8 @@ type
     stippleSpeed*: float32
 
 const
-  DdStyleDefault* = Style(thickness: 1.0'f32, stipple: DdStippleSolid,
-    stipplePx: 16'u8, stippleSpeed: 0.0'f32)
+  DdStyleDefault* = Style(thickness: 1, stipple: DdStippleSolid,
+    stipplePx: 16, stippleSpeed: 0)
 
 # -----------------------------------------------------------------------------
 # Internal types
@@ -197,20 +197,20 @@ proc cross3*(a, b: Vec3): Vec3 =
 
 proc norm3*(a: Vec3): Vec3 =
   let l = len3(a)
-  if l < 1e-8'f32:
-    result = Vec3(x: 0.0'f32, y: 1.0'f32, z: 0.0'f32)
+  if l < 1e-8:
+    result = Vec3(x: 0, y: 1, z: 0)
   else:
-    result = scale3(a, 1.0'f32 / l)
+    result = scale3(a, 1 / l)
 
 proc zeroMat4(): Mat4 =
   result = Mat4(m: default(array[4, array[4, float32]]))
 
 proc m4Identity*(): Mat4 =
   var m = zeroMat4()
-  m.m[0][0] = 1.0'f32
-  m.m[1][1] = 1.0'f32
-  m.m[2][2] = 1.0'f32
-  m.m[3][3] = 1.0'f32
+  m.m[0][0] = 1
+  m.m[1][1] = 1
+  m.m[2][2] = 1
+  m.m[3][3] = 1
   result = m
 
 proc m4MulVec4*(m: Mat4; v: Vec4): Vec4 =
@@ -245,17 +245,17 @@ proc m4Lookat*(eye, target, up: Vec3): Mat4 =
   m.m[3][0] = -dot3(r, eye)
   m.m[3][1] = -dot3(u, eye)
   m.m[3][2] = dot3(f, eye)
-  m.m[3][3] = 1.0'f32
+  m.m[3][3] = 1
   result = m
 
 proc m4Perspective*(fovYDeg, aspect, nearZ, farZ: float32): Mat4 =
-  let f = 1.0'f32 / tan(fovYDeg * (3.14159265'f32 / 180.0'f32) * 0.5'f32)
+  let f = 1 / tan(fovYDeg * (3.14159265'f32 / 180) * 0.5)
   var m = zeroMat4()
   m.m[0][0] = f / aspect
   m.m[1][1] = f
   m.m[2][2] = (farZ + nearZ) / (nearZ - farZ)
-  m.m[2][3] = -1.0'f32
-  m.m[3][2] = (2.0'f32 * farZ * nearZ) / (nearZ - farZ)
+  m.m[2][3] = -1
+  m.m[3][2] = (2 * farZ * nearZ) / (nearZ - farZ)
   result = m
 
 # -----------------------------------------------------------------------------
@@ -292,20 +292,20 @@ proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
       c.timedCap = DdTimedCapacity
       c.tlabelCap = DdTLabelCapacity
       c.groupMask = DdGroupAll
-      c.curGroup = 0'u8
+      c.curGroup = 0
       c.curStyle = DdStyleDefault
       c.depthFade.enabled = false
-      c.depthFade.fadeNear = 5.0'f32
-      c.depthFade.fadeFar = 200.0'f32
-      c.depthFade.minAlpha = 30'u8
-      c.cam.position = dd3(5.0'f32, 4.0'f32, 5.0'f32)
-      c.cam.target = dd3(0.0'f32, 0.0'f32, 0.0'f32)
-      c.cam.up = dd3(0.0'f32, 1.0'f32, 0.0'f32)
-      c.cam.fovY = 60.0'f32
-      c.cam.nearZ = 0.1'f32
-      c.cam.farZ = 1000.0'f32
+      c.depthFade.fadeNear = 5
+      c.depthFade.fadeFar = 200
+      c.depthFade.minAlpha = 30
+      c.cam.position = dd3(5, 4, 5)
+      c.cam.target = dd3(0, 0, 0)
+      c.cam.up = dd3(0, 1, 0)
+      c.cam.fovY = 60
+      c.cam.nearZ = 0.1
+      c.cam.farZ = 1000
       c.view = m4Lookat(c.cam.position, c.cam.target, c.cam.up)
-      c.proj = m4Perspective(c.cam.fovY, 1.0'f32, c.cam.nearZ, c.cam.farZ)
+      c.proj = m4Perspective(c.cam.fovY, 1, c.cam.nearZ, c.cam.farZ)
       c.vp = m4Mul(c.proj, c.view)
       c.ddColors[0] = DdWhite
       c.ddColorInuse = addr c.ddColors[0]
@@ -373,18 +373,18 @@ proc setAllGroupsVisible*(visible: bool) =
   if visible:
     ctx.groupMask = DdGroupAll
   else:
-    ctx.groupMask = 0'u64
+    ctx.groupMask = 0
 
 # -----------------------------------------------------------------------------
 # Style
 
 proc setStyle*(style: Style) =
   var s = style
-  if s.thickness < 0.5'f32:
-    s.thickness = 1.0'f32
-  if s.stipplePx == 0'u8:
-    s.stipplePx = 16'u8
-  if s.stipple == 0'u8:
+  if s.thickness < 0.5:
+    s.thickness = 1
+  if s.stipplePx == 0:
+    s.stipplePx = 16
+  if s.stipple == 0:
     s.stipple = DdStippleSolid
   ctx.curStyle = s
 
@@ -432,38 +432,38 @@ proc enableDepthFade*(enable: bool) =
 proc beginFrame*(nowSeconds: float64; width, height: int) =
   ctx.vpW = width
   ctx.vpH = height
-  let dt = if ctx.prevNow > 0.0'f64: nowSeconds - ctx.prevNow else: 0.0'f64
+  let dt = if ctx.prevNow > 0: nowSeconds - ctx.prevNow else: 0
   ctx.prevNow = nowSeconds
   ctx.now = nowSeconds
   ctx.lineCount = 0
   ctx.labelCount = 0
-  ctx.stipplePhase += float32(dt * 8.0'f64)
-  ctx.stipplePhase = ctx.stipplePhase mod 8.0'f32
+  ctx.stipplePhase += float32(dt * 8)
+  ctx.stipplePhase = ctx.stipplePhase mod 8
   ctx.stats = default(Stats)
 
 # -----------------------------------------------------------------------------
 # Projection helpers
 
 proc project*(p: Vec3): Vec4 =
-  let v = Vec4(x: p.x, y: p.y, z: p.z, w: 1.0'f32)
+  let v = Vec4(x: p.x, y: p.y, z: p.z, w: 1)
   result = m4MulVec4(ctx.vp, v)
 
 proc ndcToScreen*(nx, ny: float32): Vec2 =
   result = Vec2(
-    x: (nx * 0.5'f32 + 0.5'f32) * float32(ctx.vpW),
-    y: (1.0'f32 - (ny * 0.5'f32 + 0.5'f32)) * float32(ctx.vpH))
+    x: (nx * 0.5 + 0.5) * float32(ctx.vpW),
+    y: (1 - (ny * 0.5 + 0.5)) * float32(ctx.vpH))
 
 proc clipPlane(a, b: var Vec4; da, db: float32): bool =
   result = true
-  if da < 0.0'f32 and db < 0.0'f32:
+  if da < 0 and db < 0:
     result = false
-  elif da < 0.0'f32:
+  elif da < 0:
     let t = da / (da - db)
     a.x += t * (b.x - a.x)
     a.y += t * (b.y - a.y)
     a.z += t * (b.z - a.z)
     a.w += t * (b.w - a.w)
-  elif db < 0.0'f32:
+  elif db < 0:
     let t = da / (da - db)
     b.x = a.x + t * (b.x - a.x)
     b.y = a.y + t * (b.y - a.y)
@@ -471,7 +471,7 @@ proc clipPlane(a, b: var Vec4; da, db: float32): bool =
     b.w = a.w + t * (b.w - a.w)
 
 proc clipLine(a, b: var Vec4): bool =
-  result = clipPlane(a, b, a.w - 1e-4'f32, b.w - 1e-4'f32) and
+  result = clipPlane(a, b, a.w - 1e-4, b.w - 1e-4) and
     clipPlane(a, b, a.w - a.z, b.w - b.z) and
     clipPlane(a, b, a.x + a.w, b.x + b.w) and
     clipPlane(a, b, a.w - a.x, b.w - b.x) and
@@ -479,28 +479,28 @@ proc clipLine(a, b: var Vec4): bool =
     clipPlane(a, b, a.w - a.y, b.w - b.y)
 
 proc inFrustum(x, y: float32): bool =
-  result = x >= -1.05'f32 and x <= 1.05'f32 and
-    y >= -1.05'f32 and y <= 1.05'f32
+  result = x >= -1.05 and x <= 1.05 and
+    y >= -1.05 and y <= 1.05
 
 proc segmentVisible(ax, ay, bx, by: float32): bool =
   result = true
   if not (inFrustum(ax, ay) or inFrustum(bx, by)):
     let dx = bx - ax
     let dy = by - ay
-    var t0 = 0.0'f32
-    var t1 = 1.0'f32
+    var t0: float32 = 0
+    var t1: float32 = 1
     let p: array[4, float32] = [-dx, dx, -dy, dy]
     let q: array[4, float32] = [
-      ax - (-1.05'f32), 1.05'f32 - ax,
-      ay - (-1.05'f32), 1.05'f32 - ay]
+      ax - (-1.05), 1.05 - ax,
+      ay - (-1.05), 1.05 - ay]
     var i = 0
     while i < 4 and result:
-      if abs(p[i]) < 1e-10'f32:
-        if q[i] < 0.0'f32:
+      if abs(p[i]) < 1e-10:
+        if q[i] < 0:
           result = false
       else:
         let r = q[i] / p[i]
-        if p[i] < 0.0'f32:
+        if p[i] < 0:
           if r > t0:
             t0 = r
         else:
@@ -517,18 +517,18 @@ proc depth(p: Vec3): float32 =
 proc fade(c: Rgba; a, b: Vec3): Rgba =
   result = c
   if ctx.depthFade.enabled:
-    let mid = dd3(0.5'f32 * (a.x + b.x), 0.5'f32 * (a.y + b.y),
-      0.5'f32 * (a.z + b.z))
+    let mid = dd3(0.5 * (a.x + b.x), 0.5 * (a.y + b.y),
+      0.5 * (a.z + b.z))
     let d = depth(mid)
     let n = ctx.depthFade.fadeNear
     let f = ctx.depthFade.fadeFar
     var t = (d - n) / (f - n)
-    if t < 0.0'f32:
-      t = 0.0'f32
-    if t > 1.0'f32:
-      t = 1.0'f32
-    let minA = float32(ctx.depthFade.minAlpha) / 255.0'f32
-    let scale = 1.0'f32 - t * (1.0'f32 - minA)
+    if t < 0:
+      t = 0
+    if t > 1:
+      t = 1
+    let minA = float32(ctx.depthFade.minAlpha) / 255
+    let scale = 1 - t * (1 - minA)
     result.a = uint8(float32(c.a) * scale)
 
 # -----------------------------------------------------------------------------
@@ -538,18 +538,18 @@ proc renderThick(r: nil ptr SDL_Renderer; ax, ay, bx, by, half: float32) =
   let dx = bx - ax
   let dy = by - ay
   let len = sqrt(dx * dx + dy * dy)
-  if len >= 0.5'f32:
+  if len >= 0.5:
     let px = -dy / len * half
     let py = dx / len * half
-    var cr = 0'u8
-    var cg = 0'u8
-    var cb = 0'u8
-    var ca = 0'u8
+    var cr: uint8 = 0
+    var cg: uint8 = 0
+    var cb: uint8 = 0
+    var ca: uint8 = 0
     discard SDL_GetRenderDrawColor(r, addr cr, addr cg, addr cb, addr ca)
-    let fc = SDL_FColor(r: float32(cr) / 255.0'f32,
-      g: float32(cg) / 255.0'f32,
-      b: float32(cb) / 255.0'f32,
-      a: float32(ca) / 255.0'f32)
+    let fc = SDL_FColor(r: float32(cr) / 255,
+      g: float32(cg) / 255,
+      b: float32(cb) / 255,
+      a: float32(ca) / 255)
     var verts: array[4, SDL_Vertex] = default(array[4, SDL_Vertex])
     verts[0].position.x = ax + px
     verts[0].position.y = ay + py
@@ -563,45 +563,45 @@ proc renderThick(r: nil ptr SDL_Renderer; ax, ay, bx, by, half: float32) =
     verts[1].color = fc
     verts[2].color = fc
     verts[3].color = fc
-    verts[0].tex_coord.x = 0.0'f32
-    verts[0].tex_coord.y = 0.0'f32
-    verts[1].tex_coord.x = 0.0'f32
-    verts[1].tex_coord.y = 0.0'f32
-    verts[2].tex_coord.x = 0.0'f32
-    verts[2].tex_coord.y = 0.0'f32
-    verts[3].tex_coord.x = 0.0'f32
-    verts[3].tex_coord.y = 0.0'f32
-    var indices: array[6, cint] = [0'i32, 1'i32, 2'i32, 1'i32, 3'i32, 2'i32]
-    discard SDL_RenderGeometry(r, nil, addr verts[0], 4'i32,
-      addr indices[0], 6'i32)
+    verts[0].tex_coord.x = 0
+    verts[0].tex_coord.y = 0
+    verts[1].tex_coord.x = 0
+    verts[1].tex_coord.y = 0
+    verts[2].tex_coord.x = 0
+    verts[2].tex_coord.y = 0
+    verts[3].tex_coord.x = 0
+    verts[3].tex_coord.y = 0
+    var indices: array[6, cint] = [0, 1, 2, 1, 3, 2]
+    discard SDL_RenderGeometry(r, nil, addr verts[0], 4,
+      addr indices[0], 6)
 
 proc renderStipple(r: nil ptr SDL_Renderer; ax, ay, bx, by,
     thickness: float32; pattern, period: uint8; offsetIn: int) =
   let dx = bx - ax
   let dy = by - ay
   let len = sqrt(dx * dx + dy * dy)
-  if len >= 0.5'f32:
+  if len >= 0.5:
     let offset = offsetIn and 7
     let pat = uint8((uint32(pattern) shl uint32(offset)) or
       (uint32(pattern) shr uint32(8 - offset)))
     let ux = dx / len
     let uy = dy / len
-    let half = thickness * 0.5'f32
-    let step = float32(period) / 8.0'f32
-    var t = 0.0'f32
+    let half = thickness * 0.5
+    let step = float32(period) / 8
+    var t: float32 = 0
     while t < len:
       let segStart = t
       let bitOffset = t / step
       let bitIdx = int(bitOffset) and 7
-      let on = ((uint32(pat) shr uint32(7 - bitIdx)) and 1'u32) != 0'u32
-      let nextBoundary = (floor(bitOffset) + 1.0'f32) * step
+      let on = ((uint32(pat) shr uint32(7 - bitIdx)) and 1) != 0
+      let nextBoundary = (floor(bitOffset) + 1) * step
       let segEnd = if nextBoundary < len: nextBoundary else: len
       if on:
         let sax = ax + ux * segStart
         let say = ay + uy * segStart
         let sbx = ax + ux * segEnd
         let sby = ay + uy * segEnd
-        if thickness <= 1.5'f32:
+        if thickness <= 1.5:
           discard SDL_RenderLine(r, sax, say, sbx, sby)
         else:
           renderThick(r, sax, say, sbx, sby, half)
@@ -610,9 +610,9 @@ proc renderStipple(r: nil ptr SDL_Renderer; ax, ay, bx, by,
         break
 
 proc renderLine(l: Line) =
-  if (ctx.groupMask and (1'u64 shl uint64(l.group))) != 0'u64:
+  if (ctx.groupMask and (1'u64 shl uint64(l.group))) != 0:
     let c = fade(l.color, l.a, l.b)
-    if c.a != 0'u8:
+    if c.a != 0:
       var ca = project(l.a)
       var cb = project(l.b)
       if not clipLine(ca, cb):
@@ -629,16 +629,16 @@ proc renderLine(l: Line) =
           let sb = ndcToScreen(nbx, nby)
           discard SDL_SetRenderDrawColor(ctx.renderer, c.r, c.g, c.b, c.a)
           let solid = l.stipple == DdStippleSolid
-          let hairline = l.thickness <= 1.5'f32
+          let hairline = l.thickness <= 1.5
           if solid and hairline:
             discard SDL_RenderLine(ctx.renderer, sa.x, sa.y, sb.x, sb.y)
           elif solid:
             renderThick(ctx.renderer, sa.x, sa.y, sb.x, sb.y,
-              l.thickness * 0.5'f32)
+              l.thickness * 0.5)
           else:
-            let phase = ctx.stipplePhase * (l.stippleSpeed / 8.0'f32)
+            let phase = ctx.stipplePhase * (l.stippleSpeed / 8)
             var offset = int(floor(phase)) and 7
-            if l.stippleSpeed < 0.0'f32:
+            if l.stippleSpeed < 0:
               offset = (8 - offset) and 7
             renderStipple(ctx.renderer, sa.x, sa.y, sb.x, sb.y,
               l.thickness, l.stipple, l.stipplePx, offset)
@@ -665,9 +665,9 @@ proc endFrame*() =
 
   for i in 0..<ctx.labelCount:
     let lb = ctx.labels[i]
-    if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0'u64:
+    if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0:
       let clip = project(lb.pos)
-      if clip.w > 0.001'f32:
+      if clip.w > 0.001:
         let nx = clip.x / clip.w
         let ny = clip.y / clip.w
         if inFrustum(nx, ny):
@@ -677,13 +677,13 @@ proc endFrame*() =
             let d = depth(lb.pos)
             var t = (d - ctx.depthFade.fadeNear) /
               (ctx.depthFade.fadeFar - ctx.depthFade.fadeNear)
-            if t < 0.0'f32:
-              t = 0.0'f32
-            elif t > 1.0'f32:
-              t = 1.0'f32
-            let minA = float32(ctx.depthFade.minAlpha) / 255.0'f32
-            c.a = uint8(float32(c.a) * (1.0'f32 - t * (1.0'f32 - minA)))
-          if c.a != 0'u8:
+            if t < 0:
+              t = 0
+            elif t > 1:
+              t = 1
+            let minA = float32(ctx.depthFade.minAlpha) / 255
+            c.a = uint8(float32(c.a) * (1 - t * (1 - minA)))
+          if c.a != 0:
             discard SDL_SetRenderDrawColor(ctx.renderer, c.r, c.g, c.b, c.a)
             discard SDL_RenderDebugText(ctx.renderer, sp.x, sp.y,
               cast[cstring](addr lb.text[0]))
@@ -696,9 +696,9 @@ proc endFrame*() =
     let lb = ctx.tlabels[i]
     if lb.expire > ctx.now:
       if ctx.labelCount < DdLabelCapacity:
-        if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0'u64:
+        if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0:
           let clip = project(lb.pos)
-          if clip.w > 0.001'f32:
+          if clip.w > 0.001:
             let nx = clip.x / clip.w
             let ny = clip.y / clip.w
             if inFrustum(nx, ny):
@@ -730,12 +730,12 @@ proc push*(a, b: Vec3) =
     l.b = b
     l.color = ctx.ddColorInuse[]
     l.group = ctx.curGroup
-    l.noCull = 0'u8
+    l.noCull = 0
     l.thickness = ctx.curStyle.thickness
     l.stipple = ctx.curStyle.stipple
     l.stipplePx = ctx.curStyle.stipplePx
     l.stippleSpeed = ctx.curStyle.stippleSpeed
-    l.expire = 0.0'f64
+    l.expire = 0
 
 proc pushNc*(a, b: Vec3) =
   if ctx.lineCount < DdLineCapacity:
@@ -745,12 +745,12 @@ proc pushNc*(a, b: Vec3) =
     l.b = b
     l.color = ctx.ddColorInuse[]
     l.group = ctx.curGroup
-    l.noCull = 1'u8
+    l.noCull = 1
     l.thickness = ctx.curStyle.thickness
     l.stipple = ctx.curStyle.stipple
     l.stipplePx = ctx.curStyle.stipplePx
     l.stippleSpeed = ctx.curStyle.stippleSpeed
-    l.expire = 0.0'f64
+    l.expire = 0
 
 proc pushTimed*(a, b: Vec3; lifetimeSeconds: float32) =
   if ctx.timedCount < ctx.timedCap:
@@ -760,7 +760,7 @@ proc pushTimed*(a, b: Vec3; lifetimeSeconds: float32) =
     l.b = b
     l.color = ctx.ddColorInuse[]
     l.group = ctx.curGroup
-    l.noCull = 0'u8
+    l.noCull = 0
     l.thickness = ctx.curStyle.thickness
     l.stipple = ctx.curStyle.stipple
     l.stipplePx = ctx.curStyle.stipplePx
@@ -775,7 +775,7 @@ proc setLabelText(lb: ptr Label; s: string) =
   lb.text[i] = '\0'
 
 proc pushLabel*(pos: Vec3; expire: float64; text: string) =
-  if expire > 0.0'f64:
+  if expire > 0:
     if ctx.tlabelCount < ctx.tlabelCap:
       let lb = addr ctx.tlabels[ctx.tlabelCount]
       inc ctx.tlabelCount
@@ -791,7 +791,7 @@ proc pushLabel*(pos: Vec3; expire: float64; text: string) =
       lb.pos = pos
       lb.color = ctx.ddColorInuse[]
       lb.group = ctx.curGroup
-      lb.expire = 0.0'f64
+      lb.expire = 0
       setLabelText(lb, text)
 
 proc migrateToTimed(base: int; expire: float64) =
@@ -819,8 +819,8 @@ proc line*(a, b: Vec3) =
   push(a, b)
 
 proc point*(p: Vec3; size: float32) =
-  let s = size * 0.25'f32
-  let h = s * 0.5'f32
+  let s = size * 0.25
+  let h = s * 0.5
   push(dd3(p.x - h, p.y, p.z), dd3(p.x + h, p.y, p.z))
   push(dd3(p.x, p.y - h, p.z), dd3(p.x, p.y + h, p.z))
   push(dd3(p.x, p.y, p.z - h), dd3(p.x, p.y, p.z + h))
@@ -845,9 +845,9 @@ proc box*(center, half: Vec3) =
 proc obb*(center, axisX, axisY, axisZ: Vec3) =
   var corners: array[8, Vec3] = default(array[8, Vec3])
   for i in 0..<8:
-    let sx = if (i and 1) != 0: 1.0'f32 else: -1.0'f32
-    let sy = if (i and 2) != 0: 1.0'f32 else: -1.0'f32
-    let sz = if (i and 4) != 0: 1.0'f32 else: -1.0'f32
+    let sx: float32 = if (i and 1) != 0: 1 else: -1
+    let sy: float32 = if (i and 2) != 0: 1 else: -1
+    let sz: float32 = if (i and 4) != 0: 1 else: -1
     corners[i] = add3(center, add3(add3(scale3(axisX, sx),
       scale3(axisY, sy)), scale3(axisZ, sz)))
   let edges: array[12, array[2, int]] = [
@@ -878,12 +878,12 @@ proc silhouette(ctr: Vec3; r: float32; segs: int) =
   let to = sub3(ctr, cam)
   let d = len3(to)
   if d > r:
-    let vd = scale3(to, 1.0'f32 / d)
+    let vd = scale3(to, 1 / d)
     let dp = r * r / d
-    let rp = r * sqrt(1.0'f32 - (r / d) * (r / d))
+    let rp = r * sqrt(1 - (r / d) * (r / d))
     let sc = add3(cam, scale3(vd, d - dp))
-    let wu = if abs(vd.y) < 0.99'f32: dd3(0.0'f32, 1.0'f32, 0.0'f32)
-      else: dd3(1.0'f32, 0.0'f32, 0.0'f32)
+    let wu = if abs(vd.y) < 0.99: dd3(0, 1, 0)
+      else: dd3(1, 0, 0)
     let rt = norm3(cross3(wu, vd))
     let up = cross3(vd, rt)
     ring(sc, rt, up, rp, segs)
@@ -893,16 +893,16 @@ proc silhouetteHalf(pole: Vec3; r: float32; outAx: Vec3; segs: int) =
   let to = sub3(pole, cam)
   let d = len3(to)
   if d > r:
-    let vd = scale3(to, 1.0'f32 / d)
+    let vd = scale3(to, 1 / d)
     let dp = r * r / d
-    var rp = r * sqrt(1.0'f32 - (r / d) * (r / d))
+    var rp = r * sqrt(1 - (r / d) * (r / d))
     var sc = add3(cam, scale3(vd, d - dp))
     let pen = -dot3(sub3(sc, pole), outAx)
-    if pen > 0.0'f32:
+    if pen > 0:
       sc = add3(sc, scale3(outAx, pen))
       rp = r
-    let wu = if abs(vd.y) < 0.99'f32: dd3(0.0'f32, 1.0'f32, 0.0'f32)
-      else: dd3(1.0'f32, 0.0'f32, 0.0'f32)
+    let wu = if abs(vd.y) < 0.99: dd3(0, 1, 0)
+      else: dd3(1, 0, 0)
     let rt = norm3(cross3(wu, vd))
     let up = cross3(vd, rt)
     var prev = add3(sc, scale3(rt, rp))
@@ -911,36 +911,36 @@ proc silhouetteHalf(pole: Vec3; r: float32; outAx: Vec3; segs: int) =
       let t = float32(i) / float32(segs) * DdTau
       let cur = add3(sc, add3(scale3(rt, SDL_cosf(t) * rp),
         scale3(up, SDL_sinf(t) * rp)))
-      let mid = dd3(0.5'f32 * (prev.x + cur.x),
-        0.5'f32 * (prev.y + cur.y), 0.5'f32 * (prev.z + cur.z))
-      if dot3(sub3(mid, pole), outAx) >= 0.0'f32:
+      let mid = dd3(0.5 * (prev.x + cur.x),
+        0.5 * (prev.y + cur.y), 0.5 * (prev.z + cur.z))
+      if dot3(sub3(mid, pole), outAx) >= 0:
         push(prev, cur)
       prev = cur
       inc i
 
 proc sphereEx*(center: Vec3; radius: float32; segments: int) =
-  ring(center, dd3(1.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), radius, segments)
-  ring(center, dd3(1.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 1.0'f32), radius, segments)
-  ring(center, dd3(0.0'f32, 1.0'f32, 0.0'f32),
-    dd3(0.0'f32, 0.0'f32, 1.0'f32), radius, segments)
+  ring(center, dd3(1, 0, 0),
+    dd3(0, 1, 0), radius, segments)
+  ring(center, dd3(1, 0, 0),
+    dd3(0, 0, 1), radius, segments)
+  ring(center, dd3(0, 1, 0),
+    dd3(0, 0, 1), radius, segments)
   silhouette(center, radius, segments)
 
 proc sphere*(center: Vec3; radius: float32) =
   sphereEx(center, radius, 24)
 
 proc circle*(center, normal: Vec3; radius: float32; segments: int) =
-  let refVec = if abs(normal.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let refVec = if abs(normal.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let rt = norm3(cross3(refVec, normal))
   let up = cross3(normal, rt)
   ring(center, rt, up, radius, segments)
 
 proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
   let ax = norm3(sub3(baseCenter, apex))
-  let refVec = if abs(ax.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let refVec = if abs(ax.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let rt = norm3(cross3(refVec, ax))
   let up = cross3(ax, rt)
   ring(baseCenter, rt, up, radius, segments)
@@ -955,13 +955,13 @@ proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
 proc capsule*(base, tip: Vec3; radius: float32) =
   let segs = 20
   let ax = norm3(sub3(tip, base))
-  let refVec = if abs(ax.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let refVec = if abs(ax.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let rt = norm3(cross3(refVec, ax))
   let up = cross3(ax, rt)
   var i = 0
   while i < 8:
-    let t = float32(i) / 8.0'f32 * DdTau
+    let t = float32(i) / 8 * DdTau
     let off = add3(scale3(rt, SDL_cosf(t) * radius),
       scale3(up, SDL_sinf(t) * radius))
     push(add3(base, off), add3(tip, off))
@@ -971,16 +971,16 @@ proc capsule*(base, tip: Vec3; radius: float32) =
   var side = 0
   while side < 2:
     let pole = if side != 0: tip else: base
-    let dir = if side != 0: 1.0'f32 else: -1.0'f32
+    let dir: float32 = if side != 0: 1 else: -1
     var arc = 0
     while arc < 4:
-      let phi = float32(arc) / 4.0'f32 * DdTau
+      let phi = float32(arc) / 4 * DdTau
       let rv = add3(scale3(rt, SDL_cosf(phi)), scale3(up, SDL_sinf(phi)))
       var prev2 = add3(pole, scale3(rv, radius))
       let hs = segs div 2
       var j = 1
       while j <= hs:
-        let theta = float32(j) / float32(hs) * (DdPi * 0.5'f32)
+        let theta = float32(j) / float32(hs) * (DdPi * 0.5)
         let cur = add3(pole, add3(scale3(rv, SDL_cosf(theta) * radius),
           scale3(ax, SDL_sinf(theta) * radius * dir)))
         push(prev2, cur)
@@ -988,33 +988,33 @@ proc capsule*(base, tip: Vec3; radius: float32) =
         inc j
       inc arc
     inc side
-  silhouetteHalf(base, radius, scale3(ax, -1.0'f32), segs)
+  silhouetteHalf(base, radius, scale3(ax, -1), segs)
   silhouetteHalf(tip, radius, ax, segs)
 
 proc ray*(origin, direction: Vec3; length: float32) =
   let d = norm3(direction)
   let endp = add3(origin, scale3(d, length))
   push(origin, endp)
-  let head = length * 0.12'f32
-  let rad = head * 0.35'f32
+  let head = length * 0.12
+  let rad = head * 0.35
   let base = add3(origin, scale3(d, length - head))
   cone(endp, base, rad, 6)
 
 proc frustum*(invViewProj: Mat4) =
   let ndc: array[8, array[4, float32]] = [
-    [-1.0'f32, -1.0'f32, -1.0'f32, 1.0'f32],
-    [1.0'f32, -1.0'f32, -1.0'f32, 1.0'f32],
-    [1.0'f32, 1.0'f32, -1.0'f32, 1.0'f32],
-    [-1.0'f32, 1.0'f32, -1.0'f32, 1.0'f32],
-    [-1.0'f32, -1.0'f32, 1.0'f32, 1.0'f32],
-    [1.0'f32, -1.0'f32, 1.0'f32, 1.0'f32],
-    [1.0'f32, 1.0'f32, 1.0'f32, 1.0'f32],
-    [-1.0'f32, 1.0'f32, 1.0'f32, 1.0'f32]]
+    [-1, -1, -1, 1],
+    [1, -1, -1, 1],
+    [1, 1, -1, 1],
+    [-1, 1, -1, 1],
+    [-1, -1, 1, 1],
+    [1, -1, 1, 1],
+    [1, 1, 1, 1],
+    [-1, 1, 1, 1]]
   var wp: array[8, Vec3] = default(array[8, Vec3])
   for i in 0..<8:
     let v = Vec4(x: ndc[i][0], y: ndc[i][1], z: ndc[i][2], w: ndc[i][3])
     let r = m4MulVec4(invViewProj, v)
-    let iw = if abs(r.w) > 1e-8'f32: 1.0'f32 / r.w else: 0.0'f32
+    let iw = if abs(r.w) > 1e-8: 1 / r.w else: 0
     wp[i] = dd3(r.x * iw, r.y * iw, r.z * iw)
   for i in 0..<4:
     push(wp[i], wp[(i + 1) mod 4])
@@ -1055,7 +1055,7 @@ proc rayTimed*(origin, dir: Vec3; length, lifetimeSeconds: float32) =
 # Text 2D (SDL_RenderDebugText) and 3D (Hershey simplex)
 
 proc label*(worldPos: Vec3; s: string) =
-  pushLabel(worldPos, 0.0'f64, s)
+  pushLabel(worldPos, 0, s)
 
 proc labelTimed*(worldPos: Vec3; lifetimeSeconds: float32; s: string) =
   pushLabel(worldPos, ctx.now + float64(lifetimeSeconds), s)
@@ -1158,7 +1158,7 @@ const Hershey: array[95, string] = [
   "XYDGDIELGMIMKLOIQHSHUIVK@@DIEKGLILKKOHQGSGUHVKVM"]
 
 proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
-  result = 0.0'f32
+  result = 0
   if ord(ch) >= 32 and ord(ch) <= 126:
     let g = Hershey[ord(ch) - 32]
     let nverts = int(ord(g[0]) - 65)
@@ -1187,7 +1187,7 @@ proc label3d*(worldPos: Vec3; scale: float32; s: string) =
   let camUp = cross3(camRt, camFwd)
   let rightW = scale3(camRt, scale)
   let upW = scale3(camUp, scale)
-  let lineH = float32(ord(Hershey[ord('W') - 32][1]) - 65) * 1.35'f32
+  let lineH = float32(ord(Hershey[ord('W') - 32][1]) - 65) * 1.35
   var lineStart = worldPos
   var cursor = lineStart
   var limit = s.len
@@ -1219,11 +1219,11 @@ proc label3dTimed*(worldPos: Vec3; scale, lifetimeSeconds: float32;
 proc lineDashed*(a, b: Vec3) =
   let diff = sub3(b, a)
   let len = len3(diff)
-  if len >= 1e-6'f32:
-    let unit = scale3(diff, 1.0'f32 / len)
-    let dash = 0.5'f32
-    let gap = 0.5'f32
-    var pos = 0.0'f32
+  if len >= 1e-6:
+    let unit = scale3(diff, 1 / len)
+    let dash: float32 = 0.5
+    let gap: float32 = 0.5
+    var pos: float32 = 0
     while pos < len:
       var endp = pos + dash
       if endp > len:
@@ -1234,30 +1234,30 @@ proc lineDashed*(a, b: Vec3) =
 proc axes*(origin, axisX, axisY, axisZ: Vec3; length: float32) =
   pushColor(DdMagenta)
   ray(origin, axisX, length)
-  ctx.ddColorInuse[].a = 128'u8
+  ctx.ddColorInuse[].a = 128
   lineDashed(origin, add3(origin, scale3(axisX, -length)))
   color(DdGreen)
   ray(origin, axisY, length)
-  ctx.ddColorInuse[].a = 128'u8
+  ctx.ddColorInuse[].a = 128
   lineDashed(origin, add3(origin, scale3(axisY, -length)))
   color(DdBlue)
   ray(origin, axisZ, length)
-  ctx.ddColorInuse[].a = 128'u8
+  ctx.ddColorInuse[].a = 128
   lineDashed(origin, add3(origin, scale3(axisZ, -length)))
   popColors(1)
 
 proc grid*(center: Vec3; cellSize: float32; cells: int;
     majorColor, minorColor: Rgba; subdivisions: int) =
-  let half = cellSize * float32(cells) * 0.5'f32
+  let half = cellSize * float32(cells) * 0.5
   if subdivisions > 1:
     let bak = ctx.ddColorInuse[]
     ctx.ddColorInuse[] = minorColor
     let sub = cellSize / float32(subdivisions)
     var t = -half
-    while t <= half + 1e-4'f32:
+    while t <= half + 1e-4:
       let rem = (t + half) / cellSize
       let frac = rem - floor(rem)
-      if not (frac < 1e-4'f32 or frac > 1.0'f32 - 1e-4'f32):
+      if not (frac < 1e-4 or frac > 1'f32 - 1e-4):
         pushNc(dd3(center.x - half, center.y, center.z + t),
           dd3(center.x + half, center.y, center.z + t))
         pushNc(dd3(center.x + t, center.y, center.z - half),
@@ -1275,16 +1275,16 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
       dd3(center.x + t, center.y, center.z + half))
     inc i
   ctx.ddColorInuse[] = bak
-  normal(add3(center, dd3(-half, 0.0'f32, 0.0'f32)),
-    dd3(0.0'f32, 0.5'f32, 0.0'f32))
-  normal(add3(center, dd3(half, 0.0'f32, 0.0'f32)),
-    dd3(0.0'f32, 0.5'f32, 0.0'f32))
-  normal(add3(center, dd3(0.0'f32, 0.0'f32, -half)),
-    dd3(0.0'f32, 0.5'f32, 0.0'f32))
-  normal(add3(center, dd3(0.0'f32, 0.0'f32, half)),
-    dd3(0.0'f32, 0.5'f32, 0.0'f32))
-  axes(center, dd3(1.0'f32, 0.0'f32, 0.0'f32),
-    dd3(0.0'f32, 1.0'f32, 0.0'f32), dd3(0.0'f32, 0.0'f32, 1.0'f32),
+  normal(add3(center, dd3(-half, 0, 0)),
+    dd3(0, 0.5, 0))
+  normal(add3(center, dd3(half, 0, 0)),
+    dd3(0, 0.5, 0))
+  normal(add3(center, dd3(0, 0, -half)),
+    dd3(0, 0.5, 0))
+  normal(add3(center, dd3(0, 0, half)),
+    dd3(0, 0.5, 0))
+  axes(center, dd3(1, 0, 0),
+    dd3(0, 1, 0), dd3(0, 0, 1),
     half)
 
 proc normal*(pos, dir: Vec3) =
@@ -1293,8 +1293,8 @@ proc normal*(pos, dir: Vec3) =
 proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     segments: int) =
   let n = norm3(normal)
-  let refVec = if abs(n.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let refVec = if abs(n.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let rt = norm3(cross3(refVec, n))
   let up2 = norm3(cross3(n, rt))
   var pts: array[256, Vec3] = default(array[256, Vec3])
@@ -1311,8 +1311,8 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
   while i < segs:
     push(pts[i], pts[(i + 1) mod segs])
     inc i
-  if abs(height) > 1e-6'f32:
-    if height > 0.0'f32:
+  if abs(height) > 1e-6:
+    if height > 0:
       let apex = add3(center, scale3(n, height))
       i = 0
       while i < segs:
@@ -1347,7 +1347,7 @@ proc aabbCorners*(mn, mx: Vec3) =
   for e in 0..<12:
     let a = pts[edges[e][0]]
     let b = pts[edges[e][1]]
-    let ab = scale3(norm3(sub3(b, a)), 0.5'f32)
+    let ab = scale3(norm3(sub3(b, a)), 0.5)
     push(a, add3(a, ab))
     push(b, sub3(b, ab))
 
@@ -1360,49 +1360,49 @@ proc camera*(position, forward, up: Vec3) =
   let rt = norm3(cross3(fwd, up))
   let u = norm3(cross3(rt, fwd))
   var p: array[8, Vec3] = default(array[8, Vec3])
-  p[0] = camPt(dd3(0.5'f32, 0.5'f32, 1.0'f32), position, fwd, rt, u)
-  p[1] = camPt(dd3(0.5'f32, 0.5'f32, -1.0'f32), position, fwd, rt, u)
-  p[2] = camPt(dd3(-0.5'f32, 0.5'f32, -1.0'f32), position, fwd, rt, u)
-  p[3] = camPt(dd3(-0.5'f32, 0.5'f32, 1.0'f32), position, fwd, rt, u)
-  p[4] = camPt(dd3(0.5'f32, -0.5'f32, 1.0'f32), position, fwd, rt, u)
-  p[5] = camPt(dd3(0.5'f32, -0.5'f32, -1.0'f32), position, fwd, rt, u)
-  p[6] = camPt(dd3(-0.5'f32, -0.5'f32, -1.0'f32), position, fwd, rt, u)
-  p[7] = camPt(dd3(-0.5'f32, -0.5'f32, 1.0'f32), position, fwd, rt, u)
+  p[0] = camPt(dd3(0.5, 0.5, 1), position, fwd, rt, u)
+  p[1] = camPt(dd3(0.5, 0.5, -1), position, fwd, rt, u)
+  p[2] = camPt(dd3(-0.5, 0.5, -1), position, fwd, rt, u)
+  p[3] = camPt(dd3(-0.5, 0.5, 1), position, fwd, rt, u)
+  p[4] = camPt(dd3(0.5, -0.5, 1), position, fwd, rt, u)
+  p[5] = camPt(dd3(0.5, -0.5, -1), position, fwd, rt, u)
+  p[6] = camPt(dd3(-0.5, -0.5, -1), position, fwd, rt, u)
+  p[7] = camPt(dd3(-0.5, -0.5, 1), position, fwd, rt, u)
   for i in 0..<4:
     push(p[i], p[(i + 1) mod 4])
     push(p[i + 4], p[(i + 1) mod 4 + 4])
     push(p[i], p[i + 4])
 
-  let reelR = 0.25'f32
+  let reelR: float32 = 0.25
   let reelDet = 32
   for reel in 0..<2:
-    let rz0 = -0.5'f32 + 1.0'f32 * float32(reel)
-    let centre = camPt(dd3(0.0'f32, 0.5'f32, rz0), position, fwd, rt, u)
+    let rz0 = -0.5 + 1 * float32(reel)
+    let centre = camPt(dd3(0, 0.5, rz0), position, fwd, rt, u)
     var fromPos = centre
     for i in 0..(reelDet div 2):
       let theta = float32(i) / float32(reelDet div 2) * DdPi
       let ex = -SDL_cosf(theta)
       let why = SDL_sinf(theta)
-      let to = camPt(dd3(0.0'f32, 0.5'f32 + why * reelR * 2.0'f32,
-        rz0 + ex * reelR * 2.0'f32), position, fwd, rt, u)
+      let to = camPt(dd3(0, 0.5 + why * reelR * 2,
+        rz0 + ex * reelR * 2), position, fwd, rt, u)
       push(fromPos, to)
       fromPos = to
     push(fromPos, centre)
 
-  let lo = 0.2'f32
-  let loz = 0.4'f32
-  let loff = 0.3'f32
-  let v0 = camPt(dd3(0.5'f32, 0.5'f32, 1.0'f32), position, fwd, rt, u)
-  let v1 = camPt(dd3(-0.5'f32, 0.5'f32, 1.0'f32), position, fwd, rt, u)
-  let v2 = camPt(dd3(-0.5'f32, -0.5'f32, 1.0'f32), position, fwd, rt, u)
-  let v3 = camPt(dd3(0.5'f32, -0.5'f32, 1.0'f32), position, fwd, rt, u)
-  let l0 = camPt(dd3(0.5'f32 + lo, 0.5'f32 + loff, 1.0'f32 + loz),
+  let lo: float32 = 0.2
+  let loz: float32 = 0.4
+  let loff: float32 = 0.3
+  let v0 = camPt(dd3(0.5, 0.5, 1), position, fwd, rt, u)
+  let v1 = camPt(dd3(-0.5, 0.5, 1), position, fwd, rt, u)
+  let v2 = camPt(dd3(-0.5, -0.5, 1), position, fwd, rt, u)
+  let v3 = camPt(dd3(0.5, -0.5, 1), position, fwd, rt, u)
+  let l0 = camPt(dd3(0.5 + lo, 0.5 + loff, 1 + loz),
     position, fwd, rt, u)
-  let l1 = camPt(dd3(-0.5'f32 - lo, 0.5'f32 + loff, 1.0'f32 + loz),
+  let l1 = camPt(dd3(-0.5 - lo, 0.5 + loff, 1 + loz),
     position, fwd, rt, u)
-  let l2 = camPt(dd3(-0.5'f32 - lo, -0.5'f32 - loff, 1.0'f32 + loz),
+  let l2 = camPt(dd3(-0.5 - lo, -0.5 - loff, 1 + loz),
     position, fwd, rt, u)
-  let l3 = camPt(dd3(0.5'f32 + lo, -0.5'f32 - loff, 1.0'f32 + loz),
+  let l3 = camPt(dd3(0.5 + lo, -0.5 - loff, 1 + loz),
     position, fwd, rt, u)
   push(l0, l1)
   push(l1, l2)
@@ -1415,8 +1415,8 @@ proc camera*(position, forward, up: Vec3) =
 
 proc orientedRing(center, dir: Vec3; radius: float32) =
   let n = norm3(dir)
-  let refVec = if abs(n.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let refVec = if abs(n.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let rt = norm3(cross3(refVec, n))
   let up2 = cross3(n, rt)
   let segs = 32
@@ -1435,9 +1435,9 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
     inc i
 
 proc positionDir*(pos, dir: Vec3; radius: float32) =
-  pushColor(if pos.y > 0.0'f32: DdCyan else: DdMagenta)
-  point(pos, 1.0'f32)
-  let ground = dd3(pos.x, 0.0'f32, pos.z)
+  pushColor(if pos.y > 0: DdCyan else: DdMagenta)
+  point(pos, 1)
+  let ground = dd3(pos.x, 0, pos.z)
   push(ground, pos)
   let h = abs(pos.y)
   var rings = int(h) + 1
@@ -1446,30 +1446,30 @@ proc positionDir*(pos, dir: Vec3; radius: float32) =
   var r = radius
   var i = 0
   while i < rings:
-    if i < 2 and len3(dir) > 1e-4'f32:
+    if i < 2 and len3(dir) > 1e-4:
       orientedRing(ground, dir, r)
     else:
-      ring(ground, dd3(1.0'f32, 0.0'f32, 0.0'f32),
-        dd3(0.0'f32, 0.0'f32, 1.0'f32), r, 32)
-    r *= 0.9'f32
+      ring(ground, dd3(1, 0, 0),
+        dd3(0, 0, 1), r, 32)
+    r *= 0.9
     inc i
   popColors(1)
 
 proc position*(pos: Vec3; radius: float32) =
-  positionDir(pos, dd3(0.0'f32, 1.0'f32, 0.0'f32), radius)
+  positionDir(pos, dd3(0, 1, 0), radius)
 
 proc boid*(position, dir: Vec3) =
   let fwd = norm3(dir)
-  let worldUp = dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let worldUp = dd3(0, 1, 0)
   var rt = norm3(cross3(fwd, worldUp))
   # KIT bug: norm3 returns (0,1,0) for a zero cross product, so this fallback
   # for a vertical direction is never entered.
-  if len3(rt) < 0.001'f32:
-    rt = norm3(cross3(fwd, dd3(0.0'f32, 0.0'f32, 1.0'f32)))
-  let front = add3(position, scale3(fwd, 1.0'f32))
-  let back = add3(position, scale3(fwd, -0.25'f32))
-  let right2 = add3(back, scale3(rt, 0.5'f32))
-  let left2 = add3(back, scale3(rt, -0.5'f32))
+  if len3(rt) < 0.001:
+    rt = norm3(cross3(fwd, dd3(0, 0, 1)))
+  let front = add3(position, scale3(fwd, 1))
+  let back = add3(position, scale3(fwd, -0.25))
+  let right2 = add3(back, scale3(rt, 0.5))
+  let left2 = add3(back, scale3(rt, -0.5))
   push(front, left2)
   push(left2, position)
   push(position, right2)
@@ -1477,8 +1477,8 @@ proc boid*(position, dir: Vec3) =
 
 proc diamond*(center, up: Vec3; size: float32) =
   let u = norm3(up)
-  let refVec = if abs(u.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let refVec = if abs(u.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let fwd = scale3(norm3(cross3(refVec, u)), size)
   let rt = scale3(norm3(cross3(u, fwd)), size)
   let top = add3(center, scale3(u, size))

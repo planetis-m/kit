@@ -48,21 +48,21 @@ proc show*(on = -1): bool =
       discard SDL_HideWindow(windowHandle)
     discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_HIDDEN) == 0'u64
+  result = (flags and SDL_WINDOW_HIDDEN) == 0
 
 proc ontop*(on = -1): bool =
   if on >= 0 and on <= 1:
     discard SDL_SetWindowAlwaysOnTop(windowHandle, on != 0)
     discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_ALWAYS_ON_TOP) != 0'u64
+  result = (flags and SDL_WINDOW_ALWAYS_ON_TOP) != 0
 
 proc flash*(on = -1): bool =
   if on >= 0 and on <= 1:
     # KIT bug: ignores `on` (for any valid 0/1 argument it always flashes,
     # briefly or until focused) and stores the flash operation in `last`.
     let flags = SDL_GetWindowFlags(windowHandle)
-    if (flags and SDL_WINDOW_MINIMIZED) != 0'u64:
+    if (flags and SDL_WINDOW_MINIMIZED) != 0:
       flashLast = int(SDL_FLASH_UNTIL_FOCUSED)
     else:
       flashLast = int(SDL_FLASH_BRIEFLY)
@@ -76,40 +76,40 @@ proc confined*(on = -1): bool =
     discard SDL_SetWindowMouseGrab(windowHandle, on != 0)
     discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_MOUSE_GRABBED) != 0'u64
+  result = (flags and SDL_WINDOW_MOUSE_GRABBED) != 0
 
 proc decorated*(on = -1): bool =
   if on >= 0 and on <= 1:
     discard SDL_SetWindowBordered(windowHandle, on != 0)
     discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_BORDERLESS) == 0'u64
+  result = (flags and SDL_WINDOW_BORDERLESS) == 0
 
 proc resizable*(on = -1): bool =
   if on >= 0 and on <= 1:
     discard SDL_SetWindowResizable(windowHandle, on != 0)
     discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_RESIZABLE) != 0'u64
+  result = (flags and SDL_WINDOW_RESIZABLE) != 0
 
 proc fullscreen*(on = -1): bool =
   if on >= 0 and on <= 1:
     discard SDL_SetWindowFullscreen(windowHandle, on != 0)
     discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_FULLSCREEN) != 0'u64
+  result = (flags and SDL_WINDOW_FULLSCREEN) != 0
 
 proc alpha*(percent = -1'f32): float32 =
-  if percent >= 0.0'f32 and percent <= 1.0'f32:
+  if percent >= 0 and percent <= 1:
     discard SDL_SetWindowOpacity(windowHandle, percent)
     discard SDL_SyncWindow(windowHandle)
   result = SDL_GetWindowOpacity(windowHandle)
 
 proc progress*(percent = -1'f32): float32 =
-  if percent >= 0.0'f32 and percent <= 1.0'f32:
+  if percent >= 0 and percent <= 1:
     let state =
-      if percent <= 0.0'f32: SDL_PROGRESS_STATE_INDETERMINATE
-      elif percent < 1.0'f32: SDL_PROGRESS_STATE_NORMAL
+      if percent <= 0: SDL_PROGRESS_STATE_INDETERMINATE
+      elif percent < 1: SDL_PROGRESS_STATE_NORMAL
       else: SDL_PROGRESS_STATE_NONE
     discard SDL_SetWindowProgressState(windowHandle, state)
     discard SDL_SetWindowProgressValue(windowHandle, percent)
@@ -117,13 +117,13 @@ proc progress*(percent = -1'f32): float32 =
   result = SDL_GetWindowProgressValue(windowHandle)
 
 proc aspect*(minRatio = -1'f32; maxRatio = -1'f32): float32 =
-  if minRatio >= 0.0'f32 and maxRatio >= 0.0'f32:
+  if minRatio >= 0 and maxRatio >= 0:
     discard SDL_SetWindowAspectRatio(windowHandle, minRatio, maxRatio)
     discard SDL_SyncWindow(windowHandle)
   var x = cint(0)
   var y = cint(0)
   discard SDL_GetWindowSize(windowHandle, addr x, addr y)
-  let divisor = y + (if y == 0'i32: 1'i32 else: 0'i32)
+  let divisor = y + (if y == 0: 1'i32 else: 0'i32)
   result = float32(x) / float32(divisor)
 
 proc position*(x = -1; y = -1): Float2 =
@@ -145,19 +145,19 @@ proc size*(w = 0; h = 0): Float2 =
   result = float2(ww, wh)
 
 proc maximize*(sz = -1'f32): float32 =
-  if sz >= 0.0'f32 and sz <= 1.0'f32:
-    if sz >= 1.0'f32:
+  if sz >= 0 and sz <= 1:
+    if sz >= 1:
       discard SDL_MaximizeWindow(windowHandle)
-    elif sz > 0.0'f32:
+    elif sz > 0:
       discard SDL_RestoreWindow(windowHandle)
     else:
       discard SDL_MinimizeWindow(windowHandle)
     discard SDL_RaiseWindow(windowHandle)
   discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
-  if (flags and SDL_WINDOW_MINIMIZED) != 0'u64:
-    result = 0.0'f32
-  elif (flags and SDL_WINDOW_MAXIMIZED) != 0'u64:
-    result = 1.0'f32
+  if (flags and SDL_WINDOW_MINIMIZED) != 0:
+    result = 0
+  elif (flags and SDL_WINDOW_MAXIMIZED) != 0:
+    result = 1
   else:
-    result = 0.5'f32
+    result = 0.5

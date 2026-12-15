@@ -4,13 +4,13 @@ import mesh
 
 proc demo(ev: Event) =
   if ev.init:
-    if not render.open(640, 480, 0.85'f32, 0'u64):
+    if not render.open(640, 480, 0.85, 0):
       app.quit(-1)
   let emitPtr = ev.emit
   if emitPtr != nil:
     if emitPtr.`type` == SDL_EVENT_QUIT:
       app.quit(0)
-  if ev.tick > 0.0'f32:
+  if ev.tick > 0:
     let tex = webcam.capture(1) # capture texture from webcam #1
 
     render.clear(color.hex("#001"))

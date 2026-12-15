@@ -6,16 +6,16 @@ import kit
 # Our state
 var showDemoWindow = true
 var showAnotherWindow = false
-var clearColor = ImVec4(x: 10.0'f32 / 255.0'f32, y: 64.0'f32 / 255.0'f32,
-  z: 100.0'f32 / 255.0'f32, w: 0.50'f32)
-var value = 0.0'f32
+var clearColor = ImVec4(x: 10 / 255, y: 64 / 255,
+  z: 100 / 255, w: 0.50)
+var value: float32 = 0
 var counter = 0
 
 proc demo(ev: Event) =
   if ev.init:
-    let scale = 0.80'f32
+    let scale: float32 = 0.80
     if not render.open(int(float32(display.width(0)) * scale),
-        int(float32(display.height(0)) * scale), scale, 0'u64):
+        int(float32(display.height(0)) * scale), scale, 0):
       app.quit(-1)
 
     discard imgui.open()
@@ -30,7 +30,7 @@ proc demo(ev: Event) =
         app.quit(0)
 
   # Main loop
-  if ev.tick > 0.0'f32:
+  if ev.tick > 0:
     render.clear(color.hex("#001"))
     imgui.begin()
 
@@ -45,24 +45,24 @@ proc demo(ev: Event) =
     discard igCheckbox("Demo Window", addr showDemoWindow) # Edit bools storing our window open/close state
     discard igCheckbox("Another Window", addr showAnotherWindow)
 
-    discard igSliderFloat("Float", addr value, 0.0'f32, 1.0'f32, "%.3f", 0) # Edit 1 float using a slider from 0.0f to 1.0f
+    discard igSliderFloat("Float", addr value, 0, 1, "%.3f", 0) # Edit 1 float using a slider from 0.0f to 1.0f
     discard igColorEdit4("clear color", addr clearColor.x, 0) # Edit 3 floats representing a color
 
-    if igButton("Button", ImVec2(x: 0.0'f32, y: 0.0'f32)): # Buttons return true when clicked (most widgets return true when edited/activated)
+    if igButton("Button", ImVec2(x: 0, y: 0)): # Buttons return true when clicked (most widgets return true when edited/activated)
       inc counter
-    igSameLine(0.0'f32, -1.0'f32)
+    igSameLine(0, -1)
     igText("counter = %d", cint(counter))
 
     let io = igGetIO_Nil()
     igText("Application average %.3f ms/frame (%.1f FPS)",
-      1000.0'f32 / io.Framerate, io.Framerate)
+      1000 / io.Framerate, io.Framerate)
     igEnd()
 
     # 3. Show another simple window.
     if showAnotherWindow:
       discard igBegin("Another Window", addr showAnotherWindow, 0) # Pass a pointer to our bool variable (the window will have a closing button that will clear the bool when clicked)
       igText("Hello from another window!")
-      if igButton("Close Me", ImVec2(x: 0.0'f32, y: 0.0'f32)):
+      if igButton("Close Me", ImVec2(x: 0, y: 0)):
         showAnotherWindow = false
       igEnd()
 

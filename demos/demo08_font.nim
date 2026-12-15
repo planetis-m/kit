@@ -69,7 +69,7 @@ proc adjustTextOffset(text: nil ptr TTF_Text; xoffset, yoffset: int) =
   discard TTF_SetTextPosition(text, x, y)
 
 proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
-  let f = Font(1'u32)
+  let f = Font(1)
   case event.key.key
   of SDLK_ESCAPE:
     scene.done = true
@@ -99,10 +99,10 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
     discard font.outline(f, font.outline(f) xor 1)
   of SDLK_DOWN:
     # DOWN: Increase font size
-    discard font.size(f, font.size(f, -1.0'f32) + 1.0'f32)
+    discard font.size(f, font.size(f, -1) + 1)
   of SDLK_UP:
     # UP: Decrease font size
-    discard font.size(f, font.size(f, -1.0'f32) - 1.0'f32)
+    discard font.size(f, font.size(f, -1) - 1)
   of SDLK_H:
     # H: Toggle hinting & pixel grid
     let hint = font.hinting(f)
@@ -128,10 +128,10 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
       discard font.direction(f, "l")
   of SDLK_COMMA:
     # ,: Decrease layout spacing
-    discard font.spacing(f, float32(font.spacing(f, 0.5'f32) - 1))
+    discard font.spacing(f, float32(font.spacing(f, 0.5) - 1))
   of SDLK_PERIOD:
     # .: Increase layout spacing
-    discard font.spacing(f, float32(font.spacing(f, 0.5'f32) + 1))
+    discard font.spacing(f, float32(font.spacing(f, 0.5) + 1))
   else:
     discard
 
@@ -142,9 +142,9 @@ proc demo(ev: Event) =
     window: nil,
     renderer: nil,
     caption: nil,
-    captionRect: SDL_Rect(x: 0'i32, y: 0'i32, w: 0'i32, h: 0'i32),
+    captionRect: SDL_Rect(x: 0, y: 0, w: 0, h: 0),
     messageTex: nil,
-    messageRect: SDL_FRect(x: 0.0'f32, y: 0.0'f32, w: 0.0'f32, h: 0.0'f32))
+    messageRect: SDL_FRect(x: 0, y: 0, w: 0, h: 0))
   let white = color.rgba(200, 100, 0, 255)
   let black = color.rgba(255, 255, 255, 255)
 
@@ -154,21 +154,21 @@ proc demo(ev: Event) =
   # KIT's C demo adjusts argv/argc here but never reads them afterwards.
 
   # Open the font file with the requested point size
-  var size = 0.0'f64
+  var size: float64 = 0
   discard parseutils.parseFloat(os.arg("--size=18.0"), size)
   let fontFiles = os.arg("--font=" & MyFont & "," & MyEmoji &
     ",c:\\windows\\fonts\\arial.ttf")
   var myfont = font.open(float32(size), fontFiles)
 
   # Create a window
-  scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0'u64)
+  scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0)
   if scene.window == nil:
     os.die(&("cannot create window ", SDL_GetError()))
 
   scene.renderer = SDL_CreateRenderer(scene.window, nil) # SDL_GPU_RENDERER
   if scene.renderer == nil:
     os.die("cannot create renderer")
-  discard SDL_SetRenderVSync(scene.renderer, 1'i32)
+  discard SDL_SetRenderVSync(scene.renderer, 1)
 
   let engine = TTF_CreateRendererTextEngine(scene.renderer)
   if engine == nil:

@@ -32,13 +32,13 @@ proc open*(path: string; w, h, n: var int): nil pointer =
 
   if pixels == nil:
     let req = if cn == 3: twp_FORMAT_RGB else: twp_FORMAT_RGBA
-    let loaded = twp_read(cpath, addr cw, addr ch, req, 0'i32)
+    let loaded = twp_read(cpath, addr cw, addr ch, req, 0)
     pixels = cast[nil pointer](loaded)
     if pixels != nil:
       if req == twp_FORMAT_RGB:
-        cn = 3'i32
+        cn = 3
       else:
-        cn = 4'i32
+        cn = 4
 
   if pixels == nil:
     w = 0

@@ -25,19 +25,19 @@ proc close*(camid: var int) =
       SDL_CloseCamera(camera)
       camDevices[id] = nil
   if id >= 0 and id < camTextures.len:
-    if camTextures[id] != 0'u32:
+    if camTextures[id] != 0:
       var tex = Texture(camTextures[id])
       texture.close(tex)
       camTextures[id] = uint32(tex)
   camid = 0
 
 proc capture*(camid: int): Texture =
-  result = Texture(0'u32)
+  result = Texture(0)
   var id = camid
   if id >= 0:
     if not cameraInitTried:
       cameraInitTried = true
-      if SDL_WasInit(SDL_INIT_CAMERA) == 0'u32:
+      if SDL_WasInit(SDL_INIT_CAMERA) == 0:
         if not SDL_Init(SDL_INIT_CAMERA):
           os.die("Cannot init webcam")
 
@@ -81,10 +81,10 @@ proc capture*(camid: int): Texture =
 
     let camera = camDevices[id]
     var texId = camTextures[id]
-    var timestampNs = 0'u64
+    var timestampNs: uint64 = 0
     let frame = SDL_AcquireCameraFrame(camera, addr timestampNs)
     if frame != nil:
-      if texId != 0'u32:
+      if texId != 0:
         let tex = cast[nil ptr SDL_Texture](texture.handle(Texture(texId)))
         var pixels {.noinit.}: pointer
         var pitch = cint(0)
@@ -116,4 +116,4 @@ proc capture*(camid: int): Texture =
     result = Texture(texId)
 
 camDevices.add(nil)
-camTextures.add(0'u32)
+camTextures.add(0)

@@ -6,19 +6,19 @@ import kit/ffi/al
 
 proc newSpeaker(hasPosition: bool; position: array[3, float32]): Speaker =
   var sid: ALuint = 0
-  alGenSources(1'i32, addr sid)
+  alGenSources(1, addr sid)
   if alGetError() != AL_NONE:
-    result = Speaker(0'u32)
+    result = Speaker(0)
   else:
     alCheck("al_speaker_new", "alSourcef(sid, AL_MIN_GAIN, 0.0f)",
-      alSourcef(sid, AL_MIN_GAIN, 0.0'f32))
+      alSourcef(sid, AL_MIN_GAIN, 0))
     alCheck("al_speaker_new", "alSourcef(sid, AL_MAX_GAIN, 1.0f)",
-      alSourcef(sid, AL_MAX_GAIN, 1.0'f32))
+      alSourcef(sid, AL_MAX_GAIN, 1))
     let audio3d = hasPosition and
-      (position[0] > 1.0'f32 or position[0] < -1.0'f32 or
-       position[1] > 1.0'f32 or position[1] < -1.0'f32 or
-       position[2] > 1.0'f32 or position[2] < -1.0'f32)
-    let relativePos = if audio3d: 0'i32 else: 1'i32
+      (position[0] > 1 or position[0] < -1 or
+       position[1] > 1 or position[1] < -1 or
+       position[2] > 1 or position[2] < -1)
+    let relativePos: cint = if audio3d: 0 else: 1
     alSourcei(sid, AL_SOURCE_RELATIVE, relativePos)
     if hasPosition:
       var p = position
@@ -29,7 +29,7 @@ proc open*(position: array[3, float32]): Speaker =
   result = newSpeaker(true, position)
 
 proc open*(): Speaker =
-  result = newSpeaker(false, [0.0'f32, 0.0'f32, 0.0'f32])
+  result = newSpeaker(false, [0'f32, 0, 0])
 
 proc range*(s: Speaker; minDistance, maxDistance, rollOff: float32): Speaker =
   let source = ALuint(uint32(s))
@@ -42,7 +42,7 @@ proc range*(s: Speaker; minDistance, maxDistance, rollOff: float32): Speaker =
   result = s
 
 proc relative*(s: Speaker; relativePos: bool): Speaker =
-  let value = if relativePos: 1'i32 else: 0'i32
+  let value: cint = if relativePos: 1 else: 0
   alSourcei(ALuint(uint32(s)), AL_SOURCE_RELATIVE, value)
   result = s
 
@@ -62,22 +62,22 @@ proc direction*(s: Speaker; d: array[3, float32]): Speaker =
   result = s
 
 proc loop*(s: Speaker; on: bool): Speaker =
-  let value = if on: 1'i32 else: 0'i32
+  let value: cint = if on: 1 else: 0
   alSourcei(ALuint(uint32(s)), AL_LOOPING, value)
   result = s
 
 proc volume*(s: Speaker; v: float32): Speaker =
-  let value =
-    if v <= 0.0'f32: 1e-5'f32
-    elif v >= 1.0'f32: 1.0'f32
+  let value: float32 =
+    if v <= 0: 1e-5
+    elif v >= 1: 1
     else: v
   alSourcef(ALuint(uint32(s)), AL_GAIN, value)
   result = s
 
 proc pitch*(s: Speaker; p: float32): Speaker =
-  let value =
-    if p <= 0.0'f32: 1e-5'f32
-    elif p >= 10.0'f32: 10.0'f32
+  let value: float32 =
+    if p <= 0: 1e-5
+    elif p >= 10: 10
     else: p
   alSourcef(ALuint(uint32(s)), AL_PITCH, value)
   result = s
@@ -87,12 +87,12 @@ proc stop*(s: Speaker): Speaker =
   alCheck("al_speaker_stop", "alSourceStop(source)",
     alSourceStop(source))
   alCheck("al_speaker_stop", "alSourcei(source, AL_BUFFER, 0)",
-    alSourcei(source, AL_BUFFER, 0'i32))
+    alSourcei(source, AL_BUFFER, 0))
   result = s
 
 proc play*(s: Speaker; sample: Sample): Speaker =
   discard stop(s)
-  if sample == Sample(0'u32):
+  if sample == Sample(0):
     result = s
   else:
     let source = ALuint(uint32(s))
@@ -113,21 +113,21 @@ proc resume*(s: Speaker): Speaker =
 proc playing*(s: Speaker): Speaker =
   var state: ALint = 0
   alGetSourcei(ALuint(uint32(s)), AL_SOURCE_STATE, addr state)
-  result = if state == AL_PLAYING: s else: Speaker(0'u32)
+  result = if state == AL_PLAYING: s else: Speaker(0)
 
 proc stopped*(s: Speaker): Speaker =
   var state: ALint = 0
   alGetSourcei(ALuint(uint32(s)), AL_SOURCE_STATE, addr state)
-  result = if state == AL_STOPPED: s else: Speaker(0'u32)
+  result = if state == AL_STOPPED: s else: Speaker(0)
 
 proc paused*(s: Speaker): Speaker =
   var state: ALint = 0
   alGetSourcei(ALuint(uint32(s)), AL_SOURCE_STATE, addr state)
-  result = if state == AL_PAUSED: s else: Speaker(0'u32)
+  result = if state == AL_PAUSED: s else: Speaker(0)
 
 proc close*(s: var Speaker) =
   discard stop(s)
   var sid = ALuint(uint32(s))
   alCheck("al_speaker_free", "alDeleteSources(1, &sid)",
-    alDeleteSources(1'i32, addr sid))
-  s = Speaker(0'u32)
+    alDeleteSources(1, addr sid))
+  s = Speaker(0)

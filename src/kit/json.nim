@@ -157,7 +157,7 @@ proc integer*(pathkey: string): int =
     discard
 
 proc floating*(pathkey: string): float64 =
-  result = 0.0
+  result = 0
   case resolve(pathkey)
   of Some(n):
     case stdjson.kind(n)

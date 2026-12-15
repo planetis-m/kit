@@ -11,16 +11,16 @@ const
   WindowWidth = 1456
   WindowHeight = 816
 
-var tex = Texture(0'u32)
-var mou = Texture(0'u32)
-var spk = Speaker(0'u32)
-var bgm = Sample(0'u32)
-var mus = Sample(0'u32)
+var tex = Texture(0)
+var mou = Texture(0)
+var spk = Speaker(0)
+var bgm = Sample(0)
+var mus = Sample(0)
 
-var wheelX = 0.0'f32
-var wheelY = 0.0'f32
+var wheelX: float32 = 0
+var wheelY: float32 = 0
 var textStr = ""
-var prev = 0.0'f32
+var prev: float32 = 0
 var counter = 0
 var rects: seq[Float4] = @[]
 var names: seq[string] = @[]
@@ -33,14 +33,14 @@ var lmbOld = 0
 proc ddText(x, y: float32; col: string; sc: float32; t: string) =
   let rgba = color.hex(col)
   discard SDL_SetRenderDrawColor(render.handle(), color.r(rgba), color.g(rgba),
-    color.b(rgba), 255'u8)
+    color.b(rgba), 255)
   var scale = sc
-  if scale == 0.0'f32:
-    scale = 1.0'f32
+  if scale == 0:
+    scale = 1
   # KIT's bakx/baky are uninitialized floats; initialize them so a failed
   # SDL_GetRenderScale does not read indeterminate values.
-  var bakx = 0.0'f32
-  var baky = 0.0'f32
+  var bakx: float32 = 0
+  var baky: float32 = 0
   discard SDL_GetRenderScale(render.handle(), addr bakx, addr baky)
   discard SDL_SetRenderScale(render.handle(), scale, scale)
   var textBuf = t
@@ -88,7 +88,7 @@ proc demo(ev: Event) =
     discard SDL_SetAppMetadata("Example Renderer Geometry", "1.0",
       "com.example.renderer-geometry")
 
-    if not render.open(WindowWidth, WindowHeight, 0.85'f32, 0'u64):
+    if not render.open(WindowWidth, WindowHeight, 0.85, 0):
       app.quit(-1)
 
     discard window.title("audio+sprite+mouse+text")
@@ -115,9 +115,9 @@ proc demo(ev: Event) =
           "Are you sure that you want to quit?", 2, "No", "Yes") == 2:
         app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
-      if keyboard.down("F11") > 0.0'f32 or
-          (keyboard.down("enter") > 0.0'f32 and
-           keyboard.held("Alt") > 0.0'f32):
+      if keyboard.down("F11") > 0 or
+          (keyboard.down("enter") > 0 and
+           keyboard.held("Alt") > 0):
         let current = window.fullscreen(-1)
         discard window.fullscreen(if current: 0 else: 1) # on()
       echo &(int(emitPtr.key.key), " ", int(emitPtr.key.scancode))
@@ -130,24 +130,24 @@ proc demo(ev: Event) =
       if input != nil:
         textStr = $input
 
-  if ev.tick > 0.0'f32:
+  if ev.tick > 0:
     # we'll have the triangle grow and shrink over a few seconds.
     let now = uint64(elapsed.ms())
-    let direction = if (now mod 2000'u64) >= 1000'u64: 1.0'f32 else: -1.0'f32
-    let scale = (float32(int(now mod 1000'u64) - 500) / 500.0'f32) * direction
-    let size = 200.0'f32 + (200.0'f32 * scale)
+    let direction: float32 = if (now mod 2000) >= 1000: 1 else: -1
+    let scale = (float32(int(now mod 1000) - 500) / 500) * direction
+    let size = 200 + (200 * scale)
     discard size # KIT computes size but never uses it
 
     # start with a dark blue canvas.
     render.clear(color.hex("#001"))
 
     let lit0 = luma("10MMMMMMMMKKLLLL")
-    prev = lit0 * 0.05'f32 + prev * 0.95'f32
+    prev = lit0 * 0.05 + prev * 0.95
     let lit = prev
     let tint = float4(lit, lit, lit, 1)
 
     sprite(uint32(tex), float2(0, 0), float2(WindowWidth, WindowHeight),
-      float2(0, 0), tint, 1.0'f32)
+      float2(0, 0), tint, 1)
 
     counter = int(elapsed.ss())
     # Dead code in KIT skipped: if(0) sprite_blit(mou, ...)
@@ -172,8 +172,8 @@ proc demo(ev: Event) =
     # KIT's right-button block only computed a rect and had its array_push
     # calls commented out; nothing observable to port.
 
-    discard SDL_SetRenderDrawColor(render.handle(), 255'u8, 255'u8, 255'u8,
-      5'u8)
+    discard SDL_SetRenderDrawColor(render.handle(), 255, 255, 255,
+      5)
     var item = -1
     let mx = int(mouse.get("x"))
     let my = int(mouse.get("y"))
@@ -200,7 +200,7 @@ proc demo(ev: Event) =
       for s in split(look, '|'):
         if counter == times:
           ddText(float32((WindowWidth - s.len * 8 * 4) div 2),
-            float32(WindowHeight - 8 * 4), "#ff0", 4.0'f32,
+            float32(WindowHeight - 8 * 4), "#ff0", 4,
             &(times, " ", s))
         inc counter
 
@@ -210,7 +210,7 @@ proc demo(ev: Event) =
         for s in split(scripts[item], '|'):
           if counter == times:
             ddText(float32((WindowWidth - s.len * 8 * 4) div 2),
-              float32(8), "#ff0", 4.0'f32, &(times, " ", s))
+              float32(8), "#ff0", 4, &(times, " ", s))
           inc counter
 
         if down != 0:

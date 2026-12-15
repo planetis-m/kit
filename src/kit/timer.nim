@@ -9,7 +9,7 @@ proc timerCallbackOnce(userdata: pointer; timerID: SDL_TimerID;
   discard interval
   let fn = cast[proc () {.nimcall.}](userdata)
   fn()
-  result = 0'u64
+  result = 0
 
 proc timerCallbackEvery(userdata: pointer; timerID: SDL_TimerID;
     interval: uint64): uint64 {.cdecl.} =
@@ -19,11 +19,11 @@ proc timerCallbackEvery(userdata: pointer; timerID: SDL_TimerID;
   result = interval
 
 proc once*(intervalSs: float64; fn: proc () {.nimcall.}) =
-  let ns = uint64(intervalSs * 1000000000.0'f64)
+  let ns = uint64(intervalSs * 1000000000)
   let id = SDL_AddTimerNS(ns, timerCallbackOnce, cast[pointer](fn))
-  sdlCheck(id != 0'u32, "id")
+  sdlCheck(id != 0, "id")
 
 proc every*(intervalSs: float64; fn: proc () {.nimcall.}) =
-  let ns = uint64(intervalSs * 1000000000.0'f64)
+  let ns = uint64(intervalSs * 1000000000)
   let id = SDL_AddTimerNS(ns, timerCallbackEvery, cast[pointer](fn))
-  sdlCheck(id != 0'u32, "id")
+  sdlCheck(id != 0, "id")

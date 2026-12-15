@@ -15,8 +15,8 @@ const
   UiFullscreen* = 16
 
   UiCenter = 4
-  NegFltMin = -1.1754943508222875e-38'f32
-  Ui2SliderFlags = 0'i32
+  NegFltMin: float32 = -1.1754943508222875e-38
+  Ui2SliderFlags: cint = 0
 
 type
   InputTextUser = object
@@ -29,23 +29,23 @@ proc allocCBuffer(n: int): ptr UncheckedArray[char] =
   else:
     result = cast[ptr UncheckedArray[char]](raw)
 
-var uiFrame: uint64 = 0'u64
+var uiFrame: uint64 = 0
 var uiDebug = 1
 var uiHue = 0
 var ui2GlobalId = 0
 var ui2Filter = ""
 var uiFilterOpen = false
 var filterbarLocation = 1
-var ui2Hue32: uint32 = 0'u32
+var ui2Hue32: uint32 = 0
 var uiTrayGlobal = 1
 var uiIsEnabled = 1
 var uiIsHidden = 0
 
 var uiLabelUseColor = false
 var uiLabelHovered = false
-var uiLabelMin: ImVec2 = ImVec2(x: 0.0'f32, y: 0.0'f32)
-var uiLabelMax: ImVec2 = ImVec2(x: 0.0'f32, y: 0.0'f32)
-var uiLabelRestore: float32 = 0.0'f32
+var uiLabelMin: ImVec2 = ImVec2(x: 0, y: 0)
+var uiLabelMax: ImVec2 = ImVec2(x: 0, y: 0)
+var uiLabelRestore: float32 = 0
 
 var panelSet: Table[string, int] = initTable[string, int]()
 var panelItems = 0
@@ -54,21 +54,21 @@ var windowFlagsMap: Table[string, nil ptr int] =
 
 var demoInteger = 42
 var demoBoolean = true
-var demoFloating = 3.14159'f32
-var demoFloat2: array[2, float32] = [1.0'f32, 2.0'f32]
-var demoFloat3: array[3, float32] = [1.0'f32, 2.0'f32, 3.0'f32]
-var demoFloat4: array[4, float32] = [1.0'f32, 2.0'f32, 3.0'f32, 4.0'f32]
-var demoRgbF: array[3, float32] = [0.84'f32, 0.67'f32, 0.17'f32]
-var demoRgbaF: array[4, float32] = [0.67'f32, 0.90'f32, 0.12'f32, 0.5'f32]
-var demoRgb: uint32 = 0x22446688'u32
+var demoFloating: float32 = 3.14159
+var demoFloat2: array[2, float32] = [1, 2]
+var demoFloat3: array[3, float32] = [1, 2, 3]
+var demoFloat4: array[4, float32] = [1, 2, 3, 4]
+var demoRgbF: array[3, float32] = [0.84, 0.67, 0.17]
+var demoRgbaF: array[4, float32] = [0.67, 0.90, 0.12, 0.5]
+var demoRgb: uint32 = 0x22446688
 var demoRgba: uint32 = 0x88664422'u32
-var demoSlider = 0.5'f32
-var demoSlider2 = 0.5'f32
+var demoSlider: float32 = 0.5
+var demoSlider2: float32 = 0.5
 var demoBuffer = "hello world 123"
 var demoString = ""
 var demoText = ""
 var demoItem = 0
-var demoBitmask: uint8 = 0x55'u8
+var demoBitmask: uint8 = 0x55
 var demoHits = 0
 var demoWindow1 = 0
 var demoWindow2 = 0
@@ -107,7 +107,7 @@ func strstri(s, sub: string): bool =
     result = toLowerAscii(s).find(toLowerAscii(sub)) >= 0
 
 proc textLineHeight(): int =
-  result = int(igGetFontSize() + igGetStyle().FramePadding.y * 2.0'f32)
+  result = int(igGetFontSize() + igGetStyle().FramePadding.y * 2)
 
 proc currentWindowStackSize(): int =
   result = int(igGetCurrentContext().CurrentWindowStack.Size)
@@ -122,13 +122,13 @@ proc textWithHoverColor(col: uint32; indentsOffon: ImVec2;
     let textEnd: nil cstring = nil
     let textPos = ImVec2(x: window.DC.CursorPos.x,
       y: window.DC.CursorPos.y + window.DC.CurrLineTextBaseOffset)
-    let textSize = igCalcTextSize(textBegin, textEnd, false, -1.0'f32)
+    let textSize = igCalcTextSize(textBegin, textEnd, false, -1)
     var bb = ImRect(
       Min: ImVec2(x: textPos.x, y: textPos.y),
       Max: ImVec2(x: textPos.x + textSize.x, y: textPos.y + textSize.y))
-    igItemSize_Vec2(textSize, 0.0'f32)
-    if igItemAdd(bb, 0'u32, nil, 0'i32):
-      let hovered = igIsItemHovered(0'i32)
+    igItemSize_Vec2(textSize, 0)
+    if igItemAdd(bb, 0, nil, 0):
+      let hovered = igIsItemHovered(0)
       if hovered:
         igPushStyleColor_U32(ImGuiCol_Text, col)
       let pos = ImVec2(
@@ -136,7 +136,7 @@ proc textWithHoverColor(col: uint32; indentsOffon: ImVec2;
         y: bb.Min.y)
       igRenderText(pos, textBegin, textEnd, false)
       if hovered:
-        igPopStyleColor(1'i32)
+        igPopStyleColor(1)
 
 proc tableFullRowBegin(): float32 =
   let table = igGetCurrentTable()
@@ -171,7 +171,7 @@ proc label1Of2(label: string): bool =
     uiLabelUseColor = true
     uiLabelHovered = false
     if not igBeginTable("##", 2, ImGuiTableFlags_Resizable,
-        ImVec2(x: 0.0'f32, y: 0.0'f32), 0.0'f32):
+        ImVec2(x: 0, y: 0), 0):
       result = false
     else:
       discard igTableNextColumn()
@@ -186,11 +186,11 @@ proc label1Of2(label: string): bool =
       var textBuf = text
       let textPtr = toCString(textBuf)
       textWithHoverColor(
-        igGetColorU32_Col(ImGuiCol_Text, 1.5'f32),
-        ImVec2(x: 5.0'f32, y: 10.0'f32), textPtr)
+        igGetColorU32_Col(ImGuiCol_Text, 1.5),
+        ImVec2(x: 5, y: 10), textPtr)
       uiLabelHovered = igIsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)
       uiLabelMin = igGetItemRectMin()
-      uiLabelMin.y -= 2.0'f32
+      uiLabelMin.y -= 2
       if tooltipAt >= 0 and uiLabelHovered:
         var tip = if tooltipAt + 1 < label.len:
           substr(label, tooltipAt + 1, label.len - 1)
@@ -198,23 +198,23 @@ proc label1Of2(label: string): bool =
           ""
         igSetTooltip("%s", toCString(tip))
       discard igTableNextColumn()
-      igPushItemWidth(-1.0'f32)
+      igPushItemWidth(-1)
       if not hasLabel:
         uiLabelRestore = tableFullRowBegin()
       result = true
 
 proc label2Of2(rc: int): int =
-  if uiLabelRestore != 0.0'f32:
+  if uiLabelRestore != 0:
     tableFullRowEnd(uiLabelRestore)
-    uiLabelRestore = 0.0'f32
+    uiLabelRestore = 0
   igPopItemWidth()
   igEndTable()
   uiLabelMax = igGetItemRectMax()
-  uiLabelMax.y += 1.0'f32
-  let barWidth = if uiLabelHovered: 4.0'f32 else: 2.0'f32
-  let fill = if uiLabelUseColor: ui2Hue32 else: 0'u32
+  uiLabelMax.y += 1
+  let barWidth: float32 = if uiLabelHovered: 4 else: 2
+  let fill: uint32 = if uiLabelUseColor: ui2Hue32 else: 0
   igRenderFrame(uiLabelMin,
-    ImVec2(x: uiLabelMin.x + barWidth, y: uiLabelMax.y), fill, false, 0.0'f32)
+    ImVec2(x: uiLabelMin.x + barWidth, y: uiLabelMax.y), fill, false, 0)
   result = rc
 
 proc button2(text: string; align: ImVec2): int =
@@ -236,9 +236,9 @@ proc button2(text: string; align: ImVec2): int =
       igSetTooltip("%s", toCString(tip))
 
 proc adjustNextPanel(label: string; flags: int): bool =
-  if uiFrame <= 2'u64:
+  if uiFrame <= 2:
     result = false
-  elif uiFrame == 3'u64 and (flags and UiOpen) != 0:
+  elif uiFrame == 3 and (flags and UiOpen) != 0:
     result = false
   else:
     let counter = panelSet.getOrDefault(label, 0)
@@ -248,28 +248,28 @@ proc adjustNextPanel(label: string; flags: int): bool =
       let viewport = igGetMainViewport()
       let workPos = viewport.WorkPos
       let workSize = viewport.WorkSize
-      let pivot = ImVec2(x: 0.0'f32, y: 0.0'f32)
-      let hasMenubar = workPos.y != 0.0'f32
+      let pivot = ImVec2(x: 0, y: 0)
+      let hasMenubar = workPos.y != 0
       if not hasMenubar:
         let style = igGetStyle()
-        style.DisplayWindowPadding.y = 0.0'f32
-        style.DisplaySafeAreaPadding.y = 0.0'f32
+        style.DisplayWindowPadding.y = 0
+        style.DisplaySafeAreaPadding.y = 0
       let spacing = 16
-      let pad = if hasMenubar: ImVec2(x: 2.0'f32, y: 5.0'f32)
-        else: ImVec2(x: 0.0'f32, y: 0.0'f32)
+      let pad = if hasMenubar: ImVec2(x: 2, y: 5)
+        else: ImVec2(x: 0, y: 0)
       let windowPos = ImVec2(x: workPos.x + pad.x,
         y: workPos.y + pad.y + float32(spacing * panelItems))
       inc panelItems
       igSetNextWindowPos(windowPos, ImGuiCond_Once, pivot)
       igSetNextWindowSize(ImVec2(
-        x: float32(float64(workSize.x) * 0.33'f64),
+        x: float32(float64(workSize.x) * 0.33),
         y: workSize.y - windowPos.y + viewport.WorkPos.y), ImGuiCond_Once)
       igSetNextWindowViewport(viewport.ID)
       igSetNextWindowCollapsed((flags and UiOpen) == 0, ImGuiCond_Once)
     if (flags and UiCenter) != 0:
       let center = ImGuiViewport_GetCenter(igGetMainViewport())
       igSetNextWindowPos(center, ImGuiCond_FirstUseEver,
-        ImVec2(x: 0.5'f32, y: 0.5'f32))
+        ImVec2(x: 0.5, y: 0.5))
     result = true
 
 proc panel*(label: string; flags: int): int =
@@ -297,7 +297,7 @@ proc filterBar() =
     ImGuiWindowFlags_NoSavedSettings or ImGuiWindowFlags_NoNav
   let viewport = igGetMainViewport()
   if filterbarLocation >= 0:
-    const Pad = 10.0'f32
+    const Pad: float32 = 10
     let workPos = viewport.WorkPos
     let workSize = viewport.WorkSize
     let windowPos = ImVec2(
@@ -306,8 +306,8 @@ proc filterBar() =
       y: if (filterbarLocation and 2) != 0: workPos.y + workSize.y - Pad
         else: workPos.y + Pad)
     let pivot = ImVec2(
-      x: if (filterbarLocation and 1) != 0: 1.0'f32 else: 0.0'f32,
-      y: if (filterbarLocation and 2) != 0: 1.0'f32 else: 0.0'f32)
+      x: if (filterbarLocation and 1) != 0: 1 else: 0,
+      y: if (filterbarLocation and 2) != 0: 1 else: 0)
     igSetNextWindowPos(windowPos, ImGuiCond_Always, pivot)
     igSetNextWindowViewport(viewport.ID)
     windowFlags = windowFlags or ImGuiWindowFlags_NoMove
@@ -322,8 +322,8 @@ proc tick*() =
   inc uiFrame
   ui2GlobalId = 0
   uiHue = 0
-  let color = ImColor_HSV(float32(uiHue) / 7.0'f32, 0.7'f32, 0.7'f32,
-    1.0'f32)
+  let color = ImColor_HSV(float32(uiHue) / 7, 0.7, 0.7,
+    1)
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
   if uiDebug != 0:
     if panel("Debug##Default", 0) != 0:
@@ -366,7 +366,7 @@ proc window*(label: string; flags: var int): int =
     inc ui2GlobalId
     igPushID_Int(cint(ui2GlobalId))
 
-    igSetNextWindowSize(ImVec2(x: 250.0'f32, y: 375.0'f32),
+    igSetNextWindowSize(ImVec2(x: 250, y: 375),
       ImGuiCond_FirstUseEver)
 
     # KIT bug: the center branch tests UI2_OPEN (always true here) where the
@@ -374,7 +374,7 @@ proc window*(label: string; flags: var int): int =
     if (flags and UiOpen) != 0:
       let center = ImGuiViewport_GetCenter(igGetMainViewport())
       igSetNextWindowPos(center, ImGuiCond_FirstUseEver,
-        ImVec2(x: 0.5'f32, y: 0.5'f32))
+        ImVec2(x: 0.5, y: 0.5))
 
     var igFlags: cint = 0
     if (flags and UiMenus) != 0:
@@ -385,7 +385,7 @@ proc window*(label: string; flags: var int): int =
         ImGuiWindowFlags_NoSavedSettings
       let viewport = igGetMainViewport()
       igSetNextWindowPos(viewport.WorkPos, ImGuiCond_Always,
-        ImVec2(x: 0.0'f32, y: 0.0'f32))
+        ImVec2(x: 0, y: 0))
       igSetNextWindowSize(viewport.WorkSize, ImGuiCond_Always)
     if (flags and UiTransparent) != 0:
       igFlags = igFlags or ImGuiWindowFlags_NoDecoration
@@ -417,7 +417,7 @@ proc notify*(label, body: string): int =
     typ = ord('k')
   elif strstri(label, "random"):
     typ = ord("weik"[rand(3)])
-  let timeout = if typ == ord('k') or typ == ord('i'): 3.0'f64 else: -1.0'f64
+  let timeout: float64 = if typ == ord('k') or typ == ord('i'): 3 else: -1
   var labelBuf = label
   var bodyBuf = body
   igNotify(cchar(typ), timeout, toCString(labelBuf), toCString(bodyBuf))
@@ -453,7 +453,7 @@ proc caseItem*(label: string; disabled: bool): int =
 
 proc labelWidget(label: string): int =
   if label1Of2(label):
-    igDummy(ImVec2(x: 1.0'f32, y: 1.0'f32))
+    igDummy(ImVec2(x: 1, y: 1))
     result = label2Of2(1)
   else:
     result = 0
@@ -501,7 +501,7 @@ proc text*(label: string; lines: int; value: var string): int =
     var user = InputTextUser(str: rawPtr)
     var labelBuf = label
     let effectiveLines = if lines == 0: 1 else: lines
-    let size = ImVec2(x: -1.0'f32,
+    let size = ImVec2(x: -1,
       y: float32(textLineHeight()) * float32(effectiveLines))
     let changed = igInputTextMultiline(toCString(labelBuf),
       cast[ptr cchar](raw), csize_t(n), size,
@@ -522,7 +522,7 @@ proc buffer*(label: string; value: var string; buflen: int): int =
     if copyLen > 0:
       copyMem(cast[pointer](raw), cast[pointer](readRawData(value)),
         copyLen)
-    let changed = igInputText("##", cast[ptr cchar](raw), csize_t(n), 0'i32,
+    let changed = igInputText("##", cast[ptr cchar](raw), csize_t(n), 0,
       nil, nil)
     value = $cast[cstring](cast[pointer](raw))
     dealloc(cast[pointer](raw))
@@ -552,7 +552,7 @@ proc integer*(label: string; value: var int): int =
   if label1Of2(label):
     var v = cint(value)
     let changed = igDragScalarN("##", ImGuiDataType_S32,
-      cast[pointer](addr v), 1, 1.0'f32, nil, nil, nil, 0)
+      cast[pointer](addr v), 1, 1, nil, nil, nil, 0)
     value = int(v)
     result = label2Of2(if changed: 1 else: 0)
   else:
@@ -562,7 +562,7 @@ proc int2*(label: string; value: var array[2, int]): int =
   if label1Of2(label):
     var tmp: array[2, cint] = [cint(value[0]), cint(value[1])]
     let changed = igDragScalarN("##", ImGuiDataType_S32,
-      cast[pointer](addr tmp[0]), 2, 1.0'f32, nil, nil, nil, 0)
+      cast[pointer](addr tmp[0]), 2, 1, nil, nil, nil, 0)
     value[0] = int(tmp[0])
     value[1] = int(tmp[1])
     result = label2Of2(if changed: 1 else: 0)
@@ -574,7 +574,7 @@ proc int3*(label: string; value: var array[3, int]): int =
     var tmp: array[3, cint] = [cint(value[0]), cint(value[1]),
       cint(value[2])]
     let changed = igDragScalarN("##", ImGuiDataType_S32,
-      cast[pointer](addr tmp[0]), 3, 1.0'f32, nil, nil, nil, 0)
+      cast[pointer](addr tmp[0]), 3, 1, nil, nil, nil, 0)
     value[0] = int(tmp[0])
     value[1] = int(tmp[1])
     value[2] = int(tmp[2])
@@ -585,7 +585,7 @@ proc int3*(label: string; value: var array[3, int]): int =
 proc unsigned*(label: string; value: var uint32): int =
   if label1Of2(label):
     let changed = igDragScalarN("##", ImGuiDataType_U32,
-      cast[pointer](addr value), 1, 1.0'f32, nil, nil, nil, 0)
+      cast[pointer](addr value), 1, 1, nil, nil, nil, 0)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
@@ -593,7 +593,7 @@ proc unsigned*(label: string; value: var uint32): int =
 proc unsigned2*(label: string; value: var array[2, uint32]): int =
   if label1Of2(label):
     let changed = igDragScalarN("##", ImGuiDataType_U32,
-      cast[pointer](addr value[0]), 2, 1.0'f32, nil, nil, nil, 0)
+      cast[pointer](addr value[0]), 2, 1, nil, nil, nil, 0)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
@@ -601,7 +601,7 @@ proc unsigned2*(label: string; value: var array[2, uint32]): int =
 proc unsigned3*(label: string; value: var array[3, uint32]): int =
   if label1Of2(label):
     let changed = igDragScalarN("##", ImGuiDataType_U32,
-      cast[pointer](addr value[0]), 3, 1.0'f32, nil, nil, nil, 0)
+      cast[pointer](addr value[0]), 3, 1, nil, nil, nil, 0)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
@@ -617,25 +617,25 @@ proc boolean*(label: string; b: var bool): int =
 proc percent*(label: string; pct: float32): int =
   if pct != pct:
     if label1Of2(label):
-      igProgressBar(float32(-igGetTime()), ImVec2(x: -1.0'f32, y: 0.0'f32),
+      igProgressBar(float32(-igGetTime()), ImVec2(x: -1, y: 0),
         nil)
       result = label2Of2(0)
     else:
       result = 0
-  elif pct > 100.0'f32:
-    result = percent(label, pct / 1000.0'f32)
-  elif pct > 1.0'f32:
-    result = percent(label, pct / 100.0'f32)
+  elif pct > 100:
+    result = percent(label, pct / 1000)
+  elif pct > 1:
+    result = percent(label, pct / 100)
   else:
     if label1Of2(label):
-      igProgressBar(pct, ImVec2(x: -1.0'f32, y: 0.0'f32), nil)
+      igProgressBar(pct, ImVec2(x: -1, y: 0), nil)
       result = label2Of2(0)
     else:
       result = 0
 
 proc floating*(label: string; value: var float32): int =
   if label1Of2(label):
-    let changed = igDragFloat("##", addr value, 0.005'f32, 0.0'f32, 0.0'f32,
+    let changed = igDragFloat("##", addr value, 0.005, 0, 0,
       "%.3f", 0)
     result = label2Of2(if changed: 1 else: 0)
   else:
@@ -643,29 +643,29 @@ proc floating*(label: string; value: var float32): int =
 
 proc floatabs*(label: string; value: var float32): int =
   result = floating(label, value)
-  if value < 0.0'f32:
-    value = 0.0'f32
+  if value < 0:
+    value = 0
 
 proc float2*(label: string; value: var array[2, float32]): int =
   if label1Of2(label):
-    let changed = igDragFloat2("##", addr value[0], 0.005'f32, 0.0'f32,
-      0.0'f32, "%.3f", 0)
+    let changed = igDragFloat2("##", addr value[0], 0.005, 0,
+      0, "%.3f", 0)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
 
 proc float3*(label: string; value: var array[3, float32]): int =
   if label1Of2(label):
-    let changed = igDragFloat3("##", addr value[0], 0.005'f32, 0.0'f32,
-      0.0'f32, "%.3f", 0)
+    let changed = igDragFloat3("##", addr value[0], 0.005, 0,
+      0, "%.3f", 0)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
 
 proc float4*(label: string; value: var array[4, float32]): int =
   if label1Of2(label):
-    let changed = igDragFloat4("##", addr value[0], 0.005'f32, 0.0'f32,
-      0.0'f32, "%.3f", 0)
+    let changed = igDragFloat4("##", addr value[0], 0.005, 0,
+      0, "%.3f", 0)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
@@ -776,7 +776,7 @@ proc color4*(label: string; color32: var uint32): int =
 proc button*(label: string): int =
   inc ui2GlobalId
   igPushID_Int(cint(ui2GlobalId))
-  result = button2(label, ImVec2(x: -1.0'f32, y: 0.0'f32))
+  result = button2(label, ImVec2(x: -1, y: 0))
   igPopID()
 
 proc buttons*(labels: varargs[string]): int =
@@ -787,10 +787,10 @@ proc buttons*(labels: varargs[string]): int =
   var touched = 0
   if labels.len == 2 and labels[1] == "...":
     igSetNextItemAllowOverlap()
-    if button2(labels[0], ImVec2(x: -1.0'f32, y: 0.0'f32)) != 0:
+    if button2(labels[0], ImVec2(x: -1, y: 0)) != 0:
       touched = 1
-    igSameLine(0.0'f32, 0.0'f32)
-    igSetCursorPosX(igGetCursorPosX() - 20.0'f32)
+    igSameLine(0, 0)
+    igSetCursorPosX(igGetCursorPosX() - 20)
     var lbl = labels[1]
     if igSmallButton(toCString(lbl)):
       touched = 2
@@ -800,11 +800,11 @@ proc buttons*(labels: varargs[string]): int =
     igColumns(cint(labels.len), "##", false)
     var i = 0
     while i < labels.len:
-      if button2(labels[i], ImVec2(x: -1.0'f32, y: 0.0'f32)) != 0:
+      if button2(labels[i], ImVec2(x: -1, y: 0)) != 0:
         touched = i + 1
       igNextColumn()
       inc i
-    igColumns(1'i32, "", false)
+    igColumns(1, "", false)
   igPopID()
   result = touched
 
@@ -814,13 +814,13 @@ proc toolbar*(label: string; labels: varargs[string]): int =
   else:
     if labels.len >= 16:
       os.die("ui2_toolbar() capacity exceeded")
-    igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0.0'f32)
+    igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0)
     var icon = 0
     for i in 0 ..< labels.len:
-      if button2(labels[i], ImVec2(x: 0.0'f32, y: 0.0'f32)) != 0:
+      if button2(labels[i], ImVec2(x: 0, y: 0)) != 0:
         icon = i + 1
       if i < labels.len - 1:
-        igSameLine(0.0'f32, 0.0'f32)
+        igSameLine(0, 0)
     igPopStyleVar(1)
     result = label2Of2(icon)
 
@@ -830,20 +830,20 @@ proc radio*(label: string; selected: var int; labels: varargs[string]): int =
   else:
     if labels.len >= 16:
       os.die("ui2_radio() capacity exceeded")
-    igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0.0'f32)
+    igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0)
     var icon = 0
     for i in 0 ..< labels.len:
       let highlighted = i == selected
       if highlighted:
         igPushStyleColor_Vec4(ImGuiCol_Button,
           igGetStyleColorVec4(ImGuiCol_ButtonActive)[])
-      if button2(labels[i], ImVec2(x: 0.0'f32, y: 0.0'f32)) != 0:
+      if button2(labels[i], ImVec2(x: 0, y: 0)) != 0:
         icon = i + 1
         selected = i
       if highlighted:
         igPopStyleColor(1)
       if i < labels.len - 1:
-        igSameLine(0.0'f32, 0.0'f32)
+        igSameLine(0, 0)
     igPopStyleVar(1)
     result = label2Of2(icon)
 
@@ -851,7 +851,7 @@ proc dialog*(label: string; text: string; choices: int): int =
   var selected = 0
   var labelBuf = label
   let labelC = toCString(labelBuf)
-  if button2(label, ImVec2(x: -1.0'f32, y: 0.0'f32)) != 0:
+  if button2(label, ImVec2(x: -1, y: 0)) != 0:
     igOpenPopup_Str(labelC, 0)
   if igBeginPopupModal(labelC, nil, 0):
     var textBuf = text
@@ -867,7 +867,7 @@ proc dialog*(label: string; text: string; choices: int): int =
       if selected != 0:
         igCloseCurrentPopup()
     else:
-      if button2("Close", ImVec2(x: 0.0'f32, y: 0.0'f32)) != 0:
+      if button2("Close", ImVec2(x: 0, y: 0)) != 0:
         selected = 1
         igCloseCurrentPopup()
     igEndPopup()
@@ -912,10 +912,10 @@ proc bitmask*(label: string; numbits: int; bits: pointer): int =
     let style = igGetStyle()
     let restoreX = style.FramePadding.x
     if numbits > 8:
-      style.FramePadding.x = 0.0'f32
+      style.FramePadding.x = 0
     # KIT UB: numbits > 64 overflows KIT's uintptr_t copy and shifts; keep the
     # 64-bit accumulator and treat bits outside 0..63 as unset.
-    var value: uint64 = 0'u64
+    var value: uint64 = 0
     if nbytes > 0 and nbytes <= 8:
       copyMem(addr value, bits, nbytes)
     var touched = 0
@@ -923,11 +923,11 @@ proc bitmask*(label: string; numbits: int; bits: pointer): int =
     while i < numbits:
       let j = when defined(bigEndian): numbits - 1 - i else: i
       if i > 0:
-        igSameLine(0.0'f32, 0.0'f32)
+        igSameLine(0, 0)
       igPushID_Int(cint(i))
       let bitMask = if j >= 0 and j < 64: 1'u64 shl uint64(j)
-        else: 0'u64
-      let bitText = if (value and bitMask) != 0'u64: "1" else: "0"
+        else: 0
+      let bitText = if (value and bitMask) != 0: "1" else: "0"
       var bitBuf = bitText
       if igSmallButton(toCString(bitBuf)):
         touched = i + 1
@@ -967,15 +967,15 @@ proc list*(label: string; selected: var int; items: openArray[string]): int =
 
 proc separator*(label: string): int =
   uiHue = (uiHue + 1) mod 7
-  let color = ImColor_HSV(float32(uiHue) / 7.0'f32, 0.7'f32, 0.7'f32,
-    1.0'f32)
+  let color = ImColor_HSV(float32(uiHue) / 7, 0.7, 0.7,
+    1)
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
   if label.len > 0 and ui2Filter.len > 0 and not strstri(label, ui2Filter):
     result = 0
   else:
     let font = uiFontHandle(1)
     if font != nil:
-      igPushFont(font, 0.0'f32)
+      igPushFont(font, 0)
     var labelBuf = label
     igSeparatorText(toCString(labelBuf))
     if font != nil:
@@ -984,8 +984,8 @@ proc separator*(label: string): int =
 
 proc section*(label: string): int =
   uiHue = (uiHue + 1) mod 7
-  let color = ImColor_HSV(float32(uiHue) / 7.0'f32, 0.7'f32, 0.7'f32,
-    1.0'f32)
+  let color = ImColor_HSV(float32(uiHue) / 7, 0.7, 0.7,
+    1)
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
   inc ui2GlobalId
   igPushID_Int(cint(ui2GlobalId))
@@ -1027,7 +1027,7 @@ proc active*(): int =
 
 proc slider*(label: string; value: var float32): int =
   if label1Of2(label):
-    let changed = igSliderFloat("##", addr value, 0.0'f32, 1.0'f32, "%.2f",
+    let changed = igSliderFloat("##", addr value, 0, 1, "%.2f",
       Ui2SliderFlags)
     result = label2Of2(if changed: 1 else: 0)
   else:
@@ -1041,15 +1041,15 @@ proc slider2*(label: string; pct: var float32; caption: string): int =
     let area = igGetContentRegionAvail()
     var ret = 0
     var capBuf = caption
-    igProgressBar(pct, ImVec2(x: -1.0'f32, y: 0.0'f32), toCString(capBuf))
+    igProgressBar(pct, ImVec2(x: -1, y: 0), toCString(capBuf))
     if igIsItemHovered(0) and mouseHeld('l'):
       let click = igGetMousePos()
       let src = igGetItemRectMin()
-      pct = (click.x - src.x) / (area.x - 2.0'f32)
-      if pct < 0.0'f32:
-        pct = 0.0'f32
-      elif pct > 1.0'f32:
-        pct = 1.0'f32
+      pct = (click.x - src.x) / (area.x - 2)
+      if pct < 0:
+        pct = 0
+      elif pct > 1:
+        pct = 1
       ret = 1
     result = label2Of2(ret)
 
@@ -1068,18 +1068,18 @@ proc collapse*(label, id: string): int =
   if not label1Of2(""):
     result = 0
   else:
-    igIndent(12.0'f32)
+    igIndent(12)
     var idBuf = id
     var labelBuf = label
     let ret = igTreeNodeEx_StrStr(toCString(idBuf),
       ImGuiTreeNodeFlags_CollapsingHeader, "%s", toCString(labelBuf))
-    igIndent(-12.0'f32)
+    igIndent(-12)
     if ret:
-      igIndent(4.0'f32)
+      igIndent(4)
     result = label2Of2(if ret: 1 else: 0)
 
 proc collapseEnd*(): int =
-  igIndent(-4.0'f32)
+  igIndent(-4)
   result = 0
 
 proc demo*(doWindows: int): int =

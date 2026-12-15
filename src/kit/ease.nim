@@ -8,119 +8,119 @@ import std/math
 # fdlibm-style float32 routines instead of calling C libm; the tested curve
 # values match the C formulas bit for bit.
 
-const C_PI = 3.1415926535897932384626433832795'f32
+const C_PI: float32 = 3.1415926535897932384626433832795
 
-func easeZero(t: float32): float32 = 0'f32
-func easeOne(t: float32): float32 = 1'f32
+func easeZero(t: float32): float32 = 0
+func easeOne(t: float32): float32 = 1
 func easeLinear(t: float32): float32 = t
 
 func easeOutSine(t: float32): float32 =
-  sin(t * (C_PI * 0.5'f32))
+  sin(t * (C_PI * 0.5))
 func easeOutQuad(t: float32): float32 =
-  -(t * (t - 2'f32))
+  -(t * (t - 2))
 func easeOutCubic(t: float32): float32 =
-  let f = t - 1'f32
-  f * f * f + 1'f32
+  let f = t - 1
+  f * f * f + 1
 func easeOutQuart(t: float32): float32 =
-  let f = t - 1'f32
-  f * f * f * (1'f32 - t) + 1'f32
+  let f = t - 1
+  f * f * f * (1 - t) + 1
 func easeOutQuint(t: float32): float32 =
-  let f = t - 1'f32
-  f * f * f * f * f + 1'f32
+  let f = t - 1
+  f * f * f * f * f + 1
 func easeOutExpo(t: float32): float32 =
-  if t >= 1'f32: t else: 1'f32 - pow(2'f32, -10'f32 * t)
+  if t >= 1: t else: 1 - pow(2, -10 * t)
 func easeOutCirc(t: float32): float32 =
-  sqrt((2'f32 - t) * t)
+  sqrt((2 - t) * t)
 func easeOutBack(t: float32): float32 =
-  let f = 1'f32 - t
-  1'f32 - (f * f * f - f * sin(f * C_PI))
+  let f = 1 - t
+  1 - (f * f * f - f * sin(f * C_PI))
 func easeOutElastic(t: float32): float32 =
-  sin(-13'f32 * (C_PI * 0.5'f32) * (t + 1'f32)) *
-    pow(2'f32, -10'f32 * t) + 1'f32
+  sin(-13 * (C_PI * 0.5) * (t + 1)) *
+    pow(2, -10 * t) + 1
 func easeOutBounce(t: float32): float32 =
-  if t < 4'f32 / 11'f32:
-    (121'f32 * t * t) / 16'f32
-  elif t < 8'f32 / 11'f32:
-    (363'f32 / 40'f32 * t * t) - (99'f32 / 10'f32 * t) + 17'f32 / 5'f32
-  elif t < 9'f32 / 10'f32:
-    (4356'f32 / 361'f32 * t * t) - (35442'f32 / 1805'f32 * t) +
-      16061'f32 / 1805'f32
+  if t < 4 / 11:
+    (121 * t * t) / 16
+  elif t < 8 / 11:
+    (363 / 40 * t * t) - (99 / 10 * t) + 17 / 5
+  elif t < 9 / 10:
+    (4356 / 361 * t * t) - (35442 / 1805 * t) +
+      16061 / 1805
   else:
-    (54'f32 / 5'f32 * t * t) - (513'f32 / 25'f32 * t) + 268'f32 / 25'f32
+    (54 / 5 * t * t) - (513 / 25 * t) + 268 / 25
 
 func easeInSine(t: float32): float32 =
-  1'f32 + sin((t - 1'f32) * (C_PI * 0.5'f32))
+  1 + sin((t - 1) * (C_PI * 0.5))
 func easeInQuad(t: float32): float32 = t * t
 func easeInCubic(t: float32): float32 = t * t * t
 func easeInQuart(t: float32): float32 = t * t * t * t
 func easeInQuint(t: float32): float32 = t * t * t * t * t
 func easeInExpo(t: float32): float32 =
-  if t <= 0'f32: t else: pow(2'f32, 10'f32 * (t - 1'f32))
+  if t <= 0: t else: pow(2, 10 * (t - 1))
 func easeInCirc(t: float32): float32 =
-  1'f32 - sqrt(1'f32 - (t * t))
+  1 - sqrt(1 - (t * t))
 func easeInBack(t: float32): float32 =
   t * t * t - t * sin(t * C_PI)
 func easeInElastic(t: float32): float32 =
-  sin(13'f32 * (C_PI * 0.5'f32) * t) * pow(2'f32, 10'f32 * (t - 1'f32))
+  sin(13 * (C_PI * 0.5) * t) * pow(2, 10 * (t - 1))
 func easeInBounce(t: float32): float32 =
-  1'f32 - easeOutBounce(1'f32 - t)
+  1 - easeOutBounce(1 - t)
 
 func easeInoutSine(t: float32): float32 =
-  0.5'f32 * (1'f32 - cos(t * C_PI))
+  0.5 * (1 - cos(t * C_PI))
 func easeInoutQuad(t: float32): float32 =
-  if t < 0.5'f32: 2'f32 * t * t else: (-2'f32 * t * t) + (4'f32 * t) - 1'f32
+  if t < 0.5: 2 * t * t else: (-2 * t * t) + (4 * t) - 1
 func easeInoutCubic(t: float32): float32 =
-  if t < 0.5'f32:
-    4'f32 * t * t * t
+  if t < 0.5:
+    4 * t * t * t
   else:
-    let f = (2'f32 * t) - 2'f32
-    0.5'f32 * f * f * f + 1'f32
+    let f = (2 * t) - 2
+    0.5 * f * f * f + 1
 func easeInoutQuart(t: float32): float32 =
-  if t < 0.5'f32:
-    8'f32 * t * t * t * t
+  if t < 0.5:
+    8 * t * t * t * t
   else:
-    let f = t - 1'f32
-    -8'f32 * f * f * f * f + 1'f32
+    let f = t - 1
+    -8 * f * f * f * f + 1
 func easeInoutQuint(t: float32): float32 =
-  if t < 0.5'f32:
-    16'f32 * t * t * t * t * t
+  if t < 0.5:
+    16 * t * t * t * t * t
   else:
-    let f = (2'f32 * t) - 2'f32
-    0.5'f32 * f * f * f * f * f + 1'f32
+    let f = (2 * t) - 2
+    0.5 * f * f * f * f * f + 1
 func easeInoutExpo(t: float32): float32 =
-  if t <= 0'f32 or t >= 1'f32:
+  if t <= 0 or t >= 1:
     t
-  elif t < 0.5'f32:
-    0.5'f32 * pow(2'f32, (20'f32 * t) - 10'f32)
+  elif t < 0.5:
+    0.5 * pow(2, (20 * t) - 10)
   else:
-    -0.5'f32 * pow(2'f32, (-20'f32 * t) + 10'f32) + 1'f32
+    -0.5 * pow(2, (-20 * t) + 10) + 1
 func easeInoutCirc(t: float32): float32 =
-  if t < 0.5'f32:
-    0.5'f32 * (1'f32 - sqrt(1'f32 - 4'f32 * (t * t)))
+  if t < 0.5:
+    0.5 * (1 - sqrt(1 - 4 * (t * t)))
   else:
-    0.5'f32 * (sqrt(-((2'f32 * t) - 3'f32) * ((2'f32 * t) - 1'f32)) + 1'f32)
+    0.5 * (sqrt(-((2 * t) - 3) * ((2 * t) - 1)) + 1)
 func easeInoutBack(t: float32): float32 =
-  if t < 0.5'f32:
-    let f = 2'f32 * t
-    0.5'f32 * (f * f * f - f * sin(f * C_PI))
+  if t < 0.5:
+    let f = 2 * t
+    0.5 * (f * f * f - f * sin(f * C_PI))
   else:
-    let f = 1'f32 - (2'f32 * t - 1'f32)
-    0.5'f32 * (1'f32 - (f * f * f - f * sin(f * C_PI))) + 0.5'f32
+    let f = 1 - (2 * t - 1)
+    0.5 * (1 - (f * f * f - f * sin(f * C_PI))) + 0.5
 func easeInoutElastic(t: float32): float32 =
-  if t < 0.5'f32:
-    0.5'f32 * sin(13'f32 * (C_PI * 0.5'f32) * (2'f32 * t)) *
-      pow(2'f32, 10'f32 * ((2'f32 * t) - 1'f32))
+  if t < 0.5:
+    0.5 * sin(13 * (C_PI * 0.5) * (2 * t)) *
+      pow(2, 10 * ((2 * t) - 1))
   else:
-    0.5'f32 * (sin(-13'f32 * (C_PI * 0.5'f32) * ((2'f32 * t - 1'f32) + 1'f32)) *
-      pow(2'f32, -10'f32 * (2'f32 * t - 1'f32)) + 2'f32)
+    0.5 * (sin(-13 * (C_PI * 0.5) * ((2 * t - 1) + 1)) *
+      pow(2, -10 * (2 * t - 1)) + 2)
 func easeInoutBounce(t: float32): float32 =
-  if t < 0.5'f32: 0.5'f32 * easeInBounce(t * 2'f32)
-  else: 0.5'f32 * easeOutBounce(t * 2'f32 - 1'f32) + 0.5'f32
+  if t < 0.5: 0.5 * easeInBounce(t * 2)
+  else: 0.5 * easeOutBounce(t * 2 - 1) + 0.5
 func easeInoutPerlin(t: float32): float32 =
   let t3 = t * t * t
   let t4 = t3 * t
   let t5 = t4 * t
-  6'f32 * t5 - 15'f32 * t4 + 10'f32 * t3
+  6 * t5 - 15 * t4 + 10 * t3
 
 # KIT's ease_ping table. Empty names are its NULL sentinels; the start index
 # shortcut skips directly to the out.*, in.* or inout.* group.
@@ -174,7 +174,7 @@ func evalEase(index: int; t: float32): float32 =
   else: t
 
 proc ping*(t01: float32; fn: string): float32 =
-  let t = if t01 < 0'f32: 0'f32 elif t01 > 1'f32: 1'f32 else: t01
+  let t: float32 = if t01 < 0: 0 elif t01 > 1: 1 else: t01
   # KIT reads fn[2] without a length check; treat a short name as not "inout".
   var i = 0
   if fn.len >= 2 and fn[0] == 'o' and fn[1] == 'u':
@@ -196,13 +196,13 @@ proc ping*(t01: float32; fn: string): float32 =
       inc i
 
 proc pong*(t01: float32; fn: string): float32 =
-  1'f32 - ping(t01, fn)
+  1 - ping(t01, fn)
 
 proc pingpong*(t01: float32; fn1, fn2: string): float32 =
-  if t01 < 0.5'f32:
-    ping(t01 * 2'f32, fn1)
+  if t01 < 0.5:
+    ping(t01 * 2, fn1)
   else:
-    ping(1'f32 - (t01 - 0.5'f32) * 2'f32, fn2)
+    ping(1 - (t01 - 0.5) * 2, fn2)
 
 proc pongping*(t01: float32; fn1, fn2: string): float32 =
-  1'f32 - pingpong(t01, fn1, fn2)
+  1 - pingpong(t01, fn1, fn2)

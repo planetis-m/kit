@@ -84,11 +84,11 @@ template a*(v: Float4): float32 = v.w
 template `a=`*(v: var Float4; value: float32) = v.w = value
 
 const
-  Uint24Max*: Uint24 = 0xFFFFFF'u32
+  Uint24Max*: Uint24 = 0xFFFFFF
   Uint53Max*: Uint53 = 0x1FFFFFFFFFFFFF'u64
 
 proc uint24*(v: uint64): Uint24 =
-  result = uint32(v and 0xFFFFFF'u64)
+  result = uint32(v and 0xFFFFFF)
 
 proc uint53*(v: uint64): Uint53 =
   result = v and 0x1FFFFFFFFFFFFF'u64

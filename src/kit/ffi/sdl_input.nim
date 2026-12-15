@@ -342,7 +342,7 @@ const
   SDL_BUTTON_X2MASK* = 16'u32
 
 proc SDL_BUTTON_MASK*(x: uint32): uint32 {.inline.} =
-  result = 1'u32 shl (x - 1'u32)
+  result = 1'u32 shl (x - 1)
 
 # Keyboard names
 proc SDL_GetScancodeFromName*(name: cstring): SDL_Scancode

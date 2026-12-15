@@ -14,7 +14,7 @@ let cmdLine {.importc: "cmdLine".}: CmdLine
 var window {.noinit.}: nil ptr SDL_Window
 var renderer {.noinit.}: nil ptr SDL_Renderer
 var frames = 0
-var initArgc = 0'i32
+var initArgc: int32 = 0
 var sawQuitEvent = false
 var quitRan = false
 
@@ -23,7 +23,7 @@ proc appInit(appstate: ptr pointer; argc: cint; argv: SDL_Argv): SDL_AppResult {
   discard argv
   initArgc = argc
   assert SDL_Init(SDL_INIT_VIDEO)
-  assert SDL_CreateWindowAndRenderer("callbacks", 320, 240, 0'u64,
+  assert SDL_CreateWindowAndRenderer("callbacks", 320, 240, 0,
     addr window, addr renderer)
   assert window != nil
   assert renderer != nil
@@ -56,7 +56,7 @@ proc appQuit(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
 let rc = SDL_EnterAppMainCallbacks(cmdCount, cast[SDL_Argv](cmdLine),
   appInit, appIterate, appEvent, appQuit)
 assert rc == 0
-assert initArgc >= 1'i32
+assert initArgc >= 1
 assert frames == 10
 assert sawQuitEvent
 assert quitRan

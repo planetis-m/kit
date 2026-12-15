@@ -29,13 +29,13 @@ proc entry3(ev: Event) =
     echo "3rd entrypoint in this file. classic/blocking main loop that:"
     echo "- wont run on emscripten"
     echo "- will freeze rendering and audio while app is being dragged or resized"
-    if not render.open(640, 480, 0.75'f32, 0'u64):
+    if not render.open(640, 480, 0.75, 0):
       app.quit(-1)
     while kit.loop(true):
-      if keyboard.down("F5") > 0.0'f32:
+      if keyboard.down("F5") > 0:
         app.reload()
-      if keyboard.down("escape") > 0.0'f32 or
-          (keyboard.down("F4") > 0.0'f32 and keyboard.held("alt") > 0.0'f32):
+      if keyboard.down("escape") > 0 or
+          (keyboard.down("F4") > 0 and keyboard.held("alt") > 0):
         app.quit(0)
 
       render.clear(color.hex("#102"))
@@ -48,17 +48,17 @@ proc entry4(ev: Event) =
     echo "4th entrypoint in this file. this one is event based and thus:"
     echo "- can run on emscripten"
     echo "- rendering and audio will work even while window is being dragged or resized"
-    if not render.open(640, 480, 0.75'f32, 0'u64):
+    if not render.open(640, 480, 0.75, 0):
       app.quit(-1)
   let emitPtr = ev.emit
   if emitPtr != nil:
     if emitPtr.`type` == SDL_EVENT_QUIT:
       app.quit(0)
-  if ev.tick > 0.0'f32:
-    if keyboard.down("F5") > 0.0'f32:
+  if ev.tick > 0:
+    if keyboard.down("F5") > 0:
       app.reload()
-    if keyboard.down("escape") > 0.0'f32 or
-        (keyboard.down("F4") > 0.0'f32 and keyboard.held("alt") > 0.0'f32):
+    if keyboard.down("escape") > 0 or
+        (keyboard.down("F4") > 0 and keyboard.held("alt") > 0):
       app.quit(0)
 
     render.clear(color.hex("#102"))

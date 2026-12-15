@@ -81,14 +81,14 @@ proc memory*(): int =
   result = int(SDL_GetSystemRAM())
 
 proc storage*(): int =
-  var bytes = 0'u64
+  var bytes: uint64 = 0
   let path = SDL_GetPrefPath("org", "app")
   if path != nil:
     var st {.noinit.}: Statvfs
-    if statvfs(cast[cstring](path), addr st) == 0'i32:
+    if statvfs(cast[cstring](path), addr st) == 0:
       bytes = uint64(st.f_bavail) * uint64(st.f_frsize)
     SDL_free(path)
-  result = int((bytes div 1024'u64) div 1024'u64)
+  result = int((bytes div 1024) div 1024)
 
 proc name*(): string =
   let p = SDL_GetPlatform()
@@ -122,10 +122,10 @@ func ansiEscape(code: int): string =
 
 func hex4(v: uint64): string =
   result = ""
-  result.add HexDigits[int((v shr 12) and 0xF'u64)]
-  result.add HexDigits[int((v shr 8) and 0xF'u64)]
-  result.add HexDigits[int((v shr 4) and 0xF'u64)]
-  result.add HexDigits[int(v and 0xF'u64)]
+  result.add HexDigits[int((v shr 12) and 0xF)]
+  result.add HexDigits[int((v shr 8) and 0xF)]
+  result.add HexDigits[int((v shr 4) and 0xF)]
+  result.add HexDigits[int(v and 0xF)]
 
 func formatTimestamp(clk: float64): string =
   let s = formatFloat(clk, ffDecimal, 2)
@@ -165,7 +165,7 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
     line.add trace(16)
     line.add "\e[6m"
     inc pos
-  line.add hex4(thread.self() and 0xFFFF'u64)
+  line.add hex4(thread.self() and 0xFFFF)
   line.add ' '
   line.add formatTimestamp(clk)
   line.add ' '
@@ -191,7 +191,7 @@ proc log*(msg: string) =
     SDL_SetLogOutputFunction(osLogger, nil)
   var m = msg
   let mc = toCString(m)
-  SDL_LogMessage(0'i32, SDL_LOG_PRIORITY_INFO, "%s", mc)
+  SDL_LogMessage(0, SDL_LOG_PRIORITY_INFO, "%s", mc)
   # KIT bug: KIT calls puts(SDL_GetError()) after every log line.
   let err = SDL_GetError()
   if err == nil:

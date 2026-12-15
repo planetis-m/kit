@@ -20,9 +20,9 @@ proc renderScene(rt: nil ptr SDL_GPUTexture) =
   ct.texture = rt
   ct.load_op = SDL_GPU_LOADOP_CLEAR
   ct.store_op = SDL_GPU_STOREOP_STORE
-  ct.clear_color = SDL_FColor(r: 0.10'f32, g: 0.30'f32, b: 0.50'f32,
-    a: 1.0'f32)
-  let rp = SDL_BeginGPURenderPass(cmdbuf, addr ct, 1'u32, nil)
+  ct.clear_color = SDL_FColor(r: 0.10, g: 0.30, b: 0.50,
+    a: 1)
+  let rp = SDL_BeginGPURenderPass(cmdbuf, addr ct, 1, nil)
   # ... replace with your real scene draw calls ...
   SDL_EndGPURenderPass(rp)
   discard SDL_SubmitGPUCommandBuffer(cmdbuf)
@@ -32,13 +32,13 @@ proc renderScene(rt: nil ptr SDL_GPUTexture) =
 var fxaaPass = 0
 var vhsPass = 0
 var vignettePass = 0
-var elapsedSec = 0.0'f32
+var elapsedSec: float32 = 0
 var postfxOpen = 1
 
 proc demo(ev: Event) =
   # --- init
   if ev.init:
-    if not render.open(1280, 720, 0.85'f32, 0'u64):
+    if not render.open(1280, 720, 0.85, 0):
       app.quit(-1)
     discard window.title("kit.fx demo")
 
@@ -57,11 +57,11 @@ proc demo(ev: Event) =
     # vhs:      u[0] = { time, noise_str, jitter, color_bleed }
     # vignette: u[0] = { radius, softness, strength, _ }
     # fxaa:     u[0] = { 1/w, 1/h, _, _ }  (updated per frame)
-    var vhsUniform: array[4, float32] = [0.0'f32, 0.05'f32, 0.005'f32,
-      0.003'f32]
+    var vhsUniform: array[4, float32] = [0, 0.05, 0.005,
+      0.003]
     discard fx.uniform(vhsPass, 0, addr vhsUniform)
-    var vignetteUniform: array[4, float32] = [0.75'f32, 0.45'f32, 0.8'f32,
-      0.0'f32]
+    var vignetteUniform: array[4, float32] = [0.75, 0.45, 0.8,
+      0]
     discard fx.uniform(vignettePass, 0, addr vignetteUniform)
 
     discard fx.enable(fxaaPass, 0) # off by default; toggle with F
@@ -91,7 +91,7 @@ proc demo(ev: Event) =
           discard
 
   # --- tick (variable dt)
-  if ev.tick > 0.0'f32:
+  if ev.tick > 0:
     let sz = render.size()
     elapsedSec += ev.tick
 
@@ -103,8 +103,8 @@ proc demo(ev: Event) =
     discard fx.uniform(vhsPass, 0, vhsU)
 
     # update inv_resolution for FXAA (u[0].xy)
-    var fxaaUniform: array[4, float32] = [1.0'f32 / sz.w, 1.0'f32 / sz.h,
-      0.0'f32, 0.0'f32]
+    var fxaaUniform: array[4, float32] = [1 / sz.w, 1 / sz.h,
+      0, 0]
     discard fx.uniform(fxaaPass, 0, addr fxaaUniform)
 
     # --- render
@@ -118,8 +118,8 @@ proc demo(ev: Event) =
       renderScene(sceneRt)
     else:
       # No postfx: draw directly via SDL_Renderer as normal
-      discard SDL_SetRenderDrawColor(render.handle(), 25'u8, 76'u8, 127'u8,
-        255'u8)
+      discard SDL_SetRenderDrawColor(render.handle(), 25, 76, 127,
+        255)
       discard SDL_RenderClear(render.handle())
 
     # 3. run FX chain + blit result into SDL_Renderer framebuffer

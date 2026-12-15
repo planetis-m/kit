@@ -32,11 +32,11 @@ proc hex*(s: string): uint32 =
     let a = if charAt(s, 4) != 0:
       uint8((hval(s, 4) * 0x11) and 0xFF)
     else:
-      255'u8
+      255
     result = packRgba(r, g, b, a)
   elif not (charAt(s, 0) == ord('#') and
       (charAt(s, 7) == 0 or charAt(s, 9) == 0)):
-    result = 0'u32
+    result = 0
   else:
     let r = uint8((hval(s, 1) * 16 + hval(s, 2)) and 0xFF)
     let g = uint8((hval(s, 3) * 16 + hval(s, 4)) and 0xFF)
@@ -44,20 +44,20 @@ proc hex*(s: string): uint32 =
     let a = if charAt(s, 7) != 0:
       uint8((hval(s, 7) * 16 + hval(s, 8)) and 0xFF)
     else:
-      255'u8
+      255
     result = packRgba(r, g, b, a)
 
 # C converts a float to uint8_t without a range check (undefined outside
 # 0..255); clamp to the nearest valid value and truncate toward zero.
 func toByte(x: float32): uint8 =
-  if x <= 0.0'f32:
-    result = 0'u8
-  elif x >= 255.0'f32:
-    result = 255'u8
-  elif x > 0.0'f32:
+  if x <= 0:
+    result = 0
+  elif x >= 255:
+    result = 255
+  elif x > 0:
     result = uint8(x)
   else:
-    result = 0'u8
+    result = 0
 
 proc hsva*(h, s, v, a: float32): uint32 =
   let hb = int(toByte(h))
@@ -87,15 +87,15 @@ proc hsva*(h, s, v, a: float32): uint32 =
   result = packRgba(uint8(rr), uint8(gg), uint8(bb), toByte(a))
 
 proc hsv*(h, s, v: float32): uint32 =
-  result = hsva(h, s, v, 255.0'f32)
+  result = hsva(h, s, v, 255)
 
 proc rgba*(r, g, b, a: float32): uint32 =
   result = packRgba(toByte(r), toByte(g), toByte(b), toByte(a))
 
 proc rgb*(r, g, b: float32): uint32 =
-  result = rgba(r, g, b, 255.0'f32)
+  result = rgba(r, g, b, 255)
 
-proc r*(c: uint32): uint8 = uint8(c and 0xFF'u32)
-proc g*(c: uint32): uint8 = uint8((c shr 8) and 0xFF'u32)
-proc b*(c: uint32): uint8 = uint8((c shr 16) and 0xFF'u32)
-proc a*(c: uint32): uint8 = uint8((c shr 24) and 0xFF'u32)
+proc r*(c: uint32): uint8 = uint8(c and 0xFF)
+proc g*(c: uint32): uint8 = uint8((c shr 8) and 0xFF)
+proc b*(c: uint32): uint8 = uint8((c shr 16) and 0xFF)
+proc a*(c: uint32): uint8 = uint8((c shr 24) and 0xFF)

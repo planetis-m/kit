@@ -16,7 +16,7 @@ proc cmpStri(x, y: string): int =
 proc listDir(filter: string; useFilter: bool): seq[string] =
   result = @[]
   if storage == nil:
-    storage = SDL_OpenTitleStorage(nil, 0'u32)
+    storage = SDL_OpenTitleStorage(nil, 0)
     if storage == nil:
       let err = SDL_GetError()
       if err == nil:
@@ -27,7 +27,7 @@ proc listDir(filter: string; useFilter: bool): seq[string] =
     var pattern: nil cstring = "*"
     if useFilter and filter.find("**") >= 0:
       pattern = nil
-    var results = SDL_GlobStorageDirectory(storage, "", pattern, 0'u32, nil)
+    var results = SDL_GlobStorageDirectory(storage, "", pattern, 0, nil)
     if results != nil:
       var i = 0
       while results[i] != nil:

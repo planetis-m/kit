@@ -20,11 +20,11 @@ type
 
 proc getTitlebarButtons(windowWidth: int): TitlebarButtons =
   result = TitlebarButtons(
-    close: SDL_Rect(x: cint(windowWidth - ButtonWidth), y: 0'i32,
+    close: SDL_Rect(x: cint(windowWidth - ButtonWidth), y: 0,
       w: cint(ButtonWidth), h: cint(ButtonHeight)),
-    maximize: SDL_Rect(x: cint(windowWidth - ButtonWidth * 2), y: 0'i32,
+    maximize: SDL_Rect(x: cint(windowWidth - ButtonWidth * 2), y: 0,
       w: cint(ButtonWidth), h: cint(ButtonHeight)),
-    minimize: SDL_Rect(x: cint(windowWidth - ButtonWidth * 3), y: 0'i32,
+    minimize: SDL_Rect(x: cint(windowWidth - ButtonWidth * 3), y: 0,
       w: cint(ButtonWidth), h: cint(ButtonHeight)))
 
 # ----------------------------------------------------------------------------
@@ -89,12 +89,12 @@ proc handleTitlebarClick(hwnd: nil ptr SDL_Window; x, y, clicks: int) =
   let btns = getTitlebarButtons(int(w))
 
   if SDL_PointInRect(addr p, addr btns.minimize):
-    discard window.maximize(0.0'f32) # minimize
+    discard window.maximize(0) # minimize
   elif SDL_PointInRect(addr p, addr btns.maximize) or
       (y < TitlebarHeight and clicks == 2): # if button clicked, or double-clicked titlebar
     # if maximized, restore; else maximize
     let state = window.maximize()
-    discard window.maximize(if state >= 1.0'f32: 0.5'f32 else: 1.0'f32)
+    discard window.maximize(if state >= 1: 0.5'f32 else: 1'f32)
   elif SDL_PointInRect(addr p, addr btns.close):
     app.quit(0)
 
@@ -110,29 +110,29 @@ proc visualize() =
 
   # Background
   let r = render.handle()
-  discard SDL_SetRenderDrawColor(r, 30'u8, 30'u8, 30'u8, 255'u8)
+  discard SDL_SetRenderDrawColor(r, 30, 30, 30, 255)
   discard SDL_RenderClear(r)
 
   # Titlebar
-  var title = SDL_FRect(x: 0.0'f32, y: 0.0'f32, w: float32(w),
+  var title = SDL_FRect(x: 0, y: 0, w: float32(w),
     h: float32(TitlebarHeight))
-  discard SDL_SetRenderDrawColor(r, 45'u8, 45'u8, 45'u8, 255'u8)
+  discard SDL_SetRenderDrawColor(r, 45, 45, 45, 255)
   discard SDL_RenderFillRect(r, addr title)
 
   # Buttons
   var b1 = SDL_FRect(x: float32(btns.close.x), y: float32(btns.close.y),
     w: float32(btns.close.w), h: float32(btns.close.h))
-  discard SDL_SetRenderDrawColor(r, 200'u8, 80'u8, 80'u8, 255'u8) # close
+  discard SDL_SetRenderDrawColor(r, 200, 80, 80, 255) # close
   discard SDL_RenderFillRect(r, addr b1)
 
   var b2 = SDL_FRect(x: float32(btns.maximize.x), y: float32(btns.maximize.y),
     w: float32(btns.maximize.w), h: float32(btns.maximize.h))
-  discard SDL_SetRenderDrawColor(r, 80'u8, 200'u8, 120'u8, 255'u8) # maximize
+  discard SDL_SetRenderDrawColor(r, 80, 200, 120, 255) # maximize
   discard SDL_RenderFillRect(r, addr b2)
 
   var b3 = SDL_FRect(x: float32(btns.minimize.x), y: float32(btns.minimize.y),
     w: float32(btns.minimize.w), h: float32(btns.minimize.h))
-  discard SDL_SetRenderDrawColor(r, 200'u8, 200'u8, 80'u8, 255'u8) # minimize
+  discard SDL_SetRenderDrawColor(r, 200, 200, 80, 255) # minimize
   discard SDL_RenderFillRect(r, addr b3)
 
   discard SDL_RenderPresent(r)
@@ -167,7 +167,7 @@ proc demo(ev: Event) =
                           int(emitPtr.button.y),
                           int(emitPtr.button.clicks))
 
-  if ev.tick > 0.0'f32:
+  if ev.tick > 0:
     visualize()
 
 app.main(demo, "01_undecorated.c")

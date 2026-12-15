@@ -27,23 +27,23 @@ proc main() {.raises.} =
   # beep on Linux spawns paplay asynchronously; silence the shell's stderr
   # while it starts so the test itself prints nothing but ok.
   flushFile(stdout)
-  assert posix.dup2(2'i32, 4'i32) == 4'i32
+  assert posix.dup2(2, 4) == 4
   let nullFd = posix.open("/dev/null", posix.O_WRONLY)
-  assert nullFd >= 0'i32
-  assert posix.dup2(nullFd, 2'i32) == 2'i32
+  assert nullFd >= 0
+  assert posix.dup2(nullFd, 2) == 2
   discard posix.close(nullFd)
   os.beep()
-  sleep.ms(20.0'f64)
-  assert posix.dup2(4'i32, 2'i32) == 2'i32
-  discard posix.close(4'i32)
+  sleep.ms(20)
+  assert posix.dup2(4, 2) == 2
+  discard posix.close(4)
 
   # logging: redirect stdout to a file and check the exact logger format
-  assert posix.dup2(1'i32, 3'i32) == 3'i32
+  assert posix.dup2(1, 3) == 3
   var capC = capPath
   let capFd = posix.open(capC.toCString,
     posix.O_WRONLY or posix.O_CREAT or posix.O_TRUNC, posix.Mode(0o600))
-  assert capFd >= 0'i32
-  assert posix.dup2(capFd, 1'i32) == 1'i32
+  assert capFd >= 0
+  assert posix.dup2(capFd, 1) == 1
   discard posix.close(capFd)
 
   os.log("plain message")
@@ -52,8 +52,8 @@ proc main() {.raises.} =
   os.log("!bang")
   flushFile(stdout)
 
-  assert posix.dup2(3'i32, 1'i32) == 1'i32
-  discard posix.close(3'i32)
+  assert posix.dup2(3, 1) == 1
+  discard posix.close(3)
   let captured = file.read(capPath)
   assert captured.startsWith("\e[0m")
   assert captured.find(" plain message\e[0m\n\n") >= 0

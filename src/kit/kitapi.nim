@@ -8,16 +8,16 @@ import kit/elapsed
 import kit/window
 
 var kitFps = 0
-var kitDt = 0.0'f32
-var kitFrequency = 0.0'f32
+var kitDt: float32 = 0
+var kitFrequency: float32 = 0
 
-var loopThen = 0.0'f64
-var loopAccumulator = 0.0'f64
-var loopFps0 = 0'u32
-var loopFps1 = 0'u32
-var loopFpsCount = 0'u32
-var loopOld = 0.0'f64
-var loopHorizon = 0.0'f64
+var loopThen: float64 = 0
+var loopAccumulator: float64 = 0
+var loopFps0: uint32 = 0
+var loopFps1: uint32 = 0
+var loopFpsCount: uint32 = 0
+var loopOld: float64 = 0
+var loopHorizon: float64 = 0
 var loopInitialized = false
 
 # Frame-timing state shared with render.vsync/fps/delta and kit.loop.
@@ -66,22 +66,22 @@ proc loop*(pumps: bool): bool =
   let now = elapsed.ss()
 
   # frame limiter/locker: targetfps [-1=adaptive] [0=off] [1=vsync] [>1=Nth capped]
-  if timingFrequency() > 1.0'f32:
+  if timingFrequency() > 1:
     let dtRaw = now - loopThen
     loopThen = now
     var dt = dtRaw
-    if dt > 1.0'f64:
-      dt = 1.0'f64
+    if dt > 1:
+      dt = 1
     setTimingDt(float32(dt))
     loopAccumulator += float64(timingDt())
-    let target = 1.0'f64 / float64(timingFrequency())
+    let target = 1 / float64(timingFrequency())
     if loopAccumulator < target:
       let sleepSec = target - loopAccumulator
-      if sleepSec > 0.001'f64:
-        SDL_DelayPrecise(uint64(sleepSec * 1000000000.0'f64))
+      if sleepSec > 0.001:
+        SDL_DelayPrecise(uint64(sleepSec * 1000000000))
     loopAccumulator -= target
-    if loopAccumulator > 0.1'f64:
-      loopAccumulator = 0.1'f64
+    if loopAccumulator > 0.1:
+      loopAccumulator = 0.1
 
   # frame counter + title
   if not loopInitialized:
@@ -90,12 +90,12 @@ proc loop*(pumps: bool): bool =
     loopOld = now
   setTimingDt(float32(now - loopOld))
   loopOld = now
-  while loopHorizon + 0.5'f64 < now:
-    loopHorizon += 0.5'f64
+  while loopHorizon + 0.5 < now:
+    loopHorizon += 0.5
     loopFps0 = loopFps1
     loopFps1 = loopFpsCount
-    loopFpsCount = 0'u32
-  if loopFpsCount == 0'u32:
+    loopFpsCount = 0
+  if loopFpsCount == 0:
     let fps = loopFps0 + loopFps1
     setTimingFps(int(fps))
     let wh = window.handle()
@@ -117,7 +117,7 @@ proc loop*(pumps: bool): bool =
         prefix = title
       let suffix = if title.len > 0: " | " else: ""
       var fpsStr = ""
-      if fps < 10'u32:
+      if fps < 10:
         fpsStr.add '0'
       fpsStr.addInt int64(fps)
       var newTitle = &(prefix, suffix, fpsStr, " fps")
@@ -126,6 +126,6 @@ proc loop*(pumps: bool): bool =
 
   if pumps:
     SDL_PumpEvents()
-  let count = SDL_PeepEvents(nil, 0'i32, SDL_PEEKEVENT, SDL_EVENT_QUIT,
+  let count = SDL_PeepEvents(nil, 0, SDL_PEEKEVENT, SDL_EVENT_QUIT,
     SDL_EVENT_QUIT)
-  result = count <= 0'i32
+  result = count <= 0

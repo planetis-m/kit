@@ -20,16 +20,16 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
   var videoOk = true
   if not videoInitTried:
     videoInitTried = true
-    if SDL_WasInit(SDL_INIT_VIDEO) == 0'u32:
+    if SDL_WasInit(SDL_INIT_VIDEO) == 0:
       if not SDL_Init(SDL_INIT_VIDEO):
         SDL_Log("Couldn't initialize SDL: %s", SDL_GetError())
         videoOk = false
   if videoOk:
     var physical = area
-    if physical <= 0.0'f32:
-      physical = 0.85'f32
-    if physical > 5.0'f32:
-      physical /= 100.0'f32
+    if physical <= 0:
+      physical = 0.85
+    if physical > 5:
+      physical /= 100
     let phyw = int(float32(display.width(0)) * physical)
     let phyh = int(float32(display.height(0)) * physical)
     var win {.noinit.}: nil ptr SDL_Window
@@ -43,8 +43,8 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
     else:
       window.setHandle(win)
       setHandle(ren)
-      setTimingFrequency(1.0'f32)
-      discard SDL_SetRenderVSync(ren, 1'i32)
+      setTimingFrequency(1)
+      discard SDL_SetRenderVSync(ren, 1)
       let logicalW = if w != 0: w else: phyw
       let logicalH = if h != 0: h else: phyh
       discard SDL_SetRenderLogicalPresentation(ren, cint(logicalW),
@@ -67,8 +67,8 @@ proc vsync*(mode = -2): int =
     setTimingFrequency(float32(mode))
     let frequency = timingFrequency()
     let target =
-      if frequency < 0.0'f32: SDL_RENDERER_VSYNC_ADAPTIVE
-      elif frequency == 1.0'f32: 1'i32
+      if frequency < 0: SDL_RENDERER_VSYNC_ADAPTIVE
+      elif frequency == 1: 1
       else: SDL_RENDERER_VSYNC_DISABLED
     discard SDL_SetRenderVSync(renderHandle, target)
   sdlCheck(SDL_GetRenderVSync(renderHandle, addr outVsync),
@@ -80,19 +80,19 @@ proc fps*(): int =
 
 proc delta*(): float32 =
   let dt = timingDt()
-  if dt > 1.0'f32:
-    result = 1.0'f32
+  if dt > 1:
+    result = 1
   else:
     result = dt
 
 proc clear*(color: uint32) =
-  discard SDL_SetRenderScale(renderHandle, 1.0'f32, 1.0'f32)
+  discard SDL_SetRenderScale(renderHandle, 1, 1)
   discard SDL_SetRenderDrawColor(renderHandle, colors.r(color),
     colors.g(color), colors.b(color), colors.a(color))
   discard SDL_RenderClear(renderHandle)
 
 proc present*() =
-  discard SDL_SetRenderScale(renderHandle, 1.0'f32, 1.0'f32)
+  discard SDL_SetRenderScale(renderHandle, 1, 1)
   discard SDL_RenderPresent(renderHandle)
 
 proc size*(): Float2 =
@@ -100,8 +100,8 @@ proc size*(): Float2 =
   var h = cint(0)
   discard SDL_GetWindowDisplayScale(window.handle())
   if not SDL_GetWindowSize(window.handle(), addr w, addr h):
-    w = 0'i32
-    h = 0'i32
+    w = 0
+    h = 0
   result = float2(w, h)
 
 proc save*(filePng: string): bool =
@@ -121,7 +121,7 @@ proc save*(filePng: string): bool =
           var path = filePng
           # KIT bug: ignores stbi_write_png's return value and reports
           # success even when the PNG cannot be written.
-          discard stbi_write_png(toCString(path), rgba.w, rgba.h, 4'i32,
+          discard stbi_write_png(toCString(path), rgba.w, rgba.h, 4,
             rgba.pixels, rgba.pitch)
           SDL_DestroySurface(rgba)
           result = true

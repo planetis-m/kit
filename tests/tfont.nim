@@ -7,16 +7,16 @@ let boldItalic = KitDir & "/demos/res/B612BoldItalic.ttf"
 
 assert TTF_Version() > 0
 
-let f = font.open(24.0'f32, regular)
-assert f != Font(0'u32)
+let f = font.open(24, regular)
+assert f != Font(0)
 assert $f == "1"
 assert font.handle(f) != nil
 
 # size get/set
-assert font.size(f) == 24.0'f32
-assert font.size(f, 30.0'f32) == 30.0'f32
-assert font.size(f) == 30.0'f32
-assert font.size(f, -1.0'f32) == 30.0'f32
+assert font.size(f) == 24
+assert font.size(f, 30) == 30
+assert font.size(f) == 30
+assert font.size(f, -1) == 30
 
 # style toggles and queries
 assert not font.bold(f)
@@ -90,8 +90,8 @@ assert font.hinting(f) == 'n'
 assert font.hinting(f, "x") == 'n'
 
 # spacing: integral and fractional input both query the 3.2.2 gap result 0
-assert font.spacing(f, 2.0'f32) == 0
-assert font.spacing(f, 1.5'f32) == 0
+assert font.spacing(f, 2) == 0
+assert font.spacing(f, 1.5) == 0
 assert font.spacing(f) == 0
 
 # bake at each quality and with unlimited width
@@ -111,21 +111,21 @@ assert unlimited[].h > 0
 SDL_DestroySurface(unlimited)
 
 # fallback list with two files
-let multi = font.open(20.0'f32, regular & "," & boldItalic)
-assert multi != Font(0'u32)
+let multi = font.open(20, regular & "," & boldItalic)
+assert multi != Font(0)
 assert multi != f
 assert font.handle(multi) != nil
-assert font.size(multi) == 20.0'f32
+assert font.size(multi) == 20
 
 # close closes all faces and zeroes the handle
 var h = f
 font.close(h)
-assert h == Font(0'u32)
+assert h == Font(0)
 font.close(h)
-assert h == Font(0'u32)
+assert h == Font(0)
 
 var mh = multi
 font.close(mh)
-assert mh == Font(0'u32)
+assert mh == Font(0)
 
 echo "ok"

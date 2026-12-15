@@ -230,12 +230,12 @@ proc atofPrefix(s: string): float64 =
   var i = 0
   while i < s.len and s[i] in {' ', '\t', '\n', '\r', '\v', '\f'}:
     inc i
-  var value: float64 = 0.0
+  var value: float64 = 0
   let n = parseFloat(s, value, i)
   if n > 0:
     result = value
   else:
-    result = 0.0
+    result = 0
 
 func xmlAtt(doc: var XmlDoc; node: int; name: string): AttrVal =
   result = AttrVal(found: false, value: "")

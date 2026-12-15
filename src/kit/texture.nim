@@ -9,8 +9,8 @@ import kit/render
 import kit/types
 
 var textures: seq[nil ptr SDL_Texture] = @[]
-var emptyTexture = SDL_Texture(format: 0'u32, w: 0'i32, h: 0'i32,
-  refcount: 0'i32)
+var emptyTexture = SDL_Texture(format: 0, w: 0, h: 0,
+  refcount: 0)
 
 proc indexOf(t: Texture): int =
   result = int(uint32(t))
@@ -26,14 +26,14 @@ proc copy*(pixels: nil pointer; w, h, n: int): Texture =
       cint(w * n))
     if surface == nil:
       SDL_Log("Couldn't copy image: %s", SDL_GetError())
-      result = Texture(0'u32)
+      result = Texture(0)
     else:
       texture = SDL_CreateTextureFromSurface(render.handle(), surface)
       if texture == nil:
         SDL_Log("Couldn't create static texture: %s", SDL_GetError())
       SDL_DestroySurface(surface)
       if texture == nil:
-        result = Texture(0'u32)
+        result = Texture(0)
       else:
         textures.add texture
         result = Texture(uint32(textures.len - 1))
@@ -42,7 +42,7 @@ proc copy*(pixels: nil pointer; w, h, n: int): Texture =
       SDL_TEXTUREACCESS_STREAMING, cint(w), cint(h))
     if texture == nil:
       SDL_Log("Couldn't create dynamic texture: %s", SDL_GetError())
-      result = Texture(0'u32)
+      result = Texture(0)
     else:
       textures.add texture
       result = Texture(uint32(textures.len - 1))
@@ -52,7 +52,7 @@ proc open*(path: string): Texture =
   var h = 0
   var n = 0
   var pixels = image.open(path, w, h, n)
-  result = Texture(0'u32)
+  result = Texture(0)
   if pixels != nil:
     let tx = copy(pixels, w, h, n)
     image.close(pixels)
@@ -105,6 +105,6 @@ proc close*(t: var Texture) =
       SDL_DestroyTexture(cast[nil ptr SDL_Texture](p))
     # KIT bug: the destroyed pointer stays in the handle table, so another
     # copy of this handle still points at freed memory.
-    t = Texture(0'u32)
+    t = Texture(0)
 
 textures.add(addr emptyTexture)

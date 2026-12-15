@@ -43,7 +43,7 @@ proc open*(ptsize: float32; files: string): Font =
 
 proc size*(f: Font; size = 0'f32): float32 =
   let font = handle(f)
-  if size > 0.0'f32:
+  if size > 0:
     discard TTF_SetFontSize(font, size)
   result = TTF_GetFontSize(font)
 
@@ -55,7 +55,7 @@ proc setStyle(f: Font; on: int; flag: uint32): bool =
       if on == 1: current or flag
       else: current and not flag
     TTF_SetFontStyle(font, TTF_FontStyleFlags(next))
-  result = (uint32(TTF_GetFontStyle(font)) and flag) != 0'u32
+  result = (uint32(TTF_GetFontStyle(font)) and flag) != 0
 
 proc bold*(f: Font; on = -1): bool =
   result = setStyle(f, on, TTF_STYLE_BOLD)
@@ -180,4 +180,4 @@ proc close*(f: var Font) =
       if fonts[idx][i] != nil:
         TTF_CloseFont(fonts[idx][i])
     fonts[idx] = newSeq[nil ptr TTF_Font](0)
-  f = Font(0'u32)
+  f = Font(0)

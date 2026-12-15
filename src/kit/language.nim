@@ -47,7 +47,7 @@ proc load*(file: string): bool =
   if data.len >= 20:
     let magic = le32(data, 0)
     let revision = le32(data, 4)
-    if magic == 0x950412de'u32 and revision == 0'u32:
+    if magic == 0x950412de'u32 and revision == 0:
       let numStrings = int(le32(data, 8))
       let keysTable = int(le32(data, 12))
       let valuesTable = int(le32(data, 16))

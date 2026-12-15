@@ -11,7 +11,7 @@ var sawQuit = false
 var sawUserEmit = false
 var tickCount = 0
 var stepCount = 0
-var lastTickFrame = 0'u64
+var lastTickFrame: uint64 = 0
 var quitting = false
 var quitCount = 0
 var quitCalledFromTick = false
@@ -58,12 +58,12 @@ proc handleEvent(id: int; ev: Event) =
   assert expectedId() == id, "app.main sort or --main selection mismatch"
   if ev.init:
     assert not sawInit
-    assert ev.frame == 0'u64
+    assert ev.frame == 0
     assert not ev.quit
-    assert ev.step == 0.0'f32
-    assert ev.tick == 0.0'f32
+    assert ev.step == 0
+    assert ev.tick == 0
     assert ev.emit == nil
-    assert ev.kind == 0'u32
+    assert ev.kind == 0
     let meta = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING)
     assert meta != nil
     assert $meta == "TappMeta"
@@ -74,16 +74,16 @@ proc handleEvent(id: int; ev: Event) =
     var userEv = default(SDL_Event)
     userEv.`type` = SDL_EVENT_USER
     userEv.user.`type` = SDL_EVENT_USER
-    userEv.user.code = 77'i32
+    userEv.user.code = 77
     assert SDL_PushEvent(addr userEv)
   elif ev.quit:
     assert not sawQuit
-    assert ev.frame == 0'u64
+    assert ev.frame == 0
     assert not ev.init
-    assert ev.step == 0.0'f32
-    assert ev.tick == 0.0'f32
+    assert ev.step == 0
+    assert ev.tick == 0
     assert ev.emit == nil
-    assert ev.kind == 0'u32
+    assert ev.kind == 0
     sawQuit = true
     inc quitCount
   else:
@@ -92,30 +92,30 @@ proc handleEvent(id: int; ev: Event) =
     if emitPtr != nil:
       assert sawInit
       assert not ev.init and not ev.quit
-      assert ev.step == 0.0'f32 and ev.tick == 0.0'f32
+      assert ev.step == 0 and ev.tick == 0
       assert ev.kind == emitPtr[].`type`
       if ev.kind == SDL_EVENT_USER:
-        assert emitPtr[].user.code == 77'i32
+        assert emitPtr[].user.code == 77
         sawUserEmit = true
-    elif ev.step != 0.0'f32:
+    elif ev.step != 0:
       assert sawInit
       assert not ev.init and not ev.quit
       assert ev.emit == nil
-      assert ev.tick == 0.0'f32
-      assert ev.kind == 0'u32
+      assert ev.tick == 0
+      assert ev.kind == 0
       assert ev.frame == lastTickFrame
       inc stepCount
     else:
       assert sawInit
       assert not ev.init and not ev.quit
       assert ev.emit == nil
-      assert ev.step == 0.0'f32
-      assert ev.tick >= 0.0'f32 and ev.tick <= 1.0'f32
-      assert ev.kind == 0'u32
+      assert ev.step == 0
+      assert ev.tick >= 0 and ev.tick <= 1
+      assert ev.kind == 0
       if tickCount == 0:
-        assert ev.frame == 1'u64
+        assert ev.frame == 1
       else:
-        assert ev.frame == lastTickFrame + 1'u64
+        assert ev.frame == lastTickFrame + 1
       lastTickFrame = ev.frame
       inc tickCount
       isTickEvent = true
@@ -156,16 +156,16 @@ proc main() {.raises.} =
   createDir(path("nimcache/w1-runtime/tmp"))
   let capPath = "nimcache/w1-runtime/tmp/tapp_reset.bin"
   discard tryRemoveFile(path(capPath))
-  assert posix.dup2(1'i32, 3'i32) == 3'i32
+  assert posix.dup2(1, 3) == 3
   var capC = capPath
   let capFd = posix.open(capC.toCString,
     posix.O_WRONLY or posix.O_CREAT or posix.O_TRUNC, posix.Mode(0o600))
-  assert capFd >= 0'i32
-  assert posix.dup2(capFd, 1'i32) == 1'i32
+  assert capFd >= 0
+  assert posix.dup2(capFd, 1) == 1
   discard posix.close(capFd)
   nimFlushStdStreams()
-  assert posix.dup2(3'i32, 1'i32) == 1'i32
-  discard posix.close(3'i32)
+  assert posix.dup2(3, 1) == 1
+  discard posix.close(3)
   let captured = file.read(capPath)
   assert captured == "\e[0m"
   discard tryRemoveFile(path(capPath))

@@ -30,11 +30,11 @@ proc displayId(index: int): SDL_DisplayID =
       result = ids[idx mod divisor]
 
 func bitsPerPixel(format: SDL_PixelFormat): cint =
-  let fourcc = format != 0'u32 and ((format shr 28) and 0x0F'u32) != 1'u32
+  let fourcc = format != 0 and ((format shr 28) and 0x0F) != 1
   if fourcc:
-    result = 0'i32
+    result = 0
   else:
-    result = cint((format shr 8) and 0xFF'u32)
+    result = cint((format shr 8) and 0xFF)
 
 proc count*(): int =
   var n = cint(0)
@@ -74,7 +74,7 @@ proc bpp*(monitor: int): int =
 proc hz*(monitor: int): float32 =
   let mode = SDL_GetDesktopDisplayMode(displayId(monitor))
   if mode == nil:
-    result = 0.0'f32
+    result = 0
   else:
     result = mode.refresh_rate
 
@@ -82,7 +82,7 @@ proc scale*(monitor: int): float32 =
   result = SDL_GetDisplayContentScale(displayId(monitor))
 
 proc dpi*(monitor: int): float32 =
-  result = scale(monitor) * 160.0'f32
+  result = scale(monitor) * 160
 
 proc workarea*(monitor: int): Float4 =
   var rect {.noinit.}: SDL_Rect

@@ -3,31 +3,31 @@ import kit/ffi/cimgui
 import kit/[imgui, render, ui]
 
 block open:
-  assert render.open(320, 240, 0.5'f32, 0'u64)
+  assert render.open(320, 240, 0.5, 0)
   assert imgui.open()
 
 var boolValue = false
 var intValue = 0
 var int2Value: array[2, int] = [0, 0]
 var int3Value: array[3, int] = [0, 0, 0]
-var uintValue: uint32 = 0'u32
-var uint2Value: array[2, uint32] = [0'u32, 0'u32]
-var uint3Value: array[3, uint32] = [0'u32, 0'u32, 0'u32]
-var floatValue = 0.0'f32
-var float2Value: array[2, float32] = [0.0'f32, 0.0'f32]
-var float3Value: array[3, float32] = [0.0'f32, 0.0'f32, 0.0'f32]
+var uintValue: uint32 = 0
+var uint2Value: array[2, uint32] = [0, 0]
+var uint3Value: array[3, uint32] = [0, 0, 0]
+var floatValue: float32 = 0
+var float2Value: array[2, float32] = [0, 0]
+var float3Value: array[3, float32] = [0, 0, 0]
 var float4Value: array[4, float32] =
-  [0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32]
+  [0, 0, 0, 0]
 var ivec2Value: array[2, int] = [0, 0]
 var ivec3Value: array[3, int] = [0, 0, 0]
 var mat33Value: array[9, float32] = default(array[9, float32])
 var mat34Value: array[12, float32] = default(array[12, float32])
 var mat44Value: array[16, float32] = default(array[16, float32])
-var colorValue: uint32 = 0'u32
-var color3fValue: array[3, float32] = [0.0'f32, 0.0'f32, 0.0'f32]
+var colorValue: uint32 = 0
+var color3fValue: array[3, float32] = [0, 0, 0]
 var color4fValue: array[4, float32] =
-  [0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32]
-var bitmaskValue: uint8 = 0x55'u8
+  [0, 0, 0, 0]
+var bitmaskValue: uint8 = 0x55
 var bufferValue = "hello"
 var stringValue = ""
 var textValue = ""
@@ -104,14 +104,14 @@ for frame in 0 ..< 7:
     assert ui.buffer("Buffer", bufferValue, 64) == 0
 
     assert ui.clampi("Clampi", intValue, 0, 10) == 0
-    assert ui.clampf("Clampf", floatValue, 0.0'f32, 1.0'f32) == 0
+    assert ui.clampf("Clampf", floatValue, 0, 1) == 0
     assert ui.integer("Integer", intValue) == 0
     assert ui.int2("Int2", int2Value) == 0
     assert ui.int3("Int3", int3Value) == 0
     assert ui.unsigned("Unsigned", uintValue) == 0
     assert ui.unsigned2("Unsigned2", uint2Value) == 0
     assert ui.unsigned3("Unsigned3", uint3Value) == 0
-    assert ui.percent("Percent", 0.5'f32) == 0
+    assert ui.percent("Percent", 0.5) == 0
     assert ui.percent("Percent NAN", float32(NaN)) == 0
     assert ui.floating("Floating", floatValue) == 0
     assert ui.floatabs("FloatAbs", floatValue) == 0

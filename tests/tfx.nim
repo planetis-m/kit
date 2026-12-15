@@ -30,7 +30,7 @@ block closed_initial:
   fx.close()
   assert fx.handle() == nil
 
-assert render.open(64, 64, 0.5'f32, 0'u64)
+assert render.open(64, 64, 0.5, 0)
 SDL_SetLogOutputFunction(captureLog, nil)
 let passthrough = KitDir & "/demos/art/fx/passthrough.frag.spv"
 let missingPath = "nimcache/w2-fx/tmp/no_such_shader.spv"
@@ -63,20 +63,20 @@ if opened:
   assert not fx.enable(-1, 1)
   assert not fx.enable(1, 1)
 
-  var vals: array[4, float32] = [1.0'f32, 2.0'f32, 3.0'f32, 4.0'f32]
+  var vals: array[4, float32] = [1, 2, 3, 4]
   let p0 = fx.uniform(idx, 0, addr vals)
   assert p0 != nil
   if p0 != nil:
-    assert p0[][0] == 1.0'f32
-    assert p0[][1] == 2.0'f32
-    assert p0[][2] == 3.0'f32
-    assert p0[][3] == 4.0'f32
-    p0[][2] = 9.0'f32
+    assert p0[][0] == 1
+    assert p0[][1] == 2
+    assert p0[][2] == 3
+    assert p0[][3] == 4
+    p0[][2] = 9
   let q0 = fx.uniform(idx, 0)
   assert q0 != nil
   if q0 != nil:
-    assert q0[][2] == 9.0'f32
-  var slotVals: array[4, float32] = [5.0'f32, 6.0'f32, 7.0'f32, 8.0'f32]
+    assert q0[][2] == 9
+  var slotVals: array[4, float32] = [5, 6, 7, 8]
   assert fx.uniform(idx, 7, addr slotVals) != nil
   assert fx.uniform(idx, 8, nil) == nil
   assert fx.uniform(idx, -1, nil) == nil

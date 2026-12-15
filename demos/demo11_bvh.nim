@@ -15,10 +15,10 @@ import kit/dd  # GAP: see docs/bugs/qualified-access-through-reexported-module.m
 
 const
   BoxCount = 10000
-  WorldSize = 100.0'f32
-  MinBoxSize = 0.5'f32
-  MaxBoxSize = 3.0'f32
-  MaxSpeed = 0.3'f32
+  WorldSize: float32 = 100
+  MinBoxSize: float32 = 0.5
+  MaxBoxSize: float32 = 3
+  MaxSpeed: float32 = 0.3
 
   WindowW = 1280
   WindowH = 720
@@ -48,31 +48,31 @@ func fmaxf2(a, b: float32): float32 =
 
 func expandBits(v: uint32): uint32 =
   var x = v
-  x = (x * 0x00010001'u32) and 0xFF0000FF'u32
-  x = (x * 0x00000101'u32) and 0x0F00F00F'u32
-  x = (x * 0x00000011'u32) and 0xC30C30C3'u32
-  x = (x * 0x00000005'u32) and 0x49249249'u32
+  x = (x * 0x00010001) and 0xFF0000FF'u32
+  x = (x * 0x00000101) and 0x0F00F00F
+  x = (x * 0x00000011) and 0xC30C30C3'u32
+  x = (x * 0x00000005) and 0x49249249
   result = x
 
 func morton3(x, y, z: float32): uint32 =
   # Normalise to [0, 1]
-  var fx = (x + WorldSize * 0.5'f32) / WorldSize
-  var fy = (y + WorldSize * 0.5'f32) / WorldSize
-  var fz = (z + WorldSize * 0.5'f32) / WorldSize
+  var fx = (x + WorldSize * 0.5) / WorldSize
+  var fy = (y + WorldSize * 0.5) / WorldSize
+  var fz = (z + WorldSize * 0.5) / WorldSize
 
-  fx = fminf2(fmaxf2(fx, 0.0'f32), 1.0'f32)
-  fy = fminf2(fmaxf2(fy, 0.0'f32), 1.0'f32)
-  fz = fminf2(fmaxf2(fz, 0.0'f32), 1.0'f32)
+  fx = fminf2(fmaxf2(fx, 0), 1)
+  fy = fminf2(fmaxf2(fy, 0), 1)
+  fz = fminf2(fmaxf2(fz, 0), 1)
 
-  var xi = uint32(fx * 1023.0'f32)
-  var yi = uint32(fy * 1023.0'f32)
-  var zi = uint32(fz * 1023.0'f32)
-  if xi > 1023'u32:
-    xi = 1023'u32
-  if yi > 1023'u32:
-    yi = 1023'u32
-  if zi > 1023'u32:
-    zi = 1023'u32
+  var xi = uint32(fx * 1023)
+  var yi = uint32(fy * 1023)
+  var zi = uint32(fz * 1023)
+  if xi > 1023:
+    xi = 1023
+  if yi > 1023:
+    yi = 1023
+  if zi > 1023:
+    zi = 1023
 
   result = expandBits(xi) or (expandBits(yi) shl 1) or
     (expandBits(zi) shl 2)
@@ -109,17 +109,17 @@ type
     colliding: int
 
 proc boxInit(b: var Box) =
-  b.w = (MinBoxSize + frand() * (MaxBoxSize - MinBoxSize)) * 0.5'f32
-  b.h = (MinBoxSize + frand() * (MaxBoxSize - MinBoxSize)) * 0.5'f32
-  b.d = (MinBoxSize + frand() * (MaxBoxSize - MinBoxSize)) * 0.5'f32
+  b.w = (MinBoxSize + frand() * (MaxBoxSize - MinBoxSize)) * 0.5
+  b.h = (MinBoxSize + frand() * (MaxBoxSize - MinBoxSize)) * 0.5
+  b.d = (MinBoxSize + frand() * (MaxBoxSize - MinBoxSize)) * 0.5
 
-  b.px = (frand() - 0.5'f32) * WorldSize
-  b.py = (frand() - 0.5'f32) * WorldSize
-  b.pz = (frand() - 0.5'f32) * WorldSize
+  b.px = (frand() - 0.5) * WorldSize
+  b.py = (frand() - 0.5) * WorldSize
+  b.pz = (frand() - 0.5) * WorldSize
 
-  b.vx = (frand() - 0.5'f32) * MaxSpeed * 2.0'f32
-  b.vy = (frand() - 0.5'f32) * MaxSpeed * 2.0'f32
-  b.vz = (frand() - 0.5'f32) * MaxSpeed * 2.0'f32
+  b.vx = (frand() - 0.5) * MaxSpeed * 2
+  b.vy = (frand() - 0.5) * MaxSpeed * 2
+  b.vz = (frand() - 0.5) * MaxSpeed * 2
 
   b.colliding = 0
 
@@ -134,21 +134,21 @@ proc boxUpdate(b: var Box) =
   b.py += b.vy
   b.pz += b.vz
 
-  var lim = WorldSize * 0.5'f32 - b.w
+  var lim = WorldSize * 0.5 - b.w
   if b.px > lim:
     b.vx = -abs(b.vx)
     b.px = lim
   if b.px < -lim:
     b.vx = abs(b.vx)
     b.px = -lim
-  lim = WorldSize * 0.5'f32 - b.h
+  lim = WorldSize * 0.5 - b.h
   if b.py > lim:
     b.vy = -abs(b.vy)
     b.py = lim
   if b.py < -lim:
     b.vy = abs(b.vy)
     b.py = -lim
-  lim = WorldSize * 0.5'f32 - b.d
+  lim = WorldSize * 0.5 - b.d
   if b.pz > lim:
     b.vz = -abs(b.vz)
     b.pz = lim
@@ -218,7 +218,7 @@ proc bvhBuild(pool: var seq[BVHNode]; scratch: var seq[SortItem];
 # -------------------------------------------------------------
 # Collision traversal
 
-var gCheckCount = 0'i64
+var gCheckCount: int64 = 0
 
 proc findCollisions(queryId: int; queryAabb: AABB;
     nodeIdx: int; pool: seq[BVHNode];
@@ -261,24 +261,24 @@ var scratch: seq[SortItem] = @[]
 var collidingFlags: seq[int] = @[]
 
 # Stats
-var frameCount = 0'i64
+var frameCount: int64 = 0
 var fps = 0
 var collisionCount = 0
-var buildMs = 0.0'f64
-var checkMs = 0.0'f64
-var renderMs = 0.0'f64
-var bvhChecks = 0'i64
-var fpsTick = 0'u64
-var fpsFrames = 0'u64
+var buildMs: float64 = 0
+var checkMs: float64 = 0
+var renderMs: float64 = 0
+var bvhChecks: int64 = 0
+var fpsTick: uint64 = 0
+var fpsFrames: uint64 = 0
 
 proc demo(ev: Event) =
   if ev.init:
     # srand((unsigned)time(NULL)); (commented out in KIT)
 
-    if not render.open(WindowW, WindowH, 0.85'f32, 0'u64):
+    if not render.open(WindowW, WindowH, 0.85, 0):
       app.quit(-1)
 
-    discard SDL_SetRenderVSync(render.handle(), 1'i32)
+    discard SDL_SetRenderVSync(render.handle(), 1)
 
     # KIT bug: the context returned by dd_createContext is never stored or
     # destroyed.
@@ -302,7 +302,7 @@ proc demo(ev: Event) =
     if emitPtr.`type` == SDL_EVENT_QUIT:
       app.quit(0)
 
-  if ev.tick > 0.0'f32:
+  if ev.tick > 0:
     # ---- Update boxes ----
     for i in 0..<BoxCount:
       boxUpdate(boxes[i])
@@ -312,7 +312,7 @@ proc demo(ev: Event) =
     let t0 = SDL_GetTicksNS()
     let root = bvhBuild(bvhPool, scratch, boxes, BoxCount)
     let t1 = SDL_GetTicksNS()
-    buildMs = float64(t1 - t0) * 1e-6'f64
+    buildMs = float64(t1 - t0) * 1e-6
 
     # ---- Collision detection ----
     gCheckCount = 0
@@ -321,7 +321,7 @@ proc demo(ev: Event) =
       let qa = boxAabb(boxes[i])
       findCollisions(i, qa, root, bvhPool, boxes, collidingFlags)
     let t3 = SDL_GetTicksNS()
-    checkMs = float64(t3 - t2) * 1e-6'f64
+    checkMs = float64(t3 - t2) * 1e-6
     bvhChecks = gCheckCount
 
     # Count collisions and propagate flag to boxes
@@ -334,20 +334,20 @@ proc demo(ev: Event) =
     # ---- FPS ----
     inc fpsFrames
     let now = SDL_GetTicks()
-    if now - fpsTick >= 1000'u64:
-      fps = int((fpsFrames * 1000'u64) div (now - fpsTick))
-      fpsFrames = 0'u64
+    if now - fpsTick >= 1000:
+      fps = int((fpsFrames * 1000) div (now - fpsTick))
+      fpsFrames = 0
       fpsTick = now
 
     # ---- Render ----
-    discard SDL_SetRenderDrawColor(render.handle(), 15'u8, 15'u8, 20'u8,
-      255'u8)
+    discard SDL_SetRenderDrawColor(render.handle(), 15, 15, 20,
+      255)
     discard SDL_RenderClear(render.handle())
 
     # Draw boxes
     let t4 = SDL_GetTicksNS()
     var last = -1
-    beginFrame(float64(now) / 1e6'f64, WindowW, WindowH)
+    beginFrame(float64(now) / 1e6, WindowW, WindowH)
     for i in 0..<BoxCount:
       let sx = boxes[i].px - boxes[i].w
       let ex = boxes[i].px + boxes[i].w
@@ -362,22 +362,22 @@ proc demo(ev: Event) =
       dd.aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
     endFrame()
     let t5 = SDL_GetTicksNS()
-    renderMs = float64(t5 - t4) * 1e-6'f64
+    renderMs = float64(t5 - t4) * 1e-6
 
     # ---- HUD ----
-    var hudBg = SDL_FRect(x: 2.0'f32, y: 2.0'f32, w: 190.0'f32, h: 145.0'f32)
-    discard SDL_SetRenderDrawColor(render.handle(), 0'u8, 0'u8, 0'u8, 255'u8)
+    var hudBg = SDL_FRect(x: 2, y: 2, w: 190, h: 145)
+    discard SDL_SetRenderDrawColor(render.handle(), 0, 0, 0, 255)
     discard SDL_RenderFillRect(render.handle(), addr hudBg)
 
     var buf = ""
     var hy = 10
 
-    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.9'f32, 0.9'f32,
-      1.0'f32, 1.0'f32)
+    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.9, 0.9,
+      1, 1)
     hudLine(render.handle(), 8, hy, "Morton BVH " & BuildMode)
 
-    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.7'f32, 0.9'f32,
-      0.7'f32, 1.0'f32)
+    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.7, 0.9,
+      0.7, 1)
     buf = &("Boxes      : ", BoxCount)
     hudLine(render.handle(), 8, hy, buf)
 

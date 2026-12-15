@@ -8,7 +8,7 @@ except ErrorCode as e:
   discard e
 
 block render_open:
-  assert render.open(320, 240, 0.5'f32, 0'u64)
+  assert render.open(320, 240, 0.5, 0)
   assert window.handle() != nil
   assert render.handle() != nil
   let r = render.handle()
@@ -17,7 +17,7 @@ block render_open:
   render.setHandle(r)
   assert render.handle() == r
   let sz = render.size()
-  assert sz.x > 0.0'f32 and sz.y > 0.0'f32
+  assert sz.x > 0 and sz.y > 0
 
 block window_setters_and_queries:
   # title round trip
@@ -37,28 +37,28 @@ block window_setters_and_queries:
   assert window.resizable(2) == window.resizable()
 
   let sz0 = window.size()
-  assert sz0.x > 0.0'f32 and sz0.y > 0.0'f32
+  assert sz0.x > 0 and sz0.y > 0
   let sz1 = window.size(200, 150)
-  assert sz1.x == 200.0'f32 and sz1.y == 150.0'f32
+  assert sz1.x == 200 and sz1.y == 150
   let sz2 = window.size()
-  assert sz2.x == 200.0'f32 and sz2.y == 150.0'f32
+  assert sz2.x == 200 and sz2.y == 150
   let sz3 = window.size(0, 0)
   assert sz3.x == sz2.x and sz3.y == sz2.y
 
   let pos1 = window.position(10, 20)
-  assert pos1.x == 10.0'f32 and pos1.y == 20.0'f32
+  assert pos1.x == 10 and pos1.y == 20
   let pos2 = window.position()
-  assert pos2.x == 10.0'f32 and pos2.y == 20.0'f32
+  assert pos2.x == 10 and pos2.y == 20
   let pos3 = window.position(-1, -1)
   assert pos3.x == pos2.x and pos3.y == pos2.y
 
   let a0 = window.alpha()
-  assert a0 >= 0.0'f32 and a0 <= 1.0'f32
-  let a1 = window.alpha(0.5'f32)
-  assert a1 >= 0.0'f32 and a1 <= 1.0'f32
+  assert a0 >= 0 and a0 <= 1
+  let a1 = window.alpha(0.5)
+  assert a1 >= 0 and a1 <= 1
   let aq = window.alpha()
   assert aq == a1
-  assert window.alpha(-1.0'f32) == a1
+  assert window.alpha(-1) == a1
 
   # fullscreen, decorated, ontop, confined, maximize, progress, aspect
   discard window.decorated()
@@ -72,16 +72,16 @@ block window_setters_and_queries:
   assert window.fullscreen(1)
   assert not window.fullscreen(0)
   let maxState = window.maximize()
-  assert maxState >= 0.0'f32 and maxState <= 1.0'f32
-  discard window.maximize(1.0'f32)
-  discard window.maximize(0.0'f32)
-  discard window.maximize(0.5'f32)
-  let prog = window.progress(0.5'f32)
-  assert prog >= 0.0'f32 and prog <= 1.0'f32
-  assert window.progress(0.0'f32) == 0.0'f32
-  assert window.progress(1.0'f32) == 1.0'f32
-  discard window.aspect(1.0'f32, 2.0'f32)
-  assert window.aspect() > 0.0'f32
+  assert maxState >= 0 and maxState <= 1
+  discard window.maximize(1)
+  discard window.maximize(0)
+  discard window.maximize(0.5)
+  let prog = window.progress(0.5)
+  assert prog >= 0 and prog <= 1
+  assert window.progress(0) == 0
+  assert window.progress(1) == 1
+  discard window.aspect(1, 2)
+  assert window.aspect() > 0
 
   # KIT bug: flash ignores `on` (a valid 0/1 always flashes) and returns the
   # stored last flash state.
@@ -113,7 +113,7 @@ block frame_loop:
   assert window.title().find(" fps") >= 0
 
   # A second FPS window still keeps the title format after a rewrite.
-  sleep.ms(520.0'f64)
+  sleep.ms(520)
   render.clear(0xFF445566'u32)
   render.present()
   assert kitapi.loop(true)
@@ -135,29 +135,29 @@ block vsync_modes:
   assert render.vsync(1) == 1
 
 block draw_color_and_blend_mode:
-  assert SDL_SetRenderDrawColorFloat(render.handle(), 0.25'f32, 0.5'f32,
-    0.75'f32, 1.0'f32)
-  var cr = 0.0'f32
-  var cg = 0.0'f32
-  var cb = 0.0'f32
-  var ca = 0.0'f32
+  assert SDL_SetRenderDrawColorFloat(render.handle(), 0.25, 0.5,
+    0.75, 1)
+  var cr: float32 = 0
+  var cg: float32 = 0
+  var cb: float32 = 0
+  var ca: float32 = 0
   assert SDL_GetRenderDrawColorFloat(render.handle(), addr cr, addr cg,
     addr cb, addr ca)
-  assert cr > 0.2'f32 and cr < 0.3'f32
-  assert cg > 0.45'f32 and cg < 0.55'f32
-  assert cb > 0.7'f32 and cb < 0.8'f32
-  assert ca > 0.95'f32
+  assert cr > 0.2 and cr < 0.3
+  assert cg > 0.45 and cg < 0.55
+  assert cb > 0.7 and cb < 0.8
+  assert ca > 0.95
 
-  assert SDL_BLENDMODE_NONE == 0x00000000'u32
-  assert SDL_BLENDMODE_BLEND == 0x00000001'u32
-  assert SDL_BLENDMODE_BLEND_PREMULTIPLIED == 0x00000010'u32
-  assert SDL_BLENDMODE_ADD == 0x00000002'u32
-  assert SDL_BLENDMODE_ADD_PREMULTIPLIED == 0x00000020'u32
-  assert SDL_BLENDMODE_MOD == 0x00000004'u32
-  assert SDL_BLENDMODE_MUL == 0x00000008'u32
-  assert SDL_BLENDMODE_INVALID == 0x7FFFFFFF'u32
+  assert SDL_BLENDMODE_NONE == 0x00000000
+  assert SDL_BLENDMODE_BLEND == 0x00000001
+  assert SDL_BLENDMODE_BLEND_PREMULTIPLIED == 0x00000010
+  assert SDL_BLENDMODE_ADD == 0x00000002
+  assert SDL_BLENDMODE_ADD_PREMULTIPLIED == 0x00000020
+  assert SDL_BLENDMODE_MOD == 0x00000004
+  assert SDL_BLENDMODE_MUL == 0x00000008
+  assert SDL_BLENDMODE_INVALID == 0x7FFFFFFF
   assert SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
-  var blendMode: SDL_BlendMode = 0'u32
+  var blendMode: SDL_BlendMode = 0
   assert SDL_GetRenderDrawBlendMode(render.handle(), addr blendMode)
   assert blendMode == SDL_BLENDMODE_BLEND
   assert SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_NONE)
@@ -165,10 +165,10 @@ block draw_color_and_blend_mode:
   assert blendMode == SDL_BLENDMODE_NONE
 
 block window_position_macros:
-  assert SDL_WINDOWPOS_CENTERED == 0x2FFF0000'i32
-  assert SDL_WINDOWPOS_UNDEFINED == 0x1FFF0000'i32
-  assert SDL_WINDOWPOS_CENTERED_DISPLAY(1'u32) == 0x2FFF0001'i32
-  assert SDL_WINDOWPOS_UNDEFINED_DISPLAY(1'u32) == 0x1FFF0001'i32
+  assert SDL_WINDOWPOS_CENTERED == 0x2FFF0000
+  assert SDL_WINDOWPOS_UNDEFINED == 0x1FFF0000
+  assert SDL_WINDOWPOS_CENTERED_DISPLAY(1) == 0x2FFF0001
+  assert SDL_WINDOWPOS_UNDEFINED_DISPLAY(1) == 0x1FFF0001
   assert SDL_SetWindowPosition(window.handle(), SDL_WINDOWPOS_CENTERED,
     SDL_WINDOWPOS_CENTERED)
 

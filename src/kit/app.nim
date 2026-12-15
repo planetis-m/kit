@@ -43,7 +43,7 @@ var registrationOrder = 0
 var currentEntry: EntryPoint = noEntry
 var entryActive = false
 var appEvent: Event = default(Event)
-var iterateCounter = 0'u32
+var iterateCounter: uint32 = 0
 var exitProcRegistered = false
 
 proc dispatchEvent() =
@@ -153,7 +153,7 @@ proc appInit(appstate: ptr pointer; argc: cint;
     currentEntry = registrations[idx].fn
     entryActive = true
     var initEvent = default(Event)
-    initEvent.frame = 0'u64
+    initEvent.frame = 0
     initEvent.init = true
     appEvent = initEvent
     if entryActive:
@@ -163,22 +163,22 @@ proc appInit(appstate: ptr pointer; argc: cint;
 proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
   discard appstate
   discard kitapi.loop(false)
-  iterateCounter = (iterateCounter + 1'u32) mod 10'u32
+  iterateCounter = (iterateCounter + 1) mod 10
   if entryActive:
     var tickEvent = default(Event)
-    tickEvent.frame = appEvent.frame + 1'u64
+    tickEvent.frame = appEvent.frame + 1
     tickEvent.tick = render.delta()
     appEvent = tickEvent
     if entryActive:
       dispatchEvent()
-  if iterateCounter == 0'u32 and entryActive:
+  if iterateCounter == 0 and entryActive:
     # KIT bug: the fixed step is 1.0 / fmod(display.hz(0), 10), which is not a
     # frame duration and divides by zero whenever hz is a multiple of 10.
     let hz = float64(display.hz(0))
-    let divisor = hz mod 10.0'f64
+    let divisor = hz mod 10
     var stepEvent = default(Event)
     stepEvent.frame = appEvent.frame
-    stepEvent.step = float32(1.0'f64 / divisor)
+    stepEvent.step = float32(1 / divisor)
     appEvent = stepEvent
     if entryActive:
       dispatchEvent()
@@ -231,7 +231,7 @@ proc run*(hints = ""): int =
       discard SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11")
     discard SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1")
   applyHints(hints)
-  if SDL_WasInit(SDL_INIT_VIDEO) == 0'u32:
+  if SDL_WasInit(SDL_INIT_VIDEO) == 0:
     if not SDL_Init(SDL_INIT_VIDEO):
       os.die(&("Couldn't initialize SDL: ", sdlErrorString()))
   result = int(SDL_EnterAppMainCallbacks(cmdCount, cast[SDL_Argv](cmdLine),

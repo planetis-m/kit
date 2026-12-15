@@ -15,15 +15,15 @@ import kit/ffi/sdl_runtime
 # GEOMETRY CONSTANTS (all as fractions of world-scale `s`)
 
 const
-  ShaftF = 0.82'f32      # shaft end as fraction of s
-  ConeRF = 0.07'f32      # cone base radius fraction
-  ConeHF = 0.18'f32      # cone height fraction
-  PlaneOffF = 0.22'f32   # plane handle offset
-  PlaneSzF = 0.20'f32    # plane handle side length
-  CubeHF = 0.060'f32     # scale cube half-extent
-  RingRF = 0.50'f32      # rotation ring radius
-  OuterRF = 0.54'f32     # outer (view-plane) ring
-  CenterRF = 0.12'f32    # centre sphere pick radius
+  ShaftF: float32 = 0.82      # shaft end as fraction of s
+  ConeRF: float32 = 0.07      # cone base radius fraction
+  ConeHF: float32 = 0.18      # cone height fraction
+  PlaneOffF: float32 = 0.22   # plane handle offset
+  PlaneSzF: float32 = 0.20    # plane handle side length
+  CubeHF: float32 = 0.060     # scale cube half-extent
+  RingRF: float32 = 0.50      # rotation ring radius
+  OuterRF: float32 = 0.54     # outer (view-plane) ring
+  CenterRF: float32 = 0.12    # centre sphere pick radius
 
 # -----------------------------------------------------------------------------
 # PUBLIC API
@@ -105,10 +105,10 @@ proc gizmoWorldScale(origin: Vec3; screenSize: float32): float32 =
   getViewport(vpW, vpH)
   let to = sub3(origin, cam.position)
   var d = len3(to)
-  if d < 0.001'f32:
-    d = 0.001'f32
-  let tanHalf = tan(cam.fovY * (DdPi / 180.0'f32) * 0.5'f32)
-  let ppu = float32(vpH) / (2.0'f32 * d * tanHalf)
+  if d < 0.001:
+    d = 0.001
+  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
+  let ppu = float32(vpH) / (2 * d * tanHalf)
   result = screenSize / ppu
 
 # Build a world-space ray from a pixel coordinate. Subtracts the viewport
@@ -121,9 +121,9 @@ proc gizmoMouseRay(inp: GizmoInput; rayO, rayD: var Vec3) =
   getViewport(vpW, vpH)
   let lx = inp.mouseX - inp.vpX
   let ly = inp.mouseY - inp.vpY
-  let ndcx = (lx / float32(vpW)) * 2.0'f32 - 1.0'f32
-  let ndcy = 1.0'f32 - (ly / float32(vpH)) * 2.0'f32
-  let tanHalf = tan(cam.fovY * (DdPi / 180.0'f32) * 0.5'f32)
+  let ndcx = (lx / float32(vpW)) * 2 - 1
+  let ndcy = 1 - (ly / float32(vpH)) * 2
+  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
   let aspect = float32(vpW) / float32(vpH)
   let fwd = norm3(sub3(cam.target, cam.position))
   let right = norm3(cross3(fwd, cam.up))
@@ -136,8 +136,8 @@ proc gizmoMouseRay(inp: GizmoInput; rayO, rayD: var Vec3) =
 # Ray vs infinite plane: returns t (distance along ray), or -1 if parallel.
 proc rayPlane(ro, rd, planePt, planeN: Vec3): float32 =
   let denom = dot3(rd, planeN)
-  if abs(denom) < 1e-6'f32:
-    result = -1.0'f32
+  if abs(denom) < 1e-6:
+    result = -1
   else:
     result = dot3(sub3(planePt, ro), planeN) / denom
 
@@ -150,24 +150,24 @@ proc rayCylinder(ro, rd, axisOrigin, axisDir: Vec3; r: float32): float32 =
   let perpD = sub3(rd, scale3(axisDir, dd))
   let perpO = sub3(oc, scale3(axisDir, oo))
   let a = dot3(perpD, perpD)
-  if a < 1e-8'f32:
-    result = -1.0'f32
+  if a < 1e-8:
+    result = -1
   else:
-    let b = 2.0'f32 * dot3(perpO, perpD)
+    let b = 2 * dot3(perpO, perpD)
     let c = dot3(perpO, perpO) - r * r
-    let disc = b * b - 4.0'f32 * a * c
-    if disc < 0.0'f32:
-      result = -1.0'f32
+    let disc = b * b - 4 * a * c
+    if disc < 0:
+      result = -1
     else:
       let sq = sqrt(disc)
-      let t0 = (-b - sq) / (2.0'f32 * a)
-      let t1 = (-b + sq) / (2.0'f32 * a)
-      if t0 > 0.001'f32:
+      let t0 = (-b - sq) / (2 * a)
+      let t1 = (-b + sq) / (2 * a)
+      if t0 > 0.001:
         result = t0
-      elif t1 > 0.001'f32:
+      elif t1 > 0.001:
         result = t1
       else:
-        result = -1.0'f32
+        result = -1
 
 # Project a world point to screen pixels (including vp offset). Returns false
 # if behind camera.
@@ -181,15 +181,15 @@ proc worldToScreen(p: Vec3; inp: GizmoInput; sx, sy: var float32): bool =
   let up = cross3(right, fwd)
   let d = sub3(p, cam.position)
   let z = dot3(d, fwd)
-  if z < 0.001'f32:
+  if z < 0.001:
     result = false
   else:
-    let tanHalf = tan(cam.fovY * (DdPi / 180.0'f32) * 0.5'f32)
+    let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
     let aspect = float32(vpW) / float32(vpH)
     let px = dot3(d, right) / (z * aspect * tanHalf)
     let py = dot3(d, up) / (z * tanHalf)
-    sx = (px * 0.5'f32 + 0.5'f32) * float32(vpW) + inp.vpX
-    sy = (-py * 0.5'f32 + 0.5'f32) * float32(vpH) + inp.vpY
+    sx = (px * 0.5 + 0.5) * float32(vpW) + inp.vpX
+    sy = (-py * 0.5 + 0.5) * float32(vpH) + inp.vpY
     result = true
 
 # Parameter along constraint axis of closest point on axis to a ray.
@@ -201,8 +201,8 @@ proc rayAxisParam(ro, rd, axisO, axisD: Vec3): float32 =
   let d = dot3(rd, r)
   let e = dot3(axisD, r)
   let denom = a * c - b * b
-  if abs(denom) < 1e-8'f32:
-    result = 0.0'f32
+  if abs(denom) < 1e-8:
+    result = 0
   else:
     result = (a * e - b * d) / denom
 
@@ -229,13 +229,13 @@ proc gizmoCol(which, hot: GizmoAxis; dim: bool): Rgba =
   let isHot = hot != ddGizmoAxisNone and which == hot
   if isHot:
     base.r = uint8(float32(base.r) +
-      (255.0'f32 - float32(base.r)) * 0.55'f32)
+      (255 - float32(base.r)) * 0.55)
     base.g = uint8(float32(base.g) +
-      (255.0'f32 - float32(base.g)) * 0.55'f32)
+      (255 - float32(base.g)) * 0.55)
     base.b = uint8(float32(base.b) +
-      (255.0'f32 - float32(base.b)) * 0.55'f32)
+      (255 - float32(base.b)) * 0.55)
   if dim:
-    base.a = 90'u8
+    base.a = 90
   result = base
 
 # -----------------------------------------------------------------------------
@@ -262,17 +262,17 @@ proc gizmoCube(center, ax, ay, az: Vec3; h: float32) =
   obb(center, scale3(ax, h), scale3(ay, h), scale3(az, h))
 
 proc gizmoThickLine(fromPos, toPos, dir: Vec3; s: float32) =
-  let perpRef = if abs(dir.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let perpRef = if abs(dir.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let perp = norm3(cross3(dir, perpRef))
-  let thk = s * 0.008'f32
+  let thk = s * 0.008
   line(add3(fromPos, scale3(perp, thk)), add3(toPos, scale3(perp, thk)))
   line(add3(fromPos, scale3(perp, -thk)), add3(toPos, scale3(perp, -thk)))
 
 proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
     which, hot: GizmoAxis) =
-  let refVec = if abs(normal.x) < 0.9'f32: dd3(1.0'f32, 0.0'f32, 0.0'f32)
-    else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+  let refVec = if abs(normal.x) < 0.9: dd3(1, 0, 0)
+    else: dd3(0, 1, 0)
   let right = norm3(cross3(refVec, normal))
   let up = cross3(normal, right)
   let cam = getCamera()
@@ -286,14 +286,14 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
     let t = float32(i) / float32(segs) * DdTau
     let cur = add3(origin, add3(scale3(right, SDL_cosf(t) * radius),
       scale3(up, SDL_sinf(t) * radius)))
-    let mid = dd3(0.5'f32 * (prev.x + cur.x), 0.5'f32 * (prev.y + cur.y),
-      0.5'f32 * (prev.z + cur.z))
+    let mid = dd3(0.5 * (prev.x + cur.x), 0.5 * (prev.y + cur.y),
+      0.5 * (prev.z + cur.z))
     let midDir = norm3(sub3(mid, origin))
-    let front = dot3(midDir, camFwd) < 0.0'f32
+    let front = dot3(midDir, camFwd) < 0
     color(if front: colFront else: colBack)
     line(prev, cur)
     if isHot and front:
-      let ri = radius * 0.91'f32
+      let ri = radius * 0.91
       let tp = t - DdTau / float32(segs)
       let pi = add3(origin, add3(scale3(right, SDL_cosf(tp) * ri),
         scale3(up, SDL_sinf(tp) * ri)))
@@ -311,17 +311,17 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
 # sphere of the same radius.
 proc pickArrow(ro, rd, origin, dir: Vec3; s: float32): float32 =
   let shaftEnd = s * (ShaftF + ConeHF)
-  let pickR = s * 0.055'f32  # generous pick cylinder
+  let pickR = s * 0.055  # generous pick cylinder
   let t = rayCylinder(ro, rd, origin, dir, pickR)
-  if t > 0.001'f32:
+  if t > 0.001:
     let hit = add3(ro, scale3(rd, t))
     let along = dot3(sub3(hit, origin), dir)
-    if along >= 0.0'f32 and along <= shaftEnd:
+    if along >= 0 and along <= shaftEnd:
       result = t
     else:
-      result = -1.0'f32
+      result = -1
   else:
-    result = -1.0'f32
+    result = -1
 
 # Hit-test a plane quad handle. Returns the ray-t of the hit inside the quad,
 # or -1.
@@ -329,32 +329,32 @@ proc pickPlaneQuad(ro, rd, origin, a, b: Vec3; offset, side: float32): float32 =
   let normal = norm3(cross3(a, b))
   let corner = add3(origin, add3(scale3(a, offset), scale3(b, offset)))
   let t = rayPlane(ro, rd, corner, normal)
-  if t < 0.001'f32:
-    result = -1.0'f32
+  if t < 0.001:
+    result = -1
   else:
     let hit = add3(ro, scale3(rd, t))
     let diff = sub3(hit, corner)
     let ua = dot3(diff, a)
     let ub = dot3(diff, b)
-    if ua >= 0.0'f32 and ua <= side and ub >= 0.0'f32 and ub <= side:
+    if ua >= 0 and ua <= side and ub >= 0 and ub <= side:
       result = t
     else:
-      result = -1.0'f32
+      result = -1
 
 # Hit-test a rotation ring (torus approximated as a flat annulus).
 # Returns the ray-t, or -1.
 proc pickRing(ro, rd, origin, normal: Vec3; radius, s: float32): float32 =
   let t = rayPlane(ro, rd, origin, normal)
-  if t < 0.001'f32:
-    result = -1.0'f32
+  if t < 0.001:
+    result = -1
   else:
     let hit = add3(ro, scale3(rd, t))
     let dist = len3(sub3(hit, origin))
-    let band = s * 0.06'f32  # pick band around ring
+    let band = s * 0.06  # pick band around ring
     if dist >= radius - band and dist <= radius + band:
       result = t
     else:
-      result = -1.0'f32
+      result = -1
 
 # Hit-test the gizmo centre (small sphere).
 proc pickCenter(ro, rd, origin: Vec3; s: float32): float32 =
@@ -363,15 +363,15 @@ proc pickCenter(ro, rd, origin: Vec3; s: float32): float32 =
   let b = dot3(oc, rd)
   let c = dot3(oc, oc) - r * r
   let disc = b * b - c
-  if disc < 0.0'f32:
-    result = -1.0'f32
+  if disc < 0:
+    result = -1
   else:
     let t = -b - sqrt(disc)
-    result = if t > 0.001'f32: t else: -1.0'f32
+    result = if t > 0.001: t else: -1
 
 proc resetDelta(delta: var GizmoDelta) =
   delta = GizmoDelta(active: false, part: ddGizmoAxisNone, translate: Vec3(),
-    rotate: 0.0'f32, scale: 1.0'f32)
+    rotate: 0, scale: 1)
 
 # -----------------------------------------------------------------------------
 # UPDATE: TRANSLATE 3D
@@ -416,19 +416,19 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
       else:
         # Plane drag
         let t = rayPlane(ro, rd, g.origin, pick.dragNormal)
-        if t > 0.001'f32:
+        if t > 0.001:
           let curHit = add3(ro, scale3(rd, t))
           delta.translate = sub3(curHit, pick.dragHit)
           pick.dragHit = curHit
   else:
     # Hover
     if not inp.mouseDown:
-      var bestT = 1e30'f32
+      var bestT: float32 = 1e30
       var best = ddGizmoAxisNone
 
       # Centre sphere -> 2D screen pan
       let tCtr = pickCenter(ro, rd, g.origin, s)
-      if tCtr > 0.001'f32:
+      if tCtr > 0.001:
         bestT = tCtr
         best = ddGizmoAxisAll
 
@@ -437,7 +437,7 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
       let axisIds = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
       for i in 0..<3:
         let t = pickArrow(ro, rd, g.origin, axisDirs[i], s)
-        if t > 0.001'f32 and t < bestT:
+        if t > 0.001 and t < bestT:
           bestT = t
           best = axisIds[i]
 
@@ -449,7 +449,7 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
       let ps = s * PlaneSzF
       for i in 0..<3:
         let t = pickPlaneQuad(ro, rd, g.origin, planeAs[i], planeBs[i], po, ps)
-        if t > 0.001'f32 and t < bestT:
+        if t > 0.001 and t < bestT:
           bestT = t
           best = planeIds[i]
 
@@ -480,12 +480,12 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
           if g.hotAxis == ddGizmoAxisXy: g.axisZ
           elif g.hotAxis == ddGizmoAxisXz: g.axisY
           else: g.axisX
-        if dot3(planeN, sub3(cam.position, g.origin)) < 0.0'f32:
-          planeN = scale3(planeN, -1.0'f32)
+        if dot3(planeN, sub3(cam.position, g.origin)) < 0:
+          planeN = scale3(planeN, -1)
         pick.dragNormal = planeN
         let t0 = rayPlane(ro, rd, g.origin, planeN)
         pick.dragHit =
-          if t0 > 0.001'f32: add3(ro, scale3(rd, t0))
+          if t0 > 0.001: add3(ro, scale3(rd, t0))
           else: g.origin
 
 # -----------------------------------------------------------------------------
@@ -497,10 +497,10 @@ proc gizmoUpdateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
   let s = gizmoWorldScale(g.origin, g.screenSize)
   # KIT reads sx/sy even when world_to_screen returns false (uninitialized
   # there); start at 0 so the behaviour is defined.
-  var sx = 0.0'f32
-  var sy = 0.0'f32
+  var sx: float32 = 0
+  var sy: float32 = 0
   let visible = worldToScreen(g.origin, inp, sx, sy)
-  let pickPx = g.screenSize * PlaneOffF * 1.4'f32
+  let pickPx = g.screenSize * PlaneOffF * 1.4
 
   if pick.dragging and pick.gizmoType == 1 and pick.part == ddGizmoAxisXy:
     if inp.mouseReleased:
@@ -578,11 +578,11 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
       else:
         # 3D axis rotate
         let t = rayPlane(ro, rd, g.origin, pick.rotAxis)
-        if t > 0.001'f32:
+        if t > 0.001:
           let hit = add3(ro, scale3(rd, t))
-          let refVec = if abs(pick.rotAxis.x) < 0.9'f32:
-              dd3(1.0'f32, 0.0'f32, 0.0'f32)
-            else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+          let refVec = if abs(pick.rotAxis.x) < 0.9:
+              dd3(1, 0, 0)
+            else: dd3(0, 1, 0)
           let right = norm3(cross3(refVec, pick.rotAxis))
           let up = cross3(pick.rotAxis, right)
           let curAngle = angleOnPlane(hit, g.origin, right, up)
@@ -595,32 +595,32 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
   else:
     # Hover
     if not inp.mouseDown:
-      var bestT = 1e30'f32
+      var bestT: float32 = 1e30
       var best = ddGizmoAxisNone
 
       # Outer view-plane ring: project a point on the ring to get true pixel
       # radius
-      var cx = 0.0'f32
-      var cy = 0.0'f32
+      var cx: float32 = 0
+      var cy: float32 = 0
       if worldToScreen(g.origin, inp, cx, cy):
         # Project one point on the ring edge
         let cam2 = getCamera()
         let viewN2 = norm3(sub3(g.origin, cam2.position))
-        let ref2 = if abs(viewN2.x) < 0.9'f32:
-            dd3(1.0'f32, 0.0'f32, 0.0'f32)
-          else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+        let ref2 = if abs(viewN2.x) < 0.9:
+            dd3(1, 0, 0)
+          else: dd3(0, 1, 0)
         let right2 = norm3(cross3(ref2, viewN2))
         let ringPt = add3(g.origin, scale3(right2, s * OuterRF))
-        var rx = 0.0'f32
-        var ry = 0.0'f32
+        var rx: float32 = 0
+        var ry: float32 = 0
         if worldToScreen(ringPt, inp, rx, ry):
           let ringPx = sqrt((rx - cx) * (rx - cx) + (ry - cy) * (ry - cy))
-          let bandPx = ringPx * 0.12'f32  # 12% band
+          let bandPx = ringPx * 0.12  # 12% band
           let dx = inp.mouseX - cx
           let dy = inp.mouseY - cy
           let distPx = sqrt(dx * dx + dy * dy)
           if abs(distPx - ringPx) < bandPx:
-            bestT = 0.0'f32
+            bestT = 0
             best = ddGizmoAxisView
 
       # 3D axis rings
@@ -628,7 +628,7 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
       let ringIds = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
       for i in 0..<3:
         let t = pickRing(ro, rd, g.origin, ringAxes[i], ringR, s)
-        if t > 0.001'f32 and t < bestT:
+        if t > 0.001 and t < bestT:
           bestT = t
           best = ringIds[i]
       g.hotAxis = best
@@ -644,8 +644,8 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
         # Store projected centre for angle computation. KIT uses the
         # projected coordinates without checking world_to_screen here; start
         # them at 0 so a forced press behind the camera is defined.
-        var cx = 0.0'f32
-        var cy = 0.0'f32
+        var cx: float32 = 0
+        var cy: float32 = 0
         discard worldToScreen(g.origin, inp, cx, cy)
         pick.projCx = cx
         pick.projCy = cy
@@ -657,12 +657,12 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
           elif g.hotAxis == ddGizmoAxisY: g.axisY
           else: g.axisZ
         let t0 = rayPlane(ro, rd, g.origin, pick.rotAxis)
-        let refVec = if abs(pick.rotAxis.x) < 0.9'f32:
-            dd3(1.0'f32, 0.0'f32, 0.0'f32)
-          else: dd3(0.0'f32, 1.0'f32, 0.0'f32)
+        let refVec = if abs(pick.rotAxis.x) < 0.9:
+            dd3(1, 0, 0)
+          else: dd3(0, 1, 0)
         let right = norm3(cross3(refVec, pick.rotAxis))
         let up = cross3(pick.rotAxis, right)
-        if t0 > 0.001'f32:
+        if t0 > 0.001:
           let hit = add3(ro, scale3(rd, t0))
           pick.rotStartAngle = angleOnPlane(hit, g.origin, right, up)
 
@@ -675,15 +675,15 @@ proc gizmoUpdateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
   let s = gizmoWorldScale(g.origin, g.screenSize)
   discard s
 
-  var cx = 0.0'f32
-  var cy = 0.0'f32
+  var cx: float32 = 0
+  var cy: float32 = 0
   let visible = worldToScreen(g.origin, inp, cx, cy)
   if not visible:
     g.hotAxis = ddGizmoAxisNone
   else:
     # Pick band in pixels matching outer ring size
     let ringPx = g.screenSize * OuterRF
-    let bandPx = g.screenSize * 0.06'f32
+    let bandPx = g.screenSize * 0.06
     let dx = inp.mouseX - cx
     let dy = inp.mouseY - cy
     let distPx = sqrt(dx * dx + dy * dy)
@@ -753,7 +753,7 @@ proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
         # = scale up.
         let dy = pick.scaleStartMouse - inp.mouseY
         pick.scaleStartMouse = inp.mouseY
-        delta.scale = 1.0'f32 + dy * 0.005'f32
+        delta.scale = 1 + dy * 0.005
       else:
         # Axis scale: project mouse onto shaft axis, measure how far the
         # cursor has moved along it. Convert to a scale factor.
@@ -762,31 +762,31 @@ proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
         let prevT = pick.scaleStartMouse  # reused for axis t
         pick.scaleStartMouse = curT
         let dt = curT - prevT
-        delta.scale = 1.0'f32 + dt / shaftLen
+        delta.scale = 1 + dt / shaftLen
   else:
     # Hover
     if not inp.mouseDown:
-      let sc = if g.scale > 0.0'f32: g.scale else: 1.0'f32
+      let sc = if g.scale > 0: g.scale else: 1
       let sca = [
-        if g.scaleX > 0.0'f32: g.scaleX else: 1.0'f32,
-        if g.scaleY > 0.0'f32: g.scaleY else: 1.0'f32,
-        if g.scaleZ > 0.0'f32: g.scaleZ else: 1.0'f32]
-      var bestT = 1e30'f32
+        if g.scaleX > 0: g.scaleX else: 1,
+        if g.scaleY > 0: g.scaleY else: 1,
+        if g.scaleZ > 0: g.scaleZ else: 1]
+      var bestT: float32 = 1e30
       var best = ddGizmoAxisNone
       let axisDirs = [g.axisX, g.axisY, g.axisZ]
       let axisIds = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
       for i in 0..<3:
         let shaftLen = s * (ShaftF + ConeHF) * sc * sca[i]
-        let pickR = s * 0.055'f32
+        let pickR = s * 0.055
         let t = rayCylinder(ro, rd, g.origin, axisDirs[i], pickR)
-        if t > 0.001'f32:
+        if t > 0.001:
           let hit = add3(ro, scale3(rd, t))
           let along = dot3(sub3(hit, g.origin), axisDirs[i])
-          if along >= 0.0'f32 and along <= shaftLen and t < bestT:
+          if along >= 0 and along <= shaftLen and t < bestT:
             bestT = t
             best = axisIds[i]
       let tCtr = pickCenter(ro, rd, g.origin, s)
-      if tCtr > 0.001'f32 and tCtr < bestT:
+      if tCtr > 0.001 and tCtr < bestT:
         best = ddGizmoAxisAll
       g.hotAxis = best
 
@@ -838,11 +838,11 @@ proc gizmoTranslate*(g: GizmoDesc) =
   # Centre sphere: 2D screen-pan handle: small yellow sphere
   let call =
     if g.hotAxis == ddGizmoAxisAll:
-      Rgba(r: 255'u8, g: 255'u8, b: 80'u8, a: 255'u8)
+      Rgba(r: 255, g: 255, b: 80, a: 255)
     else:
-      Rgba(r: 220'u8, g: 200'u8, b: 40'u8, a: 200'u8)
+      Rgba(r: 220, g: 200, b: 40, a: 200)
   color(call)
-  sphereEx(g.origin, s * 0.045'f32, 10)
+  sphereEx(g.origin, s * 0.045, 10)
 
   # Hot axis thickness
   let h = g.hotAxis
@@ -872,9 +872,9 @@ proc gizmoRotate*(g: GizmoDesc) =
   let viewN = norm3(sub3(g.origin, cam.position))
   let cview =
     if g.hotAxis == ddGizmoAxisView:
-      Rgba(r: 255'u8, g: 230'u8, b: 50'u8, a: 255'u8)
+      Rgba(r: 255, g: 230, b: 50, a: 255)
     else:
-      Rgba(r: 200'u8, g: 180'u8, b: 40'u8, a: 160'u8)
+      Rgba(r: 200, g: 180, b: 40, a: 160)
 
   pushColor(cview)
   circle(g.origin, viewN, s * OuterRF, segs)
@@ -883,10 +883,10 @@ proc gizmoRotate*(g: GizmoDesc) =
 
 proc gizmoScale*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
-  let sc = if g.scale > 0.0'f32: g.scale else: 1.0'f32
-  let scx = if g.scaleX > 0.0'f32: g.scaleX else: 1.0'f32
-  let scy = if g.scaleY > 0.0'f32: g.scaleY else: 1.0'f32
-  let scz = if g.scaleZ > 0.0'f32: g.scaleZ else: 1.0'f32
+  let sc = if g.scale > 0: g.scale else: 1
+  let scx = if g.scaleX > 0: g.scaleX else: 1
+  let scy = if g.scaleY > 0: g.scaleY else: 1
+  let scz = if g.scaleZ > 0: g.scaleZ else: 1
 
   let cx = gizmoCol(ddGizmoAxisX, g.hotAxis, false)
   let cy = gizmoCol(ddGizmoAxisY, g.hotAxis, false)
@@ -895,7 +895,7 @@ proc gizmoScale*(g: GizmoDesc) =
     if g.hotAxis == ddGizmoAxisAll:
       gizmoCol(ddGizmoAxisAll, g.hotAxis, false)
     else:
-      Rgba(r: 255'u8, g: 220'u8, b: 50'u8, a: 255'u8)
+      Rgba(r: 255, g: 220, b: 50, a: 255)
 
   let shaft = ShaftF
   let ch = CubeHF
@@ -915,7 +915,7 @@ proc gizmoScale*(g: GizmoDesc) =
   gizmoCube(ez, g.axisX, g.axisY, g.axisZ, s * ch * sc * scz)
   line(g.origin, ez)
   color(call)
-  gizmoCube(g.origin, g.axisX, g.axisY, g.axisZ, s * ch * 0.9'f32)
+  gizmoCube(g.origin, g.axisX, g.axisY, g.axisZ, s * ch * 0.9)
 
   let h = g.hotAxis
   if h == ddGizmoAxisX or h == ddGizmoAxisY or h == ddGizmoAxisZ:

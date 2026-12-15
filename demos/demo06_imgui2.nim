@@ -6,11 +6,11 @@ import kit
 # Our state
 var showDemoWindow = true
 var showAnotherWindow = false
-var clearColor = ImVec4(x: 10.0'f32 / 255.0'f32, y: 64.0'f32 / 255.0'f32,
-  z: 100.0'f32 / 255.0'f32, w: 1.00'f32)
+var clearColor = ImVec4(x: 10 / 255, y: 64 / 255,
+  z: 100 / 255, w: 1.00)
 var hwnd: nil ptr SDL_Window = nil
 var renderer: nil ptr SDL_Renderer = nil
-var value = 0.0'f32
+var value: float32 = 0
 var counter = 0
 
 # Main code
@@ -23,9 +23,9 @@ proc demo(ev: Event) =
     let windowFlags = SDL_WINDOW_RESIZABLE or SDL_WINDOW_HIDDEN # or SDL_WINDOW_HIGH_PIXEL_DENSITY
 
     # if(!render.open(display.width(0),display.height(0),0.85,window_flags)) {
-    let w1280 = int(float64(display.width(0)) * 0.85'f64) # 1280
-    let h800 = int(float64(display.height(0)) * 0.85'f64) # 800
-    if not render.open(w1280, h800, 0.85'f32, windowFlags):
+    let w1280 = int(float64(display.width(0)) * 0.85) # 1280
+    let h800 = int(float64(display.height(0)) * 0.85) # 800
+    if not render.open(w1280, h800, 0.85, windowFlags):
       SDL_Log("cannot create renderer: %s\n", SDL_GetError())
       app.quit(-1)
     hwnd = window.handle()
@@ -50,9 +50,9 @@ proc demo(ev: Event) =
         app.quit(0)
 
   # Main loop
-  if ev.tick > 0.0'f32:
-    if (SDL_GetWindowFlags(hwnd) and SDL_WINDOW_MINIMIZED) != 0'u64:
-      SDL_Delay(10'u32)
+  if ev.tick > 0:
+    if (SDL_GetWindowFlags(hwnd) and SDL_WINDOW_MINIMIZED) != 0:
+      SDL_Delay(10)
     else:
       discard SDL_SetRenderDrawColorFloat(renderer, clearColor.x, clearColor.y,
         clearColor.z, clearColor.w)
@@ -75,24 +75,24 @@ proc demo(ev: Event) =
       discard igCheckbox("Demo Window", addr showDemoWindow) # Edit bools storing our window open/close state
       discard igCheckbox("Another Window", addr showAnotherWindow)
 
-      discard igSliderFloat("Float", addr value, 0.0'f32, 1.0'f32, "%.3f", 0) # Edit 1 float using a slider from 0.0f to 1.0f
+      discard igSliderFloat("Float", addr value, 0, 1, "%.3f", 0) # Edit 1 float using a slider from 0.0f to 1.0f
       discard igColorEdit4("clear color", addr clearColor.x, 0) # Edit 3 floats representing a color
 
-      if igButton("Button", ImVec2(x: 0.0'f32, y: 0.0'f32)): # Buttons return true when clicked (most widgets return true when edited/activated)
+      if igButton("Button", ImVec2(x: 0, y: 0)): # Buttons return true when clicked (most widgets return true when edited/activated)
         inc counter
-      igSameLine(0.0'f32, -1.0'f32)
+      igSameLine(0, -1)
       igText("counter = %d", cint(counter))
 
       let io = igGetIO_Nil()
       igText("Application average %.3f ms/frame (%.1f FPS)",
-        1000.0'f32 / io.Framerate, io.Framerate)
+        1000 / io.Framerate, io.Framerate)
       igEnd()
 
       # 3. Show another simple window.
       if showAnotherWindow:
         discard igBegin("Another Window", addr showAnotherWindow, 0) # Pass a pointer to our bool variable (the window will have a closing button that will clear the bool when clicked)
         igText("Hello from another window!")
-        if igButton("Close Me", ImVec2(x: 0.0'f32, y: 0.0'f32)):
+        if igButton("Close Me", ImVec2(x: 0, y: 0)):
           showAnotherWindow = false
         igEnd()
 
