@@ -381,15 +381,13 @@ proc gestureOpen*(file: Path): bool =
   let devices = SDL_GetTouchDevices(addr count)
   if devices != nil:
     let arr = cast[ptr UncheckedArray[SDL_TouchID]](devices)
-    var i = 0
-    while i < int(count):
+    for i in 0 ..< int(count):
       var seen = false
       for existing in ids:
         if existing == arr[i]:
           seen = true
       if not seen:
         ids.add arr[i]
-      inc i
     SDL_free(cast[nil pointer](devices))
   var loaded = 0
   for id in ids:

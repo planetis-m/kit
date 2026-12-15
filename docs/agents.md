@@ -103,4 +103,5 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w22-demo-input` | 25 | 97,243 | 35,976 | 2,264,832 | 0.09 |
 | `w23-demo-api` | 38 | 154,871 | 45,072 | 5,296,000 | 0.13 |
 | `w21-contracts` (stopped, rejected: see docs/feedback) | 128 | 264,472 | 107,909 | 30,535,168 | 0.39 |
+| `w21-opus` (Claude Opus subagent: inputstate, ddcore; 285,792 tokens, 130 tool uses; cost not in pi logs) | — | — | — | — | — |
 | **total** | 3,593 | 12,436,948 | 5,432,494 | 893,249,536 | **15.64** |

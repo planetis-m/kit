@@ -6,6 +6,7 @@ import std/[monotimes, strutils]
 import kit/ffi/[sdl_core, sdl_gesture, sdl_input]
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 const
   InputMaxKeys* = 512
@@ -64,7 +65,7 @@ var gamepadHandlers: array[InputMaxGamepads, nil ptr SDL_Gamepad] =
 
 var dollars: array[InputMaxDollar, Dollar] =
   default(array[InputMaxDollar, Dollar])
-var dollarCount = 0
+var dollarCount: range[0..InputMaxDollar] = 0
 var dollarRecording = false
 var dollarRecName = ""
 
@@ -147,13 +148,17 @@ proc gamepadAny*(gid: int): bool =
         result = true
         break
 
-proc keyboardState*(slot: int): ptr InputState =
+proc keyboardState*(slot: int): ptr InputState
+    {.requires: 0 <= slot and slot < InputMaxKeys.} =
   result = addr keyboards[slot]
 
-proc mouseState*(slot: int): ptr InputState =
+proc mouseState*(slot: int): ptr InputState
+    {.requires: 0 <= slot and slot < InputMaxMs.} =
   result = addr mice[slot]
 
-proc gamepadState*(gid, slot: int): nil ptr InputState =
+proc gamepadState*(gid, slot: int): nil ptr InputState
+    {.requires: 0 <= slot and slot < InputMaxGp.} =
+  ## nil for a gamepad id outside `0 ..< InputMaxGamepads`.
   result = nil
   if gid >= 0 and gid < InputMaxGamepads:
     result = addr gamepads[gid][slot]
@@ -206,14 +211,11 @@ proc beginDollarRecord*(name: string) =
 
 proc takeDollarScore*(name: string): float32 =
   result = 0
-  var i = 0
-  var found = false
-  while i < dollarCount and not found:
+  for i in 0 ..< dollarCount:
     if cmpIgnoreCase(dollars[i].name, name) == 0:
       result = dollars[i].score
       dollars[i].score = 0
-      found = true
-    inc i
+      return
 
 # ---------------------------------------------------------------------------
 # gamepad management
@@ -228,36 +230,28 @@ proc inputOpenGamepads() =
   let ids = SDL_GetGamepads(addr count)
   if ids != nil:
     let arr = cast[ptr UncheckedArray[SDL_JoystickID]](ids)
-    var i = 0
-    while i < int(count) and i < InputMaxGamepads:
+    for i in 0 ..< min(int(count), InputMaxGamepads):
       gamepadHandlers[i] = SDL_OpenGamepad(arr[i])
       gamepadConn[i] = gamepadHandlers[i] != nil
-      inc i
     SDL_free(ids)
 
 # ---------------------------------------------------------------------------
 # touch finger slot management
 
-proc findFinger(fid: SDL_FingerID): int =
-  result = -1
-  var i = 0
-  var found = false
-  while i < InputMaxFingers and not found:
+proc findFinger(fid: SDL_FingerID): int {.ensures: result < InputMaxFingers.} =
+  ## Slot of the active finger `fid`, or -1.
+  for i in 0 ..< InputMaxFingers:
     if fingers[i].active and fingers[i].sdlId == fid:
-      result = i
-      found = true
-    inc i
-
-proc allocFinger(fid: SDL_FingerID): int =
+      return i
   result = -1
-  var i = 0
-  var found = false
-  while i < InputMaxFingers and not found:
+
+proc allocFinger(fid: SDL_FingerID): int {.ensures: result < InputMaxFingers.} =
+  ## First free slot, now holding `fid`, or -1 when all are active.
+  for i in 0 ..< InputMaxFingers:
     if not fingers[i].active:
       fingers[i].sdlId = fid
-      result = i
-      found = true
-    inc i
+      return i
+  result = -1
 
 # ---------------------------------------------------------------------------
 # init
@@ -405,11 +399,10 @@ proc pumpEvent*(e: ptr SDL_Event) =
   of GESTURE_DOLLARRECORD:
     let ev = cast[ptr Gesture_DollarGestureEvent](e)
     noteGestureTouch(ev[].touchID)
-    if dollarRecording and dollarCount < InputMaxDollar:
-      dollars[dollarCount].id = ev[].gestureId
-      dollars[dollarCount].score = 0
-      dollars[dollarCount].name = dollarRecName
-      inc dollarCount
+    let slot = dollarCount
+    if dollarRecording and slot < InputMaxDollar:
+      dollars[slot] = Dollar(name: dollarRecName, id: ev[].gestureId, score: 0)
+      dollarCount = slot + 1
       dollarRecording = false
   of GESTURE_DOLLARGESTURE:
     let ev = cast[ptr Gesture_DollarGestureEvent](e)

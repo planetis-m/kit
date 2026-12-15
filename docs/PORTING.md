@@ -2121,6 +2121,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `runApp` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 | `src/kit/platform.nim` (`osName`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
 | `src/kit/files.nim`, `src/kit/fx.nim` | paths cross to string-only stdlib procs (`open`, `getAppDir`) with `$p` or `path(...)` | Nimony `std/syncio` and `std/os` have no `Path` overloads or `Path` results yet; see `docs/bugs/std-path-overloads.md` |
+| `src/kit/ddcore.nim` (`frustum`) | `ndc[i]` inside `Vec4(x: ndc[i][0], …)` keeps a runtime bounds check although `i in 0..<8`, and `staticContracts` would not report an unprovable index there either | the prover does not analyse index expressions in object-constructor fields; see `docs/bugs/contracts-skip-object-constructor-fields.md`, filed as planetis-m/nimony-bugs-llms#944 |
 
 ## C undefined behaviour
 

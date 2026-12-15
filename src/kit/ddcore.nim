@@ -4,6 +4,7 @@
 ## through the Hershey 3D labels). Gizmos live in `ddgizmo`.
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 import std/[colors, math]
 import kit/ffi/[sdl_core, sdl_video]
@@ -359,10 +360,16 @@ proc resetStyle*() =
 proc color*(c: Color) =
   ctx.ddColorInuse[] = c
 
-proc pushColor*(c: Color) =
+proc colorIndex(): int {.ensures: 0 <= result and result < DdColorCapacity.} =
+  ## Slot of `ddColorInuse` in `ddColors`.
   let base = cast[uint](addr ctx.ddColors[0])
   let cur = cast[uint](ctx.ddColorInuse)
-  let idx = int((cur - base) div uint(sizeof(Color)))
+  result = int((cur - base) div uint(sizeof(Color)))
+  # createContext, pushColor and popColors only ever point it into ddColors.
+  {.assume: result < DdColorCapacity.}
+
+proc pushColor*(c: Color) =
+  let idx = colorIndex()
   if idx < DdColorCapacity - 1:
     ctx.ddColorInuse = addr ctx.ddColors[idx + 1]
     ctx.ddColorInuse[] = c
@@ -372,14 +379,10 @@ proc pushColor*(c: Color) =
     ctx.ddColorInuse[] = c
 
 proc popColors*(num: int) =
-  var n = num
-  while n > 0:
-    let base = cast[uint](addr ctx.ddColors[0])
-    let cur = cast[uint](ctx.ddColorInuse)
-    if cur > base:
-      let idx = int((cur - base) div uint(sizeof(Color)))
+  for _ in 0 ..< num:
+    let idx = colorIndex()
+    if idx > 0:
       ctx.ddColorInuse = addr ctx.ddColors[idx - 1]
-    dec n
 
 # -----------------------------------------------------------------------------
 # Depth fade
@@ -451,11 +454,10 @@ proc segmentVisible(ax, ay, bx, by: float32): bool =
     let q: array[4, float32] = [
       ax - (-1.05), 1.05 - ax,
       ay - (-1.05), 1.05 - ay]
-    var i = 0
-    while i < 4 and result:
+    for i in 0 ..< 4:
       if abs(p[i]) < 1e-10:
         if q[i] < 0:
-          result = false
+          return false
       else:
         let r = q[i] / p[i]
         if p[i] < 0:
@@ -465,8 +467,7 @@ proc segmentVisible(ax, ay, bx, by: float32): bool =
           if r < t1:
             t1 = r
       if t0 > t1:
-        result = false
-      inc i
+        return false
 
 proc depth(p: Vec3): float32 =
   let fwd = safeNormalize(ctx.cam.target - ctx.cam.position,
@@ -634,15 +635,13 @@ proc endFrame*() =
     renderLine(l)
 
   var alive = 0
-  var i = 0
-  while i < ctx.timedCount:
+  for i in 0..<ctx.timedCount:
     let l = ctx.timed[i]
     if l.expire > ctx.now:
       renderLine(l)
       if i != alive:
         ctx.timed[alive] = l
       inc alive
-    inc i
   ctx.timedCount = alive
   ctx.stats.timedLinesActive = alive
 
@@ -714,11 +713,12 @@ proc pushLineTimed*(a, b: Vec3; lifetimeSeconds: float32) =
     l.expire = ctx.now + float64(lifetimeSeconds)
 
 proc setLabelText(lb: ptr Label; s: string) =
-  var i = 0
-  while i < DdLabelMaxLen - 1 and i < s.len:
+  var n = s.len
+  if n > DdLabelMaxLen - 1:
+    n = DdLabelMaxLen - 1
+  for i in 0 ..< n:
     lb.text[i] = s[i]
-    inc i
-  lb.text[i] = '\0'
+  lb.text[n] = '\0'
 
 proc pushLabel*(pos: Vec3; expire: float64; text: string) =
   if expire > 0:
@@ -741,14 +741,12 @@ proc pushLabel*(pos: Vec3; expire: float64; text: string) =
       setLabelText(lb, text)
 
 proc migrateToTimed(base: int; expire: float64) =
-  var i = base
-  while i < ctx.lineCount:
+  for i in base..<ctx.lineCount:
     var l = ctx.lines[i]
     l.expire = expire
     if ctx.timedCount < ctx.timedCap:
       ctx.timed[ctx.timedCount] = l
       inc ctx.timedCount
-    inc i
   ctx.lineCount = base
 
 # -----------------------------------------------------------------------------
@@ -795,7 +793,7 @@ proc obb*(center, axisX, axisY, axisZ: Vec3) =
     let sy: float32 = if (i and 2) != 0: 1 else: -1
     let sz: float32 = if (i and 4) != 0: 1 else: -1
     corners[i] = center + (axisX * sx + axisY * sy + axisZ * sz)
-  let edges: array[12, array[2, int]] = [
+  let edges: array[12, array[2, range[0..7]]] = [
     [0, 1], [2, 3], [4, 5], [6, 7],
     [0, 2], [1, 3], [4, 6], [5, 7],
     [0, 4], [1, 5], [2, 6], [3, 7]]
@@ -951,6 +949,9 @@ proc frustum*(invViewProj: Mat4) =
     [-1, 1, 1, 1]]
   var wp: array[8, Vec3] = default(array[8, Vec3])
   for i in 0..<8:
+    # GAP: ndc[i] keeps a runtime bounds check, because the prover skips
+    # indexing inside object-constructor fields
+    # (docs/bugs/contracts-skip-object-constructor-fields.md).
     let v = Vec4(x: ndc[i][0], y: ndc[i][1], z: ndc[i][2], w: ndc[i][3])
     let r = invViewProj * v
     let iw = if abs(r.w) > 1e-8: 1 / r.w else: 0
@@ -1097,17 +1098,19 @@ const Hershey: array[95, string] = [
   "XYDGDIELGMIMKLOIQHSHUIVK@@DIEKGLILKKOHQGSGUHVKVM"]
 
 proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
+  ## A glyph is its vertex count and advance, then one (x, y) pair per
+  ## vertex; "@@" lifts the pen.
   result = 0
   if ord(ch) >= 32 and ord(ch) <= 126:
     let g = Hershey[ord(ch) - 32]
-    let nverts = int(ord(g[0]) - 65)
+    # Every glyph in the table has the two header chars (tddcore checks it).
+    {.assume: g.len >= 2.}
     let advance = float32(ord(g[1]) - 65)
     var penDown = false
     var prev3 = Vec3()
-    var i = 0
-    while i < nverts:
-      let gx = int(ord(g[2 + i * 2]) - 65)
-      let gy = int(ord(g[3 + i * 2]) - 65)
+    for k in countup(2, g.len - 2, 2):
+      let gx = ord(g[k]) - 65
+      let gy = ord(g[k + 1]) - 65
       if gx == -1 and gy == -1:
         penDown = false
       else:
@@ -1116,7 +1119,6 @@ proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
           pushLine(prev3, cur)
         penDown = true
         prev3 = cur
-      inc i
     result = advance
 
 proc label3d*(worldPos: Vec3; scale: float32; s: string) =
@@ -1131,16 +1133,13 @@ proc label3d*(worldPos: Vec3; scale: float32; s: string) =
   let lineH = float32(ord(Hershey[ord('W') - 32][1]) - 65) * 1.35
   var lineStart = worldPos
   var cursor = lineStart
-  var i = 0
-  while i < s.len:
-    let ch = s[i]
+  for ch in s:
     if ch == '\n':
       lineStart = lineStart + upW * (-lineH)
       cursor = lineStart
     else:
       let adv = hersheyGlyph(cursor, rightW, upW, ch)
       cursor = cursor + rightW * adv
-    inc i
 
 proc label3dTimed*(worldPos: Vec3; scale, lifetimeSeconds: float32;
     s: string) =
@@ -1236,33 +1235,27 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
   # KIT caps segments at 255 to fit its fixed point array.
   let segs = if segments > 0: segments else: 0
   var pts = newSeq[Vec3](segs)
-  var i = 0
-  while i < segs:
+  for i in 0 ..< pts.len:
     let t = float32(i) / float32(segs) * DdTau
     pts[i] = center + (rt * (cos(t) * radius) + up2 * (sin(t) * radius))
-    inc i
-  i = 0
-  while i < segs:
-    pushLine(pts[i], pts[(i + 1) mod segs])
-    inc i
+  for i in 0 ..< pts.len:
+    var next = i + 1
+    if next == pts.len:
+      next = 0
+    pushLine(pts[i], pts[next])
   if abs(height) > 1e-6:
     if height > 0:
       let apex = center + n * height
-      i = 0
-      while i < segs:
-        pushLine(pts[i], apex)
-        inc i
+      for p in pts:
+        pushLine(p, apex)
     else:
-      var pts2 = newSeq[Vec3](segs)
-      i = 0
-      while i < segs:
-        pts2[i] = pts[i] + n * (-height)
-        inc i
-      i = 0
-      while i < segs:
-        pushLine(pts2[i], pts2[(i + 1) mod segs])
-        pushLine(pts[i], pts2[i])
-        inc i
+      let lift = n * (-height)
+      for i in 0 ..< pts.len:
+        var next = i + 1
+        if next == pts.len:
+          next = 0
+        pushLine(pts[i] + lift, pts[next] + lift)
+        pushLine(pts[i], pts[i] + lift)
 
 proc aabbCorners*(mn, mx: Vec3) =
   var pts: array[8, Vec3] = default(array[8, Vec3])
@@ -1274,7 +1267,7 @@ proc aabbCorners*(mn, mx: Vec3) =
   pts[5] = vec3(mx.x, mx.y, mn.z)
   pts[6] = vec3(mx.x, mx.y, mx.z)
   pts[7] = vec3(mn.x, mx.y, mx.z)
-  let edges: array[12, array[2, int]] = [
+  let edges: array[12, array[2, range[0..7]]] = [
     [0, 1], [1, 2], [2, 3], [3, 0],
     [4, 5], [5, 6], [6, 7], [7, 4],
     [0, 4], [1, 5], [2, 6], [3, 7]]

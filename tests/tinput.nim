@@ -1010,6 +1010,41 @@ block touch_two_fingers:
   assert touches().len == 0
 
 # ---------------------------------------------------------------------------
+# every finger slot: the last slot is used, an 11th finger is dropped
+
+block touch_all_slots:
+  for i in 0 ..< InputMaxFingers:
+    pumpDown(SDL_FingerID(400 + i), 0.05 * float32(i), 0.5, 1)
+  assert touches().len == InputMaxFingers
+  pumpDown(410, 0.9, 0.9, 1)          # no free slot
+  assert touches().len == InputMaxFingers
+  pumpMotion(410, 0.8, 0.8, 0, 0, 1)  # unknown finger: ignored
+  pumpUp(410, 0.8, 0.8)
+  let last = fingerAt(InputMaxFingers - 1)
+  assert last != nil
+  assert near(last[].x, 0.45)
+  pumpMotion(409, 0.7, 0.6, 0, 0, 0.5)
+  assert near(last[].x, 0.7)
+  assert near(last[].pressure, 0.5)
+  # hold past the tap window so lifting does not tap
+  for f in 0 ..< 20:
+    inputstate.nextFrame()
+  pumpUp(409, 0.7, 0.6)
+  assert not last[].active
+  pumpDown(411, 0.1, 0.1, 1)          # takes the freed last slot
+  assert last[].active
+  assert last[].sdlId == 411
+  for f in 0 ..< 20:
+    inputstate.nextFrame()
+  for i in 0 ..< InputMaxFingers - 1:
+    pumpUp(SDL_FingerID(400 + i), 0.5, 0.5)
+  pumpUp(411, 0.1, 0.1)
+  assert not gestureTap(1) and not gestureTap(2)
+  inputstate.nextFrame()
+  inputstate.nextFrame()
+  assert touches().len == 0
+
+# ---------------------------------------------------------------------------
 # two-finger taps lifted before nextFrame still count both fingers
 
 block touch_tap_before_frame:
@@ -1208,5 +1243,22 @@ block vendored_gesture:
   let templateFile = path("nimcache/w20b-input/tmp") / path("vendor_dollar.bin")
   assert gestureSave(templateFile) == true
   assert gestureOpen(templateFile) == true
+
+# ---------------------------------------------------------------------------
+# dollar table boundaries: fill all 32 slots, score the last, drop the 33rd
+
+block dollar_table_full:
+  # "square" (slot 0) and "vendored" (slot 1) are recorded above.
+  for i in 2 ..< 32:
+    beginDollarRecord("g" & $i)
+    pumpDollar(GESTURE_DOLLARRECORD, int64(i), 0)
+  pumpDollar(GESTURE_DOLLARGESTURE, 31, 2)
+  assert near(gestureScore("g31"), 0.5)   # last slot
+  pumpDollar(GESTURE_DOLLARGESTURE, 12345, 0)
+  assert gestureScore("square") == 1      # first slot
+  beginDollarRecord("over")
+  pumpDollar(GESTURE_DOLLARRECORD, 999, 0)  # table full: not recorded
+  pumpDollar(GESTURE_DOLLARGESTURE, 999, 0)
+  assert gestureScore("over") == 0
 
 echo "ok"

@@ -1262,6 +1262,97 @@ proc checkPrismSegments() =
   assert segs300 == 300
   pairEnd()
 
+# -----------------------------------------------------------------------------
+# Loop boundaries: empty and one-element rings, labels at and past the length
+# cap, the colour stack at both ends, every Hershey glyph.
+
+const LabelLens = [0, 1, DdLabelMaxLen - 1, DdLabelMaxLen, 200]
+
+proc letters(n: int): string =
+  result = ""
+  for i in 0 ..< n:
+    result.add char(ord('a') + i mod 26)
+
+proc sameVec(a, b: Vec3): bool =
+  result = a.x == b.x and a.y == b.y and a.z == b.z
+
+proc sceneBoundaries(b: Backend; now: float64) =
+  setupCommon(b)
+  bBeginFrame(b, now, W, H)
+  bPopColors(b, 3)  # nothing pushed: stays on the base colour
+  bColor(b, DdYellow)
+  for segs in 0 .. 3:
+    let x = float32(segs) * 2 - 3
+    bPrism(b, vec3(x, 0, 0), 0.8, 0, vec3(0, 1, 0), segs)
+    bPrism(b, vec3(x, 0, 2), 0.8, 1, vec3(0, 1, 0), segs)
+    bPrism(b, vec3(x, 0, -2), 0.8, -1, vec3(0, 1, 0), segs)
+  bColor(b, DdCyan)
+  var y: float32 = 3
+  for n in LabelLens:
+    bLabel(b, vec3(-3, y, 0), letters(n))
+    y -= 0.3
+  bEndFrame(b)
+
+proc checkPrismRings() =
+  pairBegin()
+  setupCommon(Nim)
+  beginFrame(0, W, H)
+  for segs in 0 .. 3:
+    let base = ctx.lineCount
+    prism(vec3(0, 0, 0), 1, -1, vec3(0, 1, 0), segs)
+    # base ring, then a lifted edge and a vertical per point
+    assert ctx.lineCount - base == 3 * segs
+    if segs > 0:
+      let first = ctx.lines[base].a
+      assert sameVec(ctx.lines[base + segs - 1].b, first)
+      assert sameVec(ctx.lines[base + 3 * segs - 2].b, ctx.lines[base + segs].a)
+      assert sameVec(ctx.lines[base + segs + 1].a, first)
+  endFrame()
+  pairEnd()
+
+proc checkLabelText() =
+  pairBegin()
+  setupCommon(Nim)
+  beginFrame(0, W, H)
+  for n in LabelLens:
+    let s = letters(n)
+    let k = ctx.labelCount
+    label(vec3(0, 0, 0), s)
+    let kept = min(n, DdLabelMaxLen - 1)
+    for i in 0 ..< kept:
+      assert ctx.labels[k].text[i] == s[i]
+    assert ctx.labels[k].text[kept] == '\0'
+  endFrame()
+  pairEnd()
+
+proc checkColorStackEnds() =
+  # KIT walks past the last slot; the port keeps it (see pushColor).
+  pairBegin()
+  for i in 0 ..< DdColorCapacity + 2:
+    pushColor(DdRed)
+  assert ctx.ddColorInuse == addr ctx.ddColors[DdColorCapacity - 1]
+  popColors(DdColorCapacity + 5)
+  assert ctx.ddColorInuse == addr ctx.ddColors[0]
+  popColors(1)
+  assert ctx.ddColorInuse == addr ctx.ddColors[0]
+  pairEnd()
+
+proc checkGlyphStrokes() =
+  # The port walks each glyph's (x, y) pairs to the string's end; KIT counts
+  # them from the glyph's first char. Both must push the same strokes.
+  pairBegin()
+  for c in 32 .. 126:
+    let s = $char(c)
+    for b in [Backend.C, Backend.Nim]:
+      setupCommon(b)
+      bBeginFrame(b, 0, W, H)
+      bLabel3d(b, vec3(0, 0, 0), 0.01, s)
+      bEndFrame(b)
+    assert cStatsNow().linesSubmitted == ctx.stats.linesSubmitted,
+      &("glyph ", s, " C=", cStatsNow().linesSubmitted,
+        " Nim=", ctx.stats.linesSubmitted)
+  pairEnd()
+
 proc main() =
   assert sizeof(Color) == 4
   assert sizeof(CVec3) == 12
@@ -1321,6 +1412,13 @@ proc main() =
   checkLongLabel3d()
   checkBoidVertical()
   checkPrismSegments()
+  pairBegin()
+  pairStep(sceneBoundaries, "boundaries", 55)
+  pairEnd()
+  checkPrismRings()
+  checkLabelText()
+  checkColorStackEnds()
+  checkGlyphStrokes()
 
   # Clipping and culling counters.
   pairBegin()
