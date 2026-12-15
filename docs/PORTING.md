@@ -107,6 +107,13 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   one imported module exports.
 - Member names follow KIT, converted to camelCase (`delta_x` → `deltaX`,
   `window_end` → `windowEnd`, `swipe_left` → `swipeLeft`).
+- Since w11 the port departs from KIT's names where a KIT name is a C relic,
+  repeats its module or type (`gizmoTranslate`), copies a stdlib facility,
+  or hides what the proc does: the Nimony name wins. *API redesign (w11)*
+  lists the changes; the manifest entries are rewritten to match.
+- Library internals that other library modules need but programs must not
+  call live in `src/kit/private/`, which `kit` does not export (Nimony has
+  no package-private export).
 - Renamed because the KIT name is taken in Nim: service `string` → module
   `strings`; service `assert` → module `asserts`; service `kit` lives in
   `kitapi.nim` and is reached as `kit.loop(…)` through the façade module
@@ -257,6 +264,27 @@ numbers inside a larger text.
 - Read `nim-c-bindings`, `nim-c-wrappers` and `nimony-sso-strings` before
   writing FFI.
 
+### Strings and C (w11)
+
+The Nimony way, as `lib/std` does it (`envvars`, `os`, `dirs`, `syncio`):
+
+1. Public procs take and return `string`, never `cstring`.
+2. Bindings stay raw: C `const char *` is `cstring`; a string C returns is
+   `nil cstring`.
+3. Nim → C: shadow the parameter and pass `toCString`:
+   `var file = file` then `TTF_OpenFont(toCString(file), size)`. No
+   `fileBuf`/`fileC` copies under new names. String literals pass straight
+   through (`SDL_IOFromFile(toCString(path), "wb")`).
+4. C → Nim: `$p`. It copies, and a nil `p` gives `""`, so no
+   `if err == nil` branches around `SDL_GetError()` or anything else.
+   `borrowCStringUnsafe(p, len)` only where C hands back a pointer and a
+   length without a NUL; it copies too (filed as nimony-bugs-llms#937).
+5. Bytes that are not text (file contents, audio and pixel buffers) go
+   through `readRawData` and `beginStore`/`endStore`, never `cstring`.
+6. No printf from Nim: build the message with `&` and `$`, then log it with
+   one `SDL_Log("%s", toCString(msg))` inside the logging proc. Variadic
+   `SDL_Log("… %s … %d", …)` calls are C emulation.
+
 ### Binding pattern (from the spike)
 
 - Structs: `type SDL_Rect* {.bycopy, importc: "SDL_Rect", header: sdlHeader.} = object`
@@ -330,6 +358,31 @@ security, stop and report it.
 - Report back: exported API, gaps (with Gaps rows), the exact test commands
   you ran and their output, and any file outside your ownership you think
   needs a change.
+
+## API redesign (w11)
+
+Each owner rewrites the manifest entries of its modules to match, updates
+every caller (library, demos, tests, `tests/diff/probe.nim`), and adapts or
+drops differential cases whose names changed, with a comment.
+
+| Before | After |
+|---|---|
+| `elapsed.ns/us/ms/ss/mm/hh`, `sleep.ns/us/ms/ss` | module `clock`: `proc elapsed(): Duration` (since start, `std/times`), `proc seconds(): float64` (the same, for animation), `proc sleep(d: Duration)` (SDL's precise delay); modules `elapsed` and `sleep` deleted |
+| `kit.timingDt/setTimingDt`, `timingFps/setTimingFps`, `timingFrequency/setTimingFrequency` | `kit.dt`/`kit.dt=`, `kit.fps`/`kit.fps=`, `kit.frequency`/`kit.frequency=` |
+| `random.boolean/integer/floating/range` | `random.seed(n)`, `rand(max: int): int`, `rand(max: float64): float64`, `rand(x: Slice[float64]): float64`, `coin(): bool` |
+| `endian.swap16/swap32/swap64/swapf` | overloaded `endian.swapBytes(x)` for `uint16`, `uint32`, `uint64`, `float32`; `big()`/`little()` stay (Nimony has no `cpuEndian`) |
+| `thread.cores` | `std/cpuinfo` `countProcessors`; `thread.cores` deleted (`yieldCpu` stays: `yield` is a keyword) |
+| `asserts` (`enabled`, `debug`, `release`, `breakpoint`) | deleted: `defined(release)`, `std/assertions` |
+| `types.uint24`, `uint53` | deleted |
+| `ui.clampf/clampi/floatabs` | deleted: `clamp`, `abs` |
+| `os.die` | `dialog.fatal(msg) {.noreturn.}`: stderr, KIT's fatal dialog, `quit(1)`; library code calls it where KIT dies, programs use `quit(msg)` |
+| `dialog.loadfile/savefile/folder` | `openFile`, `saveFile`, `openFolder` |
+| `dialog.sdlCheck` | `src/kit/private/` |
+| `strings.match/matchi`, `count`, `hash` | `match(s, pattern: string; ignoreCase = false)`; `count` deleted (`strutils.count`); `hash` → `fnv1a` (same values) |
+| `kit` exports every `ffi/sdl_*` module | `kit` exports no bindings; a program that calls SDL imports `kit/sdl` (re-exports the SDL binding modules), one that calls cimgui imports `kit/ffi/cimgui` |
+| `input` exports engine state (`pumpEvent`, `nextFrame`, `keyboardState`, `mouseState`, `gamepadState`, `gamepadHandler`, `inputFrameNumber`, `inputGestureState`, `stateDelta`, `fingerAt`, `fingerCount`, `gestureTouches`, `beginDollarRecord`, `keyboardAny`, `mouseAny`, `gamepadAny`, `gamepadIsConnected`) | moved to `src/kit/private/`; `input` exports the input enums only |
+| `debugdraw` (24 one-line forwarders into `ddcore`) | deleted; programs call `dd`'s procs |
+| `ddgizmo.gizmoTranslate`, `gizmoUpdateRotate2D`, `gizmoIsDragging`, … | prefix dropped: `translate`, `updateRotate2D`, `isDragging`, … (overloads pick by `GizmoDesc`) |
 
 ## API manifest (Waves 1–3)
 
