@@ -22,12 +22,11 @@ proc demo(ev: Event) =
     let mainScale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay())
     discard mainScale
 
-    let windowFlags = SDL_WINDOW_RESIZABLE or SDL_WINDOW_HIDDEN # or SDL_WINDOW_HIGH_PIXEL_DENSITY
-
-    # if(!render.open(display.width(0),display.height(0),0.85,window_flags)) {
+    # Hidden starts the window hidden; SDL_WINDOW_HIGH_PIXEL_DENSITY is not
+    # passed, as in KIT's 06_imgui2.c.
     let w1280 = int(float64(display.width(0)) * 0.85) # 1280
     let h800 = int(float64(display.height(0)) * 0.85) # 800
-    if not render.open(w1280, h800, 0.85, windowFlags):
+    if not render.open(w1280, h800, area = 0.85, flags = {Hidden, Resizable}):
       os.log(&("cannot create renderer: ", $SDL_GetError()))
       app.quit(-1)
     hwnd = window.handle()

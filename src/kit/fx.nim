@@ -493,8 +493,8 @@ proc enable*(idx: int; on: bool): bool =
       inc state.enabledCount
     result = on
 
-proc uniform*(idx, slot: int;
-    v: nil ptr array[4, float32] = nil): nil ptr array[4, float32] =
+proc uniform*(idx: int; v: nil ptr array[4, float32] = nil;
+    slot = 0): nil ptr array[4, float32] =
   if idx < 0 or idx >= state.passCount:
     result = nil
   elif slot < 0 or slot >= MaxUniforms:

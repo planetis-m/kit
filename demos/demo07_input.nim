@@ -212,7 +212,7 @@ proc drawTouchVis() =
 proc demo(ev: Event) =
   # named action bindings (set up once)
   if ev.init:
-    if not render.open(0, 0, 0.85, 0):
+    if not render.open(0, 0, area = 0.85):
       app.quit(-1)
     discard window.title("kit.input demo")
     discard imgui.open()

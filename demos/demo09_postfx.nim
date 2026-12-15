@@ -34,12 +34,12 @@ var fxaaPass = 0
 var vhsPass = 0
 var vignettePass = 0
 var elapsedSec: float32 = 0
-var postfxOpen = 1
+var postfxOpen: set[UiFlag] = {Open}
 
 proc demo(ev: Event) =
   # --- init
   if ev.init:
-    if not render.open(1280, 720, 0.85, 0):
+    if not render.open(1280, 720, area = 0.85):
       app.quit(-1)
     discard window.title("kit.fx demo")
 
@@ -47,9 +47,9 @@ proc demo(ev: Event) =
 
     discard fx.open()
 
-    fxaaPass = fx.add("demos/art/fx/fxaa.frag.spv", "")
-    vhsPass = fx.add("demos/art/fx/vhs.frag.spv", "")
-    vignettePass = fx.add("demos/art/fx/vignette.frag.spv", "")
+    fxaaPass = fx.add("demos/art/fx/fxaa.frag.spv")
+    vhsPass = fx.add("demos/art/fx/vhs.frag.spv")
+    vignettePass = fx.add("demos/art/fx/vignette.frag.spv")
 
     if fxaaPass < 0 or vhsPass < 0 or vignettePass < 0:
       app.quit(-1)
@@ -60,10 +60,10 @@ proc demo(ev: Event) =
     # fxaa:     u[0] = { 1/w, 1/h, _, _ }  (updated per frame)
     var vhsUniform: array[4, float32] = [0, 0.05, 0.005,
       0.003]
-    discard fx.uniform(vhsPass, 0, addr vhsUniform)
+    discard fx.uniform(vhsPass, addr vhsUniform)
     var vignetteUniform: array[4, float32] = [0.75, 0.45, 0.8,
       0]
-    discard fx.uniform(vignettePass, 0, addr vignetteUniform)
+    discard fx.uniform(vignettePass, addr vignetteUniform)
 
     discard fx.enable(fxaaPass, false) # off by default; toggle with F
 
@@ -96,14 +96,14 @@ proc demo(ev: Event) =
     # update time for VHS (u[0].x)
     # Init quits when any pass failed, so vhsPass is valid here; cast away the
     # nilability of fx.uniform's result for the unguarded KIT dereference.
-    let vhsU = cast[ptr array[4, float32]](fx.uniform(vhsPass, 0, nil))
+    let vhsU = cast[ptr array[4, float32]](fx.uniform(vhsPass))
     vhsU[][0] = elapsedSec
-    discard fx.uniform(vhsPass, 0, vhsU)
+    discard fx.uniform(vhsPass, vhsU)
 
     # update inv_resolution for FXAA (u[0].xy)
     var fxaaUniform: array[4, float32] = [1 / sz.w, 1 / sz.h,
       0, 0]
-    discard fx.uniform(fxaaPass, 0, addr fxaaUniform)
+    discard fx.uniform(fxaaPass, addr fxaaUniform)
 
     # --- render
     render.clear(Black)

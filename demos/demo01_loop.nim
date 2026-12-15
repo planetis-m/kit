@@ -10,7 +10,7 @@ import kit/sdl
 
 proc demo(ev: Event) =
   if ev.init:
-    if not render.open(640, 480, 0.75, 0): # 640x480 logical coords in a 75% window
+    if not render.open(640, 480, area = 0.75): # 640x480 logical coords in a 75% window
       app.quit(-1)
   if ev.tick > 0:
     # choose the color for the frame we will draw, colors fade smoothly via sin() wave.

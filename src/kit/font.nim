@@ -146,8 +146,8 @@ proc hinting*(f: Font; a: Hinting) =
   if a != Invalid:
     TTF_SetFontHinting(handle(f), TTF_HintingFlags(ord(a)))
 
-proc bake*(f: Font; quality: Quality; fg, bg: uint32; width: int;
-    s: string): nil ptr SDL_Surface =
+proc bake*(f: Font; s: string; quality = Quality.Blended;
+    fg = 0xFFFFFFFF'u32; bg = 0xFF000000'u32; width = 0): nil ptr SDL_Surface =
   let font = handle(f)
   let black = SDL_Color(r: color.r(fg), g: color.g(fg), b: color.b(fg),
     a: color.a(fg))

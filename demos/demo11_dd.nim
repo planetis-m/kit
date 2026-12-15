@@ -49,9 +49,9 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   # ---- Ground grid ----
   # Two-pass grid: major lines every 1 unit, 4 minor subdivisions.
   # Axes are drawn automatically at grid extent, on top of the grid.
-  grid(dd3(0, 0, 0), 1, 20,
-    rgba(100'u8, 100'u8, 100'u8, 255'u8),
-    rgba(50'u8, 50'u8, 50'u8, 255'u8), 4)
+  grid(dd3(0, 0, 0), cellSize = 1, cells = 20,
+    majorColor = rgba(100'u8, 100'u8, 100'u8, 255'u8),
+    minorColor = rgba(50'u8, 50'u8, 50'u8, 255'u8), subdivisions = 4)
 
   # ---- Static AABB ----
   color(DdCyan)
@@ -324,7 +324,7 @@ proc demo(ev: Event) =
   # KIT declares W and H as non-static locals, so a window resize is lost
   # before the next call; the port keeps them across frames.
   if ev.init:
-    discard render.open(W, H, 0.85, 0)
+    discard render.open(W, H, area = 0.85)
 
     discard SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
 

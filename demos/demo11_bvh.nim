@@ -276,7 +276,7 @@ proc demo(ev: Event) =
   if ev.init:
     # srand((unsigned)time(NULL)); (commented out in KIT)
 
-    if not render.open(WindowW, WindowH, 0.85, 0):
+    if not render.open(WindowW, WindowH, area = 0.85):
       app.quit(-1)
 
     discard SDL_SetRenderVSync(render.handle(), 1)

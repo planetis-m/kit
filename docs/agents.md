@@ -87,4 +87,5 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w11-strings` | 64 | 291,135 | 82,127 | 15,420,672 | 0.28 |
 | `w11-facade` | 66 | 297,567 | 69,225 | 16,263,680 | 0.27 |
 | `w12-enums` | 100 | 408,272 | 157,212 | 39,417,856 | 0.55 |
-| **total** | 2,458 | 7,791,472 | 3,828,926 | 588,093,440 | **10.48** |
+| `w13-sets-options` (first start stopped before editing; includes both runs) | 62 | 298,574 | 97,298 | 16,470,016 | 0.31 |
+| **total** | 2,520 | 8,090,046 | 3,926,224 | 604,563,456 | **10.79** |

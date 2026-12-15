@@ -18,8 +18,7 @@ const
   DdTLabelCapacity* = 512   ## persistent labels
   DdLabelMaxLen* = 128      ## chars per label
   DdColorCapacity* = 128    ## number of stacked colors
-  DdGroupCount* = 64        ## bitmask group slots
-  DdGroupAll* = 0xFFFFFFFFFFFFFFFF'u64
+  DdGroupCount* = 64        ## group slots
 
   DdPi*: float32 = 3.14159265358979
   DdTau*: float32 = 6.28318530717959
@@ -115,10 +114,16 @@ const
 # Internal types
 
 type
+  GroupId* = range[0..63]
+
+const
+  DdGroupAll*: set[GroupId] = {GroupId(0)..GroupId(63)}
+
+type
   Line* = object
     a*, b*: Vec3
     color*: Rgba
-    group*: uint8
+    group*: GroupId
     noCull*: bool
     thickness*: float32
     stipple*: uint8
@@ -129,7 +134,7 @@ type
   Label* = object
     pos*: Vec3
     color*: Rgba
-    group*: uint8
+    group*: GroupId
     expire*: float64
     text*: array[DdLabelMaxLen, char]
 
@@ -160,8 +165,8 @@ type
     tlabelCap*: int
     now*, prevNow*: float64
     stipplePhase*: float32
-    curGroup*: uint8
-    groupMask*: uint64
+    curGroup*: GroupId
+    groupMask*: set[GroupId]
     depthFade*: DepthFade
     curStyle*: Style
     stats*: Stats
@@ -359,21 +364,20 @@ proc getViewport*(w, h: var int) =
 # -----------------------------------------------------------------------------
 # Groups
 
-proc setGroup*(groupId: int) =
-  ctx.curGroup = uint8(groupId and 63)
+proc setGroup*(groupId: GroupId) =
+  ctx.curGroup = groupId
 
-proc setGroupVisible*(groupId: int; visible: bool) =
-  let bit = 1'u64 shl uint64(groupId and 63)
+proc setGroupVisible*(groupId: GroupId; visible: bool) =
   if visible:
-    ctx.groupMask = ctx.groupMask or bit
+    ctx.groupMask.incl groupId
   else:
-    ctx.groupMask = ctx.groupMask and not bit
+    ctx.groupMask.excl groupId
 
 proc setAllGroupsVisible*(visible: bool) =
   if visible:
     ctx.groupMask = DdGroupAll
   else:
-    ctx.groupMask = 0
+    ctx.groupMask = {}
 
 # -----------------------------------------------------------------------------
 # Style
@@ -609,7 +613,7 @@ proc renderStipple(r: nil ptr SDL_Renderer; ax, ay, bx, by,
         break
 
 proc renderLine(l: Line) =
-  if (ctx.groupMask and (1'u64 shl uint64(l.group))) != 0:
+  if l.group in ctx.groupMask:
     let c = fade(l.color, l.a, l.b)
     if c.a != 0:
       var ca = project(l.a)
@@ -644,7 +648,7 @@ proc renderLine(l: Line) =
           ctx.stats.linesDrawn += 1
 
 proc renderLabel(lb: Label) =
-  if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0:
+  if lb.group in ctx.groupMask:
     let clip = project(lb.pos)
     if clip.w > 0.001:
       let nx = clip.x / clip.w

@@ -3,7 +3,7 @@ import kit/ffi/cimgui
 import kit/[imgui, render, ui]
 
 block open:
-  assert render.open(320, 240, 0.5, 0)
+  assert render.open(320, 240, area = 0.5)
   assert imgui.open()
 
 var boolValue = false
@@ -28,13 +28,16 @@ var color3fValue: array[3, float32] = [0, 0, 0]
 var color4fValue: array[4, float32] =
   [0, 0, 0, 0]
 var bitmaskValue: uint8 = 0x55
+var bitmask16Value: uint16 = 0x55AA
+var bitmask32Value: uint32 = 0x12345678'u32
+var bitmask64Value: uint64 = 0x0102030405060708'u64
 var bufferValue = "hello"
 var stringValue = ""
 var textValue = ""
 var listSel = 0
 var radioSel = 0
 var alertState = Closed
-var toggleFlags = ui.UiOpen
+var toggleFlags: set[ui.UiFlag] = {Open}
 let listItems = ["one", "two", "three"]
 
 for frame in 0 ..< 7:
@@ -46,9 +49,9 @@ for frame in 0 ..< 7:
   else:
     assert ui.demo(false) == 0
 
-  var openFlags = ui.UiOpen
+  var openFlags: set[ui.UiFlag] = {Open}
   assert ui.window("Open", openFlags)
-  assert (openFlags and ui.UiOpen) != 0
+  assert Open in openFlags
   assert not ui.boolean("Bool", boolValue)
   assert not boolValue
   assert not ui.boolean("Bool@tip", boolValue)
@@ -61,21 +64,21 @@ for frame in 0 ..< 7:
   assert ui.buttons("More", "...") == 0
   assert ui.windowEnd()
 
-  var closedFlags = 0
+  var closedFlags: set[ui.UiFlag] = {}
   assert not ui.window("Closed", closedFlags)
-  assert closedFlags == 0
+  assert closedFlags == {}
 
-  var menuFlags = ui.UiOpen or ui.UiMenus or ui.UiTransparent
+  var menuFlags: set[ui.UiFlag] = {Open, Menus, Transparent}
   assert ui.window("Menu", menuFlags)
-  assert (menuFlags and ui.UiOpen) != 0
-  assert (menuFlags and ui.UiMenus) != 0
-  assert (menuFlags and ui.UiTransparent) != 0
+  assert Open in menuFlags
+  assert Menus in menuFlags
+  assert Transparent in menuFlags
   assert ui.windowEnd()
 
-  var fullFlags = ui.UiOpen or ui.UiFullscreen
+  var fullFlags: set[ui.UiFlag] = {Open, Fullscreen}
   assert ui.window("Full", fullFlags)
-  assert (fullFlags and ui.UiOpen) != 0
-  assert (fullFlags and ui.UiFullscreen) != 0
+  assert Open in fullFlags
+  assert Fullscreen in fullFlags
   assert ui.windowEnd()
 
   if frame == 0:
@@ -88,9 +91,9 @@ for frame in 0 ..< 7:
     assert ui.windowEnd()
 
   if frame == 5:
-    var widgetFlags = ui.UiOpen or ui.UiMenus
+    var widgetFlags: set[ui.UiFlag] = {Open, Menus}
     assert ui.window("Widgets", widgetFlags)
-    assert (widgetFlags and ui.UiOpen) != 0
+    assert Open in widgetFlags
 
     assert ui.label("Label")
     assert ui.label2("Label2", "value")
@@ -101,8 +104,8 @@ for frame in 0 ..< 7:
     assert not ui.collapseEnd()
 
     assert not ui.str("String", stringValue)
-    assert not ui.text("Text", 3, textValue)
-    assert not ui.buffer("Buffer", bufferValue, 64)
+    assert not ui.text("Text", lines = 3, value = textValue)
+    assert not ui.buffer("Buffer", bufferValue, maxLen = 64)
 
     assert not ui.integer("Integer", intValue)
     assert not ui.int2("Int2", int2Value)
@@ -130,10 +133,12 @@ for frame in 0 ..< 7:
     assert not ui.color4f("Color4f", color4fValue)
     assert ui.toolbar("Toolbar", "A", "B") == 0
     assert ui.radio("Radio", radioSel, "A", "B") == 0
-    assert ui.dialog("Dialog", "text", 2) == 0
+    assert ui.dialog("Dialog", "text", choices = 2) == 0
     assert ui.alert("Alert", alertState) == Closed
-    assert ui.bitmask("Bitmask", 8,
-      cast[pointer](addr bitmaskValue)) == 0
+    assert ui.bitmask("Bitmask", 8, bitmaskValue) == 0
+    assert ui.bitmask("Bitmask16", 16, bitmask16Value) == 0
+    assert ui.bitmask("Bitmask32", 32, bitmask32Value) == 0
+    assert ui.bitmask("Bitmask64", 64, bitmask64Value) == 0
     assert not ui.list("List", listSel, listItems)
     assert not ui.slider("Slider", floatValue)
     assert not ui.slider2("Slider2", floatValue, "50%")
@@ -161,7 +166,7 @@ for frame in 0 ..< 7:
     assert ui.windowEnd()
 
   if frame == 6:
-    assert ui.panel("TestPanel", 0)
+    assert ui.panel("TestPanel", {})
     assert ui.panelEnd()
 
   imgui.finish()

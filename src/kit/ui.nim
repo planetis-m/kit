@@ -9,16 +9,21 @@ import kit/[imgui, input, keyboard, mouse]
 import kit/dialog as kitdialog
 
 const
-  UiOpen* = 1
-  UiMenus* = 2
-  UiTransparent* = 8
-  UiFullscreen* = 16
-
-  UiCenter = 4
   NegFltMin: float32 = -1.1754943508222875e-38
   Ui2SliderFlags: cint = 0
 
 type
+  UiFlag* {.pure.} = enum
+    Open
+    Menus
+    Center
+    Transparent
+    Fullscreen
+
+  FilterbarPlace {.pure.} = enum
+    Right
+    Bottom
+
   InputTextUser = object
     str: pointer
 
@@ -46,7 +51,7 @@ var uiHue = 0
 var ui2GlobalId = 0
 var ui2Filter = ""
 var uiFilterOpen = false
-var filterbarLocation = 1
+var filterbarLocation: set[FilterbarPlace] = {Right}
 var ui2Hue32: uint32 = 0
 var uiTrayGlobal = true
 var uiIsEnabled = true
@@ -60,8 +65,8 @@ var uiLabelRestore: float32 = 0
 
 var panelSet: Table[string, int] = initTable[string, int]()
 var panelItems = 0
-var windowFlagsMap: Table[string, nil ptr int] =
-  initTable[string, nil ptr int]()
+var windowFlagsMap: Table[string, nil ptr set[UiFlag]] =
+  initTable[string, nil ptr set[UiFlag]]()
 
 var demoInteger = 42
 var demoBoolean = true
@@ -81,9 +86,9 @@ var demoText = ""
 var demoItem = 0
 var demoBitmask: uint8 = 0x55
 var demoHits = 0
-var demoWindow1 = 0
-var demoWindow2 = 0
-var demoWindow3 = 0
+var demoWindow1: set[UiFlag] = {}
+var demoWindow2: set[UiFlag] = {}
+var demoWindow3: set[UiFlag] = {}
 var demoDisableAll = false
 var demoRadio = 0
 var demoShowAlert = AlertState.Closed
@@ -227,10 +232,10 @@ proc button2(text: string; align: ImVec2): bool =
       # KIT passes tooltip text as the igSetTooltip format string.
       igSetTooltip("%s", toCString(tip))
 
-proc adjustNextPanel(label: string; flags: int): bool =
+proc adjustNextPanel(label: string; flags: set[UiFlag]): bool =
   if uiFrame <= 2:
     result = false
-  elif uiFrame == 3 and (flags and UiOpen) != 0:
+  elif uiFrame == 3 and Open in flags:
     result = false
   else:
     let counter = panelSet.getOrDefault(label, 0)
@@ -257,21 +262,21 @@ proc adjustNextPanel(label: string; flags: int): bool =
         x: float32(float64(workSize.x) * 0.33),
         y: workSize.y - windowPos.y + viewport.WorkPos.y), ImGuiCond_Once)
       igSetNextWindowViewport(viewport.ID)
-      igSetNextWindowCollapsed((flags and UiOpen) == 0, ImGuiCond_Once)
-    if (flags and UiCenter) != 0:
+      igSetNextWindowCollapsed(Open notin flags, ImGuiCond_Once)
+    if Center in flags:
       let center = ImGuiViewport_GetCenter(igGetMainViewport())
       igSetNextWindowPos(center, ImGuiCond_FirstUseEver,
         ImVec2(x: 0.5, y: 0.5))
     result = true
 
-proc panel*(label: string; flags: int): bool =
+proc panel*(label: string; flags: set[UiFlag]): bool =
   if not adjustNextPanel(label, flags):
     result = false
   else:
     inc ui2GlobalId
     igPushID_Int(cint(ui2GlobalId))
     var igFlags: cint = ImGuiWindowFlags_NoDocking
-    if (flags and UiMenus) != 0:
+    if Menus in flags:
       igFlags = igFlags or ImGuiWindowFlags_MenuBar
     var label = label
     discard igBegin(toCString(label), nil, igFlags)
@@ -288,21 +293,22 @@ proc filterBar() =
     ImGuiWindowFlags_NoDocking or ImGuiWindowFlags_AlwaysAutoResize or
     ImGuiWindowFlags_NoSavedSettings or ImGuiWindowFlags_NoNav
   let viewport = igGetMainViewport()
-  if filterbarLocation >= 0:
-    const Pad: float32 = 10
-    let workPos = viewport.WorkPos
-    let workSize = viewport.WorkSize
-    let windowPos = ImVec2(
-      x: if (filterbarLocation and 1) != 0: workPos.x + workSize.x - Pad
-        else: workPos.x + Pad,
-      y: if (filterbarLocation and 2) != 0: workPos.y + workSize.y - Pad
-        else: workPos.y + Pad)
-    let pivot = ImVec2(
-      x: if (filterbarLocation and 1) != 0: 1 else: 0,
-      y: if (filterbarLocation and 2) != 0: 1 else: 0)
-    igSetNextWindowPos(windowPos, ImGuiCond_Always, pivot)
-    igSetNextWindowViewport(viewport.ID)
-    windowFlags = windowFlags or ImGuiWindowFlags_NoMove
+  const Pad: float32 = 10
+  let workPos = viewport.WorkPos
+  let workSize = viewport.WorkSize
+  let windowPos = ImVec2(
+    x: if FilterbarPlace.Right in filterbarLocation:
+      workPos.x + workSize.x - Pad
+    else: workPos.x + Pad,
+    y: if FilterbarPlace.Bottom in filterbarLocation:
+      workPos.y + workSize.y - Pad
+    else: workPos.y + Pad)
+  let pivot = ImVec2(
+    x: if FilterbarPlace.Right in filterbarLocation: 1 else: 0,
+    y: if FilterbarPlace.Bottom in filterbarLocation: 1 else: 0)
+  igSetNextWindowPos(windowPos, ImGuiCond_Always, pivot)
+  igSetNextWindowViewport(viewport.ID)
+  windowFlags = windowFlags or ImGuiWindowFlags_NoMove
   if igBegin("##SearchFilter", nil, windowFlags):
     var bak = ui2Filter
     ui2Filter = ""
@@ -318,7 +324,7 @@ proc tick*() =
     1)
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
   if uiDebug:
-    if panel("Debug##Default", 0):
+    if panel("Debug##Default", {}):
       discard panelEnd()
   # KIT's key_down/key_held macros are stubbed to 0, so the filter toolbar
   # can never be opened.
@@ -335,7 +341,7 @@ proc windowShown*(name: string): bool =
   if windowFlagsMap.hasKey(name):
     let p = windowFlagsMap.getOrDefault(name)
     if p != nil:
-      result = (p[] and UiOpen) != 0
+      result = Open in p[]
     else:
       result = false
   else:
@@ -346,15 +352,15 @@ proc windowShow*(name: string; visible: bool): bool =
     let p = windowFlagsMap.getOrDefault(name)
     if p != nil:
       if visible:
-        p[] = p[] or UiOpen
+        p[].incl Open
       else:
-        p[] = p[] and not UiOpen
+        p[].excl Open
   result = visible
 
-proc window*(label: string; flags: var int): bool =
+proc window*(label: string; flags: var set[UiFlag]): bool =
   var label = label
   windowFlagsMap[label] = addr flags
-  var wopen = (flags and UiOpen) != 0
+  var wopen = Open in flags
   if wopen:
     inc ui2GlobalId
     igPushID_Int(cint(ui2GlobalId))
@@ -363,15 +369,15 @@ proc window*(label: string; flags: var int): bool =
       ImGuiCond_FirstUseEver)
 
     # KIT tests UI2_OPEN here, so every open window is centered.
-    if (flags and UiCenter) != 0:
+    if Center in flags:
       let center = ImGuiViewport_GetCenter(igGetMainViewport())
       igSetNextWindowPos(center, ImGuiCond_FirstUseEver,
         ImVec2(x: 0.5, y: 0.5))
 
     var igFlags: cint = 0
-    if (flags and UiMenus) != 0:
+    if Menus in flags:
       igFlags = igFlags or ImGuiWindowFlags_MenuBar
-    if (flags and UiFullscreen) != 0:
+    if Fullscreen in flags:
       igFlags = igFlags or ImGuiWindowFlags_NoDecoration
       igFlags = igFlags or ImGuiWindowFlags_NoMove or
         ImGuiWindowFlags_NoSavedSettings
@@ -379,7 +385,7 @@ proc window*(label: string; flags: var int): bool =
       igSetNextWindowPos(viewport.WorkPos, ImGuiCond_Always,
         ImVec2(x: 0, y: 0))
       igSetNextWindowSize(viewport.WorkSize, ImGuiCond_Always)
-    if (flags and UiTransparent) != 0:
+    if Transparent in flags:
       igFlags = igFlags or ImGuiWindowFlags_NoDecoration
       igFlags = igFlags or ImGuiWindowFlags_NoBackground
       igFlags = igFlags or ImGuiWindowFlags_NoTitleBar
@@ -388,7 +394,10 @@ proc window*(label: string; flags: var int): bool =
 
     discard igBegin(toCString(label), addr wopen, igFlags)
     igPushItemWidth(NegFltMin)
-    flags = (flags and not UiOpen) or (if wopen: UiOpen else: 0)
+    if wopen:
+      flags.incl Open
+    else:
+      flags.excl Open
     result = true
   else:
     result = false
@@ -505,9 +514,11 @@ proc text*(label: string; lines: int; value: var string): bool =
   else:
     result = false
 
-proc buffer*(label: string; value: var string; buflen: int): bool =
+proc buffer*(label: string; value: var string; maxLen: int): bool =
+  ## An input field for at most `maxLen - 1` characters (ImGui edits a
+  ## fixed buffer of `maxLen` bytes).
   if label1Of2(label):
-    let n = if buflen > 0: buflen else: 1
+    let n = if maxLen > 0: maxLen else: 1
     let raw = allocCBuffer(n)
     let copyLen = min(value.len, n - 1)
     if copyLen > 0:
@@ -857,25 +868,20 @@ proc alert*(message: string; open: var AlertState): AlertState =
     igEndPopup()
   result = open
 
-proc bitmask*(label: string; numbits: int; bits: pointer): int =
+proc bitmaskImpl(label: string; numbits: int; value: var uint64): int =
   var displayLabel = label
-  let nbytes = numbits div 8
   if numbits == 8:
-    let v = cast[ptr uint8](bits)[]
     displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(v), 2)), ")")
+      toLowerAscii(toHex(BiggestInt(value), 2)), ")")
   elif numbits == 16:
-    let v = cast[ptr uint16](bits)[]
     displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(v), 4)), ")")
+      toLowerAscii(toHex(BiggestInt(value), 4)), ")")
   elif numbits == 32:
-    let v = cast[ptr uint32](bits)[]
     displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(v), 8)), ")")
+      toLowerAscii(toHex(BiggestInt(value), 8)), ")")
   elif numbits == 64:
-    let v = cast[ptr uint64](bits)[]
     displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(v), 16)), ")")
+      toLowerAscii(toHex(BiggestInt(value), 16)), ")")
   if not label1Of2(displayLabel):
     result = 0
   else:
@@ -883,11 +889,8 @@ proc bitmask*(label: string; numbits: int; bits: pointer): int =
     let restoreX = style.FramePadding.x
     if numbits > 8:
       style.FramePadding.x = 0
-    # KIT UB: numbits > 64 overflows KIT's uintptr_t copy and shifts; keep the
-    # 64-bit accumulator and treat bits outside 0..63 as unset.
-    var value: uint64 = 0
-    if nbytes > 0 and nbytes <= 8:
-      copyMem(addr value, bits, nbytes)
+    # KIT UB: numbits > 64 overflows KIT's uintptr_t copy and shifts; treat
+    # bits outside 0..63 as unset.
     var touched = 0
     var i = 0
     while i < numbits:
@@ -901,8 +904,6 @@ proc bitmask*(label: string; numbits: int; bits: pointer): int =
       if igSmallButton(toCString(bitText)):
         touched = i + 1
         value = value xor bitMask
-        if nbytes > 0 and nbytes <= 8:
-          copyMem(bits, addr value, nbytes)
       if igIsItemHovered(0):
         var tip = &("Bit ", j)
         igSetTooltip("%s", toCString(tip))
@@ -910,6 +911,24 @@ proc bitmask*(label: string; numbits: int; bits: pointer): int =
       inc i
     style.FramePadding.x = restoreX
     result = label2Of2(touched)
+
+proc bitmask*(label: string; numbits: int; bits: var uint8): int =
+  var value: uint64 = uint64(bits)
+  result = bitmaskImpl(label, numbits, value)
+  bits = uint8(value and 0xFF)
+
+proc bitmask*(label: string; numbits: int; bits: var uint16): int =
+  var value: uint64 = uint64(bits)
+  result = bitmaskImpl(label, numbits, value)
+  bits = uint16(value and 0xFFFF)
+
+proc bitmask*(label: string; numbits: int; bits: var uint32): int =
+  var value: uint64 = uint64(bits)
+  result = bitmaskImpl(label, numbits, value)
+  bits = uint32(value and 0xFFFFFFFF'u64)
+
+proc bitmask*(label: string; numbits: int; bits: var uint64): int =
+  result = bitmaskImpl(label, numbits, bits)
 
 proc list*(label: string; selected: var int; items: openArray[string]): bool =
   igPushStyleColor_Vec4(ImGuiCol_Header,
@@ -1046,7 +1065,7 @@ proc collapseEnd*(): bool =
 
 proc demo*(doWindows: bool): int =
   result = 0
-  if panel("UI", UiMenus):
+  if panel("UI", {Menus}):
     if tray():
       if menu("File"):
         discard caseItem("Some menu item", false)
@@ -1094,11 +1113,11 @@ proc demo*(doWindows: bool): int =
       discard separator("Windows")
       let show = buttons("Container", "SubPanel", "SubRender")
       if show == 1:
-        demoWindow1 = 1
+        demoWindow1 = {Open}
       if show == 2:
-        demoWindow2 = 1
+        demoWindow2 = {Open}
       if show == 3:
-        demoWindow3 = 1
+        demoWindow3 = {Open}
     discard separator("Vectors")
     if float2("my float2", demoFloat2):
       writeLine(stdout, "float2 changed")
@@ -1116,7 +1135,7 @@ proc demo*(doWindows: bool): int =
     if color4f("my color4f@this is a tooltip", demoRgbaF):
       writeLine(stdout, "color4f changed")
     discard separator("Others")
-    if bitmask("my bitmask", 8, cast[pointer](addr demoBitmask)) != 0:
+    if bitmask("my bitmask", 8, demoBitmask) != 0:
       writeLine(stdout, &("bitmask changed ",
         toLowerAscii(toHex(BiggestInt(demoBitmask), 2))))
     discard separator("Buttons")
@@ -1144,7 +1163,7 @@ proc demo*(doWindows: bool): int =
 
   if doWindows:
     # KIT passes ui2_string's strlen+1 allocation as a 64-byte buffer to
-    # ui2_buffer; the Nim string mapping uses a full buflen buffer.
+    # ui2_buffer; the Nim string mapping uses a full maxLen buffer.
     if window("Container demo", demoWindow1):
       discard label("label #1")
       discard boolean("my bool", demoBoolean)
@@ -1154,7 +1173,7 @@ proc demo*(doWindows: bool): int =
       discard windowEnd()
 
     if window("SubPanel demo", demoWindow2):
-      if panel("panel #2", 0):
+      if panel("panel #2", {}):
         discard label("label #2")
         discard boolean("my bool", demoBoolean)
         discard integer("my int", demoInteger)
@@ -1164,7 +1183,7 @@ proc demo*(doWindows: bool): int =
       discard windowEnd()
 
     if window("SubRender demo", demoWindow3):
-      if panel("panel #3A", 0):
+      if panel("panel #3A", {}):
         discard boolean("my bool", demoBoolean)
         discard integer("my int", demoInteger)
         discard floating("my float", demoFloating)
@@ -1176,7 +1195,7 @@ proc demo*(doWindows: bool): int =
             formatFloat(float64(demoSlider2), ffDecimal, 2)):
           writeLine(stdout, "slider2 changed")
         discard panelEnd()
-      if panel("panel #3B", 0):
+      if panel("panel #3B", {}):
         discard boolean("my bool", demoBoolean)
         discard integer("my int", demoInteger)
         discard floating("my float", demoFloating)

@@ -30,7 +30,7 @@ proc entry3(ev: Event) =
     echo "3rd entrypoint in this file. classic/blocking main loop that:"
     echo "- wont run on emscripten"
     echo "- will freeze rendering and audio while app is being dragged or resized"
-    if not render.open(640, 480, 0.75, 0):
+    if not render.open(640, 480, area = 0.75):
       app.quit(-1)
     while kit.loop(true):
       if keyboard.down(F5) > 0:
@@ -52,7 +52,7 @@ proc entry4(ev: Event) =
     echo "4th entrypoint in this file. this one is event based and thus:"
     echo "- can run on emscripten"
     echo "- rendering and audio will work even while window is being dragged or resized"
-    if not render.open(640, 480, 0.75, 0):
+    if not render.open(640, 480, area = 0.75):
       app.quit(-1)
   let emitPtr = ev.emit
   if emitPtr != nil:

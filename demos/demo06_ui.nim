@@ -8,7 +8,7 @@ proc demo(ev: Event) =
     let w1280 = display.width(0)
     let h800 = display.height(0)
     if not render.open(int(float32(w1280) * scale),
-        int(float32(h800) * scale), scale, 0):
+        int(float32(h800) * scale), area = scale):
       app.quit(-1)
     discard imgui.open()
 

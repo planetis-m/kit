@@ -5,7 +5,7 @@ import mesh
 
 proc demo(ev: Event) =
   if ev.init:
-    if not render.open(640, 480, 0.85, 0):
+    if not render.open(640, 480, area = 0.85):
       app.quit(-1)
   let emitPtr = ev.emit
   if emitPtr != nil:

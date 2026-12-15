@@ -7,7 +7,7 @@ proc demo(ev: Event) =
   let w640 = 640
   let h480 = 480
   if ev.init:
-    if not render.open(w640, h480, 0.85, 0):
+    if not render.open(w640, h480, area = 0.85):
       app.quit(-1)
     discard window.title("mesh triangle + transparent bacgrkound")
   let emitPtr = ev.emit

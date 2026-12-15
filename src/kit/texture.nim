@@ -16,15 +16,16 @@ var emptyTexture = SDL_Texture(format: 0, w: 0, h: 0,
 proc indexOf(t: Texture): int =
   result = int(uint32(t))
 
-proc copy*(pixels: nil pointer; w, h, n: int): Texture =
-  SDL_assert(n >= 3)
+proc copy*(pixels: nil pointer; width, height: int;
+    channels: int = 4): Texture =
+  SDL_assert(channels >= 3)
   let fmt =
-    if n == 3: SDL_PIXELFORMAT_RGB24
+    if channels == 3: SDL_PIXELFORMAT_RGB24
     else: SDL_PIXELFORMAT_RGBA32
   var texture: nil ptr SDL_Texture = nil
   if pixels != nil:
-    let surface = SDL_CreateSurfaceFrom(cint(w), cint(h), fmt, pixels,
-      cint(w * n))
+    let surface = SDL_CreateSurfaceFrom(cint(width), cint(height), fmt, pixels,
+      cint(width * channels))
     if surface == nil:
       sdlLog(&("Couldn't copy image: ", $SDL_GetError()))
       result = Texture(0)
@@ -40,7 +41,7 @@ proc copy*(pixels: nil pointer; w, h, n: int): Texture =
         result = Texture(uint32(textures.len - 1))
   else:
     texture = SDL_CreateTexture(render.handle(), fmt,
-      SDL_TEXTUREACCESS_STREAMING, cint(w), cint(h))
+      SDL_TEXTUREACCESS_STREAMING, cint(width), cint(height))
     if texture == nil:
       sdlLog(&("Couldn't create dynamic texture: ", $SDL_GetError()))
       result = Texture(0)
@@ -55,7 +56,7 @@ proc open*(path: string): Texture =
   var pixels = image.open(path, w, h, n)
   result = Texture(0)
   if pixels != nil:
-    let tx = copy(pixels, w, h, n)
+    let tx = copy(pixels, w, h, channels = n)
     image.close(pixels)
     result = tx
   else:

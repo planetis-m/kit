@@ -24,13 +24,13 @@ block closed_initial:
   assert fx.handle() == nil
   assert fx.begin() == nil
   assert not fx.enable(0, true)
-  assert fx.uniform(0, 0, nil) == nil
-  assert fx.uniform(-1, -1, nil) == nil
+  assert fx.uniform(0) == nil
+  assert fx.uniform(-1, slot = -1) == nil
   fx.finish()
   fx.close()
   assert fx.handle() == nil
 
-assert render.open(64, 64, 0.5, 0)
+assert render.open(64, 64, area = 0.5)
 SDL_SetLogOutputFunction(captureLog, nil)
 let passthrough = KitDir & "/demos/art/fx/passthrough.frag.spv"
 let missingPath = "nimcache/w2-fx/tmp/no_such_shader.spv"
@@ -64,7 +64,7 @@ if opened:
   assert not fx.enable(1, true)
 
   var vals: array[4, float32] = [1, 2, 3, 4]
-  let p0 = fx.uniform(idx, 0, addr vals)
+  let p0 = fx.uniform(idx, addr vals)
   assert p0 != nil
   if p0 != nil:
     assert p0[][0] == 1
@@ -72,16 +72,16 @@ if opened:
     assert p0[][2] == 3
     assert p0[][3] == 4
     p0[][2] = 9
-  let q0 = fx.uniform(idx, 0)
+  let q0 = fx.uniform(idx)
   assert q0 != nil
   if q0 != nil:
     assert q0[][2] == 9
   var slotVals: array[4, float32] = [5, 6, 7, 8]
-  assert fx.uniform(idx, 7, addr slotVals) != nil
-  assert fx.uniform(idx, 8, nil) == nil
-  assert fx.uniform(idx, -1, nil) == nil
-  assert fx.uniform(-1, 0, nil) == nil
-  assert fx.uniform(1, 0, nil) == nil
+  assert fx.uniform(idx, addr slotVals, slot = 7) != nil
+  assert fx.uniform(idx, slot = 8) == nil
+  assert fx.uniform(idx, slot = -1) == nil
+  assert fx.uniform(-1) == nil
+  assert fx.uniform(1) == nil
 
   let rt = fx.begin()
   assert rt != nil
@@ -98,7 +98,7 @@ if opened:
   assert fx.handle() == nil
   assert fx.begin() == nil
   assert not fx.enable(0, true)
-  assert fx.uniform(0, 0, nil) == nil
+  assert fx.uniform(0) == nil
   resetLog()
   assert fx.add(passthrough) == -1
 else:
@@ -125,9 +125,9 @@ else:
   assert not fx.enable(0, false)
   assert not fx.enable(-1, true)
   assert not fx.enable(0)
-  assert fx.uniform(0, 0, nil) == nil
-  assert fx.uniform(0, 8, nil) == nil
-  assert fx.uniform(0, -1, nil) == nil
+  assert fx.uniform(0) == nil
+  assert fx.uniform(0, slot = 8) == nil
+  assert fx.uniform(0, slot = -1) == nil
   assert fx.begin() == nil
   fx.finish()
   fx.close()

@@ -8,7 +8,7 @@ except ErrorCode as e:
   discard e
 
 block render_open:
-  assert render.open(320, 240, 0.5, 0)
+  assert render.open(320, 240, area = 0.5)
   assert window.handle() != nil
   assert render.handle() != nil
   let r = render.handle()

@@ -420,6 +420,23 @@ drops differential cases whose names changed, with a comment.
 | `dialog.prompt(head, body; buttons: int; labels)` | `buttons` is the count (= `labels.len`) and, negative, the severity; a leading `!` in a text adds the call stack; the icon is guessed from words in the title (`err`, `fail`, `warn`, `alert`, …) | `prompt(title, message: string; labels: openArray[string]; severity = Info; callstack = false): int`; `severity` alone picks the icon (`alert` passes `Warning`, `fatal` `Error`); an array, not `varargs`, because defaulted parameters follow |
 | `ui` procs returning `if x: 1 else: 0`; `fx.enable(idx, on: int)` | `int` | `bool` (a proc returning which button stays `int`) |
 
+## Sets and options (w13)
+
+Options were decided case by case with the user; each row says why.
+
+| Where | Before | After |
+|---|---|---|
+| `ui` window/panel flags | `const UiOpen = 1; UiMenus = 2; UiCenter = 4; UiTransparent = 8; UiFullscreen = 16`, `flags: int` / `var int`, tested with `and` | `UiFlag {.pure.} = enum Open, Menus, Center, Transparent, Fullscreen` (ordinals = bit positions); `window(label; flags: var set[UiFlag])`, `panel(label; flags: set[UiFlag])`; tests use `in`, updates `incl`/`excl` |
+| `ui` filterbar location | private `filterbarLocation = 1`, tested with `and 1` / `and 2` | private `set[FilterbarPlace] = {Right}`, tested with `in` |
+| `ui.bitmask` | `(label; numbits; bits: pointer)` with `copyMem` | overloads over `bits: var uint8`/`uint16`/`uint32`/`uint64`; typed `uint64` accumulator |
+| `render.open` window flags | `flags: uint64` (SDL window flags) | `WindowFlag {.pure.}` enum with ordinals = SDL bit positions; `flags: set[WindowFlag] = {}`, converted with `cast[SDL_WindowFlags]` at the SDL call |
+| `render.open` settings | `open(w, h: int; area: float32; flags: uint64)` with bare `0.75, 0` at calls | `area` stays required (KIT has no default) and is named at calls: `render.open(640, 480, area = 0.75)`; flags default `{}` |
+| `ddcore` groups | `Context.groupMask: uint64`, `DdGroupAll = 0xFFFFFFFFFFFFFFFF'u64`, `and`/`or`/`shl` tests | `GroupId = range[0..63]`; `Context.groupMask: set[GroupId]`; `DdGroupAll = {GroupId(0)..GroupId(63)}`; `setGroupVisible` uses `incl`/`excl`, culling uses `in` |
+| `font.bake` | `bake(f; quality; fg, bg; width; s)` with six positional args | `bake(f; s; quality = Blended; fg; bg; width = 0)`: the text second so it stays positional; named `fg`/`bg` because two colours side by side are easy to swap |
+| `speaker.range` | `range(s; minDistance, maxDistance, rollOff)` required | OpenAL defaults (`1`, `high(float32)`, `1`) and named at calls: three floats in a row are easy to swap |
+| `texture.copy` | `copy(pixels; w, h, n)` | `copy(pixels; width, height; channels = 4)`; width and height stay positional (conventional order), `channels` is named |
+| `fx.uniform` | `uniform(idx, slot: int; v = nil)` | `uniform(idx; v = nil; slot = 0)`: the slot last, so the usual call is `fx.uniform(pass, addr values)` |
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
@@ -542,7 +559,8 @@ proc pongping(t01: float32; fn1, fn2: Ease): float32
 proc open(file: string): Sample;  proc duration(s: Sample): int;  proc close(s: var Sample)
 # speaker  (setters return the speaker, for chaining, as KIT)
 proc open(position: array[3, float32]): Speaker;  proc open(): Speaker   # open() = KIT open(NULL)
-proc range(s: Speaker; minDistance, maxDistance, rollOff: float32): Speaker
+proc range(s: Speaker; minDistance: float32 = 1;
+    maxDistance: float32 = high(float32); rollOff: float32 = 1): Speaker
 proc relative(s: Speaker; relativePos: bool): Speaker
 proc position(s: Speaker; p: array[3, float32]): Speaker
 proc velocity(s: Speaker; v: array[3, float32]): Speaker
@@ -586,13 +604,23 @@ proc position(x = -1; y = -1): Float2;  proc size(w = 0; h = 0): Float2
 proc maximize(sz = -1'f32): float32
 proc handle(): nil ptr SDL_Window;  proc setHandle(w: nil ptr SDL_Window)
 # render
-proc open(w, h: int; area: float32; flags: uint64): bool   # flags: SDL_WindowFlags
+type WindowFlag {.pure.} = enum   # ordinals = SDL_WINDOW_* bit positions
+  Fullscreen = 0, OpenGl = 1, Occluded = 2, Hidden = 3, Borderless = 4,
+  Resizable = 5, Minimized = 6, Maximized = 7, MouseGrabbed = 8,
+  InputFocus = 9, MouseFocus = 10, External = 11, Modal = 12,
+  HighPixelDensity = 13, MouseCapture = 14, MouseRelativeMode = 15,
+  AlwaysOnTop = 16, Utility = 17, Tooltip = 18, PopupMenu = 19,
+  KeyboardGrabbed = 20, FillDocument = 21, Vulkan = 28, Metal = 29,
+  Transparent = 30, NotFocusable = 31
+proc open(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool   # callers name area: render.open(640, 480, area = 0.75)
 proc clear(color: uint32);  proc vsync(mode = -2): int   # mode < -1 only queries
 proc fps(): int;  proc delta(): float32;  proc size(): Float2
 proc save(filePng: string): bool;  proc present()
 proc handle(): nil ptr SDL_Renderer;  proc setHandle(r: nil ptr SDL_Renderer)
 # texture  (texture.pitch is declared but never assigned in KIT: not ported)
-proc open(path: string): Texture;  proc copy(pixels: nil pointer; w, h, n: int): Texture
+proc open(path: string): Texture
+proc copy(pixels: nil pointer; width, height: int;
+    channels: int = 4): Texture
 proc handle(t: Texture): nil pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
 proc close(t: var Texture)
 # image (w1-media)
@@ -614,7 +642,8 @@ proc spacing(f: Font; spacing = 0.5'f32): int    # sets only integral values, as
 proc align(f: Font): Align;  proc align(f: Font; a: Align)
 proc direction(f: Font): Direction;  proc direction(f: Font; a: Direction)
 proc hinting(f: Font): Hinting;  proc hinting(f: Font; a: Hinting)
-proc bake(f: Font; quality: Quality; fg, bg: uint32; width: int; s: string): nil ptr SDL_Surface
+proc bake(f: Font; s: string; quality = Quality.Blended; fg = 0xFFFFFFFF'u32;
+    bg = 0xFF000000'u32; width = 0): nil ptr SDL_Surface
 proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
 # webcam
 proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: var int)
@@ -722,14 +751,21 @@ proc finish()                                      # KIT imgui.end
 proc close(): bool
 
 # ui (w2-ui): only the members KIT assigns (kit.c 914–920, kit.ui2.h)
-const UiOpen* = 1; UiMenus* = 2; UiTransparent* = 8; UiFullscreen* = 16   # UI2_* flags
-type AlertState {.pure.} = enum Closed = 0, Pending = 1, Open = 2
-proc window(label: string; flags: var int): bool
+type
+  UiFlag {.pure.} = enum
+    Open, Menus, Center, Transparent, Fullscreen   # UI2_* flags; ordinals = bit positions
+  AlertState {.pure.} = enum Closed = 0, Pending = 1, Open = 2
+proc window(label: string; flags: var set[UiFlag]): bool
+proc panel(label: string; flags: set[UiFlag]): bool
 proc button(label: string): bool
 proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)
 proc boolean(label: string; b: var bool): bool
 proc windowEnd(): bool
 proc alert(message: string; open: var AlertState): AlertState
+proc bitmask(label: string; numbits: int; bits: var uint8): int
+proc bitmask(label: string; numbits: int; bits: var uint16): int
+proc bitmask(label: string; numbits: int; bits: var uint32): int
+proc bitmask(label: string; numbits: int; bits: var uint64): int
 # all other ui2_* result flags are bool too; buttons, toolbar, radio, dialog,
 # bitmask still return the chosen index (1..N or 0), and demo returns int
 # ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
@@ -739,8 +775,8 @@ proc open(): bool                                  # after render.open()
 proc add(fragSpv: string; vertSpv = ""): int       # KIT vert NULL -> ""
 proc enable(idx: int): bool
 proc enable(idx: int; on: bool): bool
-proc uniform(idx, slot: int;
-    v: nil ptr array[4, float32] = nil): nil ptr array[4, float32]   # KIT's pointer into pass state
+proc uniform(idx: int; v: nil ptr array[4, float32] = nil;
+    slot = 0): nil ptr array[4, float32]   # KIT's pointer into pass state
 proc begin(): nil ptr SDL_GPUTexture
 proc finish()                                      # KIT fx.end
 proc close()
@@ -800,6 +836,9 @@ Mapping rules for `dd3d.h` (both owners):
   callee writes; `T*` written by the callee → `var T`; nullable → `nil ptr
   T`. `dd_createContext` returns `nil ptr Context` (KIT returns NULL on
   failure), `dd_getStats` returns `Stats`.
+- Group visibility: `GroupId* = range[0..63]`, `Context.groupMask` and
+  `DdGroupAll` are `set[GroupId]`; `setGroupVisible` uses `incl`/`excl` and
+  culling uses `in`.
 - printf-style `dd_label`, `dd_label3d`, `dd_text`, `dd_print`, `dd_log`
   and their `Timed` forms take a finished `string` instead of `fmt, ...`
   (callers format with `&`/`$`); C UB around formats is not reproduced.
@@ -889,8 +928,8 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `demos/01_undecorated.c` `hit_test_callback`/`handle_titlebar_click`/`visualize` | `int w`/`h` are uninitialized and passed to `SDL_GetWindowSize`; if the call fails they are read uninitialized | initializes them to 0 before the query |
 | `demos/08_font.c` `main` | reads `text->h` in the `SDL_Log` call after `SDL_DestroySurface(text)` freed the surface | captures `text->h` before destroying the surface |
 | `kits/kit.ui/kit.ui2.h` `igButton2` | passes the tooltip text (`tooltip + 1`) directly as the `igSetTooltip` printf format string; a tooltip containing a conversion reads missing varargs | calls `igSetTooltip("%s", tooltip + 1)` |
-| `kits/kit.ui/kit.ui2.h` `ui2_bitmask` | `memcpy(&addr, ptr, numbits / 8)` overflows the `uintptr_t addr` local and `1ull << j` shifts by 64 or more when `numbits > 64`; a negative `numbits` passes a huge size to `memcpy` | copies at most 8 bytes, treats bits outside 0..63 as unset and does not toggle them, and copies nothing for negative `numbits` |
-| `kits/kit.ui/kit.ui2.h` `ui2_demo` (Container/SubPanel/SubRender windows) | calls `ui2_buffer("my string", string, 64)` with `string` from `ui2_string`, whose allocation is only `strlen(string) + 1` bytes (1 byte when empty), so typing into the 64-byte buffer writes past the allocation | maps `string` to a Nim `string` and `buffer` copies into a fresh buffer of `buflen` bytes |
+| `kits/kit.ui/kit.ui2.h` `ui2_bitmask` | `memcpy(&addr, ptr, numbits / 8)` overflows the `uintptr_t addr` local and `1ull << j` shifts by 64 or more when `numbits > 64`; a negative `numbits` passes a huge size to `memcpy`; `numbits` larger than the pointed-to integer reads/writes past it | takes a typed `var uint8`/`uint16`/`uint32`/`uint64`; treats bits outside 0..63 as unset and does not toggle them, and a negative `numbits` touches no bits |
+| `kits/kit.ui/kit.ui2.h` `ui2_demo` (Container/SubPanel/SubRender windows) | calls `ui2_buffer("my string", string, 64)` with `string` from `ui2_string`, whose allocation is only `strlen(string) + 1` bytes (1 byte when empty), so typing into the 64-byte buffer writes past the allocation | maps `string` to a Nim `string` and `buffer` copies into a fresh buffer of `maxLen` bytes |
 | `kits/kit.dd/dd3d.h` `dd_gizmoUpdateTranslate2D` | when `world_to_screen` returns false (gizmo origin behind the camera), `sx`/`sy` are uninitialized and read to compute `dx`/`dy` before the `visible &&` guard | initializes `sx`/`sy` to 0 and leaves the hot axis as `NONE` when the origin is not visible |
 | `kits/kit.dd/dd3d.h` `dd_gizmoUpdateRotate` (`DD_GIZMO_AXIS_VIEW` press) | calls `world_to_screen(g->origin, inp, &cx, &cy)` without checking its result and stores `cx`/`cy` and their angle in the pick state even when the origin is behind the camera | initializes `cx`/`cy` to 0 before the call, so a forced press behind the camera stores the defined (0,0) projection |
 | `kits/kit.dd/dd3d.h` `dd_pushColor` | the capacity check wraps the increment, so the 128th push increments `dd_color_inuse` to `dd_colors + DD_COLOR_CAPACITY` (aliasing the adjacent `dd_color_inuse` pointer field) and writes there; every later push also writes out of bounds | clamps the stack at the last slot: when `dd_color_inuse` is already at `dd_colors[127]`, writing a pushed colour replaces that slot instead of advancing past the array |

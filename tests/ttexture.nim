@@ -9,7 +9,7 @@ except ErrorCode as e:
   discard e
 
 block render_open:
-  assert render.open(320, 240, 0.5, 0)
+  assert render.open(320, 240, area = 0.5)
 
 block empty_texture:
   let zero = Texture(0)
@@ -24,7 +24,8 @@ block static_rgba_texture:
   var buf = default(array[4 * 4 * 4, uint8])
   for i in 0 ..< buf.len:
     buf[i] = uint8((i * 17) and 0xFF)
-  let t = texture.copy(cast[pointer](addr buf[0]), 4, 4, 4)
+  let t = texture.copy(cast[pointer](addr buf[0]), 4, 4,
+      channels = 4)
   assert t != Texture(0)
   assert texture.width(t) == 4
   assert texture.height(t) == 4
@@ -43,7 +44,8 @@ block static_rgb_texture:
   var buf = default(array[2 * 2 * 3, uint8])
   for i in 0 ..< buf.len:
     buf[i] = uint8(i * 31)
-  let t = texture.copy(cast[pointer](addr buf[0]), 2, 2, 3)
+  let t = texture.copy(cast[pointer](addr buf[0]), 2, 2,
+      channels = 3)
   assert t != Texture(0)
   assert texture.width(t) == 2
   assert texture.height(t) == 2
@@ -53,7 +55,7 @@ block static_rgb_texture:
   assert closed == Texture(0)
 
 block streaming_texture:
-  let t = texture.copy(nil, 8, 6, 3)
+  let t = texture.copy(nil, 8, 6, channels = 3)
   assert t != Texture(0)
   assert texture.width(t) == 8
   assert texture.height(t) == 6

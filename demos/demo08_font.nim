@@ -159,7 +159,7 @@ proc demo(ev: Event) =
   let black = color.rgba(255, 255, 255, 255)
 
   # Open the font file with the requested point size
-  var myfont = font.open(fontSize, fontFiles, sdf)
+  var myfont = font.open(fontSize, fontFiles, sdf = sdf)
 
   # Create a window
   scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0)
@@ -188,7 +188,8 @@ proc demo(ev: Event) =
 
   # Render and center the message
   let wrapWidth = 0
-  let text = font.bake(myfont, quality, black, white, wrapWidth, DefaultText)
+  let text = font.bake(myfont, DefaultText, quality = quality, fg = black,
+    bg = white, width = wrapWidth)
   if text == nil:
     syncio.quit(&("Couldn't bake font: ", $SDL_GetError()))
   let textW = int(text.w)

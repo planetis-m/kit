@@ -263,12 +263,12 @@ proc bSetViewport(b: Backend; w, h: int) =
   of C: cSetViewport(cint(w), cint(h))
   else: setViewport(w, h)
 
-proc bSetGroup(b: Backend; id: int) =
+proc bSetGroup(b: Backend; id: GroupId) =
   case b
   of C: cSetGroup(cint(id))
   else: setGroup(id)
 
-proc bSetGroupVisible(b: Backend; id: int; visible: bool) =
+proc bSetGroupVisible(b: Backend; id: GroupId; visible: bool) =
   case b
   of C: cSetGroupVisible(cint(id), visible)
   else: setGroupVisible(id, visible)

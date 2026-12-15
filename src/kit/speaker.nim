@@ -31,7 +31,8 @@ proc open*(position: array[3, float32]): Speaker =
 proc open*(): Speaker =
   result = newSpeaker(false, [0'f32, 0, 0])
 
-proc range*(s: Speaker; minDistance, maxDistance, rollOff: float32): Speaker =
+proc range*(s: Speaker; minDistance: float32 = 1;
+    maxDistance: float32 = high(float32); rollOff: float32 = 1): Speaker =
   let source = ALuint(uint32(s))
   # Distance at which attenuation begins.
   alSourcef(source, AL_REFERENCE_DISTANCE, minDistance)

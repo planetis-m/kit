@@ -3,7 +3,7 @@ import kit/ffi/[cimgui, sdl_core]
 import kit/[imgui, render]
 
 block open:
-  assert render.open(320, 240, 0.5, 0)
+  assert render.open(320, 240, area = 0.5)
   assert imgui.open()
   let io = igGetIO_Nil()
   assert (io.ConfigFlags and ImGuiConfigFlags_NavEnableKeyboard) != 0

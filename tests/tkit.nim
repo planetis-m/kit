@@ -10,7 +10,7 @@ proc main() =
   assert kit.version() == "0.0.0"
   assert ease.ping(1, Linear) == 1
   assert keyboard.down(Escape) == 0
-  assert render.open(320, 240, 0.5, 0)
+  assert render.open(320, 240, area = 0.5)
   assert display.count() >= 1
   render.clear(Black)
   render.present()
@@ -22,7 +22,7 @@ proc main() =
   assert fx.handle() == nil
   assert imgui.open()
   imgui.begin()
-  var flags = UiOpen
+  var flags: set[UiFlag] = {Open}
   if ui.window("tkit", flags):
     assert not ui.button("b")
     discard ui.windowEnd()

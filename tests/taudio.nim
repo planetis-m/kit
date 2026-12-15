@@ -79,7 +79,8 @@ proc main() {.raises.} =
   assert spk != Speaker(0)
   var spk2 = speaker.open()
   assert spk2 != Speaker(0)
-  assert speaker.range(spk, 1, 100, 2) == spk
+  assert speaker.range(spk, minDistance = 1, maxDistance = 100,
+    rollOff = 2) == spk
   assert speaker.relative(spk, false) == spk
   assert speaker.position(spk, [1'f32, 2, 3]) == spk
   assert speaker.velocity(spk, [0'f32, 0, 0]) == spk

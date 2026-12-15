@@ -74,7 +74,7 @@ proc demo(ev: Event) =
     discard SDL_SetAppMetadata("Example Renderer Geometry", "1.0",
       "com.example.renderer-geometry")
 
-    if not render.open(WindowWidth, WindowHeight, 0.85, 0):
+    if not render.open(WindowWidth, WindowHeight, area = 0.85):
       app.quit(-1)
 
     discard window.title("audio+sprite+mouse+text")

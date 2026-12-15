@@ -4,7 +4,7 @@ import kit/sdl
 
 proc demo(ev: Event) =
   if ev.init:
-    discard render.open(640, 480, 0.75, 0) # 640x480 logical coords in a 75% window
+    discard render.open(640, 480, area = 0.75) # 640x480 logical coords in a 75% window
   if ev.tick > 0:
     render.clear(0xFF4D2DD3'u32)
     render.present()

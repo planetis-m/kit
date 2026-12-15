@@ -704,7 +704,7 @@ block sdl_input_constants:
 # mouse cursor shapes after render.open; runs under the dummy video driver
 
 block mouse_cursor:
-  assert render.open(320, 240, 0.5, 0)
+  assert render.open(320, 240, area = 0.5)
   assert window.handle() != nil
   assert mouse.cursor() == 1
   assert mouse.cursor(-1) == 1

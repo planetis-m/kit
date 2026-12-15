@@ -10,6 +10,37 @@ import kit/[color as colors, display, os, types, window]
 import kit/kitapi
 import kit/private/[sdlcheck, timing]
 
+type
+  WindowFlag* {.pure.} = enum
+    ## SDL window flags accepted by `render.open`; ordinals are the SDL bit
+    ## positions, so a set converts with `cast[SDL_WindowFlags]`.
+    Fullscreen = 0
+    OpenGl = 1
+    Occluded = 2
+    Hidden = 3
+    Borderless = 4
+    Resizable = 5
+    Minimized = 6
+    Maximized = 7
+    MouseGrabbed = 8
+    InputFocus = 9
+    MouseFocus = 10
+    External = 11
+    Modal = 12
+    HighPixelDensity = 13
+    MouseCapture = 14
+    MouseRelativeMode = 15
+    AlwaysOnTop = 16
+    Utility = 17
+    Tooltip = 18
+    PopupMenu = 19
+    KeyboardGrabbed = 20
+    FillDocument = 21
+    Vulkan = 28
+    Metal = 29
+    Transparent = 30
+    NotFocusable = 31
+
 var renderHandle: nil ptr SDL_Renderer = nil
 var videoInitTried = false
 
@@ -17,7 +48,7 @@ proc setHandle*(r: nil ptr SDL_Renderer) =
   ## Set the renderer handle, as KIT code assigning `render.handle` does.
   renderHandle = r
 
-proc open*(w, h: int; area: float32; flags: uint64): bool =
+proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
   result = false
   var videoOk = true
   if not videoInitTried:
@@ -37,7 +68,8 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
     var win {.noinit.}: nil ptr SDL_Window
     var ren {.noinit.}: nil ptr SDL_Renderer
     let windowFlags =
-      SDL_WINDOW_RESIZABLE or SDL_WINDOW_TRANSPARENT or flags
+      SDL_WINDOW_RESIZABLE or SDL_WINDOW_TRANSPARENT or
+        cast[SDL_WindowFlags](flags)
     if not SDL_CreateWindowAndRenderer("", cint(phyw), cint(phyh),
         windowFlags, addr win, addr ren):
       sdlLog(&("Couldn't create window+renderer: ", $SDL_GetError()))

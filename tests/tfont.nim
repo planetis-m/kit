@@ -93,22 +93,20 @@ assert font.spacing(f) == 0
 
 # bake at each quality and with unlimited width
 for quality in [Quality.Solid, Shaded, Blended, Lcd]:
-  let surf = font.bake(f, quality, 0xFFFFFFFF'u32, 0xFF000000'u32, 0,
-    "Hello")
+  let surf = font.bake(f, "Hello", quality = quality)
   assert surf != nil
   assert surf[].w > 0
   assert surf[].h > 0
   SDL_DestroySurface(surf)
 
-let unlimited = font.bake(f, Blended, 0xFFFFFFFF'u32, 0xFF000000'u32, -1,
-  "Hello wrapped")
+let unlimited = font.bake(f, "Hello wrapped", quality = Blended, width = -1)
 assert unlimited != nil
 assert unlimited[].w > 0
 assert unlimited[].h > 0
 SDL_DestroySurface(unlimited)
 
 # sdf flag passes through to the font
-let sdfFont = font.open(24, regular, true)
+let sdfFont = font.open(24, regular, sdf = true)
 assert sdfFont != Font(0)
 assert font.handle(sdfFont) != nil
 

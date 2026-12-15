@@ -16,7 +16,7 @@ var speed: float32 = 800
 
 proc demo(ev: Event) =
   if ev.init:
-    if not render.open(1280, 720, 0.85, 0):
+    if not render.open(1280, 720, area = 0.85):
       app.quit(-1)
 
     os.log(&("Renderer backend: ", $SDL_GetRendererName(render.handle())))
