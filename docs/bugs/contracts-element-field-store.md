@@ -1,5 +1,7 @@
 # A store into an array element's field loses the bound held by a range-typed sibling field
 
+Filed: https://github.com/planetis-m/nimony-bugs-llms/issues/945
+
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 
 With `s: var St` holding `a: array[4, P]` and a count `n: range[0..4]`, the

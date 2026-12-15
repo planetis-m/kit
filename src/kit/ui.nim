@@ -3,12 +3,11 @@
 
 {.feature: "assumeSync".}
 
-import std/[colors, math, random, strutils, syncio, tables]
+import std/[colors, fenv, math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
 import kit/[dialog, imgui, input, types]
 
 const
-  NegFltMin: float32 = -1.1754943508222875e-38
   Ui2SliderFlags: cint = 0
 
 type
@@ -270,7 +269,7 @@ proc panel*(label: string; flags: set[UiFlag]): bool =
       igFlags = igFlags or ImGuiWindowFlags_MenuBar
     var label = label
     discard igBegin(toCString(label), nil, igFlags)
-    igPushItemWidth(NegFltMin)
+    igPushItemWidth(-minimumPositiveValue(float32))
     result = true
 
 proc panelEnd*() =
@@ -357,7 +356,7 @@ proc window*(label: string; flags: var set[UiFlag]): bool =
       igFlags = igFlags or ImGuiWindowFlags_NoBringToFrontOnFocus
 
     discard igBegin(toCString(label), addr wopen, igFlags)
-    igPushItemWidth(NegFltMin)
+    igPushItemWidth(-minimumPositiveValue(float32))
     if wopen:
       flags.incl Open
     else:

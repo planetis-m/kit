@@ -1,5 +1,7 @@
 # `std/random.sample` does not compile in a module with `staticContracts`
 
+Filed: https://github.com/planetis-m/nimony-bugs-llms/issues/946
+
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 
 `sample(a)` is a generic, so it is instantiated in the calling module and its

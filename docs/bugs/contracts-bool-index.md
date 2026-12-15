@@ -1,5 +1,7 @@
 # The contract prover cannot prove a `bool` index into an `array[bool, T]`
 
+Filed: https://github.com/planetis-m/nimony-bugs-llms/issues/947
+
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, GCC 16.2.1, C backend (`nimony c`).
 
 A `bool` value used as the index of an `array[bool, T]` is undecided under
@@ -54,8 +56,9 @@ $ nimony c -r boolconv.nim
 
 ## Notes
 
-Found while reshaping a ping-pong buffer (`array[2, T]` indexed by an
-alternating 0/1 counter) into `array[bool, T]`, the shape the porting rules
-recommend over a `range[0..1]`. Searched planetis-m/nimony-bugs-llms for
+Found while considering `array[bool, T]` for a ping-pong buffer (two
+textures toggled every pass) instead of a `range[0..1]` index. Unlike an
+enum conversion, a `bool` conversion normalizes (`bool(2)` gives 1, see
+`boolconv.nim`), so a `bool` is always 0 or 1. Searched planetis-m/nimony-bugs-llms for
 "array[bool" and "bool index array prove": #177 (closed) is about `len` of an
 `array[bool, T]`, not its index. Not checked against master after `2efa162f`.
