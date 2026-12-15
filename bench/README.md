@@ -61,8 +61,8 @@ Each binary:
 
 The tables below are from 9 process runs per variant per mode, pinned to
 CPU 4 and rotated in order to avoid thermal/order bias. A cell is
-`median (min..max of the 9 run medians) / min`. The host is a shared
-Intel Ultra 5 225H running `powersave`; occasional preemption/frequency
+`median (min..max of the 9 run medians) / min`. The host is a shared laptop
+CPU running `powersave`; occasional preemption/frequency
 dips show up as isolated high run medians in any variant.
 
 ## Results (ns per element)

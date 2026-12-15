@@ -27,7 +27,7 @@ gizmos and text placed in 3D, all drawn with the `dd` module.*
   `std/paths` `Path`, durations are `std/times` `Duration`.
 - **10,000 moving boxes, BVH rebuilt and every box collision-checked each
   frame**: 0.92 ms build, 6.56 ms check, 1.90 ms render
-  (`demos/demo11_bvh.nim`, `-d:release`, Intel Core Ultra 5 225H).
+  (`demos/demo11_bvh.nim`, `-d:release`).
 - **Five modules have every index proven at compile time.** `ddcore`,
   `ddgizmo`, `language`, `private/inputstate` and `private/trace` compile under
   `{.feature: "staticContracts".}`, so they run no bounds checks.
@@ -56,7 +56,7 @@ import kit
 
 proc game(ev: Event) =
   if ev.init:
-    echo kitBackends()  # SDL3-3.4.20 NET-3.2.0 TTF-3.2.2 AL-1.1 MOJOAL 2.9.9
+    echo kitBackends()  # the linked library versions
     if not openRender(640, 480, area = 0.75):  # 640x480 logical units, window 75% of the screen
       quitApp(QuitFailure)
     windowTitle("hello kit")
@@ -70,9 +70,7 @@ proc game(ev: Event) =
 syncio.quit runApp(game, "hello")
 ```
 
-The window cycles through hues until Escape or close. The `echo` comment is
-the output on the machine that built this README; yours prints the versions
-it linked.
+The window cycles through hues until Escape or close. 
 
 ### Widgets and input
 
