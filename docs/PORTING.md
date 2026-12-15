@@ -643,19 +643,18 @@ convenience) and the generic `float2(...)` constructors are deleted;
 `Quat` and `Rect` stay. Mouse and touch positions become `Vec2` in the
 input card.
 
-**2. The window is global, named like raylib.** KIT has one window, so
-there is no `Window` value. Names are full verb phrases:
-`openWindow(w, h; area; flags)`, `windowTitle()`/`setWindowTitle(s)`,
-`isFullscreen()`/`setFullscreen(on)`, `windowSize()`/`setWindowSize(w, h)`,
-`windowPosition`, `setWindowIcon(path)`, `clearBackground(color)`,
-`present()`, `saveScreenshot(path)`, `vsync()`/`setVsync(mode)`, `fps()`,
-the remaining window and render state likewise (`setWindowOpacity`,
-`setWindowProgress`, `setWindowAspect`, `windowState`/`setWindowState`,
-`setAlwaysOnTop`, `setDecorated`, `setResizable`, `setMouseConfined`,
-`flashWindow`). The raw handles: `windowHandle()`, `rendererHandle()`.
-App: `runApp(entry, name): int` (was `app.main` + `app.run`),
-`stopApp(code)` (was `app.quit`, which collided with `system.quit`),
-`reloadApp()`, the `event` variable.
+**2. The window keeps KIT's names; only clashes change.** KIT has one
+window, so there is no `Window` value. Window and render accessors keep
+their current short names as read/write overloads (`title()`/`title(s)`,
+`fullscreen()`/`fullscreen(on)`, `opacity()`/`opacity(p)` …); a setter
+returns nothing (rule 1a). A name changes only where it clashes once the
+module qualifier goes, and then by the smallest change that reads well:
+`open` → `openWindow`, `clear` → `clearBackground`, the two `handle`s →
+`windowHandle`/`rendererHandle`, window `size` vs render `size`, `save` →
+`saveScreenshot`. No new procs, no `is`/`set` pairs, no duplicates of an
+existing proc. App: `runApp(entry, name): int` (was `app.main` +
+`app.run`), `stopApp(code)` (was `app.quit`, which collided with
+`system.quit`), `reloadApp()`, the `event` variable.
 
 **3. Things you query are data.** `displays(): seq[Display]` (fields
 `name, width, height, bpp, hz, scale, dpi, workarea`), `battery(): Battery`
@@ -706,26 +705,21 @@ cover it; otherwise fold into the one module that uses it), `dll`
 (`std/dynlib`). `strings` and `trace` move to `src/kit/private/` (archive
 filter, log stack traces) unless a program-facing use remains.
 
-**7. No C handles, units or flag structs (w20d).**
+**7. Handles and units (w20d).**
 
-- *Handles are types.* `addPass` returns a `Pass` (`distinct int`), with
-  `pass.enabled` / `pass.enabled = on` and `pass.uniform(slot = 0)` /
-  `pass.setUniform(v, slot = 0)` (or `pass.uniform = v` for slot 0); the
-  `enable(idx)` echo and every `discard fx.enable(…)` go. Webcams:
-  `webcams(): seq[Webcam]`, `cam.capture(): Texture`, `cam.close()`;
-  `webcamCount`/`captureWebcam`/`closeWebcam` go. The palette index is an
-  `int`. Failure reporting stays as it is (no `Result`).
-- *Durations are `std/times.Duration`.* `rumble`, `rumbleTriggers`, the
-  device `rumble`, `once` and `every` take a `Duration`. `types` adds
-  `func milliseconds*(n: int): Duration` and `func seconds*(n: int): Duration`
-  so calls read `pad.rumble(0.5, 0.5, milliseconds(200))`,
-  `every(milliseconds(3), onTick)`.
-- *`Event` is an object variant.* `kind: EventKind` with `Init`, `Tick`,
-  `Step`, `Sdl`, `Quit`; `frame` is common; `Tick` and `Step` carry
-  `dt: float32`; `Sdl` carries `sdl: SDL_Event` by value. The bools
-  `init`/`quit`, `tick > 0`, `step > 0` and `emit: nil ptr SDL_Event` go.
-  Callbacks are `case ev.kind`. KIT's SDL-type `EventKind` mirror is
-  deleted (programs compare `ev.sdl.type` with SDL's constants).
+- `addPass` returns a `Pass` (`distinct int`) instead of an index, with
+  `pass.enabled`/`pass.enabled = on` and `pass.uniform(slot = 0)`/
+  `pass.setUniform(v, slot = 0)`. Nothing else on `Pass` (no `$`, `==`,
+  `uniform=`). Webcams stay `webcamCount()`, `captureWebcam(i)`,
+  `closeWebcam(i)`. The palette index is an `int`. Failure reporting stays
+  as it is (no `Result`).
+- `rumble`, `rumbleTriggers`, the device `rumble`, `once` and `every` take
+  a `std/times.Duration`; `types` adds `func milliseconds*(n: int): Duration`
+  and `func seconds*(n: int): Duration`.
+- `Event` keeps its fields (`frame`, `init`, `quit`, `step`, `tick`,
+  `emit`, `kind`). Build each one in a single object constructor, e.g.
+  `event = Event(frame: event.frame + 1, tick: delta())`, not
+  `default(Event)` plus field assignments.
 
 **6. The check.** Every demo is written without module qualifiers and
 compiles with only `import kit` (plus `kit/sdl` where it calls SDL
