@@ -23,12 +23,14 @@ Setup is already done (2026-12-14), so do not redo it:
 From the workspace root:
 
 ```sh
-pi -p -a --session-id <agent-name> "<task card>"
+pi -p -a --session-id <agent-name> "<task card>" < /dev/null
 ```
 
 - `-p` runs the worker non-interactively.
 - `-a` trusts the project-local `.pi/skills` and `AGENTS.md`.
 - `--session-id` lets you send the same worker a follow-up with the same command.
+- `< /dev/null`: without it, a worker started from a background shell can
+  wait forever on standard input (no CPU, no session file).
 
 Optional skills, installed with `nyx install <name>` only when the need arises:
 - `nimony-borrow-checker`: for borrow or aliasing errors.
