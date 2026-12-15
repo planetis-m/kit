@@ -593,15 +593,12 @@ argument types; no program needs `module.proc` (the stdlib's own `quit`,
 `log`, `sleep`, `rand` included: don't shadow a stdlib name with the same
 argument types).
 
-**1. Resources are values; loaders name what they make.**
-`loadTexture(path): Texture`, `loadImage(path): Image`,
-`loadFont(files, size): Font`, `loadSound(path): Sound` (was `Sample`),
-`newSpeaker(): Speaker`, `captureWebcam(id): Texture`. Everything after
-works on the type and overloads by it: `close(tex)`, `tex.width`,
-`snd.duration`, `spk.play(snd)`. State with a receiver uses getter plus
-`=` setter (`fnt.bold = true`, `spk.volume = 0.5`, `spk.looping = true`),
-replacing w14's `bold(f, on): bool` overloads. Setters return nothing; a
-setter that KIT chained (`speaker` returned the speaker) no longer does.
+**1. Resources are values.** `openTexture(path): Texture`,
+`openImage(path): Image`, `openFont(files, size): Font`,
+`openSound(path): Sound`, `openSpeaker(): Speaker` (names per rule 2).
+Everything after works on the type and overloads by it: `close(tex)`,
+`tex.width`, `snd.duration`, `spk.play(snd)`. State with a receiver uses
+getter plus `=` setter (`fnt.bold = true`, `spk.volume = 0.5`).
 
 **1a. No chaining, no echo.** A setter returns nothing: not the object
 (KIT's speaker chaining) and not the new or old value (KIT's
@@ -643,26 +640,45 @@ convenience) and the generic `float2(...)` constructors are deleted;
 `Quat` and `Rect` stay. Mouse and touch positions become `Vec2` in the
 input card.
 
-**2. The window keeps KIT's names; only clashes change.** KIT has one
-window, so there is no `Window` value. Window and render accessors keep
-their current short names as read/write overloads (`title()`/`title(s)`,
-`fullscreen()`/`fullscreen(on)`, `opacity()`/`opacity(p)` …); a setter
-returns nothing (rule 1a). A name changes only where it clashes once the
-module qualifier goes, and then by the smallest change that reads well:
-`open` → `openWindow`, `clear` → `clearBackground`, the two `handle`s →
-`windowHandle`/`rendererHandle`, window `size` vs render `size`, `save` →
-`saveScreenshot`. No new procs, no `is`/`set` pairs, no duplicates of an
-existing proc. App: `runApp(entry, name): int` (was `app.main` +
-`app.run`), `stopApp(code)` (was `app.quit`, which collided with
-`system.quit`), `reloadApp()`, the `event` variable.
+**2. Names: KIT's words, said in full (w20d; overrules every earlier
+name in this section and in the w20a–c tables).** No bare short names
+(`open`, `get`, `title`, `down`), no raylib vocabulary (`load`, `pressed`,
+`clearBackground`, `showAlert`, `set…`, `is…`). Concise: at most two words.
 
-**3. Things you query are data.** `displays(): seq[Display]` (fields
+- *Actions:* KIT's verb + the noun: `openFont`, `closeFont` only if
+  `close(f)` can't overload, `openImage`, `openTexture`, `openSound`,
+  `openRender`, `clearRender`, `browseUrl`, `quitApp`, `alertDialog`.
+- *Properties without a receiver:* noun + KIT's property word, as a
+  read/write overload pair; the setter returns nothing (rule 1a), no
+  `set`/`is` prefix: `windowTitle()`/`windowTitle(s)`,
+  `windowFullscreen()`/`windowFullscreen(on)`, `windowAlpha`,
+  `clipboardText()`/`clipboardText(s)`, `paletteColor(i)`/`paletteColor(i, c)`,
+  `mouseCursor()`/`mouseCursor(c)`, `listenerPosition(v)`.
+- *Queries:* noun + KIT's word: `osName()`, `osMemory()`, `desktopFolder()`,
+  `localeDate()`. Data shapes from rule 3 stay (`displays()`, `battery()`,
+  `userLocale()`, `touches()`); only their names follow this rule.
+- *Input:* device + KIT's verb: `keyDown(k)`, `keyUp(k)`, `keyHeld(k)`,
+  `keyTapped(k)`, `keyRepeat(k, frames)`, `anyKey()`; `mouseDown(m)` …;
+  on a `Gamepad` value `pad.down(b)` … (the receiver names it);
+  `touchDown` …; `swipeUp()`, `gestureRecord(name)`.
+- *On a value* the receiver names the thing, so short names stay:
+  `font.bold = true`, `spk.play(snd)`, `pad.axis(LeftX)`, `close(tex)`.
+- Where the KIT word is unclear alone, keep its meaning and pick the
+  plainest noun; say which in the report.
+
+App: `runApp(entry, name): int`, `quitApp(ok = true)` (KIT only ever exits
+with 0 or -1; `ok = false` logs the SDL error and exits -1, as KIT's
+`quit(-1)` did; `app.quit` collided with `system.quit`), `reloadApp()`, the `event` variable. `Event` keeps its
+fields and its own `EventKind` enum; demos test `ev.kind == Quit` and use
+`ev.emit` only to read event data.
+
+**3. Things you query are data** (names: rule 2). `displays(): seq[Display]` (fields
 `name, width, height, bpp, hz, scale, dpi, workarea`), `battery(): Battery`
 (`percent, seconds, charging` or KIT's equivalents), `userLocale(): Locale`
 (`language, country`). Clipboard: `clipboardText()`, `setClipboardText(s)`,
 `hasClipboardText()`.
 
-**4. Input is one module; the enum type picks the device.** Keys:
+**4. Input is one module** (names: rule 2, not the verbs below). Keys:
 `pressed(k)`, `released(k)`, `held(k)`, `tapped(k)`, `repeated(k, frames)`
 and `anyKeyPressed()` (one consistent verb set for every device; map KIT's
 `down/up/held/idle/tapped/repeat` onto it and state the mapping). Mouse:
@@ -685,7 +701,7 @@ lists; don't go further.
 
 | New module | From | Notes |
 |---|---|---|
-| `app` | `app`, `window`, `render`, `timer` | rule 2; `after(seconds, fn)`, `every(seconds, fn)` |
+| `app`, `window`, `render`, `timer` | stay separate | rule 2 names; no merge (a merge needs a shared-state module to avoid an import cycle) |
 | `input` | `keyboard`, `mouse`, `gamepad`, `touch`, `gesture`, `rumble` | rule 4 |
 | `audio` | `audio`, `speaker`, `listener` | listener as `setListener…` procs or a `listener` value; pick one and say why |
 | `image` | `image`, `texture`, `webcam` | rule 1 |
