@@ -101,4 +101,5 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w20d-app2` (stopped: naming changed to KIT words in full) | 75 | 424,225 | 92,067 | 24,477,440 | 0.38 |
 | `w20d-names` | 137 | 498,686 | 194,157 | 59,312,384 | 0.74 |
 | `w22-demo-input` | 25 | 97,243 | 35,976 | 2,264,832 | 0.09 |
-| **total** | 3,427 | 12,017,605 | 5,279,513 | 857,418,368 | **15.12** |
+| `w23-demo-api` | 38 | 154,871 | 45,072 | 5,296,000 | 0.13 |
+| **total** | 3,465 | 12,172,476 | 5,324,585 | 862,714,368 | **15.25** |

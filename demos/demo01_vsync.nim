@@ -6,7 +6,6 @@ import kit/sdl
 
 {.feature: "assumeSync".}
 
-var vsync: int32 = -999
 var running = true
 var lastCounter: int64 = 0
 var frames = 0
@@ -24,13 +23,9 @@ proc demo(ev: Event) =
     # ------------------------------------------------------------
     # DISABLE VSYNC
     # ------------------------------------------------------------
-    if not SDL_SetRenderVSync(renderHandle(), 0):
-      error("SDL_SetRenderVSync failed: ", SDL_GetError())
+    renderVsync(Off)
 
-    if SDL_GetRenderVSync(renderHandle(), addr vsync):
-      info("Current vsync setting: ", int(vsync))
-    else:
-      error("SDL_GetRenderVSync failed: ", SDL_GetError())
+    info("Current vsync setting: ", renderVsync())
 
     lastCounter = getMonoTime().ticks
 
@@ -50,23 +45,16 @@ proc demo(ev: Event) =
       return
     # V toggles vsync
     if keyDown(V):
-      var current: int32 = 0
+      let newValue: int = if renderVsync() != 0: 0 else: 1
 
-      if SDL_GetRenderVSync(renderHandle(), addr current):
-        let newValue: int32 = if current != 0: 0 else: 1
-
-        if not SDL_SetRenderVSync(renderHandle(), newValue):
-          error("Failed to set vsync: ", SDL_GetError())
-        else:
-          info("VSync changed to: ", int(newValue))
+      renderVsync(newValue)
+      info("VSync changed to: ", newValue)
 
     # F toggles fullscreen
     if keyDown(F):
-      let flags = SDL_GetWindowFlags(windowHandle())
+      let fullscreen = windowFullscreen()
 
-      let fullscreen = (flags and SDL_WINDOW_FULLSCREEN) != 0
-
-      discard SDL_SetWindowFullscreen(windowHandle(), not fullscreen)
+      windowFullscreen(not fullscreen)
 
       if fullscreen:
         info("Fullscreen: OFF")
@@ -102,9 +90,7 @@ proc demo(ev: Event) =
     # --------------------------------------------------------
     # RENDER
     # --------------------------------------------------------
-    discard SDL_SetRenderDrawColor(renderHandle(), 20, 20, 20,
-      255)
-    discard SDL_RenderClear(renderHandle())
+    clearRender(rgb(20, 20, 20))
 
     var rect = SDL_FRect(x: x, y: 300, w: 100, h: 100)
 
@@ -112,6 +98,6 @@ proc demo(ev: Event) =
       255)
     discard SDL_RenderFillRect(renderHandle(), addr rect)
 
-    discard SDL_RenderPresent(renderHandle())
+    presentRender()
 
 syncio.quit runApp(demo, "01_vsync.c")

@@ -34,21 +34,18 @@ proc getTitlebarButtons(windowWidth: int): TitlebarButtons =
 proc hitTestCallback(hwnd: ptr SDL_Window; pt: SDL_ConstPoint;
     data: nil pointer): SDL_HitTestResult {.cdecl.} =
   discard data
-  var w = cint(0)
-  var h = cint(0)
-  discard SDL_GetWindowSize(hwnd, addr w, addr h)
+  discard hwnd
+  let (w, h) = windowSize()
 
-  let btns = getTitlebarButtons(int(w))
+  let btns = getTitlebarButtons(w)
   let p = cast[ptr SDL_Point](pt)
   let px = int(p.x)
   let py = int(p.y)
-  let wInt = int(w)
-  let hInt = int(h)
 
   let left = px < WindowBorder
-  let right = px >= wInt - WindowBorder
+  let right = px >= w - WindowBorder
   let top = py < WindowBorder
-  let bottom = py >= hInt - WindowBorder
+  let bottom = py >= h - WindowBorder
 
   # Resize zones
   if top and left:
@@ -82,12 +79,11 @@ proc hitTestCallback(hwnd: ptr SDL_Window; pt: SDL_ConstPoint;
 # ----------------------------------------------------------------------------
 # button handling
 
-proc handleTitlebarClick(hwnd: nil ptr SDL_Window; x, y, clicks: int) =
-  var w = cint(0)
-  discard SDL_GetWindowSize(hwnd, addr w, nil)
+proc handleTitlebarClick(x, y, clicks: int) =
+  let w = windowSize().w
 
   var p = SDL_Point(x: cint(x), y: cint(y))
-  let btns = getTitlebarButtons(int(w))
+  let btns = getTitlebarButtons(w)
 
   if SDL_PointInRect(addr p, addr btns.minimize):
     windowMaximize(Minimized) # minimize
@@ -103,16 +99,13 @@ proc handleTitlebarClick(hwnd: nil ptr SDL_Window; x, y, clicks: int) =
 # visual button debugging
 
 proc visualize() =
-  var w = cint(0)
-  var h = cint(0)
-  discard SDL_GetWindowSize(windowHandle(), addr w, addr h)
+  let w = windowSize().w
 
-  let btns = getTitlebarButtons(int(w))
+  let btns = getTitlebarButtons(w)
 
   # Background
   let r = renderHandle()
-  discard SDL_SetRenderDrawColor(r, 30, 30, 30, 255)
-  discard SDL_RenderClear(r)
+  clearRender(rgb(30, 30, 30))
 
   # Titlebar
   var title = SDL_FRect(x: 0, y: 0, w: float32(w),
@@ -136,7 +129,7 @@ proc visualize() =
   discard SDL_SetRenderDrawColor(r, 200, 200, 80, 255) # minimize
   discard SDL_RenderFillRect(r, addr b3)
 
-  discard SDL_RenderPresent(r)
+  presentRender()
 
 # ----------------------------------------------------------------------------
 # main
@@ -163,8 +156,7 @@ proc demo(ev: Event) =
   let emitPtr = ev.emit
   if ev.kind == MouseButtonDown and emitPtr != nil and
       uint32(emitPtr.button.button) == SDL_BUTTON_LEFT:
-    handleTitlebarClick(windowHandle(),
-                        int(emitPtr.button.x),
+    handleTitlebarClick(int(emitPtr.button.x),
                         int(emitPtr.button.y),
                         int(emitPtr.button.clicks))
 

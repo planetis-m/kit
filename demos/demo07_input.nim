@@ -91,9 +91,6 @@ proc drawMouseVis(ox, oy: float32) =
   let col = if mouseHeld(MouseButton.Left): rgb(255, 136, 68)
     elif mouseHeld(MouseButton.Right): rgb(68, 136, 255)
     else: rgb(255, 255, 255)
-  var w = cint(0)
-  var h = cint(0)
-  discard SDL_GetWindowSize(windowHandle(), addr w, addr h)
   let px = mx # already raw pixels
   let py = my
   drawRect(px - 8, py - 1, 16, 2, col)

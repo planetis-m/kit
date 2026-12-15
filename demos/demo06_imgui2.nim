@@ -10,8 +10,6 @@ var showDemoWindow = true
 var showAnotherWindow = false
 var clearColor = ImVec4(x: 10 / 255, y: 64 / 255,
   z: 100 / 255, w: 1.00)
-var hwnd: nil ptr SDL_Window = nil
-var renderer: nil ptr SDL_Renderer = nil
 var value: float32 = 0
 var counter = 0
 
@@ -19,7 +17,7 @@ var counter = 0
 proc demo(ev: Event) =
   if ev.init:
     # Create window with SDL_Renderer graphics context
-    let mainScale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay())
+    let mainScale = displays()[0].scale
     discard mainScale
 
     # Hidden starts the window hidden; SDL_WINDOW_HIGH_PIXEL_DENSITY is not
@@ -30,13 +28,10 @@ proc demo(ev: Event) =
     if not openRender(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden}):
       error("cannot create renderer: ", SDL_GetError())
       quitApp(QuitFailure)
-    hwnd = windowHandle()
-    renderer = renderHandle()
 
     # discard SDL_SetRenderVSync(renderer, 1)
-    discard SDL_SetWindowPosition(hwnd, SDL_WINDOWPOS_CENTERED,
-      SDL_WINDOWPOS_CENTERED)
-    discard SDL_ShowWindow(hwnd)
+    windowPosition(SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED)
+    windowShow(true)
 
     openImGui()
 
@@ -53,13 +48,11 @@ proc demo(ev: Event) =
 
   # Main loop
   if ev.tick > 0:
-    if (SDL_GetWindowFlags(hwnd) and SDL_WINDOW_MINIMIZED) != 0:
+    if windowMaximize() == Minimized:
       SDL_Delay(10)
     else:
-      discard SDL_SetRenderDrawColorFloat(renderer, clearColor.x, clearColor.y,
-        clearColor.z, clearColor.w)
-      discard SDL_RenderClear(renderer)
-      # clearRender(color.rgba(255*clear_color.x,255*clear_color.y,255*clear_color.z,255*clear_color.w))
+      clearRender(rgbaColor(clearColor.x * 255, clearColor.y * 255,
+        clearColor.z * 255, clearColor.w * 255))
 
       beginImGui()
 

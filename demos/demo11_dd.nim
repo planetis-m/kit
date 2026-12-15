@@ -380,9 +380,7 @@ proc demo(ev: Event) =
       vpY: 0)
 
     # Render
-    discard SDL_SetRenderDrawColor(renderHandle(), 18, 18, 22,
-      255)
-    discard SDL_RenderClear(renderHandle())
+    clearRender(rgb(18, 18, 22))
 
     beginFrame(float64(t), W, H)
     let delta = drawScene(t, gizmoMode, gw, inp)
@@ -452,9 +450,9 @@ proc demo(ev: Event) =
       " timed:", st.timedLinesActive, " labels:", st.labelsDrawn,
       " - SPC=[", ModeNames[gizmoMode],
       "]  P=physics-group  LMB=drag/orbit  Scroll=zoom  R=reset")
-    discard SDL_SetWindowTitle(windowHandle(), toCString(hud))
+    windowTitle(hud)
 
-    discard SDL_RenderPresent(renderHandle())
+    presentRender()
     SDL_Delay(8) # ~120 fps cap
 
   if ev.quit:

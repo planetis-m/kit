@@ -109,9 +109,7 @@ proc demo(ev: Event) =
       renderScene(sceneRt)
     else:
       # No postfx: draw directly via SDL_Renderer as normal
-      discard SDL_SetRenderDrawColor(renderHandle(), 25, 76, 127,
-        255)
-      discard SDL_RenderClear(renderHandle())
+      clearRender(rgb(25, 76, 127))
 
     # 3. run FX chain + blit result into SDL_Renderer framebuffer
     finishFx()
