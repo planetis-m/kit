@@ -1,7 +1,7 @@
 ## Rumble and haptic service from KIT's `kit.input.h`: device haptic rumble,
 ## gamepad body motors and gamepad trigger motors.
 
-import kit/input
+import kit/private/inputstate
 import kit/ffi/[sdl_core, sdl_input]
 
 {.feature: "assumeSync".}

@@ -8,6 +8,7 @@
 
 import std/syncio
 import kit
+import kit/sdl
 
 {.feature: "assumeSync".}
 

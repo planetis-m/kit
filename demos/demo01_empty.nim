@@ -1,5 +1,6 @@
 import std/syncio
 import kit
+import kit/sdl
 
 proc demo(ev: Event) =
   if ev.init:

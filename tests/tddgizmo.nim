@@ -2,11 +2,12 @@
 ##
 ## C and Nim are driven in lockstep with the same GizmoDesc and scripted
 ## GizmoInput sequences. After every frame we compare the returned GizmoDelta,
-## the written-back hot axis and gizmoIsDragging() exactly; the gizmo draws are
+## the written-back hot axis and isDragging() exactly; the gizmo draws are
 ## rendered into separate software renderers and their pixels are compared.
 
 import std/[assertions, syncio, math]
-import kit/ffi/[sdl_core, vendor]
+import kit/sdl
+import kit/ffi/vendor
 import kit/[ddcore, ddgizmo]
 
 {.feature: "assumeSync".}
@@ -212,13 +213,13 @@ proc drawCompare(kind: UpdateKind; cdesc: CGizmoDesc; ndesc: GizmoDesc;
   case kind
   of Translate, Translate2D:
     cGizmoTranslate(addr cdesc)
-    gizmoTranslate(ndesc)
+    translate(ndesc)
   of Rotate, Rotate2D:
     cGizmoRotate(addr cdesc)
-    gizmoRotate(ndesc)
+    rotate(ndesc)
   of Scale:
     cGizmoScale(addr cdesc)
-    gizmoScale(ndesc)
+    scale(ndesc)
   cEndFrame()
   endFrame()
   comparePixels(label)
@@ -231,22 +232,22 @@ proc step(kind: UpdateKind; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
   case kind
   of Translate:
     cGizmoUpdateTranslate(addr cdesc, addr cinp, addr cdelta)
-    gizmoUpdateTranslate(ndesc, inp, ndelta)
+    updateTranslate(ndesc, inp, ndelta)
   of Translate2D:
     cGizmoUpdateTranslate2D(addr cdesc, addr cinp, addr cdelta)
-    gizmoUpdateTranslate2D(ndesc, inp, ndelta)
+    updateTranslate2D(ndesc, inp, ndelta)
   of Rotate:
     cGizmoUpdateRotate(addr cdesc, addr cinp, addr cdelta)
-    gizmoUpdateRotate(ndesc, inp, ndelta)
+    updateRotate(ndesc, inp, ndelta)
   of Rotate2D:
     cGizmoUpdateRotate2D(addr cdesc, addr cinp, addr cdelta)
-    gizmoUpdateRotate2D(ndesc, inp, ndelta)
+    updateRotate2D(ndesc, inp, ndelta)
   of Scale:
     cGizmoUpdateScale(addr cdesc, addr cinp, addr cdelta)
-    gizmoUpdateScale(ndesc, inp, ndelta)
+    updateScale(ndesc, inp, ndelta)
   compareDelta(cdelta, ndelta)
   assert cdesc.hot_axis == int32(ord(ndesc.hotAxis))
-  assert cGizmoIsDragging() == gizmoIsDragging()
+  assert cGizmoIsDragging() == isDragging()
   if doDraw:
     drawCompare(kind, cdesc, ndesc, label)
   result = ndelta
@@ -268,7 +269,7 @@ proc scriptPart(kind: UpdateKind; part: GizmoAxis; start, drag1, drag2,
   assert pressDelta.part == None
   assert pressDelta.scale == 1
   assert cGizmoIsDragging()
-  assert gizmoIsDragging()
+  assert isDragging()
   let drag1Delta = step(kind, cdesc, ndesc,
     makeInput(drag1.x, drag1.y, true, false, false), true, &(label, " drag1"))
   assert drag1Delta.active
@@ -310,7 +311,7 @@ proc scriptEmpty(kind: UpdateKind; cdesc: var CGizmoDesc;
   assert not pressDelta.active
   assert cdesc.hot_axis == 0
   assert not cGizmoIsDragging()
-  assert not gizmoIsDragging()
+  assert not isDragging()
 
 proc testWorldScale(origin: Vec3; size: float32): float32 =
   let cam = getCamera()

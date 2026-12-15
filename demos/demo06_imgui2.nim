@@ -1,5 +1,7 @@
 import std/syncio
 import kit
+import kit/sdl
+import kit/ffi/cimgui
 
 {.feature: "assumeSync".}
 
@@ -26,7 +28,7 @@ proc demo(ev: Event) =
     let w1280 = int(float64(display.width(0)) * 0.85) # 1280
     let h800 = int(float64(display.height(0)) * 0.85) # 800
     if not render.open(w1280, h800, 0.85, windowFlags):
-      SDL_Log("cannot create renderer: %s\n", SDL_GetError())
+      os.log(&("cannot create renderer: ", $SDL_GetError()))
       app.quit(-1)
     hwnd = window.handle()
     renderer = render.handle()

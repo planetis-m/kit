@@ -1,5 +1,7 @@
 import std/syncio
 import kit
+import kit/sdl
+import kit/ffi/cimgui
 
 {.feature: "assumeSync".}
 

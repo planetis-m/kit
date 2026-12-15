@@ -1,5 +1,6 @@
 import std/[syncio, strutils, smartcli]
 import kit
+import kit/sdl
 
 {.feature: "assumeSync".}
 
@@ -200,8 +201,9 @@ proc demo(ev: Event) =
   SDL_DestroySurface(text)
 
   # KIT reads text->h after freeing the surface; the port keeps textH above.
-  SDL_Log("Font is generally %d big, and string is %d big",
-    TTF_GetFontHeight(font.handle(myfont)), textH)
+  os.log(&("Font is generally ",
+    int(TTF_GetFontHeight(font.handle(myfont))), " big, and string is ",
+    textH, " big"))
 
   # Wait for a keystroke, and blit text on mouse press
   while not scene.done:
@@ -216,9 +218,9 @@ proc demo(ev: Event) =
 
     drawScene(scene, white)
 
-  let error = SDL_GetError()
-  if error != nil and error[0] != '\0':
-    SDL_Log("Error(s) found: %s", error)
+  let error = $SDL_GetError()
+  if error.len > 0:
+    os.log(&("Error(s) found: ", error))
 
   SDL_DestroyTexture(scene.messageTex)
   TTF_DestroyText(scene.caption)

@@ -6,7 +6,7 @@
 import std/[syncio, strutils, algorithm, monotimes]
 import std/random as stdrandom
 import kit
-import kit/dd  # GAP: see docs/bugs/qualified-access-through-reexported-module.md
+import kit/sdl
 
 {.feature: "assumeSync".}
 
@@ -245,8 +245,8 @@ proc findCollisions(queryId: int; queryAabb: AABB;
 # HUD text via SDL_RenderDebugText (SDL3 built-in, no TTF needed)
 
 proc hudLine(ren: nil ptr SDL_Renderer; x: int; y: var int; text: string) =
-  var s = text
-  discard SDL_RenderDebugText(ren, float32(x), float32(y), toCString(s))
+  var text = text
+  discard SDL_RenderDebugText(ren, float32(x), float32(y), toCString(text))
   y += 16
 
 # -------------------------------------------------------------
@@ -359,7 +359,7 @@ proc demo(ev: Event) =
       if boxes[i].colliding != last:
         last = boxes[i].colliding
         color(if last != 0: DdRed else: DdGreen)
-      dd.aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
+      aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
     endFrame()
     let t5 = getMonoTime().ticks
     renderMs = float64(t5 - t4) * 1e-6

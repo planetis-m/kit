@@ -2,7 +2,7 @@
 
 {.feature: "assumeSync".}
 
-import kit/ffi/[sdl_core, sdl_video]
+import kit/sdl
 import kit/[render, texture, types]
 
 var vertices: seq[SDL_Vertex] = @[]

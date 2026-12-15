@@ -560,9 +560,15 @@ proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
 proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: var int)
 # kitapi, reached as kit.<x> through the façade  (kit.post is never assigned in KIT: not ported)
 proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
+# kit façade and kit/sdl (w11): `import kit` exports every service module and
+# `dd`'s procs unqualified, no raw bindings. Programs that call SDL, SDL3_ttf
+# or SDL3_net import `kit/sdl` (re-exports sdl_core, sdl_runtime, sdl_system,
+# sdl_video, sdl_input, sdl_gesture, sdl_gpu, ttf, net); one that calls cimgui
+# imports `kit/ffi/cimgui`.
 
-# input (w1-input, enums w6-input-enums): state, event pumping, input identifiers
-proc pumpEvent(e: ptr SDL_Event);  proc nextFrame()
+# input (w1-input, enums w6-input-enums): input identifiers only; the engine
+# state (pumpEvent, nextFrame, state tables, gesture state) lives in
+# `src/kit/private/inputstate.nim`
 type
   Key {.pure.} = enum          # ordinal == SDL_Scancode; one value per SDL_SCANCODE_*
                                # except UNKNOWN, RESERVED and COUNT, named after the C
@@ -571,7 +577,7 @@ type
                                # CapsLock, Kp1, KpEnter
   MouseInput {.pure.} = enum   # ordinal == slot in the mouse state table
     Left = 0, Middle = 1, Right = 2, X1 = 3, X2 = 4, X = 8, Y = 9, Wheel = 10
-  GamepadInput {.pure.} = enum # ordinal == SDL_GamepadButton; axes GamepadAxisOfs + SDL_GamepadAxis
+  GamepadInput {.pure.} = enum # ordinal == SDL_GamepadButton; axes start at 32 + SDL_GamepadAxis
     South = 0, East, West, North, Back, Guide, Start,
     L3, R3, L1, R1, Up, Down, Left, Right,
     LX = 32, LY, RX, RY, L2, R2
@@ -684,24 +690,28 @@ discard ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
 `igButton`, `igSliderFloat`, …) go through `ffi/cimgui`, exported by the
 façade like the SDL bindings.
 
-### Layer 4: `dd`, `debugdraw` (Wave 3)
+### Layer 4: `dd` (Wave 3)
 
 KIT exposes all of `dd3d.h` to programs (`kit.h` → `kits/kit.h` →
 `kit.dd/kit.h`), and the demos call `dd_*` directly. The port keeps that as
-module `dd`: `dd_gizmoTranslate(&g)` → `gizmoTranslate(g)`, `dd_vec3` →
-`Vec3`, `DD_CYAN` → `ddCyan`, `dd3(…)` → `dd3(…)`, all unqualified. The
-exception is the 24 draw procs that the `debugdraw` service also exports
-with the same signatures (`line`, `grid`, `aabb`, `sphere`, …): unqualified
-they are ambiguous, so programs write `dd_line(a, b)` → `dd.line(a, b)`. `dd.nim` (lead) is `import ddcore, ddgizmo; export
-ddcore, ddgizmo`; programs calling `dd.*` add `import kit/dd` to `import kit`
-(Gaps table: Nimony loses `dd`'s re-exports when `dd` arrives through the
-façade); nobody imports `ddcore`/`ddgizmo` from outside except
-`ddgizmo` importing `ddcore`.
+module `dd`: `dd_gizmoTranslate(&g)` → `translate(g)`, `dd_vec3` → `Vec3`,
+`DD_CYAN` → `ddCyan`, `dd3(…)` → `dd3(…)`, all unqualified. `dd.nim` is
+`import ddcore, ddgizmo; export ddcore, ddgizmo`; `kit.nim` re-exports `dd`,
+so programs get the procs from `import kit` with no extra `import kit/dd`
+(unqualified calls work through the façade); nobody imports
+`ddcore`/`ddgizmo` from outside except `ddgizmo` importing `ddcore` (the
+module tests import them directly).
 
 Mapping rules for `dd3d.h` (both owners):
 
 - Procs drop the `dd_` prefix, camelCase as in C (`dd_setGroupVisible` →
   `setGroupVisible`, `dd_lineTimed` → `lineTimed`).
+- Gizmo procs drop the `gizmo` prefix; overloads pick by `GizmoDesc`:
+  `translate(g: GizmoDesc)`, `rotate(g: GizmoDesc)`, `scale(g: GizmoDesc)`,
+  `isDragging(): bool`, and
+  `updateTranslate(g: var GizmoDesc; inp: GizmoInput; delta: var GizmoDelta)`
+  (also `updateTranslate2D`, `updateRotate`, `updateRotate2D`,
+  `updateScale`).
 - Types drop `dd_` and `_t`, PascalCase: `dd_vec3` → `Vec3`, `dd_mat4` →
   `Mat4`, `dd_rgba` → `Rgba` (an alias of `SDL_Color`), `dd_camera_t` →
   `Camera`, `dd_style`, `dd_depthFade`, `dd_stats`, `dd_context`,
@@ -718,9 +728,9 @@ Mapping rules for `dd3d.h` (both owners):
   and their `Timed` forms take a finished `string` instead of `fmt, ...`
   (callers format with `&`/`$`); C UB around formats is not reproduced.
 
-`debugdraw` (w3-dd) has KIT's 24 members exactly (`kits/kit.dd/kit.h`), each
-a one-line call into `ddcore`: `debugdraw.aabb(mn, mx)`, …,
-`debugdraw.triangle(a, b, c)`.
+KIT's `debugdraw` service was deleted in w11: its 24 members were one-line
+forwarders into `ddcore`, so programs call those procs directly
+(`aabb(mn, mx)`, …, `triangle(a, b, c)`).
 
 ### Unimplemented in KIT (declared, never assigned)
 
@@ -771,7 +781,6 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `src/kit/app.nim` | C `argc`/`argv` for `SDL_EnterAppMainCallbacks` and `app.reload` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` and `posix.CCharArray` | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not the C `argv` vector; Nimony's `cmdLine` is `NC8**` (same as the `tests/tspike_callbacks.nim` row) |
 | `src/kit/app.nim` (`quit`) | `app.quit` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
 | `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md`, planetis-m/nimony-bugs-llms#930 |
-| `tests/tkit.nim`, Wave 3 demos (`dd.*` callers) | programs import `kit/dd` next to `kit` | Nimony does not resolve `dd.line` when `dd` (which re-exports `ddcore`/`ddgizmo`) is itself reached through the re-exporting façade `kit`; Nim 2 does; see `docs/bugs/qualified-access-through-reexported-module.md`, planetis-m/nimony-bugs-llms#929 |
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 | `src/kit/random.nim` | seeded sequences and draws differ from KIT's SDL generator | the port uses `std/random` (`xoroshiro128+`) instead of `SDL_rand`/`SDL_randf`, per the FFI rule (SDL only for what the stdlib cannot do) |
 | `src/kit/os.nim` (`name`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |

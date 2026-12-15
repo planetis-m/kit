@@ -1,7 +1,8 @@
 # Demonstrates enabling/disabling renderer vsync correctly.
 
-import std/[syncio, monotimes]
+import std/[syncio, monotimes, strutils]
 import kit
+import kit/sdl
 
 {.feature: "assumeSync".}
 
@@ -18,18 +19,18 @@ proc demo(ev: Event) =
     if not render.open(1280, 720, 0.85, 0):
       app.quit(-1)
 
-    SDL_Log("Renderer backend: %s", SDL_GetRendererName(render.handle()))
+    os.log(&("Renderer backend: ", $SDL_GetRendererName(render.handle())))
 
     # ------------------------------------------------------------
     # DISABLE VSYNC
     # ------------------------------------------------------------
     if not SDL_SetRenderVSync(render.handle(), 0):
-      SDL_Log("SDL_SetRenderVSync failed: %s", SDL_GetError())
+      os.log(&("SDL_SetRenderVSync failed: ", $SDL_GetError()))
 
     if SDL_GetRenderVSync(render.handle(), addr vsync):
-      SDL_Log("Current vsync setting: %d", vsync)
+      os.log(&("Current vsync setting: ", int(vsync)))
     else:
-      SDL_Log("SDL_GetRenderVSync failed: %s", SDL_GetError())
+      os.log(&("SDL_GetRenderVSync failed: ", $SDL_GetError()))
 
     lastCounter = getMonoTime().ticks
 
@@ -54,9 +55,9 @@ proc demo(ev: Event) =
           let newValue: int32 = if current != 0: 0 else: 1
 
           if not SDL_SetRenderVSync(render.handle(), newValue):
-            SDL_Log("Failed to set vsync: %s", SDL_GetError())
+            os.log(&("Failed to set vsync: ", $SDL_GetError()))
           else:
-            SDL_Log("VSync changed to: %d", newValue)
+            os.log(&("VSync changed to: ", int(newValue)))
 
       # F toggles fullscreen
       if event.key.key == SDLK_F:
@@ -67,9 +68,9 @@ proc demo(ev: Event) =
         discard SDL_SetWindowFullscreen(window.handle(), not fullscreen)
 
         if fullscreen:
-          SDL_Log("Fullscreen: %s", "OFF")
+          os.log("Fullscreen: OFF")
         else:
-          SDL_Log("Fullscreen: %s", "ON")
+          os.log("Fullscreen: ON")
 
   # --------------------------------------------------------
   # TIMING
@@ -88,7 +89,7 @@ proc demo(ev: Event) =
     if timerSec >= 1:
       let fps = float64(frames) / timerSec
 
-      SDL_Log("FPS: %.2f", fps)
+      os.log(&("FPS: ", formatFloat(fps, ffDecimal, 2)))
 
       timerSec = 0
       frames = 0

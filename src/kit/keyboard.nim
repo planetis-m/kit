@@ -1,6 +1,7 @@
 ## Keyboard service: per-frame virtual-key state from KIT's `kit.input.h`.
 
 import kit/input
+import kit/private/inputstate
 
 proc get*(k: Key): float32 =
   result = stateRead(keyboardState(k)[])

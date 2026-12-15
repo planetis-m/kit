@@ -4,6 +4,8 @@
 
 import std/[syncio, strutils]
 import kit
+import kit/sdl
+import kit/ffi/cimgui
 
 {.feature: "assumeSync".}
 
@@ -41,21 +43,21 @@ func fmt3(v: float32): string =
   result = formatFloat(float64(v), ffDecimal, 3)
 
 proc label(s: string) =
-  var buf = s
-  igText("%s", toCString(buf))
+  var s = s
+  igText("%s", toCString(s))
 
 proc coloredLabel(r, g, b: float32; s: string) =
-  var buf = s
-  igTextColored(ImVec4(x: r, y: g, z: b, w: 1), "%s", toCString(buf))
+  var s = s
+  igTextColored(ImVec4(x: r, y: g, z: b, w: 1), "%s", toCString(s))
 
 # ---------------------------------------------------------------------------
 # section helpers
 
 proc section(title: string) =
   igSeparator()
-  var t = title
+  var title = title
   igTextColored(ImVec4(x: 1, y: 0.8, z: 0.2, w: 1),
-    "[ %s ]", toCString(t))
+    "[ %s ]", toCString(title))
 
 # ---------------------------------------------------------------------------
 # key indicator: a small colored pill per key
@@ -71,8 +73,8 @@ proc keyPill(labelStr: string; val: float32) =
     ImVec4(x: cr, y: cg, z: cb, w: 1))
   igPushStyleColor_Vec4(ImGuiCol_ButtonActive,
     ImVec4(x: cr, y: cg, z: cb, w: 1))
-  var labelBuf = labelStr
-  discard igButton(toCString(labelBuf), ImVec2(x: 0, y: 0))
+  var labelStr = labelStr
+  discard igButton(toCString(labelStr), ImVec2(x: 0, y: 0))
   igPopStyleColor(3)
   igSameLine(0, -1)
 

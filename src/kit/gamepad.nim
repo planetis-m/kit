@@ -1,6 +1,7 @@
 ## Gamepad service: per-frame button/axis state from KIT's `kit.input.h`.
 
 import kit/input
+import kit/private/inputstate
 
 proc connected*(gid: int): float32 =
   if gamepadIsConnected(gid):

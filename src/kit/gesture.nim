@@ -1,7 +1,7 @@
 ## Gesture service from KIT's `kit.input.h`: dollar-gesture templates through
 ## the vendored SDL gesture library plus directional swipes and tap counts.
 
-import kit/input
+import kit/private/inputstate
 import kit/ffi/[sdl_core, sdl_gesture, sdl_input]
 
 proc record*(name: string): bool =

@@ -8,7 +8,7 @@
 
 import std/[math, syncio, strutils, monotimes]
 import kit
-import kit/dd  # GAP: see docs/bugs/qualified-access-through-reexported-module.md
+import kit/sdl
 
 {.feature: "assumeSync".}
 
@@ -49,13 +49,13 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   # ---- Ground grid ----
   # Two-pass grid: major lines every 1 unit, 4 minor subdivisions.
   # Axes are drawn automatically at grid extent, on top of the grid.
-  dd.grid(dd3(0, 0, 0), 1, 20,
+  grid(dd3(0, 0, 0), 1, 20,
     rgba(100'u8, 100'u8, 100'u8, 255'u8),
     rgba(50'u8, 50'u8, 50'u8, 255'u8), 4)
 
   # ---- Static AABB ----
   color(DdCyan)
-  dd.aabb(dd3(-5, 0, -2), dd3(-3, 2, 0))
+  aabb(dd3(-5, 0, -2), dd3(-3, 2, 0))
 
   # ---- v5: Group 1 = "physics" - toggle with P key ----
   setGroup(1)
@@ -68,9 +68,9 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
     1 + 0.5 * sin(t * 1.3),
     2 * sin(t * 0.8))
   color(DdYellow)
-  dd.sphere(spherePos, 0.6)
+  sphere(spherePos, 0.6)
   color(DdWhite)
-  dd.point(spherePos, 0.15)
+  point(spherePos, 0.15)
 
   # v5: label on the sphere
   color(DdYellow)
@@ -80,7 +80,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
 
   # ---- Capsule ----
   color(DdLime)
-  dd.capsule(dd3(3, -0.5, 3), dd3(3, 1.5, 3), 0.4)
+  capsule(dd3(3, -0.5, 3), dd3(3, 1.5, 3), 0.4)
   label(dd3(3, 2.1, 3), "capsule")
 
   # ---- OBB (rotates) ----
@@ -89,37 +89,37 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   let obbAx = dd3(cos(a), 0, -sin(a))
   let obbAy = dd3(0, 1, 0)
   let obbAz = dd3(sin(a), 0, cos(a))
-  dd.obb(dd3(-2, 1, 3),
+  obb(dd3(-2, 1, 3),
     scale3(obbAx, 1),
     scale3(obbAy, 0.5),
     scale3(obbAz, 0.7))
 
   # ---- Cone / ray ----
   color(rgba(180'u8, 255'u8, 80'u8, 255'u8))
-  dd.cone(dd3(0, 3, 0), dd3(0, 0, 0), 1.5, 16)
+  cone(dd3(0, 3, 0), dd3(0, 0, 0), 1.5, 16)
   # v5: timed label at cone apex — stays 2 seconds, re-triggered each frame
   color(rgba(180'u8, 255'u8, 80'u8, 255'u8))
   label(dd3(0, 3.3, 0), "cone apex")
 
   let rayDir = dd3(cos(t * 0.4), 0.4, sin(t * 0.4))
   color(DdRed)
-  dd.ray(dd3(0, 0.05, 0), rayDir, 4)
+  ray(dd3(0, 0.05, 0), rayDir, 4)
 
   # ---- Triangle ----
   color(rgba(255'u8, 180'u8, 80'u8, 255'u8))
-  dd.triangle(
+  triangle(
     dd3(-1, 0, -3),
     dd3(1, 0, -3),
     dd3(0, 2, -3))
 
   # ---- Circle in XZ plane ----
   color(DdCyan)
-  dd.circle(dd3(5, 0.01, -2), dd3(0, 1, 0), 1.2, 32)
+  circle(dd3(5, 0.01, -2), dd3(0, 1, 0), 1.2, 32)
 
   # ---- Bouncing box for fun ----
   color(DdGreen)
   let bh = 0.5 + 0.5 * abs(sin(t * 1.8))
-  dd.box(dd3(-3, bh, 4), dd3(0.4, bh, 0.4))
+  box(dd3(-3, bh, 4), dd3(0.4, bh, 0.4))
 
   # ---- Frustum of a secondary camera ----
   let secCam = Camera(
@@ -165,39 +165,39 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
       invSvp.m[c][r] = src[r][c + 4] # put back into col-major
 
   color(rgba(200'u8, 200'u8, 50'u8, 255'u8))
-  dd.frustum(invSvp)
+  frustum(invSvp)
 
   # ---- v5.1 new primitives ----
   # Camera body
   color(rgba(200'u8, 200'u8, 50'u8, 255'u8))
-  dd.camera(dd3(8, 5, -4), dd3(-8, -5, 4), dd3(0, 1, 0))
+  camera(dd3(8, 5, -4), dd3(-8, -5, 4), dd3(0, 1, 0))
 
   # AABB corner ticks
   color(DdOrange)
-  dd.aabbCorners(dd3(5, 0, 3), dd3(7, 2, 5))
+  aabbCorners(dd3(5, 0, 3), dd3(7, 2, 5))
   label(dd3(6, 2.3, 4), "corners")
 
   # Diamond marker
   color(DdCyan)
-  dd.diamond(dd3(-4, 1, -4), dd3(0, 1, 0), 0.4)
+  diamond(dd3(-4, 1, -4), dd3(0, 1, 0), 0.4)
   label(dd3(-4, 1.8, -4), "diamond")
 
   # Boid
   color(DdMagenta)
-  dd.boid(dd3(6, 0.1, 0), dd3(-1, 0, -0.5))
+  boid(dd3(6, 0.1, 0), dd3(-1, 0, -0.5))
 
   # Position marker
   color(rgba(255'u8, 160'u8, 80'u8, 200'u8))
-  dd.position(dd3(-6, 3, 2), 0.6)
-  dd.position(dd3(-8, -3, 2), 0.6)
+  position(dd3(-6, 3, 2), 0.6)
+  position(dd3(-8, -3, 2), 0.6)
 
   # Prism variants
   color(DdPurple)
-  dd.prism(dd3(4, 0, -4), 0.8, 0, dd3(0, 1, 0), 5) # pentagon
+  prism(dd3(4, 0, -4), 0.8, 0, dd3(0, 1, 0), 5) # pentagon
   color(DdCyan)
-  dd.prism(dd3(6, 0, -4), 0.8, 0, dd3(0, 1, 0), 6) # hexagon
+  prism(dd3(6, 0, -4), 0.8, 0, dd3(0, 1, 0), 6) # hexagon
   color(DdGreen)
-  dd.prism(dd3(5, 0, -6), 0.6, -1.5, dd3(0, 1, 0), 6) # hex prism
+  prism(dd3(5, 0, -6), 0.6, -1.5, dd3(0, 1, 0), 6) # hex prism
 
   # 3-D world text
   color(rgba(180'u8, 255'u8, 80'u8, 255'u8))
@@ -208,21 +208,21 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   setStyle(Style(thickness: 3, stipple: DdStippleSolid,
     stipplePx: 16, stippleSpeed: 0))
   color(rgba(255'u8, 100'u8, 100'u8, 255'u8))
-  dd.box(dd3(6, 1, -8), dd3(1, 1, 1))
+  box(dd3(6, 1, -8), dd3(1, 1, 1))
   color(DdWhite)
   label(dd3(6, 2.5, -8), "thick")
 
   setStyle(Style(thickness: 1, stipple: DdStippleDash,
     stipplePx: 16, stippleSpeed: 0))
   color(rgba(100'u8, 200'u8, 255'u8, 255'u8))
-  dd.box(dd3(9, 1, -8), dd3(1, 1, 1))
+  box(dd3(9, 1, -8), dd3(1, 1, 1))
   color(DdWhite)
   label(dd3(9, 2.5, -8), "dash")
 
   setStyle(Style(thickness: 1, stipple: DdStippleDot,
     stipplePx: 12, stippleSpeed: 0))
   color(rgba(100'u8, 255'u8, 150'u8, 255'u8))
-  dd.sphere(dd3(12, 1, -8), 1)
+  sphere(dd3(12, 1, -8), 1)
   color(DdWhite)
   label(dd3(12, 2.5, -8), "dot")
 
@@ -230,7 +230,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   setStyle(Style(thickness: 2, stipple: DdStippleDash,
     stipplePx: 16, stippleSpeed: 8))
   color(DdYellow)
-  dd.box(dd3(15, 1, -8), dd3(1, 1, 1))
+  box(dd3(15, 1, -8), dd3(1, 1, 1))
   color(DdWhite)
   label(dd3(15, 2.5, -8), "marching")
 
@@ -238,7 +238,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   setStyle(Style(thickness: 4, stipple: DdStippleDashDot,
     stipplePx: 20, stippleSpeed: 4))
   color(DdMagenta)
-  dd.circle(dd3(18, 1, -8), dd3(0, 1, 0), 1, 32)
+  circle(dd3(18, 1, -8), dd3(0, 1, 0), 1, 32)
   color(DdWhite)
   label(dd3(18, 2.5, -8), "anim+thick")
 
@@ -246,21 +246,21 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   setStyle(Style(thickness: 1, stipple: DdStippleDash,
     stipplePx: 16, stippleSpeed: -6))
   color(DdCyan)
-  dd.circle(dd3(21, 1, -8), dd3(0, 1, 0), 1, 32)
+  circle(dd3(21, 1, -8), dd3(0, 1, 0), 1, 32)
   color(DdWhite)
   label(dd3(21, 2.5, -8), "reverse")
 
   resetStyle()
   # Run update BEFORE draw so hot_axis is set for the draw call
   if gizmoMode == 0:
-    gizmoUpdateTranslate(gw, inp, delta)
-    gizmoTranslate(gw)
+    updateTranslate(gw, inp, delta)
+    translate(gw)
   elif gizmoMode == 1:
-    gizmoUpdateRotate(gw, inp, delta)
-    gizmoRotate(gw)
+    updateRotate(gw, inp, delta)
+    rotate(gw)
   else:
-    gizmoUpdateScale(gw, inp, delta)
-    gizmoScale(gw)
+    updateScale(gw, inp, delta)
+    scale(gw)
 
   # ---- Static visual-only gizmo on the rotating OBB ----
   let a2 = t * 0.5
@@ -276,11 +276,11 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
     scaleZ: 0,
     hotAxis: None)
   if gizmoMode == 0:
-    gizmoTranslate(go)
+    translate(go)
   elif gizmoMode == 1:
-    gizmoRotate(go)
+    rotate(go)
   else:
-    gizmoScale(go)
+    scale(go)
 
 # -------------------------------------------------------------------------
 # Main
@@ -426,7 +426,7 @@ proc demo(ev: Event) =
     endFrame()
 
     # Apply orbit only if gizmo didn't claim the drag this tick
-    if not gizmoIsDragging():
+    if not isDragging():
       orbit.yaw -= orbitDxAccum * 0.4
       orbit.pitch -= orbitDyAccum * 0.4
       if orbit.pitch > 89:

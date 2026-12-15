@@ -1,5 +1,6 @@
 import std/[syncio, strutils, smartcli]
 import kit
+import kit/sdl
 
 {.feature: "assumeSync".}
 

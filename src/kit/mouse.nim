@@ -3,6 +3,7 @@
 
 import kit/ffi/[sdl_core, sdl_input]
 import kit/input
+import kit/private/inputstate
 import kit/window
 
 {.feature: "assumeSync".}

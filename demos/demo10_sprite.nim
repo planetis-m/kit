@@ -2,6 +2,7 @@
 
 import std/[syncio, strutils, parseutils, times]
 import kit
+import kit/sdl
 import mesh
 import sprite
 
@@ -43,9 +44,9 @@ proc ddText(x, y: float32; col: string; sc: float32; t: string) =
   var baky: float32 = 0
   discard SDL_GetRenderScale(render.handle(), addr bakx, addr baky)
   discard SDL_SetRenderScale(render.handle(), scale, scale)
-  var textBuf = t
+  var t = t
   discard SDL_RenderDebugText(render.handle(), x / scale, y / scale,
-    toCString(textBuf))
+    toCString(t))
   discard SDL_SetRenderScale(render.handle(), bakx, baky)
 
 # quake style lighting
@@ -114,10 +115,7 @@ proc demo(ev: Event) =
       wheelX = emitPtr.wheel.x
       wheelY = emitPtr.wheel.y
     if emitPtr.`type` == SDL_EVENT_TEXT_INPUT:
-      textStr = ""
-      let input = emitPtr.text.text
-      if input != nil:
-        textStr = $input
+      textStr = $emitPtr.text.text
 
   if ev.tick > 0:
     # we'll have the triangle grow and shrink over a few seconds.

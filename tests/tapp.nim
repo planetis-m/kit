@@ -2,7 +2,7 @@ import std/[assertions, strutils, dirs, paths, files]
 import std/syncio as io
 import std/posix/posix as posix
 import kit/[app, file, display]
-import kit/ffi/sdl_core
+import kit/sdl
 
 {.feature: "assumeSync".}
 

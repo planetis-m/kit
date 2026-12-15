@@ -4,6 +4,7 @@
 
 import std/syncio
 import kit
+import kit/sdl
 
 const
   TitlebarHeight = 32

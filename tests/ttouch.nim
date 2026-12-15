@@ -1,6 +1,7 @@
 import std/[assertions, dirs, syncio]
-import kit/[input, touch, gesture]
-import kit/ffi/[sdl_core, sdl_gesture]
+import kit/[touch, gesture]
+import kit/private/inputstate
+import kit/sdl
 
 func near(got, exp: float32): bool =
   got >= exp - 0.001 and got <= exp + 0.001
@@ -29,30 +30,30 @@ proc vendorFingerEvent(kind: uint32; fid: SDL_FingerID;
 proc pumpDown(fid: SDL_FingerID; x, y, pressure: float32) =
   var ev = fingerEvent(SDL_EVENT_FINGER_DOWN, fid, x, y, 0, 0,
     pressure)
-  input.pumpEvent(addr ev)
+  inputstate.pumpEvent(addr ev)
 
 proc pumpMotion(fid: SDL_FingerID; x, y, dx, dy, pressure: float32) =
   var ev = fingerEvent(SDL_EVENT_FINGER_MOTION, fid, x, y, dx, dy, pressure)
-  input.pumpEvent(addr ev)
+  inputstate.pumpEvent(addr ev)
 
 proc pumpUp(fid: SDL_FingerID; x, y: float32) =
   var ev = fingerEvent(SDL_EVENT_FINGER_UP, fid, x, y, 0, 0,
     0)
-  input.pumpEvent(addr ev)
+  inputstate.pumpEvent(addr ev)
 
 proc pumpMulti(dDist, dTheta: float32) =
   var mg = default(Gesture_MultiGestureEvent)
   mg.`type` = GESTURE_MULTIGESTURE
   mg.dDist = dDist
   mg.dTheta = dTheta
-  input.pumpEvent(cast[ptr SDL_Event](addr mg))
+  inputstate.pumpEvent(cast[ptr SDL_Event](addr mg))
 
 proc pumpDollar(kind: uint32; id: int64; error: float32) =
   var ev = default(Gesture_DollarGestureEvent)
   ev.`type` = kind
   ev.gestureId = id
   ev.error = error
-  input.pumpEvent(cast[ptr SDL_Event](addr ev))
+  inputstate.pumpEvent(cast[ptr SDL_Event](addr ev))
 
 block event_layouts:
   assert sizeof(Gesture_DollarGestureEvent) == 48
@@ -97,7 +98,7 @@ block touch_lifecycle:
   assert near(touch.deltaX(0), 0)
   assert near(touch.deltaY(0), 0)
 
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 1
   assert touch.any() == 1
   assert touch.down(0) == 0
@@ -115,7 +116,7 @@ block touch_lifecycle:
   assert near(touch.swipeY(0), 0.05)
   assert touch.held(0) == 1
 
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 1
   assert touch.held(0) == 1
   assert touch.deltaX(0) == 0
@@ -127,7 +128,7 @@ block touch_lifecycle:
   assert near(touch.pressure(0), 0.7)
   assert near(touch.deltaX(0), 0.05)
   assert near(touch.deltaY(0), 0.05)
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.deltaX(0) == 0
   assert touch.deltaY(0) == 0
 
@@ -148,7 +149,7 @@ block touch_lifecycle:
   assert gesture.tap(1) == 1  # tap flags are not consumed on read
   assert gesture.doubleTap(1) == 0
 
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 0
   assert touch.any() == 0
   assert touch.up(0) == 0
@@ -162,35 +163,35 @@ block touch_lifecycle:
 # per-frame deltas accumulate motion events in one frame and reset on nextFrame
 
 block touch_frame_delta:
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpDown(150, 0.1, 0.1, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpMotion(150, 0.2, 0.1, 0, 0, 1)
   pumpMotion(150, 0.35, 0.2, 0, 0, 1)
   assert near(touch.deltaX(0), 0.25)
   assert near(touch.deltaY(0), 0.1)
   assert near(touch.swipeX(0), 0.25)
   assert near(touch.swipeY(0), 0.1)
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.deltaX(0) == 0
   assert touch.deltaY(0) == 0
   pumpUp(150, 0.35, 0.2)
-  input.nextFrame()
+  inputstate.nextFrame()
 
 # ---------------------------------------------------------------------------
 # long press: touch.tapped still fires, gesture.tap does not
 
 block touch_long_press:
   pumpDown(200, 0.4, 0.4, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   for i in 0 ..< 19:
-    input.nextFrame()
+    inputstate.nextFrame()
   pumpUp(200, 0.4, 0.4)
   assert touch.up(0) == 1
   assert touch.tapped(0) == 1
   assert gesture.tap(1) == 0
   assert gesture.doubleTap(1) == 0
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 0
 
 # ---------------------------------------------------------------------------
@@ -202,7 +203,7 @@ block touch_two_fingers:
   assert touch.count() == 0
   assert touch.down(0) == 1
   assert touch.down(1) == 1
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 2
   assert touch.any() == 1
   assert touch.held(0) == 1
@@ -217,7 +218,7 @@ block touch_two_fingers:
   assert touch.tapped(1) == 1
   assert gesture.tap(2) == 1
   assert gesture.doubleTap(2) == 1
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 0
   assert touch.any() == 0
   assert gesture.tap(2) == 0
@@ -227,17 +228,17 @@ block touch_two_fingers:
   pumpDown(302, 0.3, 0.3, 1)
   assert touch.down(0) == 1
   assert touch.down(1) == 0
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 1
   pumpUp(302, 0.3, 0.3)
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.count() == 0
 
 # ---------------------------------------------------------------------------
 # two-finger taps lifted before nextFrame still count both fingers
 
 block touch_tap_before_frame:
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpDown(310, 0.1, 0.1, 1)
   pumpDown(311, 0.2, 0.2, 1)
   assert touch.count() == 0
@@ -247,7 +248,7 @@ block touch_tap_before_frame:
   pumpUp(311, 0.2, 0.2)
   assert gesture.tap(2) == 1
   assert gesture.tap(1) == 0
-  input.nextFrame()
+  inputstate.nextFrame()
   assert gesture.tap(2) == 0
   assert gesture.tap(1) == 0
 
@@ -257,51 +258,51 @@ block touch_tap_before_frame:
 block touch_swipes:
   # right
   pumpDown(400, 0.2, 0.2, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpUp(400, 0.5, 0.2)
   assert gesture.swipeRight() == 1
   assert gesture.swipeRight() == 0
   assert gesture.swipeLeft() == 0
   assert gesture.swipeUp() == 0
   assert gesture.swipeDown() == 0
-  input.nextFrame()
+  inputstate.nextFrame()
 
   # left
   pumpDown(401, 0.6, 0.5, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpUp(401, 0.2, 0.5)
   assert gesture.swipeLeft() == 1
   assert gesture.swipeLeft() == 0
   assert gesture.swipeRight() == 0
-  input.nextFrame()
+  inputstate.nextFrame()
 
   # down (y grows downwards)
   pumpDown(402, 0.5, 0.2, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpUp(402, 0.5, 0.5)
   assert gesture.swipeDown() == 1
   assert gesture.swipeDown() == 0
   assert gesture.swipeUp() == 0
-  input.nextFrame()
+  inputstate.nextFrame()
 
   # up
   pumpDown(403, 0.5, 0.6, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpUp(403, 0.5, 0.2)
   assert gesture.swipeUp() == 1
   assert gesture.swipeUp() == 0
   assert gesture.swipeDown() == 0
-  input.nextFrame()
+  inputstate.nextFrame()
 
   # exact threshold (0.15) does not count
   pumpDown(404, 0.2, 0.5, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpUp(404, 0.35, 0.5)
   assert gesture.swipeRight() == 0
   assert gesture.swipeLeft() == 0
   assert gesture.swipeUp() == 0
   assert gesture.swipeDown() == 0
-  input.nextFrame()
+  inputstate.nextFrame()
 
 # ---------------------------------------------------------------------------
 # pinch and rotation from vendored multi-gesture events
@@ -313,7 +314,7 @@ block touch_pinch_rotate:
   pumpMulti(0.1, 0)
   assert near(touch.pinch(), 0.35)
   assert near(touch.rotate(), 0.5 * (180'f32 / 3.14159265))
-  input.nextFrame()
+  inputstate.nextFrame()
   assert touch.pinch() == 0
   assert touch.rotate() == 0
 
@@ -323,20 +324,20 @@ block touch_pinch_rotate:
 block gesture_double_tap:
   SDL_Delay(400)
   pumpDown(500, 0.3, 0.3, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpUp(500, 0.3, 0.3)
   assert gesture.tap(1) == 1
   assert gesture.doubleTap(1) == 0
-  input.nextFrame()
+  inputstate.nextFrame()
   assert gesture.tap(1) == 0
   assert gesture.doubleTap(1) == 0
 
   pumpDown(501, 0.3, 0.3, 1)
-  input.nextFrame()
+  inputstate.nextFrame()
   pumpUp(501, 0.3, 0.3)
   assert gesture.tap(1) == 1
   assert gesture.doubleTap(1) == 1
-  input.nextFrame()
+  inputstate.nextFrame()
   assert gesture.tap(1) == 0
   assert gesture.doubleTap(1) == 0
 
@@ -360,7 +361,7 @@ block gesture_dollar:
   assert gesture.recognized("square") == 1  # small errors clamp to 1
 
   pumpDollar(GESTURE_DOLLARGESTURE, 12345, 4)
-  input.nextFrame()
+  inputstate.nextFrame()
   assert gesture.recognized("square") == 0  # nextFrame clears scores
 
   try:
@@ -399,7 +400,7 @@ block vendored_gesture:
   var gotRecord = false
   while SDL_PollEvent(addr polled):
     if polled.`type` == GESTURE_DOLLARRECORD:
-      input.pumpEvent(addr polled)
+      inputstate.pumpEvent(addr polled)
       gotRecord = true
   assert gotRecord
 
@@ -422,7 +423,7 @@ block vendored_gesture:
   var gotMatch = false
   while SDL_PollEvent(addr polled):
     if polled.`type` == GESTURE_DOLLARGESTURE:
-      input.pumpEvent(addr polled)
+      inputstate.pumpEvent(addr polled)
       gotMatch = true
   assert gotMatch
   assert gesture.recognized("vendored") > 0

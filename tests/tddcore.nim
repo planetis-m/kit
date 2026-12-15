@@ -1,4 +1,4 @@
-## Differential test for ddcore and the debugdraw service against KIT's C
+## Differential test for ddcore and the dd re-export against KIT's C
 ## implementation in kits/kit.dd/dd3d.h.
 ##
 ## Every scene is drawn with the C reference and with the Nim port on one
@@ -7,8 +7,9 @@
 ## bit for bit.
 
 import std/[assertions, syncio, math]
-import kit/ffi/[sdl_core, sdl_video, vendor]
-import kit/[ddcore, debugdraw]
+import kit/sdl
+import kit/ffi/vendor
+import kit/[ddcore, dd]
 
 {.feature: "assumeSync".}
 
@@ -331,81 +332,81 @@ proc bLine(b: Backend; a, c: Vec3) =
   case b
   of C: cLine(toC(a), toC(c))
   of Nim: ddcore.line(a, c)
-  of Debug: debugdraw.line(a, c)
+  of Debug: dd.line(a, c)
 
 proc bLineDashed(b: Backend; a, c: Vec3) =
   case b
   of C: cLineDashed(toC(a), toC(c))
   of Nim: ddcore.lineDashed(a, c)
-  of Debug: debugdraw.lineDashed(a, c)
+  of Debug: dd.lineDashed(a, c)
 
 proc bPoint(b: Backend; p: Vec3; size: float32) =
   case b
   of C: cPoint(toC(p), size)
   of Nim: ddcore.point(p, size)
-  of Debug: debugdraw.point(p, size)
+  of Debug: dd.point(p, size)
 
 proc bAabb(b: Backend; mn, mx: Vec3) =
   case b
   of C: cAabb(toC(mn), toC(mx))
   of Nim: ddcore.aabb(mn, mx)
-  of Debug: debugdraw.aabb(mn, mx)
+  of Debug: dd.aabb(mn, mx)
 
 proc bAabbCorners(b: Backend; mn, mx: Vec3) =
   case b
   of C: cAabbCorners(toC(mn), toC(mx))
   of Nim: ddcore.aabbCorners(mn, mx)
-  of Debug: debugdraw.aabbCorners(mn, mx)
+  of Debug: dd.aabbCorners(mn, mx)
 
 proc bBox(b: Backend; center, half: Vec3) =
   case b
   of C: cBox(toC(center), toC(half))
   of Nim: ddcore.box(center, half)
-  of Debug: debugdraw.box(center, half)
+  of Debug: dd.box(center, half)
 
 proc bObb(b: Backend; center, axisX, axisY, axisZ: Vec3) =
   case b
   of C: cObb(toC(center), toC(axisX), toC(axisY), toC(axisZ))
   of Nim: ddcore.obb(center, axisX, axisY, axisZ)
-  of Debug: debugdraw.obb(center, axisX, axisY, axisZ)
+  of Debug: dd.obb(center, axisX, axisY, axisZ)
 
 proc bSphere(b: Backend; center: Vec3; radius: float32) =
   case b
   of C: cSphere(toC(center), radius)
   of Nim: ddcore.sphere(center, radius)
-  of Debug: debugdraw.sphere(center, radius)
+  of Debug: dd.sphere(center, radius)
 
 proc bSphereEx(b: Backend; center: Vec3; radius: float32; segments: int) =
   case b
   of C: cSphereEx(toC(center), radius, cint(segments))
   of Nim: ddcore.sphereEx(center, radius, segments)
-  of Debug: debugdraw.sphereEx(center, radius, segments)
+  of Debug: dd.sphereEx(center, radius, segments)
 
 proc bCapsule(b: Backend; base, tip: Vec3; radius: float32) =
   case b
   of C: cCapsule(toC(base), toC(tip), radius)
   of Nim: ddcore.capsule(base, tip, radius)
-  of Debug: debugdraw.capsule(base, tip, radius)
+  of Debug: dd.capsule(base, tip, radius)
 
 proc bCone(b: Backend; apex, baseCenter: Vec3; radius: float32;
     segments: int) =
   case b
   of C: cCone(toC(apex), toC(baseCenter), radius, cint(segments))
   of Nim: ddcore.cone(apex, baseCenter, radius, segments)
-  of Debug: debugdraw.cone(apex, baseCenter, radius, segments)
+  of Debug: dd.cone(apex, baseCenter, radius, segments)
 
 proc bCircle(b: Backend; center, normal: Vec3; radius: float32;
     segments: int) =
   case b
   of C: cCircle(toC(center), toC(normal), radius, cint(segments))
   of Nim: ddcore.circle(center, normal, radius, segments)
-  of Debug: debugdraw.circle(center, normal, radius, segments)
+  of Debug: dd.circle(center, normal, radius, segments)
 
 proc bRay(b: Backend; origin, direction: Vec3; length: float32) =
   case b
   of C: cRay(toC(origin), toC(direction), length)
   of Nim: ddcore.ray(origin, direction, length)
-  of Debug: debugdraw.ray(origin, direction, length)
+  of Debug: dd.ray(origin, direction, length)
 
 proc bFrustum(b: Backend; invViewProj: Mat4) =
   case b
@@ -413,25 +414,25 @@ proc bFrustum(b: Backend; invViewProj: Mat4) =
     var flat = matToFlat(invViewProj)
     cFrustum(addr flat[0])
   of Nim: ddcore.frustum(invViewProj)
-  of Debug: debugdraw.frustum(invViewProj)
+  of Debug: dd.frustum(invViewProj)
 
 proc bTriangle(b: Backend; a, c, d: Vec3) =
   case b
   of C: cTriangle(toC(a), toC(c), toC(d))
   of Nim: ddcore.triangle(a, c, d)
-  of Debug: debugdraw.triangle(a, c, d)
+  of Debug: dd.triangle(a, c, d)
 
 proc bNormal(b: Backend; pos, dir: Vec3) =
   case b
   of C: cNormal(toC(pos), toC(dir))
   of Nim: ddcore.normal(pos, dir)
-  of Debug: debugdraw.normal(pos, dir)
+  of Debug: dd.normal(pos, dir)
 
 proc bAxes(b: Backend; origin, axisX, axisY, axisZ: Vec3; length: float32) =
   case b
   of C: cAxes(toC(origin), toC(axisX), toC(axisY), toC(axisZ), length)
   of Nim: ddcore.axes(origin, axisX, axisY, axisZ, length)
-  of Debug: debugdraw.axes(origin, axisX, axisY, axisZ, length)
+  of Debug: dd.axes(origin, axisX, axisY, axisZ, length)
 
 proc bGrid(b: Backend; center: Vec3; cellSize: float32; cells: int;
     majorColor, minorColor: Rgba; subdivisions: int) =
@@ -440,7 +441,7 @@ proc bGrid(b: Backend; center: Vec3; cellSize: float32; cells: int;
       toC(minorColor), cint(subdivisions))
   of Nim: ddcore.grid(center, cellSize, cells, majorColor, minorColor,
       subdivisions)
-  of Debug: debugdraw.grid(center, cellSize, cells, majorColor, minorColor,
+  of Debug: dd.grid(center, cellSize, cells, majorColor, minorColor,
       subdivisions)
 
 proc bPrism(b: Backend; center: Vec3; radius, height: float32;
@@ -448,37 +449,37 @@ proc bPrism(b: Backend; center: Vec3; radius, height: float32;
   case b
   of C: cPrism(toC(center), radius, height, toC(normal), cint(segments))
   of Nim: ddcore.prism(center, radius, height, normal, segments)
-  of Debug: debugdraw.prism(center, radius, height, normal, segments)
+  of Debug: dd.prism(center, radius, height, normal, segments)
 
 proc bCamera(b: Backend; position, forward, up: Vec3) =
   case b
   of C: cCamera(toC(position), toC(forward), toC(up))
   of Nim: ddcore.camera(position, forward, up)
-  of Debug: debugdraw.camera(position, forward, up)
+  of Debug: dd.camera(position, forward, up)
 
 proc bPosition(b: Backend; pos: Vec3; radius: float32) =
   case b
   of C: cPosition(toC(pos), radius)
   of Nim: ddcore.position(pos, radius)
-  of Debug: debugdraw.position(pos, radius)
+  of Debug: dd.position(pos, radius)
 
 proc bPositionDir(b: Backend; pos, dir: Vec3; radius: float32) =
   case b
   of C: cPositionDir(toC(pos), toC(dir), radius)
   of Nim: ddcore.positionDir(pos, dir, radius)
-  of Debug: debugdraw.positionDir(pos, dir, radius)
+  of Debug: dd.positionDir(pos, dir, radius)
 
 proc bBoid(b: Backend; pos, dir: Vec3) =
   case b
   of C: cBoid(toC(pos), toC(dir))
   of Nim: ddcore.boid(pos, dir)
-  of Debug: debugdraw.boid(pos, dir)
+  of Debug: dd.boid(pos, dir)
 
 proc bDiamond(b: Backend; center, up: Vec3; size: float32) =
   case b
   of C: cDiamond(toC(center), toC(up), size)
   of Nim: ddcore.diamond(center, up, size)
-  of Debug: debugdraw.diamond(center, up, size)
+  of Debug: dd.diamond(center, up, size)
 
 proc bLineTimed(b: Backend; a, c: Vec3; lifetimeSeconds: float32) =
   case b
@@ -510,24 +511,24 @@ proc bRayTimed(b: Backend; origin, dir: Vec3; length,
 proc bLabel(b: Backend; pos: Vec3; s: string) =
   case b
   of C:
-    var text = s
-    cLabel(toC(pos), toCString(text))
+    var s = s
+    cLabel(toC(pos), toCString(s))
   else:
     label(pos, s)
 
 proc bLabelTimed(b: Backend; pos: Vec3; lifetimeSeconds: float32; s: string) =
   case b
   of C:
-    var text = s
-    cLabelTimed(toC(pos), lifetimeSeconds, toCString(text))
+    var s = s
+    cLabelTimed(toC(pos), lifetimeSeconds, toCString(s))
   else:
     labelTimed(pos, lifetimeSeconds, s)
 
 proc bLabel3d(b: Backend; pos: Vec3; scale: float32; s: string) =
   case b
   of C:
-    var text = s
-    cLabel3d(toC(pos), scale, toCString(text))
+    var s = s
+    cLabel3d(toC(pos), scale, toCString(s))
   else:
     label3d(pos, scale, s)
 
@@ -535,8 +536,8 @@ proc bLabel3dTimed(b: Backend; pos: Vec3; scale, lifetimeSeconds: float32;
     s: string) =
   case b
   of C:
-    var text = s
-    cLabel3dTimed(toC(pos), scale, lifetimeSeconds, toCString(text))
+    var s = s
+    cLabel3dTimed(toC(pos), scale, lifetimeSeconds, toCString(s))
   else:
     label3dTimed(pos, scale, lifetimeSeconds, s)
 
@@ -1265,14 +1266,15 @@ proc main() =
   gRenderer = rendererNew(cint(W), cint(H))
   assert gRenderer != nil
 
-  # Primitives (C vs Nim, then C vs debugdraw service).
+  # Primitives (C vs Nim core, then C vs the dd re-export; KIT's
+  # debugdraw service was deleted in w11).
   pairBegin()
   pairStep(scenePrimitives, "primitives", 1)
   checkViewportOverloads()
   pairEnd()
 
   pairBegin()
-  pairStep(scenePrimitives, "debugdraw", 1, Debug)
+  pairStep(scenePrimitives, "dd", 1, Debug)
   pairEnd()
 
   # Timed primitives across expiry and clearTimed.

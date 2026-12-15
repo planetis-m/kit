@@ -43,8 +43,8 @@ type
     origin*: Vec3
     axisX*, axisY*, axisZ*: Vec3  # unit local axes
     screenSize*: float32   # desired diameter pixels (80-140)
-    scale*: float32        # uniform scale (All handle): also read by gizmoScale
-    scaleX*: float32       # per-axis scale factors: read by gizmoScale
+    scale*: float32        # uniform scale (All handle): also read by scale
+    scaleX*: float32       # per-axis scale factors: read by scale
     scaleY*: float32
     scaleZ*: float32
     hotAxis*: GizmoAxis    # WRITTEN by update*, READ by draw*
@@ -375,7 +375,7 @@ proc resetDelta(delta: var GizmoDelta) =
 # -----------------------------------------------------------------------------
 # UPDATE: TRANSLATE 3D
 
-proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
+proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
     delta: var GizmoDelta) =
   resetDelta(delta)
   var ro = Vec3()
@@ -490,7 +490,7 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: TRANSLATE 2D (screen-plane drag via centre square)
 
-proc gizmoUpdateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
+proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
     delta: var GizmoDelta) =
   resetDelta(delta)
   let s = gizmoWorldScale(g.origin, g.screenSize)
@@ -545,7 +545,7 @@ proc gizmoUpdateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: ROTATE 3D
 
-proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
+proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
     delta: var GizmoDelta) =
   resetDelta(delta)
   var ro = Vec3()
@@ -668,7 +668,7 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: ROTATE 2D (view-plane, outer ring)
 
-proc gizmoUpdateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
+proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
     delta: var GizmoDelta) =
   resetDelta(delta)
   let s = gizmoWorldScale(g.origin, g.screenSize)
@@ -729,7 +729,7 @@ proc gizmoUpdateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: SCALE 3D
 
-proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
+proc updateScale*(g: var GizmoDesc; inp: GizmoInput;
     delta: var GizmoDelta) =
   resetDelta(delta)
   var ro = Vec3()
@@ -808,7 +808,7 @@ proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # DRAW
 
-proc gizmoTranslate*(g: GizmoDesc) =
+proc translate*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
   let bak = ctx.ddColorInuse[]
   let cx = gizmoCol(X, g.hotAxis, false)
@@ -857,7 +857,7 @@ proc gizmoTranslate*(g: GizmoDesc) =
 
   ctx.ddColorInuse[] = bak
 
-proc gizmoRotate*(g: GizmoDesc) =
+proc rotate*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
   let segs = 48
   let ringR = s * RingRF
@@ -880,7 +880,7 @@ proc gizmoRotate*(g: GizmoDesc) =
   popColors(1)
   # Hot ring extra thickness is handled inside gizmoRotRing.
 
-proc gizmoScale*(g: GizmoDesc) =
+proc scale*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
   let sc = if g.scale > 0: g.scale else: 1
   let scx = if g.scaleX > 0: g.scaleX else: 1
@@ -932,5 +932,5 @@ proc gizmoScale*(g: GizmoDesc) =
 
   popColors(1)
 
-proc gizmoIsDragging*(): bool =
+proc isDragging*(): bool =
   result = pick.claimed

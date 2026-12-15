@@ -1,7 +1,7 @@
 ## Touch service from KIT's `kit.input.h`: finger slots, frame deltas, swipes,
 ## pinch and rotation deltas.
 
-import kit/input
+import kit/private/inputstate
 
 proc count*(): int =
   result = fingerCount()

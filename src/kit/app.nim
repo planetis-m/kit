@@ -11,7 +11,8 @@ import std/syncio as io
 import std/posix/posix as posix
 import kit/ffi/[sdl_core, sdl_video]
 import kit/private/sdllog
-import kit/[dialog, display, file, input, kitapi, os, render, window]
+import kit/[dialog, display, file, kitapi, os, render, window]
+import kit/private/inputstate
 import kit/private/sdlcheck
 
 type
@@ -146,14 +147,14 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
     appEvent = stepEvent
     if entryActive:
       dispatchEvent()
-  input.nextFrame()
+  nextFrame()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
 
 proc appEventCallback(appstate: nil pointer;
     ev: ptr SDL_Event): SDL_AppResult {.cdecl.} =
   discard appstate
   discard SDL_ConvertEventToRenderCoordinates(render.handle(), ev)
-  input.pumpEvent(ev)
+  pumpEvent(ev)
   if entryActive:
     var emitEvent = default(Event)
     emitEvent.frame = appEvent.frame
