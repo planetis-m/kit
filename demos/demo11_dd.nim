@@ -440,7 +440,8 @@ proc demo(ev: Event) =
           if delta.part == X: gw.axisX
           elif delta.part == Y: gw.axisY
           elif delta.part == Z: gw.axisZ
-          else: normalize(gw.origin - cam.position) # View
+          else: safeNormalize(gw.origin - cam.position,
+            vec3(0, 1, 0), 1e-8) # View
         let c = cos(delta.rotate)
         let ss = sin(delta.rotate)
         gw.axisX = rod(gw.axisX, k, c, ss)

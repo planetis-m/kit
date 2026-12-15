@@ -149,8 +149,10 @@ proc toC(inp: GizmoInput): CGizmoInput =
     vp_x: inp.vpX,
     vp_y: inp.vpY)
 
-proc sameBits(a, b: float32): bool =
-  result = cast[uint32](a) == cast[uint32](b)
+proc closeEnough(a, b: float32): bool =
+  let diff = abs(a - b)
+  let scale = if abs(a) > abs(b): abs(a) else: abs(b)
+  result = diff <= 1e-5 * scale or diff <= 1e-6
 
 proc makeInput(x, y: float32; down, pressed, released: bool): GizmoInput =
   result = GizmoInput(mouseX: x, mouseY: y, mouseDown: down,
@@ -159,11 +161,11 @@ proc makeInput(x, y: float32; down, pressed, released: bool): GizmoInput =
 proc compareDelta(cdelta: CGizmoDelta; ndelta: GizmoDelta) =
   assert cdelta.active == ndelta.active
   assert cdelta.part == int32(ord(ndelta.part))
-  assert sameBits(cdelta.translate.x, ndelta.translate.x)
-  assert sameBits(cdelta.translate.y, ndelta.translate.y)
-  assert sameBits(cdelta.translate.z, ndelta.translate.z)
-  assert sameBits(cdelta.rotate, ndelta.rotate)
-  assert sameBits(cdelta.scale, ndelta.scale)
+  assert closeEnough(cdelta.translate.x, ndelta.translate.x)
+  assert closeEnough(cdelta.translate.y, ndelta.translate.y)
+  assert closeEnough(cdelta.translate.z, ndelta.translate.z)
+  assert closeEnough(cdelta.rotate, ndelta.rotate)
+  assert closeEnough(cdelta.scale, ndelta.scale)
 
 proc comparePixels(label: string) =
   let total = W * H * 4

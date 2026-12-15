@@ -172,104 +172,107 @@ var ctx*: unchecked ptr Context = nil
 # -----------------------------------------------------------------------------
 # Math helpers
 
-proc vec3*(x, y, z: float32): Vec3 =
+proc vec3*(x, y, z: float32): Vec3 {.inline.} =
   result = Vec3(x: x, y: y, z: z)
 
-proc `+=`*(a: var Vec3; b: Vec3) =
+proc `+=`*(a: var Vec3; b: Vec3) {.inline.} =
   a.x += b.x
   a.y += b.y
   a.z += b.z
 
-proc `-=`*(a: var Vec3; b: Vec3) =
+proc `-=`*(a: var Vec3; b: Vec3) {.inline.} =
   a.x -= b.x
   a.y -= b.y
   a.z -= b.z
 
-proc `*=`*(a: var Vec3; s: float32) =
+proc `*=`*(a: var Vec3; s: float32) {.inline.} =
   a.x *= s
   a.y *= s
   a.z *= s
 
-proc `/=`*(a: var Vec3; s: float32) =
+proc `/=`*(a: var Vec3; s: float32) {.inline.} =
   a.x /= s
   a.y /= s
   a.z /= s
 
-proc `+`*(a, b: Vec3): Vec3 =
+proc `+`*(a, b: Vec3): Vec3 {.inline.} =
   result = a
   result += b
 
-proc `-`*(a, b: Vec3): Vec3 =
+proc `-`*(a, b: Vec3): Vec3 {.inline.} =
   result = a
   result -= b
 
-proc `*`*(a: Vec3; s: float32): Vec3 =
+proc `*`*(a: Vec3; s: float32): Vec3 {.inline.} =
   result = a
   result *= s
 
-proc `*`*(s: float32; a: Vec3): Vec3 =
+proc `*`*(s: float32; a: Vec3): Vec3 {.inline.} =
   result = a
   result *= s
 
-proc `/`*(a: Vec3; s: float32): Vec3 =
+proc `/`*(a: Vec3; s: float32): Vec3 {.inline.} =
   result = a
   result /= s
 
-proc `-`*(a: Vec3): Vec3 =
+proc `-`*(a: Vec3): Vec3 {.inline.} =
   result = Vec3(x: -a.x, y: -a.y, z: -a.z)
 
-proc `+=`*(a: var Vec4; b: Vec4) =
+proc `+=`*(a: var Vec4; b: Vec4) {.inline.} =
   a.x += b.x
   a.y += b.y
   a.z += b.z
   a.w += b.w
 
-proc `-=`*(a: var Vec4; b: Vec4) =
+proc `-=`*(a: var Vec4; b: Vec4) {.inline.} =
   a.x -= b.x
   a.y -= b.y
   a.z -= b.z
   a.w -= b.w
 
-proc `*=`*(a: var Vec4; s: float32) =
+proc `*=`*(a: var Vec4; s: float32) {.inline.} =
   a.x *= s
   a.y *= s
   a.z *= s
   a.w *= s
 
-proc `+`*(a, b: Vec4): Vec4 =
+proc `+`*(a, b: Vec4): Vec4 {.inline.} =
   result = a
   result += b
 
-proc `-`*(a, b: Vec4): Vec4 =
+proc `-`*(a, b: Vec4): Vec4 {.inline.} =
   result = a
   result -= b
 
-proc `*`*(a: Vec4; s: float32): Vec4 =
+proc `*`*(a: Vec4; s: float32): Vec4 {.inline.} =
   result = a
   result *= s
 
-proc `*`*(s: float32; a: Vec4): Vec4 =
+proc `*`*(s: float32; a: Vec4): Vec4 {.inline.} =
   result = a
   result *= s
 
-proc dot*(a, b: Vec3): float32 =
+proc dot*(a, b: Vec3): float32 {.inline.} =
   result = a.x * b.x + a.y * b.y + a.z * b.z
 
-proc length*(a: Vec3): float32 =
+proc length*(a: Vec3): float32 {.inline.} =
   result = sqrt(dot(a, a))
 
-proc cross*(a, b: Vec3): Vec3 =
+proc cross*(a, b: Vec3): Vec3 {.inline.} =
   result = Vec3(
     x: a.y * b.z - a.z * b.y,
     y: a.z * b.x - a.x * b.z,
     z: a.x * b.y - a.y * b.x)
 
-proc normalize*(a: Vec3): Vec3 =
-  let l = length(a)
-  if l < 1e-8:
-    result = Vec3(x: 0, y: 1, z: 0)
+proc normalize*(a: Vec3): Vec3 {.inline.} =
+  result = a / length(a)
+
+proc safeNormalize*(v, fallback: Vec3; threshold: float32): Vec3 {.inline.} =
+  let l = length(v)
+  if l < threshold:
+    result = fallback
   else:
-    result = a * (1 / l)
+    result = v / l
 
 proc zeroMat4(): Mat4 =
   result = Mat4(m: default(array[4, array[4, float32]]))
@@ -277,14 +280,14 @@ proc zeroMat4(): Mat4 =
 const Mat4Identity* = Mat4(m: [[1'f32, 0, 0, 0], [0, 1, 0, 0],
   [0, 0, 1, 0], [0, 0, 0, 1]])
 
-proc `*`*(m: Mat4; v: Vec4): Vec4 =
+proc `*`*(m: Mat4; v: Vec4): Vec4 {.inline.} =
   result = Vec4(
     x: m.m[0][0] * v.x + m.m[1][0] * v.y + m.m[2][0] * v.z + m.m[3][0] * v.w,
     y: m.m[0][1] * v.x + m.m[1][1] * v.y + m.m[2][1] * v.z + m.m[3][1] * v.w,
     z: m.m[0][2] * v.x + m.m[1][2] * v.y + m.m[2][2] * v.z + m.m[3][2] * v.w,
     w: m.m[0][3] * v.x + m.m[1][3] * v.y + m.m[2][3] * v.z + m.m[3][3] * v.w)
 
-proc `*`*(a, b: Mat4): Mat4 =
+proc `*`*(a, b: Mat4): Mat4 {.inline.} =
   var r = zeroMat4()
   for c in 0..<4:
     for row in 0..<4:
@@ -293,8 +296,8 @@ proc `*`*(a, b: Mat4): Mat4 =
   result = r
 
 proc lookAt*(eye, target, up: Vec3): Mat4 =
-  let f = normalize(target - eye)
-  let r = normalize(cross(f, up))
+  let f = safeNormalize(target - eye, vec3(0, 1, 0), 1e-8)
+  let r = safeNormalize(cross(f, up), vec3(0, 1, 0), 1e-8)
   let u = cross(r, f)
   var m = zeroMat4()
   m.m[0][0] = r.x
@@ -559,7 +562,8 @@ proc segmentVisible(ax, ay, bx, by: float32): bool =
       inc i
 
 proc depth(p: Vec3): float32 =
-  let fwd = normalize(ctx.cam.target - ctx.cam.position)
+  let fwd = safeNormalize(ctx.cam.target - ctx.cam.position,
+    vec3(0, 1, 0), 1e-8)
   result = dot(p - ctx.cam.position, fwd)
 
 proc fade(c: Rgba; a, b: Vec3): Rgba =
@@ -964,12 +968,12 @@ proc sphere*(center: Vec3; radius: float32) =
 proc circle*(center, normal: Vec3; radius: float32; segments: int) =
   let refVec = if abs(normal.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
-  let rt = normalize(cross(refVec, normal))
+  let rt = safeNormalize(cross(refVec, normal), vec3(0, 1, 0), 1e-8)
   let up = cross(normal, rt)
   ring(center, rt, up, radius, segments)
 
 proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
-  let ax = normalize(baseCenter - apex)
+  let ax = safeNormalize(baseCenter - apex, vec3(0, 1, 0), 1e-8)
   let refVec = if abs(ax.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
   let rt = normalize(cross(refVec, ax))
@@ -984,7 +988,7 @@ proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
 
 proc capsule*(base, tip: Vec3; radius: float32) =
   let segs = 20
-  let ax = normalize(tip - base)
+  let ax = safeNormalize(tip - base, vec3(0, 1, 0), 1e-8)
   let refVec = if abs(ax.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
   let rt = normalize(cross(refVec, ax))
@@ -1020,7 +1024,7 @@ proc capsule*(base, tip: Vec3; radius: float32) =
   silhouetteHalf(tip, radius, ax, segs)
 
 proc ray*(origin, direction: Vec3; length: float32) =
-  let d = normalize(direction)
+  let d = safeNormalize(direction, vec3(0, 1, 0), 1e-8)
   let endp = origin + d * length
   push(origin, endp)
   let head = length * 0.12
@@ -1210,8 +1214,10 @@ proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
 
 proc label3d*(worldPos: Vec3; scale: float32; s: string) =
   # KIT formats into a 256-byte buffer and stops at an embedded NUL.
-  let camFwd = normalize(ctx.cam.target - ctx.cam.position)
-  let camRt = normalize(cross(camFwd, ctx.cam.up))
+  let camFwd = safeNormalize(ctx.cam.target - ctx.cam.position,
+    vec3(0, 1, 0), 1e-8)
+  let camRt = safeNormalize(cross(camFwd, ctx.cam.up),
+    vec3(0, 1, 0), 1e-8)
   let camUp = cross(camRt, camFwd)
   let rightW = camRt * scale
   let upW = camUp * scale
@@ -1315,7 +1321,7 @@ proc normal*(pos, dir: Vec3) =
 
 proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     segments: int) =
-  let n = normalize(normal)
+  let n = safeNormalize(normal, vec3(0, 1, 0), 1e-8)
   let refVec = if abs(n.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
   let rt = normalize(cross(refVec, n))
@@ -1368,7 +1374,7 @@ proc aabbCorners*(mn, mx: Vec3) =
   for e in 0..<12:
     let a = pts[edges[e][0]]
     let b = pts[edges[e][1]]
-    let ab = normalize(b - a) * 0.5
+    let ab = safeNormalize(b - a, vec3(0, 1, 0), 1e-8) * 0.5
     push(a, a + ab)
     push(b, b - ab)
 
@@ -1376,9 +1382,9 @@ proc camPt(local, pos, fwd, rt, up3: Vec3): Vec3 =
   result = pos + (rt * local.x + up3 * local.y + fwd * local.z)
 
 proc camera*(position, forward, up: Vec3) =
-  let fwd = normalize(forward)
-  let rt = normalize(cross(fwd, up))
-  let u = normalize(cross(rt, fwd))
+  let fwd = safeNormalize(forward, vec3(0, 1, 0), 1e-8)
+  let rt = safeNormalize(cross(fwd, up), vec3(0, 1, 0), 1e-8)
+  let u = safeNormalize(cross(rt, fwd), vec3(0, 1, 0), 1e-8)
   var p: array[8, Vec3] = default(array[8, Vec3])
   p[0] = camPt(vec3(0.5, 0.5, 1), position, fwd, rt, u)
   p[1] = camPt(vec3(0.5, 0.5, -1), position, fwd, rt, u)
@@ -1478,7 +1484,7 @@ proc position*(pos: Vec3; radius: float32) =
   positionDir(pos, vec3(0, 1, 0), radius)
 
 proc boid*(position, dir: Vec3) =
-  let fwd = normalize(dir)
+  let fwd = safeNormalize(dir, vec3(0, 1, 0), 1e-8)
   let worldUp = vec3(0, 1, 0)
   let rawRt = cross(fwd, worldUp)
   # KIT checks the length of the normalized vector, so its vertical-direction
@@ -1498,11 +1504,11 @@ proc boid*(position, dir: Vec3) =
   push(right2, front)
 
 proc diamond*(center, up: Vec3; size: float32) =
-  let u = normalize(up)
+  let u = safeNormalize(up, vec3(0, 1, 0), 1e-8)
   let refVec = if abs(u.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
   let fwd = normalize(cross(refVec, u)) * size
-  let rt = normalize(cross(u, fwd)) * size
+  let rt = safeNormalize(cross(u, fwd), vec3(0, 1, 0), 1e-8) * size
   let top = center + u * size
   let bot = center + u * (-size)
   let a = center + fwd

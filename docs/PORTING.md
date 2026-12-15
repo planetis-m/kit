@@ -605,7 +605,11 @@ x, y, pressure, dx, dy`, plus the verbs on a `Touch`), `pinchDelta()`,
 `saveGestures(path)`, `loadGestures(path)`. Device rumble: `rumble(amount,
 ms)`.
 
-**5. Fewer modules.**
+**5. Fewer modules, split by C library.** A module's imports decide what a
+program links, so a merge never crosses a library line: `font` (SDL3_ttf),
+`audio` (MojoAL/OpenAL), `imgui`/`ui` (cimgui), `fx` (SDL GPU), the image
+decoders and core SDL stay in separate modules. Merge only what the table
+lists; don't go further.
 
 | New module | From | Notes |
 |---|---|---|

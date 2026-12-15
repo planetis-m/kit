@@ -127,11 +127,13 @@ proc gizmoMouseRay(inp: GizmoInput; rayO, rayD: var Vec3) =
   let ndcy = 1 - (ly / float32(vpH)) * 2
   let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
   let aspect = float32(vpW) / float32(vpH)
-  let fwd = normalize(cam.target - cam.position)
-  let right = normalize(cross(fwd, cam.up))
+  let fwd = safeNormalize(cam.target - cam.position, vec3(0, 1, 0), 1e-8)
+  let right = safeNormalize(cross(fwd, cam.up), vec3(0, 1, 0), 1e-8)
   let up = cross(right, fwd)
   rayO = cam.position
-  rayD = normalize(fwd + (right * (ndcx * aspect * tanHalf) + up * (ndcy * tanHalf)))
+  rayD = safeNormalize(
+    fwd + (right * (ndcx * aspect * tanHalf) + up * (ndcy * tanHalf)),
+    fwd, 1e-8)
 
 # Ray vs infinite plane: returns t (distance along ray), or -1 if parallel.
 proc rayPlane(ro, rd, planePt, planeN: Vec3): float32 =
@@ -174,8 +176,8 @@ proc rayCylinder(ro, rd, axisOrigin, axisDir: Vec3; r: float32): float32 =
 proc worldToScreen(p: Vec3; inp: GizmoInput; sx, sy: var float32): bool =
   let cam = ctx.cam
   let (vpW, vpH) = getViewport()
-  let fwd = normalize(cam.target - cam.position)
-  let right = normalize(cross(fwd, cam.up))
+  let fwd = safeNormalize(cam.target - cam.position, vec3(0, 1, 0), 1e-8)
+  let right = safeNormalize(cross(fwd, cam.up), vec3(0, 1, 0), 1e-8)
   let up = cross(right, fwd)
   let d = p - cam.position
   let z = dot(d, fwd)
@@ -262,7 +264,7 @@ proc gizmoCube(center, ax, ay, az: Vec3; h: float32) =
 proc gizmoThickLine(fromPos, toPos, dir: Vec3; s: float32) =
   let perpRef = if abs(dir.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
-  let perp = normalize(cross(dir, perpRef))
+  let perp = safeNormalize(cross(dir, perpRef), vec3(0, 1, 0), 1e-8)
   let thk = s * 0.008
   line(fromPos + perp * thk, toPos + perp * thk)
   line(fromPos + perp * (-thk), toPos + perp * (-thk))
@@ -271,10 +273,10 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
     which, hot: GizmoAxis) =
   let refVec = if abs(normal.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
-  let right = normalize(cross(refVec, normal))
+  let right = safeNormalize(cross(refVec, normal), vec3(0, 1, 0), 1e-8)
   let up = cross(normal, right)
   let cam = ctx.cam
-  let camFwd = normalize(origin - cam.position)
+  let camFwd = safeNormalize(origin - cam.position, vec3(0, 1, 0), 1e-8)
   let colFront = gizmoCol(which, hot, false)
   let colBack = gizmoCol(which, hot, true)
   let isHot = hot != None and which == hot
@@ -284,7 +286,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
     let t = float32(i) / float32(segs) * DdTau
     let cur = origin + (right * (cos(t) * radius) + up * (sin(t) * radius))
     let mid = 0.5 * (prev + cur)
-    let midDir = normalize(mid - origin)
+    let midDir = safeNormalize(mid - origin, vec3(0, 1, 0), 1e-8)
     let front = dot(midDir, camFwd) < 0
     color(if front: colFront else: colBack)
     line(prev, cur)
@@ -320,7 +322,7 @@ proc pickArrow(ro, rd, origin, dir: Vec3; s: float32): float32 =
 # Hit-test a plane quad handle. Returns the ray-t of the hit inside the quad,
 # or -1.
 proc pickPlaneQuad(ro, rd, origin, a, b: Vec3; offset, side: float32): float32 =
-  let normal = normalize(cross(a, b))
+  let normal = safeNormalize(cross(a, b), vec3(0, 1, 0), 1e-8)
   let corner = origin + (a * offset + b * offset)
   let t = rayPlane(ro, rd, corner, normal)
   if t < 0.001:
@@ -390,8 +392,8 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
       if pick.part == All:
         # 2D screen-plane drag: pixel delta -> world via camera right/up
         let cam = ctx.cam
-        let fwd = normalize(cam.target - cam.position)
-        let right = normalize(cross(fwd, cam.up))
+        let fwd = safeNormalize(cam.target - cam.position, vec3(0, 1, 0), 1e-8)
+        let right = safeNormalize(cross(fwd, cam.up), vec3(0, 1, 0), 1e-8)
         let up = cross(right, fwd)
         let wpp = s / g.screenSize
         let dmx = inp.mouseX - pick.anchorMx
@@ -505,8 +507,8 @@ proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
 
       # Convert pixel delta to world-space displacement on camera plane
       let cam = ctx.cam
-      let fwd = normalize(cam.target - cam.position)
-      let right = normalize(cross(fwd, cam.up))
+      let fwd = safeNormalize(cam.target - cam.position, vec3(0, 1, 0), 1e-8)
+      let right = safeNormalize(cross(fwd, cam.up), vec3(0, 1, 0), 1e-8)
       let up = cross(right, fwd)
       let wpp = s / g.screenSize
       let dmx = inp.mouseX - pick.anchorMx
@@ -572,7 +574,8 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
           let refVec = if abs(pick.rotAxis.x) < 0.9:
               vec3(1, 0, 0)
             else: vec3(0, 1, 0)
-          let right = normalize(cross(refVec, pick.rotAxis))
+          let right = safeNormalize(cross(refVec, pick.rotAxis),
+            vec3(0, 1, 0), 1e-8)
           let up = cross(pick.rotAxis, right)
           let curAngle = angleOnPlane(hit, g.origin, right, up)
           result.rotate = curAngle - pick.rotStartAngle
@@ -594,7 +597,8 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
       if worldToScreen(g.origin, inp, cx, cy):
         # Project one point on the ring edge
         let cam2 = ctx.cam
-        let viewN2 = normalize(g.origin - cam2.position)
+        let viewN2 = safeNormalize(g.origin - cam2.position,
+          vec3(0, 1, 0), 1e-8)
         let ref2 = if abs(viewN2.x) < 0.9:
             vec3(1, 0, 0)
           else: vec3(0, 1, 0)
@@ -649,7 +653,8 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
         let refVec = if abs(pick.rotAxis.x) < 0.9:
             vec3(1, 0, 0)
           else: vec3(0, 1, 0)
-        let right = normalize(cross(refVec, pick.rotAxis))
+        let right = safeNormalize(cross(refVec, pick.rotAxis),
+          vec3(0, 1, 0), 1e-8)
         let up = cross(pick.rotAxis, right)
         if t0 > 0.001:
           let hit = ro + rd * t0
@@ -856,7 +861,7 @@ proc rotate*(g: GizmoDesc) =
 
   # Outer view-plane ring: yellow, brighter when hot
   let cam = ctx.cam
-  let viewN = normalize(g.origin - cam.position)
+  let viewN = safeNormalize(g.origin - cam.position, vec3(0, 1, 0), 1e-8)
   let cview =
     if g.hotAxis == View:
       Rgba(r: 255, g: 230, b: 50, a: 255)

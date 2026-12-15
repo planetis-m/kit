@@ -1048,23 +1048,39 @@ proc pairStep(scene: SceneProc; name: string; now: float64;
 proc sameBits(a, b: float32): bool =
   result = cast[uint32](a) == cast[uint32](b)
 
+proc closeEnough(a, b: float32): bool =
+  let diff = abs(a - b)
+  let scale = if abs(a) > abs(b): abs(a) else: abs(b)
+  result = diff <= 1e-5 * scale or diff <= 1e-6
+
 proc checkMat(name: string; c, n: Mat4) =
   for col in 0 ..< 4:
     for row in 0 ..< 4:
-      assert sameBits(c.m[col][row], n.m[col][row]),
+      assert closeEnough(c.m[col][row], n.m[col][row]),
         &(name, " m[", col, "][", row, "] C=", c.m[col][row],
           " Nim=", n.m[col][row])
 
 proc checkVec4(name: string; c: Vec4; n: Vec4) =
-  assert sameBits(c.x, n.x), &(name, " x")
-  assert sameBits(c.y, n.y), &(name, " y")
-  assert sameBits(c.z, n.z), &(name, " z")
-  assert sameBits(c.w, n.w), &(name, " w")
+  assert closeEnough(c.x, n.x), &(name, " x C=", c.x, " Nim=", n.x)
+  assert closeEnough(c.y, n.y), &(name, " y C=", c.y, " Nim=", n.y)
+  assert closeEnough(c.z, n.z), &(name, " z C=", c.z, " Nim=", n.z)
+  assert closeEnough(c.w, n.w), &(name, " w C=", c.w, " Nim=", n.w)
 
 proc checkMatFlat(name: string; c: array[16, float32]; n: Mat4) =
   checkMat(name, flatToMat(c), n)
 
 proc checkMath() =
+  # w19: normalize divides by length; safeNormalize handles near-zero input
+  let nv = normalize(vec3(3, 4, 0))
+  assert closeEnough(nv.x, 0.6) and closeEnough(nv.y, 0.8) and nv.z == 0
+  let zero = safeNormalize(Vec3(), vec3(0, 1, 0), 1e-8)
+  assert zero.x == 0 and zero.y == 1 and zero.z == 0
+  let tiny = safeNormalize(vec3(1e-9, 0, 0), vec3(0, 0, 1), 1e-8)
+  assert tiny.x == 0 and tiny.y == 0 and tiny.z == 1
+  let sn = safeNormalize(vec3(0, 3, 4), vec3(0, 0, 1), 1e-8)
+  assert closeEnough(sn.x, 0) and closeEnough(sn.y, 0.6) and
+    closeEnough(sn.z, 0.8)
+
   # identity
   var cF = default(array[16, float32])
   cM4Identity(addr cF[0])

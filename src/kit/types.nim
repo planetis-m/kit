@@ -109,100 +109,100 @@ proc quat*[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber; TW: SomeNumber](
     x: TX; y: TY; z: TZ; w: TW): Quat =
   result = Quat(x: float32(x), y: float32(y), z: float32(z), w: float32(w))
 
-proc `+=`*(a: var Float2; b: Float2) =
+proc `+=`*(a: var Float2; b: Float2) {.inline.} =
   a.x += b.x
   a.y += b.y
 
-proc `-=`*(a: var Float2; b: Float2) =
+proc `-=`*(a: var Float2; b: Float2) {.inline.} =
   a.x -= b.x
   a.y -= b.y
 
-proc `*=`*(a: var Float2; s: float32) =
+proc `*=`*(a: var Float2; s: float32) {.inline.} =
   a.x *= s
   a.y *= s
 
-proc `/=`*(a: var Float2; s: float32) =
+proc `/=`*(a: var Float2; s: float32) {.inline.} =
   a.x /= s
   a.y /= s
 
-proc `+`*(a, b: Float2): Float2 =
+proc `+`*(a, b: Float2): Float2 {.inline.} =
   result = a
   result += b
 
-proc `-`*(a, b: Float2): Float2 =
+proc `-`*(a, b: Float2): Float2 {.inline.} =
   result = a
   result -= b
 
-proc `*`*(a: Float2; s: float32): Float2 =
+proc `*`*(a: Float2; s: float32): Float2 {.inline.} =
   result = a
   result *= s
 
-proc `*`*(s: float32; a: Float2): Float2 =
+proc `*`*(s: float32; a: Float2): Float2 {.inline.} =
   result = a
   result *= s
 
-proc `/`*(a: Float2; s: float32): Float2 =
+proc `/`*(a: Float2; s: float32): Float2 {.inline.} =
   result = a
   result /= s
 
-proc `-`*(a: Float2): Float2 =
+proc `-`*(a: Float2): Float2 {.inline.} =
   result = Float2(x: -a.x, y: -a.y)
 
-proc `+=`*(a: var Float4; b: Float4) =
+proc `+=`*(a: var Float4; b: Float4) {.inline.} =
   a.x += b.x
   a.y += b.y
   a.z += b.z
   a.w += b.w
 
-proc `-=`*(a: var Float4; b: Float4) =
+proc `-=`*(a: var Float4; b: Float4) {.inline.} =
   a.x -= b.x
   a.y -= b.y
   a.z -= b.z
   a.w -= b.w
 
-proc `*=`*(a: var Float4; s: float32) =
+proc `*=`*(a: var Float4; s: float32) {.inline.} =
   a.x *= s
   a.y *= s
   a.z *= s
   a.w *= s
 
-proc `/=`*(a: var Float4; s: float32) =
+proc `/=`*(a: var Float4; s: float32) {.inline.} =
   a.x /= s
   a.y /= s
   a.z /= s
   a.w /= s
 
-proc `/=`*(a: var Float4; b: Float4) =
+proc `/=`*(a: var Float4; b: Float4) {.inline.} =
   a.x /= b.x
   a.y /= b.y
   a.z /= b.z
   a.w /= b.w
 
-proc `+`*(a, b: Float4): Float4 =
+proc `+`*(a, b: Float4): Float4 {.inline.} =
   result = a
   result += b
 
-proc `-`*(a, b: Float4): Float4 =
+proc `-`*(a, b: Float4): Float4 {.inline.} =
   result = a
   result -= b
 
-proc `*`*(a: Float4; s: float32): Float4 =
+proc `*`*(a: Float4; s: float32): Float4 {.inline.} =
   result = a
   result *= s
 
-proc `*`*(s: float32; a: Float4): Float4 =
+proc `*`*(s: float32; a: Float4): Float4 {.inline.} =
   result = a
   result *= s
 
-proc `/`*(a: Float4; s: float32): Float4 =
+proc `/`*(a: Float4; s: float32): Float4 {.inline.} =
   result = a
   result /= s
 
-proc `/`*(a, b: Float4): Float4 =
+proc `/`*(a, b: Float4): Float4 {.inline.} =
   result = a
   result /= b
 
-proc `-`*(a: Float4): Float4 =
+proc `-`*(a: Float4): Float4 {.inline.} =
   result = Float4(x: -a.x, y: -a.y, z: -a.z, w: -a.w)
 
 func `==`*(a, b: Texture): bool {.borrow.}
