@@ -145,6 +145,10 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   or of a range for numbered bits (`set[0..63]`). Where the set crosses into
   C, it is converted to the C flags at the call (`cast` when the enum's
   ordinals are the C bit positions).
+- A C struct whose zero fields mean "use the default" (because C has no
+  field defaults) becomes an object with field defaults, so callers name
+  only what they change: `setStyle(Style(thickness: 3))`, not all four
+  fields. Validation of bad values stays where it was.
 - Options objects and named parameters are decided case by case, not by a
   parameter count: only where a real call reads badly (bare numbers whose
   meaning a reader can't see, same-typed parameters a caller can swap) and

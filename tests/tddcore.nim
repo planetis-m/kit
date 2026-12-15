@@ -559,7 +559,7 @@ proc defaultDepthFade(): DepthFade =
 proc scenePrimitives(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bSetStyle(b, DdStyleDefault)
+  bSetStyle(b, Style())
   bSetDepthFade(b, defaultDepthFade())
   bEnableDepthFade(b, false)
   bSetAllGroupsVisible(b, true)
@@ -813,27 +813,25 @@ proc sceneStyle(b: Backend; now: float64) =
   setupCommon(b)
   bEnableDepthFade(b, false)
   bBeginFrame(b, now, W, H)
-  bSetStyle(b, Style(thickness: 3, stipple: DdStippleSolid,
-    stipplePx: 16, stippleSpeed: 0))
+  bSetStyle(b, Style(thickness: 3))
   bColor(b, DdRed)
   bLine(b, dd3(-4, 0, 0),
     dd3(4, 0, 0))
   bBox(b, dd3(0, 1, 0),
     dd3(0.5, 0.5, 0.5))
-  bSetStyle(b, Style(thickness: 1, stipple: DdStippleDash,
-    stipplePx: 16, stippleSpeed: 0))
+  bSetStyle(b, Style(stipple: DdStippleDash))
   bColor(b, DdCyan)
   bLine(b, dd3(-4, 1, 0),
     dd3(4, 1, 0))
   bBox(b, dd3(2, 2, 0),
     dd3(0.4, 0.4, 0.4))
-  bSetStyle(b, Style(thickness: 2, stipple: DdStippleDot,
-    stipplePx: 12, stippleSpeed: 8))
+  bSetStyle(b, Style(thickness: 2, stipple: DdStippleDot, stipplePx: 12,
+    stippleSpeed: 8))
   bColor(b, DdYellow)
   bLine(b, dd3(-4, 2, 0),
     dd3(4, 2, 0))
-  bSetStyle(b, Style(thickness: 4, stipple: DdStippleDashDot,
-    stipplePx: 20, stippleSpeed: -6))
+  bSetStyle(b, Style(thickness: 4, stipple: DdStippleDashDot, stipplePx: 20,
+    stippleSpeed: -6))
   bColor(b, DdMagenta)
   bCircle(b, dd3(0, 1, 1),
     dd3(0, 1, 0), 1, 16)

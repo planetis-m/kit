@@ -205,46 +205,41 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   label3d(dd3(-4, 0.1, -6), 0.010, "text3d = world space")
 
   # ---- v6: thickness + stipple showcase ----
-  setStyle(Style(thickness: 3, stipple: DdStippleSolid,
-    stipplePx: 16, stippleSpeed: 0))
+  setStyle(Style(thickness: 3))
   color(rgba(255'u8, 100'u8, 100'u8, 255'u8))
   box(dd3(6, 1, -8), dd3(1, 1, 1))
   color(DdWhite)
   label(dd3(6, 2.5, -8), "thick")
 
-  setStyle(Style(thickness: 1, stipple: DdStippleDash,
-    stipplePx: 16, stippleSpeed: 0))
+  setStyle(Style(stipple: DdStippleDash))
   color(rgba(100'u8, 200'u8, 255'u8, 255'u8))
   box(dd3(9, 1, -8), dd3(1, 1, 1))
   color(DdWhite)
   label(dd3(9, 2.5, -8), "dash")
 
-  setStyle(Style(thickness: 1, stipple: DdStippleDot,
-    stipplePx: 12, stippleSpeed: 0))
+  setStyle(Style(stipple: DdStippleDot, stipplePx: 12))
   color(rgba(100'u8, 255'u8, 150'u8, 255'u8))
   sphere(dd3(12, 1, -8), 1)
   color(DdWhite)
   label(dd3(12, 2.5, -8), "dot")
 
   # Animated: marching ants — speed=8 means one full rotation/sec
-  setStyle(Style(thickness: 2, stipple: DdStippleDash,
-    stipplePx: 16, stippleSpeed: 8))
+  setStyle(Style(thickness: 2, stipple: DdStippleDash, stippleSpeed: 8))
   color(DdYellow)
   box(dd3(15, 1, -8), dd3(1, 1, 1))
   color(DdWhite)
   label(dd3(15, 2.5, -8), "marching")
 
   # Animated thick dash-dot
-  setStyle(Style(thickness: 4, stipple: DdStippleDashDot,
-    stipplePx: 20, stippleSpeed: 4))
+  setStyle(Style(thickness: 4, stipple: DdStippleDashDot, stipplePx: 20,
+    stippleSpeed: 4))
   color(DdMagenta)
   circle(dd3(18, 1, -8), dd3(0, 1, 0), 1, 32)
   color(DdWhite)
   label(dd3(18, 2.5, -8), "anim+thick")
 
   # Reverse direction
-  setStyle(Style(thickness: 1, stipple: DdStippleDash,
-    stipplePx: 16, stippleSpeed: -6))
+  setStyle(Style(stipple: DdStippleDash, stippleSpeed: -6))
   color(DdCyan)
   circle(dd3(21, 1, -8), dd3(0, 1, 0), 1, 32)
   color(DdWhite)

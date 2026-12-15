@@ -101,14 +101,10 @@ type
     minAlpha*: uint8
 
   Style* = object
-    thickness*: float32
-    stipple*: uint8
-    stipplePx*: uint8
-    stippleSpeed*: float32
-
-const
-  DdStyleDefault* = Style(thickness: 1, stipple: DdStippleSolid,
-    stipplePx: 16, stippleSpeed: 0)
+    thickness*: float32 = 1         ## screen pixels; below 0.5 means 1
+    stipple*: uint8 = DdStippleSolid  ## 8-bit dash pattern; 0 means solid
+    stipplePx*: uint8 = 16          ## pixels per pattern period; 0 means 16
+    stippleSpeed*: float32 = 0      ## pattern bits per second; negative reverses
 
 # -----------------------------------------------------------------------------
 # Internal types
@@ -298,7 +294,7 @@ proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
       c.tlabelCap = DdTLabelCapacity
       c.groupMask = DdGroupAll
       c.curGroup = 0
-      c.curStyle = DdStyleDefault
+      c.curStyle = Style()
       c.depthFade.enabled = false
       c.depthFade.fadeNear = 5
       c.depthFade.fadeFar = 200
@@ -383,6 +379,8 @@ proc setAllGroupsVisible*(visible: bool) =
 # Style
 
 proc setStyle*(style: Style) =
+  ## Values that would draw nothing or divide by zero are clamped, as KIT
+  ## does.
   var s = style
   if s.thickness < 0.5:
     s.thickness = 1
@@ -393,7 +391,7 @@ proc setStyle*(style: Style) =
   ctx.curStyle = s
 
 proc resetStyle*() =
-  ctx.curStyle = DdStyleDefault
+  ctx.curStyle = Style()
 
 proc color*(c: Rgba) =
   ctx.ddColorInuse[] = c
