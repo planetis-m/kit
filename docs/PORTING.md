@@ -931,6 +931,110 @@ every device; `idle` is kept as the expression `not held and not released`
 | `gesture.tap` | `tappedWith(fingers)` |
 | `gesture.doubleTap` | `doubleTappedWith(fingers)` |
 
+### w20c-platform old → new
+
+`platform` absorbs `display`, `battery`, `user`, `locale`, `clipboard` and
+`os`; `files` absorbs `folder`, `archive` and `dialog`'s file pickers;
+`dialog` keeps `prompt`, `showAlert` and `fatal`. `file`, `random`, `clock`,
+`endian` and `dll` are deleted in favour of the stdlib; `strings` and `trace`
+move to `src/kit/private/` and leave the façade. `displays()` returns the
+primary display at index 0; `Battery` keeps KIT's field names (`time`,
+`power`, `inuse`); `locale.date`/`locale.time` become `localeDate`/
+`localeTime`; `dialog.alert` becomes `showAlert` to avoid `ui.alert`;
+`folder.storage` becomes `storageDir` to avoid `platform.storage`.
+
+| Old | New |
+|---|---|
+| module `display` | merged into `platform` |
+| module `battery` | merged into `platform` |
+| module `user` | merged into `platform` |
+| module `locale` | merged into `platform` |
+| module `clipboard` | merged into `platform` |
+| module `os` | merged into `platform` |
+| module `folder` | merged into `files` |
+| module `archive` | merged into `files` |
+| module `dialog` | stays `dialog`; file pickers move to `files` |
+| module `file` | deleted; use `std/syncio` and `std/os` |
+| module `random` | deleted; use `std/random` (`coin` → `rand(1) == 1`) |
+| module `clock` | deleted; use `std/monotimes`, `std/times`, `std/os.sleep` |
+| module `endian` | deleted; use `std/bitops.byteSwap` and `defined(bigEndian)` |
+| module `dll` | deleted; use `std/dynlib` |
+| module `strings` | deleted: `titleFiles` uses SDL's storage glob; `fnv1a` had no caller |
+| module `trace` | moved to `src/kit/private/trace.nim` (not exported) |
+| `display.count()` | `displays().len` |
+| `display.name(monitor)` | `displays()[monitor].name` |
+| `display.width(monitor)` | `displays()[monitor].width` |
+| `display.height(monitor)` | `displays()[monitor].height` |
+| `display.bpp(monitor)` | `displays()[monitor].bpp` |
+| `display.hz(monitor)` | `displays()[monitor].hz` |
+| `display.scale(monitor)` | `displays()[monitor].scale` |
+| `display.dpi(monitor)` | `displays()[monitor].dpi` |
+| `display.workarea(monitor)` | `displays()[monitor].workarea` |
+| `battery.time()` | `battery().time` |
+| `battery.power()` | `battery().power` |
+| `battery.inuse()` | `battery().inuse` |
+| `user.language()` | `userLocale().language` |
+| `user.country()` | `userLocale().country` |
+| `locale.date()` | `localeDate()` |
+| `locale.time()` | `localeTime()` |
+| `clipboard.set(contents)` | `setClipboardText(contents)` |
+| `clipboard.get()` | `clipboardText()` |
+| `clipboard.empty()` | `not hasClipboardText()` (the new name is positive) |
+| `os.memory()` | `systemMemory()` |
+| `os.storage()` | `storage()` (in `platform`) |
+| `os.name()` | `platformName()` |
+| `os.browse(url)` | `openUrl(url)` |
+| `os.beep()` | `beep()` (in `platform`) |
+| `os.LogLevel` | `LogLevel` (in `platform`) |
+| `os.log` | `log` (unchanged, in `platform`) |
+| `folder.getHomeDir` | `getHomeDir` (re-exported by `files`) |
+| `folder.getConfigDir` | `getConfigDir` (re-exported by `files`) |
+| `folder.getDataDir` | `getDataDir` (re-exported by `files`) |
+| `folder.getCacheDir` | `getCacheDir` (re-exported by `files`) |
+| `folder.getTempDir` | `getTempDir` (re-exported by `files`) |
+| `folder.working` | unchanged; `std/paths.getCurrentDir` |
+| `folder.desktop()` | `desktopDir()` |
+| `folder.documents()` | `documentsDir()` |
+| `folder.downloads()` | `downloadsDir()` |
+| `folder.music()` | `musicDir()` |
+| `folder.pictures()` | `picturesDir()` |
+| `folder.shared()` | `sharedDir()` |
+| `folder.savedgames()` | `savedGamesDir()` |
+| `folder.screenshots()` | `screenshotsDir()` |
+| `folder.templates()` | `templatesDir()` |
+| `folder.videos()` | `videosDir()` |
+| `folder.install()` | `installDir()` |
+| `folder.storage(company, appname)` | `storageDir(company, appname)` |
+| `archive.dir(filter)` | `titleFiles(filter)` |
+| `dialog.Severity` | `Severity` (unchanged, in `dialog`) |
+| `dialog.FileSlot` | `FileSlot` (in `files`) |
+| `dialog.prompt` | `prompt` (unchanged, in `dialog`) |
+| `dialog.alert(msg)` | `showAlert(msg)` |
+| `dialog.fatal(msg)` | `fatal(msg)` (unchanged, in `dialog`) |
+| `dialog.openFile(slot)` | `openFileDialog(slot)` (in `files`) |
+| `dialog.saveFile(slot)` | `saveFileDialog(slot)` (in `files`) |
+| `dialog.openFolder(slot)` | `openFolderDialog(slot)` (in `files`) |
+| `file.read(url)` | deleted; `std/syncio.readFile($url)` (raises; catch `ErrorCode` for `""`) |
+| `file.write(url, data)` | deleted; `std/syncio.writeFile` / `tryWriteFile` |
+| `file.exists(url)` | deleted; `std/os.fileExists($url)` |
+| `file.size(url)` | deleted; `std/os.getFileSize($url)` |
+| `random.seed(n)` | deleted; `std/random.randomize(n)` |
+| `random.rand(max: int)` | deleted; `std/random.rand(max)` |
+| `random.rand(max: float64)` | deleted; `std/random.rand(max)` |
+| `random.rand(x: Slice[float64])` | deleted; `std/random.rand(x)` |
+| `random.coin()` | deleted; `rand(1) == 1` |
+| `clock.elapsed()` | deleted; `getMonoTime() - start` (`std/monotimes`) |
+| `clock.seconds()` | deleted; `float64(inNanoseconds(getMonoTime() - start)) / 1e9` |
+| `clock.sleep(d)` | deleted; `std/os.sleep(ms)` |
+| `endian.big()` | deleted; `when defined(bigEndian): true else: false` |
+| `endian.little()` | deleted; `when defined(bigEndian): false else: true` |
+| `endian.swapBytes(x)` | deleted; `std/bitops.byteSwap` (`cast` for `float32`) |
+| `dll.load(file, name)` | deleted; `std/dynlib.loadLib($file)` and `symAddr` |
+| `dll.unload(file)` | deleted; `std/dynlib.unloadLib` |
+| `strings.match(s, pattern, ignoreCase)` | deleted; `titleFiles(filter)` passes the glob to SDL (case-insensitive; `*` stays within one path part, KIT's `**name` is `*/name`) |
+| `strings.fnv1a(s)` | deleted (no caller; `std/hashes` for a string hash) |
+| `trace.trace(depth)` | `trace(depth)` in `kit/private/trace` (not exported) |
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
@@ -981,20 +1085,9 @@ proc `/=`(a: var Vec4; b: Vec4);  proc `/`(a, b: Vec4): Vec4
 proc hsv(h, s, v: float32): Color;  proc hsva(h, s, v, a: float32): Color
 proc rgba(r, g, b, a: float32): Color
 proc setPaletteColor(index: uint32; c: Color);  proc paletteColor(index: uint32): Color
-# endian
-proc big(): bool;  proc little(): bool
-proc swapBytes(x: uint16): uint16;  proc swapBytes(x: uint32): uint32
-proc swapBytes(x: uint64): uint64;  proc swapBytes(x: float32): float32
-# clock  (elapsed time starts at module import; Duration is std/times.Duration)
-proc elapsed(): Duration;  proc seconds(): float64;  proc sleep(d: Duration)
-# random
-proc seed(n: int);  proc coin(): bool
-proc rand(max: int): int;  proc rand(max: float64): float64
-proc rand(x: Slice[float64]): float64
-# strings  (dup/open/close/va/valid/stable are plain Nim strings: not ported;
-# count deleted in w11: use std/strutils.count)
-proc match(s, pattern: string; ignoreCase = false): bool
-proc fnv1a(s: string): uint64           # kit.hash.h fnv1a, same values
+# endian, clock, random and file are deleted in w20 (use std/bitops,
+# std/monotimes + std/times, std/random and std/syncio + std/os).
+# strings and trace moved to src/kit/private/ and are not exported.
 # thread  (std/rawthreads; cores: std/cpuinfo countProcessors;
 #          yield: std/atomics cpuRelax)
 export RawThread, create, join, getThreadId   # from std/rawthreads
@@ -1004,52 +1097,55 @@ proc primary(): bool                          # SDL_IsMainThread
 # timer  (fn runs on SDL's timer thread, as in KIT)
 proc once(intervalSs: float64; fn: proc () {.nimcall.})
 proc every(intervalSs: float64; fn: proc () {.nimcall.})
-# trace
-proc trace(depth: int): string          # KIT trace(16); "" + GAP if unavailable
-# dialog
+# dialog (w20: file pickers moved to files; alert renamed showAlert for ui.alert)
 type Severity {.pure.} = enum          # ordinals = SDL_MessageBoxFlags
   Error = 0x10, Warning = 0x20, Info = 0x40
-type FileSlot = ref object
-  path: Path                            # empty when cancelled, as KIT
-  done: bool                            # set when the callback has fired
-proc alert(msg: string);  proc fatal(msg: string) {.noreturn.}
 proc prompt(title, message: string; labels: openArray[string];
     severity = Info; callstack = false): int
-proc openFile(slot: FileSlot);  proc saveFile(slot: FileSlot);  proc openFolder(slot: FileSlot)
-# os  (KIT's arg/argc/argv are not ported: see *Command line*)
-proc memory(): int;  proc storage(): int;  proc name(): string
-proc browse(url: string);  proc beep()
-type LogLevel {.pure.} = enum Trace = 1, Verbose, Debug, Info, Warn, Error, Critical  # = SDL_LogPriority
-proc log(msg: string; level = LogLevel.Info; trace = false)  # KIT's \1..\7 colour bytes and '!' prefix are parameters
-# file
-proc read(url: Path): string            # "" on failure (KIT: NULL, len 0)
-proc write(url: Path; data: string): bool
-proc exists(url: Path): bool;  proc size(url: Path): int
+proc showAlert(msg: string);  proc fatal(msg: string) {.noreturn.}
 ```
 
 ### Layer 2 services
 
 ```nim
-# archive (w1-platform)
-proc dir(filter = "*"): seq[Path]                            # KIT filter NULL = "*"
-# battery
-proc time(): int;  proc power(): int;  proc inuse(): bool
-# clipboard
-proc set(contents: string);  proc get(): string;  proc empty(): bool
-# dll
-proc load(file: Path; name: string): nil pointer;  proc unload(file: Path)
-# folder  (home, config, data, cache and temp are re-exported from std/appdirs:
-# getHomeDir, getConfigDir, getDataDir, getCacheDir, getTempDir; working is
-# std/paths getCurrentDir)
-proc desktop(): Path;  proc documents(): Path
-proc downloads(): Path;  proc music(): Path;  proc pictures(): Path
-proc shared(): Path;  proc savedgames(): Path;  proc screenshots(): Path
-proc templates(): Path;  proc videos(): Path
-proc install(): Path;  proc storage(company, appname: string): Path
-# user  (user.name is declared but never assigned in KIT: not ported)
-proc language(): string;  proc country(): string
-# locale
-proc date(): string;  proc time(): string
+# platform (w20: merged display, battery, user, locale, clipboard and os;
+# displays() returns the primary display first; KIT's arg/argc/argv are not
+# ported: see *Command line*; user.name is not ported)
+type
+  Display = object
+    name: string
+    width, height, bpp: int
+    hz, scale, dpi: float32
+    workarea: Rect
+  Battery = object
+    time, power: int                    # remaining seconds, 0..100%
+    inuse: bool                         # discharging/on battery, as KIT
+  Locale = object
+    language, country: string
+proc displays(): seq[Display]
+proc battery(): Battery
+proc userLocale(): Locale
+proc clipboardText(): string;  proc setClipboardText(s: string)
+proc hasClipboardText(): bool
+proc systemMemory(): int;  proc storage(): int;  proc platformName(): string
+proc openUrl(url: string);  proc beep()
+proc localeDate(): string;  proc localeTime(): string
+type LogLevel {.pure.} = enum Trace = 1, Verbose, Debug, Info, Warn, Error, Critical  # = SDL_LogPriority
+proc log(msg: string; level = LogLevel.Info; trace = false)  # KIT's \1..\7 colour bytes and '!' prefix are parameters
+# files (w20: merged folder, archive and dialog file pickers; re-exports
+# std/appdirs: getHomeDir, getConfigDir, getDataDir, getCacheDir, getTempDir;
+# working is std/paths getCurrentDir)
+type FileSlot = ref object
+  path: Path                            # empty when cancelled, as KIT
+  done: bool                            # set when the callback has fired
+proc desktopDir(): Path;  proc documentsDir(): Path
+proc downloadsDir(): Path;  proc musicDir(): Path;  proc picturesDir(): Path
+proc sharedDir(): Path;  proc savedGamesDir(): Path;  proc screenshotsDir(): Path
+proc templatesDir(): Path;  proc videosDir(): Path
+proc installDir(): Path;  proc storageDir(company, appname: string): Path
+proc titleFiles(filter = "*"): seq[Path]
+proc openFileDialog(slot: FileSlot);  proc saveFileDialog(slot: FileSlot)
+proc openFolderDialog(slot: FileSlot)
 
 # language
 proc load(file: Path): bool;  proc translate(key: string): string
@@ -1097,11 +1193,6 @@ proc setListenerModel(distanceModel: DistanceModel)
 ### Layer 3 services
 
 ```nim
-# display (w1-graphics); monitor 0 = primary, N = Nth
-proc count(): int;  proc name(monitor: int): string
-proc width(monitor: int): int;  proc height(monitor: int): int;  proc bpp(monitor: int): int
-proc hz(monitor: int): float32;  proc scale(monitor: int): float32;  proc dpi(monitor: int): float32
-proc workarea(monitor: int): Rect
 # window
 type WindowState {.pure.} = enum Restored, Minimized, Maximized
 proc icon(pngfile: Path): Path
@@ -1479,9 +1570,8 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `src/kit/app.nim` (`quit`) | `app.quit` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
 | `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md`, planetis-m/nimony-bugs-llms#930 |
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
-| `src/kit/random.nim` | seeded sequences and draws differ from KIT's SDL generator | the port uses `std/random` (`xoroshiro128+`) instead of `SDL_rand`/`SDL_randf`, per the FFI rule (SDL only for what the stdlib cannot do) |
-| `src/kit/os.nim` (`name`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
-| `src/kit/file.nim`, `src/kit/fx.nim`, `src/kit/folder.nim`, `src/kit/dll.nim` | paths cross to string-only stdlib procs (`readFile`, `writeFile`, `fileExists`, `getFileSize`, `open`, `getAppDir`, `loadLib`) with `$p` or `path(...)` | Nimony `std/syncio`, `std/os` and `std/dynlib` have no `Path` overloads or `Path` results yet; see `docs/bugs/std-path-overloads.md` |
+| `src/kit/platform.nim` (`platformName`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
+| `src/kit/files.nim`, `src/kit/fx.nim` | paths cross to string-only stdlib procs (`open`, `getAppDir`) with `$p` or `path(...)` | Nimony `std/syncio` and `std/os` have no `Path` overloads or `Path` results yet; see `docs/bugs/std-path-overloads.md` |
 
 ## C undefined behaviour
 

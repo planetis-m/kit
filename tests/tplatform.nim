@@ -1,11 +1,9 @@
-import std/[assertions, syncio, dirs, files, strutils]
-import kit/[archive, battery, clipboard, dll, folder, locale, user]
-import kit/ffi/[sdl_core, sdl_system]
-
-proc checkFolder(p: Path) =
-  let name = $p
-  if name.len > 0:
-    assert name[name.len - 1] != '/'
+import std/[assertions, dirs, files, paths, strutils, syncio, times]
+from std/os import sleep
+import std/posix/posix as posix
+import kit/[platform]
+import kit/ffi/[sdl_core, sdl_system, sdl_video]
+import kit/private/sdlcheck
 
 proc isDate(d: string): bool =
   result = d.len == 10
@@ -16,113 +14,44 @@ proc isDate(d: string): bool =
       elif d[i] < '0' or d[i] > '9':
         result = false
 
-proc archiveCleanup(base: Path) {.raises.} =
-  discard tryRemoveFile(base / path("kitplatform_A.txt"))
-  discard tryRemoveFile(base / path("kitplatform_b.txt"))
-  discard tryRemoveFile(base / path(".kitplatform_hidden.txt"))
-  discard tryRemoveFile(base / path("kitplatform_subdir") /
-    path("kitplatform_sub.txt"))
-  removeDir(base / path("kitplatform_subdir"))
-
 proc main() {.raises.} =
   assert SDL_Init(SDL_INIT_VIDEO)
 
-  # archive: entries live in the executable's folder (title storage)
-  let base = folder.install()
-  assert $base != ""
-  checkFolder(base)
-  archiveCleanup(base)
-  writeFile($(base / path("kitplatform_A.txt")), "a")
-  writeFile($(base / path("kitplatform_b.txt")), "b")
-  writeFile($(base / path(".kitplatform_hidden.txt")), "h")
-  createDir(base / path("kitplatform_subdir"))
-  writeFile($(base / path("kitplatform_subdir") /
-    path("kitplatform_sub.txt")), "s")
-
-  let filtered = archive.dir("kitplatform_*.txt")
-  assert filtered == @[path("kitplatform_A.txt"), path("kitplatform_b.txt")]
-  assert archive.dir("KITPLATFORM_*.TXT") == filtered
-  assert archive.dir(".kitplatform_hidden.txt").len == 0
-  assert archive.dir("*kitplatform_subdir*").len == 0
-  assert archive.dir("**kitplatform_sub.txt") ==
-    @[path("kitplatform_subdir") / path("kitplatform_sub.txt")]
-
-  let all = archive.dir()
-  assert all == archive.dir("*")
-  var idxA = -1
-  var idxB = -1
-  for i in 0 ..< all.len:
-    let entry = all[i]
-    let name = $entry
-    assert name.len > 0 and name[0] != '.'
-    assert entry != path("kitplatform_subdir")
-    if entry == path("kitplatform_A.txt"):
-      idxA = i
-    elif entry == path("kitplatform_b.txt"):
-      idxB = i
-  assert idxA >= 0 and idxB >= 0 and idxA < idxB
-  archiveCleanup(base)
+  # displays: entry 0 is the primary display; the fields describe the monitor
+  let screens = displays()
+  assert screens.len >= 1
+  let primary = screens[0]
+  assert primary.name == $SDL_GetDisplayName(SDL_GetPrimaryDisplay())
+  assert primary.name.len >= 0
+  assert primary.width > 0
+  assert primary.height > 0
+  assert primary.bpp > 0
+  assert primary.hz >= 0
+  assert primary.scale > 0
+  assert primary.dpi == primary.scale * 160
+  assert primary.workarea.w >= 0 and primary.workarea.h >= 0
+  for i in 0 ..< screens.len:
+    assert screens[i].name.len >= 0
 
   # battery: values are non-negative and percentage is in range
-  assert battery.time() >= 0
-  let pct = battery.power()
+  let bat = battery()
+  assert bat.time >= 0
+  let pct = bat.power
   assert pct >= 0 and pct <= 100
-  discard battery.inuse()
+  discard bat.inuse
 
-  # clipboard: empty() reports whether the clipboard has no text
-  clipboard.set("kit platform clipboard test")
-  var clipboardOk = clipboard.get() == "kit platform clipboard test"
+  # clipboard: hasClipboardText() reports whether the clipboard has text
+  setClipboardText("kit platform clipboard test")
+  var clipboardOk = clipboardText() == "kit platform clipboard test"
   if clipboardOk:
-    assert not clipboard.empty()
-    clipboard.set("")
-    assert clipboard.get() == ""
-    assert clipboard.empty()
-
-  # dll: cache loads (including failure), load symbols, unload
-  let libFile = path("libSDL3.so.0")
-  assert dll.load(libFile, "SDL_GetVersion") != nil
-  assert dll.load(libFile, "SDL_GetError") != nil
-  assert dll.load(libFile, "kit_missing_symbol_xyz") == nil
-  dll.unload(libFile)
-  assert dll.load(libFile, "SDL_GetVersion") != nil
-  dll.unload(libFile)
-  let missingLib = path("libkit_nimony_missing.so.0")
-  assert dll.load(missingLib, "anything") == nil
-  assert dll.load(missingLib, "anything") == nil
-  dll.unload(missingLib)
-  assert dll.load(missingLib, "anything") == nil
-  dll.unload(path("libkit_never_loaded.so.0"))
-
-  # folder: current directory, base path, user folders and storage
-  let cwd = getCurrentDir()
-  assert $cwd != ""
-  checkFolder(cwd)
-  assert $getHomeDir() != ""
-  assert $getConfigDir() != ""
-  assert $getDataDir() != ""
-  assert $getCacheDir() != ""
-  assert $getTempDir() != ""
-  checkFolder(folder.desktop())
-  checkFolder(folder.documents())
-  checkFolder(folder.downloads())
-  checkFolder(folder.music())
-  checkFolder(folder.pictures())
-  checkFolder(folder.shared())
-  checkFolder(folder.savedgames())
-  checkFolder(folder.screenshots())
-  checkFolder(folder.templates())
-  checkFolder(folder.videos())
-  assert folder.install() == base
-  let pref = folder.storage("kit-nimony-test", "w1-platform")
-  let prefName = $pref
-  assert prefName.len > 0
-  checkFolder(pref)
-  assert prefName.find("w1-platform") >= 0
-  removeDir(pref)
+    assert hasClipboardText()
+    setClipboardText("")
+    assert clipboardText() == ""
+    assert not hasClipboardText()
 
   # locale: date is 10 chars in one of KIT's three date orders; time is
   # 24-hour HH:MM:SS or 12-hour 01..12:MM:SS am/pm
-  let date = locale.date()
+  let date = localeDate()
   assert isDate(date)
   var slashCount = 0
   var slashFirst = -1
@@ -138,7 +67,7 @@ proc main() {.raises.} =
   assert (slashFirst == 2 and slashSecond == 5) or
     (slashFirst == 4 and slashSecond == 7)
 
-  let time = locale.time()
+  let time = localeTime()
   assert time.len == 8 or time.len == 11
   assert time[2] == ':' and time[5] == ':'
   for i in [0, 1, 3, 4, 6, 7]:
@@ -155,11 +84,66 @@ proc main() {.raises.} =
   let rawList = SDL_GetPreferredLocales(nil)
   if rawList != nil:
     SDL_free(cast[nil pointer](rawList))
-    let lang = user.language()
-    let country = user.country()
+    let loc = userLocale()
+    let lang = loc.language
+    let country = loc.country
     assert lang.len > 0
     assert lang.find('_') < 0 and lang.find('.') < 0
     assert country.find('_') < 0 and country.find('.') < 0
+
+  # os: platform name, memory and storage
+  assert platformName() == "Linux"
+  assert systemMemory() > 0
+  assert storage() >= 0
+
+  createDir(path("nimcache/w20c-platform/tmp"))
+  let capPath = path("nimcache/w20c-platform/tmp/tplatform_log.txt")
+  discard tryRemoveFile(capPath)
+
+  # beep on Linux spawns paplay asynchronously; silence the shell's stderr
+  # while it starts so the test itself prints nothing but ok.
+  flushFile(stdout)
+  assert posix.dup2(2, 4) == 4
+  let nullFd = posix.open("/dev/null", posix.O_WRONLY)
+  assert nullFd >= 0
+  assert posix.dup2(nullFd, 2) == 2
+  discard posix.close(nullFd)
+  beep()
+  sleep(20)
+  assert posix.dup2(4, 2) == 2
+  discard posix.close(4)
+
+  # logging: redirect stdout to a file and check the exact logger format
+  assert posix.dup2(1, 3) == 3
+  var capC = $capPath
+  let capFd = posix.open(capC.toCString,
+    posix.O_WRONLY or posix.O_CREAT or posix.O_TRUNC, posix.Mode(0o600))
+  assert capFd >= 0
+  assert posix.dup2(capFd, 1) == 1
+  discard posix.close(capFd)
+
+  log("plain message")
+  log("percent %s %d %")
+  log("red", Critical)
+  log("bang", Warn, trace = true)
+  flushFile(stdout)
+
+  assert posix.dup2(3, 1) == 1
+  discard posix.close(3)
+  let captured = readFile($capPath)
+  assert captured.startsWith("\e[0m")
+  assert captured.find(" plain message\e[0m\n") >= 0
+  assert captured.find(" percent %s %d %\e[0m\n") >= 0
+  assert captured.find("\e[31m") >= 0
+  assert captured.find(" red\e[0m\n") >= 0
+  assert captured.find("\e[33m") >= 0
+  assert captured.find("001: 0x") >= 0
+  assert captured.find(" bang\n001: 0x") >= 0
+  assert captured.find("\n\n") < 0
+  discard tryRemoveFile(capPath)
+
+  # sdlCheck accepts success in both build modes
+  sdlCheck(true, "ok")
 
   SDL_Quit()
   if clipboardOk:

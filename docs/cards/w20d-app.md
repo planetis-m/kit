@@ -25,6 +25,7 @@ Rule 1a: every window/render/fx setter returns nothing (`setWindowTitle`, `setFu
    old → new table for your modules to *Names and modules (w20)* (one row
    per public name, so a reader can find where a KIT call went).
 6. In `types`: delete the `Uint24`/`Uint53` aliases and constants if nothing needs them, and replace the generic `rect`/`quat` constructors (KIT's casting macros) with `float32` parameters, as `vec2`/`vec3`/`vec4` already are.
+6c. `fx`'s built-in full-screen vertex shader (`FullQuadSpv`, a hand-written byte table) becomes `staticRead` of a `.spv` file kept next to `fx.nim` (write the bytes out once, identical).
 6b. Local `let`s that hold only a literal and name a fixed number (`let segs = 32` in `ddcore`/`ddgizmo`, `let w640 = 640` in `demo01_triangle`, and the like) become `const`.
 7. Where the contract leaves a choice to you, pick, and give the reason in
    the report.

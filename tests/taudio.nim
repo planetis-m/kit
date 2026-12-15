@@ -1,5 +1,5 @@
 import std/[assertions, syncio, dirs, paths, strutils]
-import kit/[types, audio, file]
+import kit/[types, audio]
 import kit/ffi/[al, sdl_core]
 
 {.feature: "assumeSync".}
@@ -53,8 +53,8 @@ proc main() {.raises.} =
   let stereoPath = tmp / path("taudio_stereo.wav")
   let missingPath = tmp / path("taudio_missing.wav")
   discard tryRemoveFile(missingPath)
-  assert file.write(monoPath, makeWav(1, 8000, 8000))
-  assert file.write(stereoPath, makeWav(2, 44100, 4410))
+  assert tryWriteFile($monoPath, makeWav(1, 8000, 8000))
+  assert tryWriteFile($stereoPath, makeWav(2, 44100, 4410))
 
   # durations: 8000 frames at 8000 Hz = 1000 ms; 4410 stereo frames at
   # 44100 Hz = 100 ms.

@@ -5,8 +5,9 @@ import kit/sdl
 proc demo(ev: Event) =
   if ev.init:
     let scale: float32 = 0.85
-    let w1280 = display.width(0)
-    let h800 = display.height(0)
+    let screen = displays()[0]
+    let w1280 = screen.width
+    let h800 = screen.height
     if not render.open(int(float32(w1280) * scale),
         int(float32(h800) * scale), area = scale):
       app.quit(-1)
@@ -33,7 +34,7 @@ proc demo(ev: Event) =
     ui.demo(true)
 
     if ui.button("this is a button"):
-      os.log("clicked")
+      log("clicked")
 
     imgui.finish()
 

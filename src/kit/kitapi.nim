@@ -2,12 +2,13 @@
 
 {.feature: "assumeSync".}
 
-import std/strutils
+import std/[monotimes, strutils, times]
 import kit/ffi/[al, net, sdl_core, sdl_video, ttf]
-import kit/clock
 import kit/window
 import kit/private/timing
 
+
+let startMono = getMonoTime()
 
 var loopThen: float64 = 0
 var loopAccumulator: float64 = 0
@@ -56,7 +57,7 @@ func stripFpsSuffix(title: string): string =
     result = title
 
 proc loop*(pumps: bool): bool =
-  let now = clock.seconds()
+  let now = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9
 
   # frame limiter/locker: targetfps [-1=adaptive] [0=off] [1=vsync] [>1=Nth capped]
   if timing.frequency > 1:

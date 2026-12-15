@@ -9,7 +9,7 @@ var filters = @["*"]
 
 proc demo(ev: Event) =
   for filter in filters:
-    let names = archive.dir(filter)
+    let names = titleFiles(filter)
     for name in names:
       echo $name
     echo &(names.len, " items")

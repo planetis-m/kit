@@ -5,20 +5,16 @@
 ## Raw bindings are not exported: a program that calls SDL imports
 ## `kit/sdl`, one that calls cimgui imports `kit/ffi/cimgui`.
 
-import kit/[types, color, endian, clock, random,
-  strings, thread, timer, trace, dialog, os, file]
-import kit/[archive, battery, clipboard, dll, folder, user, locale]
-import kit/[language, ease]
+import kit/[types, color, thread, timer, dialog, platform]
+import kit/[files, language, ease]
 import kit/audio
-import kit/[display, window, render, image, font, kitapi]
+import kit/[window, render, image, font, kitapi]
 import kit/input
 import kit/[app, imgui, ui, fx, dd]
 
-export types, color, endian, clock, random,
-  strings, thread, timer, trace, dialog, os, file
-export archive, battery, clipboard, dll, folder, user, locale
-export language, ease
+export types, color, thread, timer, dialog, platform
+export files, language, ease
 export audio
-export display, window, render, image, font, kitapi
+export window, render, image, font, kitapi
 export input
 export app, imgui, ui, fx, dd

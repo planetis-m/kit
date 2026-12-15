@@ -16,8 +16,9 @@ var counter = 0
 proc demo(ev: Event) =
   if ev.init:
     let scale: float32 = 0.80
-    if not render.open(int(float32(display.width(0)) * scale),
-        int(float32(display.height(0)) * scale), area = scale):
+    let screen = displays()[0]
+    if not render.open(int(float32(screen.width) * scale),
+        int(float32(screen.height) * scale), area = scale):
       app.quit(-1)
 
     imgui.open()

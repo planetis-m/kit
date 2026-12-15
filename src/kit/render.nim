@@ -7,7 +7,7 @@ import std/[colors, strutils]
 import std/paths
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
 import kit/private/sdllog
-import kit/[display, os, window]
+import kit/[platform, window]
 import kit/kitapi
 import kit/private/[sdlcheck, timing]
 
@@ -60,8 +60,11 @@ proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
       physical = 0.85
     if physical > 5:
       physical /= 100
-    let phyw = int(float32(display.width(0)) * physical)
-    let phyh = int(float32(display.height(0)) * physical)
+    let screens = displays()
+    let screenW = if screens.len > 0: screens[0].width else: 0
+    let screenH = if screens.len > 0: screens[0].height else: 0
+    let phyw = int(float32(screenW) * physical)
+    let phyh = int(float32(screenH) * physical)
     var win {.noinit.}: nil ptr SDL_Window
     var ren {.noinit.}: nil ptr SDL_Renderer
     let windowFlags =
@@ -87,7 +90,7 @@ proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
       let oneChar =
         if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
       let rendererName = $SDL_GetRendererName(ren)
-      os.log(&("Kit", oneChar, " (renderer=", rendererName,
+      log(&("Kit", oneChar, " (renderer=", rendererName,
         ", vsync=", int(vsyncValue), ", backends=", kitapi.backends(), ")"))
       result = true
 

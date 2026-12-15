@@ -6,7 +6,7 @@
 import std/tables
 import std/opt
 import std/paths
-import kit/file as kitfile
+from std/syncio import readFile
 
 {.feature: "assumeSync".}
 
@@ -49,7 +49,12 @@ proc stringAt(data: string; entry: Entry): Opt[string] =
 proc load*(file: Path): bool =
   # KIT clears the table before reading, so a failed load also empties it.
   lockit.clear()
-  let data = kitfile.read(file)
+  var data = ""
+  try:
+    data = readFile($file)
+  except ErrorCode as e:
+    discard e
+    data = ""
   if data.len >= 20:
     let magic = le32(data, 0)
     let revision = le32(data, 4)

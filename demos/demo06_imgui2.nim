@@ -24,10 +24,11 @@ proc demo(ev: Event) =
 
     # Hidden starts the window hidden; SDL_WINDOW_HIGH_PIXEL_DENSITY is not
     # passed, as in KIT's 06_imgui2.c.
-    let w1280 = int(float64(display.width(0)) * 0.85) # 1280
-    let h800 = int(float64(display.height(0)) * 0.85) # 800
+    let screen = displays()[0]
+    let w1280 = int(float64(screen.width) * 0.85) # 1280
+    let h800 = int(float64(screen.height) * 0.85) # 800
     if not render.open(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden}):
-      os.log(&("cannot create renderer: ", $SDL_GetError()))
+      log(&("cannot create renderer: ", $SDL_GetError()))
       app.quit(-1)
     hwnd = window.handle()
     renderer = render.handle()

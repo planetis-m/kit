@@ -43,19 +43,19 @@ proc loadFont*(files: openArray[Path]; size: float32;
     sdf = false): Font =
   if TTF_WasInit() == 0:
     if not TTF_Init():
-      dialog.fatal("cannot init ttf library")
+      fatal("cannot init ttf library")
   var handles: seq[nil ptr TTF_Font] = @[]
   for name in files:
     var file = $name
     let font = TTF_OpenFont(toCString(file), size)
     if font == nil:
-      dialog.fatal("cannot load truetype file")
+      fatal("cannot load truetype file")
     handles.add font
     if handles.len > 1:
       if not TTF_AddFallbackFont(handles[0], font):
-        dialog.fatal("")
+        fatal("")
   if handles.len == 0:
-    dialog.fatal("cannot load truetype file")
+    fatal("cannot load truetype file")
   let mainFont = handles[0]
   discard TTF_SetFontDirection(mainFont, TTF_DIRECTION_LTR)
   TTF_SetFontKerning(mainFont, true)

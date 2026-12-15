@@ -1,7 +1,10 @@
-import std/[syncio, math, paths, strutils, smartcli, times]
+import std/[syncio, math, monotimes, paths, strutils, smartcli]
+from std/os import sleep
 import kit
 
 {.feature: "assumeSync".}
+
+let startMono = getMonoTime()
 
 var audioFile = path("demos/art/tada.wav")
 
@@ -17,15 +20,15 @@ proc demo(ev: Event) =
   var source = newSpeaker(pos)
   source.play(sample)
 
-  var t = -clock.seconds()
+  var t = -float64(inNanoseconds(getMonoTime() - startMono)) / 1e9
 
   while source.playing:
-    pos.x = float32(sin(clock.seconds()) * 10)
-    pos.z = float32(cos(clock.seconds()) * 10)
+    pos.x = float32(sin(float64(inNanoseconds(getMonoTime() - startMono)) / 1e9) * 10)
+    pos.z = float32(cos(float64(inNanoseconds(getMonoTime() - startMono)) / 1e9) * 10)
     source.position = pos
-    clock.sleep(initDuration(milliseconds = 16))
+    sleep(16)
 
-  t += clock.seconds()
+  t += float64(inNanoseconds(getMonoTime() - startMono)) / 1e9
   var timeStr = formatFloat(t, ffDecimal, 2)
   while timeStr.len < 5:
     timeStr = " " & timeStr

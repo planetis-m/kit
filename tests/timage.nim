@@ -1,13 +1,13 @@
 import std/[assertions, paths, syncio]
 from std/os import getAppDir
 import kit/ffi/[sdl_core, sdl_video, vendor]
-import kit/[folder, image, render, types]
+import kit/[files, image, render, types]
 
 proc main() {.raises.} =
-  # image.loadImage prefixes paths with folder.install(), so pass the fixture
+  # image.loadImage prefixes paths with installDir(), so pass the fixture
   # path relative to the running executable's directory.
   let fixture = path(KitDir) / path("demos/art/tray.png")
-  let rel = relativePath(fixture, folder.install())
+  let rel = relativePath(fixture, installDir())
 
   var img = loadImage(rel)
   assert img.pixels != nil

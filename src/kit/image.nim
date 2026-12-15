@@ -8,7 +8,7 @@
 
 import std/paths
 import kit/ffi/[sdl_core, sdl_video, sdl_runtime, stb]
-import kit/[dialog, folder, render, types]
+import kit/[dialog, files, render, types]
 import kit/private/[sdlcheck, sdllog]
 
 type
@@ -17,7 +17,7 @@ type
     pixels*: nil pointer
 
 proc loadImage*(path: Path; channels = 0): Image =
-  let full = folder.install() / path
+  let full = installDir() / path
   var file = $full
   let cpath = toCString(file)
   var cw = cint(0)
@@ -193,7 +193,7 @@ proc captureWebcam*(camid: int): Texture =
       cameraInitTried = true
       if SDL_WasInit(SDL_INIT_CAMERA) == 0:
         if not SDL_Init(SDL_INIT_CAMERA):
-          dialog.fatal("Cannot init webcam")
+          fatal("Cannot init webcam")
 
     if id >= camDevices.len:
       setLen(camDevices, id + 1)

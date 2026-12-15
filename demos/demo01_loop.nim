@@ -4,9 +4,11 @@
 #
 # This code is public domain. Feel free to use it for any purpose!
 
-import std/[math, syncio]
+import std/[math, monotimes, syncio, times]
 import kit
 import kit/sdl
+
+let startMono = getMonoTime()
 
 proc demo(ev: Event) =
   if ev.init:
@@ -14,7 +16,7 @@ proc demo(ev: Event) =
       app.quit(-1)
   if ev.tick > 0:
     # choose the color for the frame we will draw, colors fade smoothly via sin() wave.
-    let now = clock.seconds() # time in seconds
+    let now = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9 # time in seconds
     let red = float32(0.5 + 0.5 * sin(now))
     let green = float32(0.5 + 0.5 * sin(now + PI * 2 / 3))
     let blue = float32(0.5 + 0.5 * sin(now + PI * 4 / 3))

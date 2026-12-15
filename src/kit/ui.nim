@@ -6,7 +6,7 @@
 import std/[colors, math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
 import kit/[imgui, input, types]
-import kit/dialog as kitdialog
+import kit/dialog
 
 const
   NegFltMin: float32 = -1.1754943508222875e-38
@@ -37,7 +37,7 @@ type
 proc allocCBuffer(n: int): ptr UncheckedArray[char] =
   let raw = alloc0(n)
   if raw == nil:
-    kitdialog.fatal("!Error: no memory enough.")
+    fatal("!Error: no memory enough.")
   else:
     result = cast[ptr UncheckedArray[char]](raw)
 
@@ -698,7 +698,7 @@ proc button*(label: string): bool =
 
 proc buttons*(labels: varargs[string]): int =
   if labels.len >= 16:
-    kitdialog.fatal("ui2_buttons() capacity exceeded")
+    fatal("ui2_buttons() capacity exceeded")
   inc ui2GlobalId
   igPushID_Int(cint(ui2GlobalId))
   var touched = 0
@@ -730,7 +730,7 @@ proc toolbar*(label: string; labels: varargs[string]): int =
     result = 0
   else:
     if labels.len >= 16:
-      kitdialog.fatal("ui2_toolbar() capacity exceeded")
+      fatal("ui2_toolbar() capacity exceeded")
     igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0)
     var icon = 0
     for i in 0 ..< labels.len:
@@ -746,7 +746,7 @@ proc radio*(label: string; selected: var int; labels: varargs[string]): int =
     result = 0
   else:
     if labels.len >= 16:
-      kitdialog.fatal("ui2_radio() capacity exceeded")
+      fatal("ui2_radio() capacity exceeded")
     igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0)
     var icon = 0
     for i in 0 ..< labels.len:

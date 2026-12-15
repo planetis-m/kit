@@ -4,10 +4,9 @@
 
 {.feature: "assumeSync".}
 
-import std/syncio
-import std/paths
+import std/[monotimes, paths, syncio, times]
 import kit/ffi/[cimgui, sdl_core, sdl_video]
-import kit/[app, clock, dialog, file, render, window]
+import kit/[app, dialog, render, window]
 
 type
   Shape {.pure.} = enum
@@ -25,11 +24,13 @@ var themeShape: Shape = Rounded
 var themeLight, themeBorders, themeCompact: bool = false
 var themeOnce = false
 
+let startMono = getMonoTime()
+
 proc notifyElapsedMs(): float64 {.cdecl.} =
-  result = clock.seconds() * 1000
+  result = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9 * 1000
 
 proc notifyOsDie(msg: SDL_ConstCString) {.cdecl.} =
-  dialog.fatal($cast[cstring](msg))
+  fatal($cast[cstring](msg))
 
 func vec4(r, g, b, a: float32): ImVec4 =
   result = ImVec4(x: r, y: g, z: b, w: a)
@@ -304,7 +305,12 @@ proc loadFont(slot: int; pt, brightness: float32; resource: Path;
       resource != path(""):
     cfg.FontDataOwnedByAtlas = false
     cfg.RasterizerMultiply = brightness
-    let data = file.read(resource)
+    var data = ""
+    try:
+      data = readFile($resource)
+    except ErrorCode as e:
+      discard e
+      data = ""
     if data.len > 0:
       fontBuffers.add data
       let last = fontBuffers.len - 1
@@ -336,7 +342,12 @@ proc loadFonts(): int =
     discard loadFont(0, 0, 0, path(""), nil)
 
   let iconSize: float32 = 23.5
-  let iconData = file.read(path("demos/res/MaterialSymbolsRounded_28pt-Regular.ttf"))
+  var iconData = ""
+  try:
+    iconData = readFile($path("demos/res/MaterialSymbolsRounded_28pt-Regular.ttf"))
+  except ErrorCode as e:
+    discard e
+    iconData = ""
   if iconData.len > 0:
     fontBuffers.add iconData
     let cfg = ImFontConfig_ImFontConfig()

@@ -19,18 +19,18 @@ proc demo(ev: Event) =
     if not render.open(1280, 720, area = 0.85):
       app.quit(-1)
 
-    os.log(&("Renderer backend: ", $SDL_GetRendererName(render.handle())))
+    log(&("Renderer backend: ", $SDL_GetRendererName(render.handle())))
 
     # ------------------------------------------------------------
     # DISABLE VSYNC
     # ------------------------------------------------------------
     if not SDL_SetRenderVSync(render.handle(), 0):
-      os.log(&("SDL_SetRenderVSync failed: ", $SDL_GetError()))
+      log(&("SDL_SetRenderVSync failed: ", $SDL_GetError()))
 
     if SDL_GetRenderVSync(render.handle(), addr vsync):
-      os.log(&("Current vsync setting: ", int(vsync)))
+      log(&("Current vsync setting: ", int(vsync)))
     else:
-      os.log(&("SDL_GetRenderVSync failed: ", $SDL_GetError()))
+      log(&("SDL_GetRenderVSync failed: ", $SDL_GetError()))
 
     lastCounter = getMonoTime().ticks
 
@@ -55,9 +55,9 @@ proc demo(ev: Event) =
           let newValue: int32 = if current != 0: 0 else: 1
 
           if not SDL_SetRenderVSync(render.handle(), newValue):
-            os.log(&("Failed to set vsync: ", $SDL_GetError()))
+            log(&("Failed to set vsync: ", $SDL_GetError()))
           else:
-            os.log(&("VSync changed to: ", int(newValue)))
+            log(&("VSync changed to: ", int(newValue)))
 
       # F toggles fullscreen
       if event.key.key == SDLK_F:
@@ -68,9 +68,9 @@ proc demo(ev: Event) =
         discard SDL_SetWindowFullscreen(window.handle(), not fullscreen)
 
         if fullscreen:
-          os.log("Fullscreen: OFF")
+          log("Fullscreen: OFF")
         else:
-          os.log("Fullscreen: ON")
+          log("Fullscreen: ON")
 
   # --------------------------------------------------------
   # TIMING
@@ -89,7 +89,7 @@ proc demo(ev: Event) =
     if timerSec >= 1:
       let fps = float64(frames) / timerSec
 
-      os.log(&("FPS: ", formatFloat(fps, ffDecimal, 2)))
+      log(&("FPS: ", formatFloat(fps, ffDecimal, 2)))
 
       timerSec = 0
       frames = 0

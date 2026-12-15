@@ -1,6 +1,6 @@
 # Nimony twin of tools/kitref/probe.c. Prints the same `name<TAB>value` lines.
-import std/[strutils, syncio]
-import kit/[color, strings, endian, ease]
+import std/[bitops, strutils, syncio]
+import kit/[color, ease]
 
 proc putStr(name, value: string) =
   echo &(name, "\t", value)
@@ -66,19 +66,6 @@ proc probeHex(s: string) =
     discard e
   putU32(&("color.hex(", s, ")"), legacyPack(c))
 
-proc probeMatch(insensitive: bool; s, pat: string) =
-  let name =
-    if insensitive:
-      &("strings.match(\"", s, "\",\"", pat, "\",true)")
-    else:
-      &("strings.match(\"", s, "\",\"", pat, "\")")
-  putBool(name, strings.match(s, pat, ignoreCase = insensitive))
-
-# strings.count was deleted in w11 (use std/strutils.count); no differential case.
-
-proc probeHash(s: string) =
-  putU64(&("strings.fnv1a(\"", s, "\")"), strings.fnv1a(s))
-
 proc probeColorQueries() =
   probeHex("#abc")
   probeHex("#abcd")
@@ -136,36 +123,26 @@ proc probeColorGrid() =
   putU32("color.rgba(255,128,0,0)", legacyPack(rgba(r255, g128, b0, 0)))
   putU32("color.rgba(255,128,0,255)", legacyPack(rgba(r255, g128, b0, 255)))
 
-proc probeStrings() =
-  let ss = ["", "", "", "abc", "abc", "a.c", "abc", "abc", "abc",
-            "abc", "abc", "ab", "abc", "abc", "abc", "abc", "AbC",
-            "AbC", "a.c", "aXc", "abc", "abc"]
-  let ps = ["*", "", "?", "abc", "a?c", "a?c", "a*c", "*", "*b*",
-            "a**c", "ab", "abc", "a?d", "a*d", "abc*", "*abc", "abc",
-            "a?c", "a.c", "a.c", "A*C", "a.c"]
-  for i in 0 ..< ss.len:
-    probeMatch(false, ss[i], ps[i])
-    probeMatch(true, ss[i], ps[i])
-
-  probeHash("")
-  probeHash("a")
-  probeHash("hello")
-  probeHash("KIT")
-  probeHash("#rgb")
-
 proc probeEndian() =
-  putBool("endian.big", endian.big())
-  putBool("endian.little", endian.little())
-  # The port exposes overloaded swapBytes instead of KIT's swap16/32/64/swapf.
+  when defined(bigEndian):
+    putBool("endian.big", true)
+    putBool("endian.little", false)
+  else:
+    putBool("endian.big", false)
+    putBool("endian.little", true)
+  # `endian` is gone: std/bitops byteSwap covers the integer swaps.
   putU32("endian.swapBytes(0x1234)",
-    uint32(endian.swapBytes(0x1234'u16)))
+    uint32(byteSwap(0x1234'u16)))
   putU32("endian.swapBytes(0x12345678)",
-    endian.swapBytes(0x12345678'u32))
+    byteSwap(0x12345678'u32))
   putU64("endian.swapBytes(0x0102030405060708)",
-    endian.swapBytes(0x0102030405060708'u64))
-  putFloat("endian.swapBytes(1)", endian.swapBytes(1'f32))
-  putFloat("endian.swapBytes(0)", endian.swapBytes(0'f32))
-  putFloat("endian.swapBytes(-2.5)", endian.swapBytes(-2.5'f32))
+    byteSwap(0x0102030405060708'u64))
+  putFloat("endian.swapBytes(1)",
+    cast[float32](byteSwap(cast[uint32](1'f32))))
+  putFloat("endian.swapBytes(0)",
+    cast[float32](byteSwap(cast[uint32](0'f32))))
+  putFloat("endian.swapBytes(-2.5)",
+    cast[float32](byteSwap(cast[uint32](-2.5'f32))))
 
 proc probeEase() =
   let curves: array[34, tuple[name: string, fn: Ease]] = [
@@ -193,6 +170,5 @@ proc probeEase() =
 
 probeColorQueries()
 probeColorGrid()
-probeStrings()
 probeEndian()
 probeEase()

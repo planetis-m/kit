@@ -1,20 +1,16 @@
-## KIT's dialog service: message boxes, prompts and async file dialogs.
+## KIT's dialog service: message boxes, prompts and fatal/alert dialogs.
+## File pickers live in `files`.
 
 import std/syncio
-import std/paths
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
-import kit/trace
+import kit/private/trace
 
 type
   Severity* {.pure.} = enum
     Error = 0x10
     Warning = 0x20
     Info = 0x40
-
-  FileSlot* = ref object
-    path*: Path
-    done*: bool
 
 proc prompt*(title, message: string; labels: openArray[string];
     severity = Info; callstack = false): int =
@@ -53,35 +49,10 @@ proc prompt*(title, message: string; labels: openArray[string];
     if ok and buttonId > 0:
       result = int(buttonId)
 
-proc alert*(msg: string) =
+proc showAlert*(msg: string) =
   discard prompt("Alert", msg, ["Ok"], Warning)
 
 proc fatal*(msg: string) {.noreturn.} =
   writeLine(stderr, msg)
   discard prompt("Fatal", msg, ["Ok"], Error, callstack = true)
   quit(1)
-
-proc dialogCallback(userdata: pointer; filelist: SDL_DialogFileList;
-    filter: cint) {.cdecl.} =
-  discard filter
-  # KIT's SDL dialog callback runs on SDL's dialog thread and writes through
-  # the same userdata pointer.
-  let slot = cast[FileSlot](userdata)
-  slot.path = path("")
-  if filelist != nil:
-    let files = cast[ptr UncheckedArray[ptr cchar]](filelist)
-    slot.path = path($cast[cstring](files[0]))
-  # Set done last: the callback runs on SDL's dialog thread, so another thread
-  # checking done must see the selected path already published.
-  slot.done = true
-
-proc openFile*(slot: FileSlot) =
-  SDL_ShowOpenFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0,
-    nil, false)
-
-proc saveFile*(slot: FileSlot) =
-  SDL_ShowSaveFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0,
-    nil)
-
-proc openFolder*(slot: FileSlot) =
-  SDL_ShowOpenFolderDialog(dialogCallback, cast[pointer](slot), nil, nil, false)

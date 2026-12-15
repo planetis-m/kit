@@ -202,7 +202,7 @@ proc demo(ev: Event) =
   SDL_DestroySurface(text)
 
   # KIT reads text->h after freeing the surface; the port keeps textH above.
-  os.log(&("Font is generally ",
+  log(&("Font is generally ",
     int(TTF_GetFontHeight(handle(myfont))), " big, and string is ",
     textH, " big"))
 
@@ -221,7 +221,7 @@ proc demo(ev: Event) =
 
   let error = $SDL_GetError()
   if error.len > 0:
-    os.log(&("Error(s) found: ", error))
+    log(&("Error(s) found: ", error))
 
   SDL_DestroyTexture(scene.messageTex)
   TTF_DestroyText(scene.caption)

@@ -5,6 +5,7 @@
 
 import std/algorithm
 import std/envvars
+import std/os as stdos
 import std/paths
 import std/exitprocs
 import std/strutils
@@ -12,7 +13,7 @@ import std/syncio as io
 import std/posix/posix as posix
 import kit/ffi/[sdl_core, sdl_video]
 import kit/private/sdllog
-import kit/[dialog, display, file, kitapi, os, render, window]
+import kit/[dialog, kitapi, platform, render, window]
 import kit/private/inputstate
 import kit/private/sdlcheck
 
@@ -215,7 +216,7 @@ proc applyHints(hints: string) =
           sdlCheck(SDL_SetAppMetadataProperty(toCString(propName),
             toCString(propValue)), "SDL_SetAppMetadataProperty(name, value)")
         else:
-          dialog.alert(&("Unknown hint/prop provided: `", name, "`=`", value, "`"))
+          showAlert(&("Unknown hint/prop provided: `", name, "`=`", value, "`"))
       if i < n:
         inc i
       else:
@@ -263,7 +264,8 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
   if iterateCounter == 0 and entryActive:
     # KIT divides by fmod(display.hz(0), 10), which is zero on 60/120 Hz
     # displays; the step covers the ten frames since the previous one.
-    let hz = display.hz(0)
+    let screens = displays()
+    let hz = if screens.len > 0: screens[0].hz else: 0
     let stepTime: float32 = if hz > 0: 10 / hz else: 1 / 6
     var stepEvent = default(Event)
     stepEvent.frame = event.frame
@@ -300,7 +302,7 @@ proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
       var saved = false
       while i < 999 and not saved:
         let url = screenshotUrl(i)
-        if not file.exists(url):
+        if not stdos.fileExists($url):
           discard render.save(url)
           saved = true
         inc i
@@ -340,7 +342,7 @@ proc run*(hints = ""; entry = -1): int =
       applyHints(hints)
       if SDL_WasInit(SDL_INIT_VIDEO) == 0:
         if not SDL_Init(SDL_INIT_VIDEO):
-          dialog.fatal(&("Couldn't initialize SDL: ", $SDL_GetError()))
+          fatal(&("Couldn't initialize SDL: ", $SDL_GetError()))
       result = int(SDL_EnterAppMainCallbacks(cmdCount, cast[SDL_Argv](cmdLine),
         appInit, appIterate, appEventCallback, appQuitCallback))
       if exitCode != 0:
@@ -348,7 +350,7 @@ proc run*(hints = ""; entry = -1): int =
 
 proc quit*(rc: int) =
   if rc != 0:
-    os.log($SDL_GetError())
+    log($SDL_GetError())
   exitCode = rc
   # GAP: KIT's fflush(0) flushes every open C stdio stream; Nimony's std/syncio
   # has no process-wide flush, so only the standard streams are flushed.

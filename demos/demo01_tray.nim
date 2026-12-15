@@ -62,7 +62,7 @@ proc demo(ev: Event) =
     SDL_SetTrayEntryCallback(subItem1, onTrayToggle, nil)
     SDL_SetTrayEntryCallback(subItem2, onTrayToggle, nil)
 
-    dialog.alert("A tray icon was placed in the system taskbar")
+    showAlert("A tray icon was placed in the system taskbar")
 
   # event handler
   let emitPtr = ev.emit

@@ -38,7 +38,7 @@ proc alOpen(): bool =
       result = true
 
 if not alOpen():
-  dialog.fatal("cannot init audio")
+  fatal("cannot init audio")
 
 type
   DecodedAudio = object

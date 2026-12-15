@@ -37,21 +37,6 @@ static void probe_hex(const char *s) {
     probe_u32(name, color.hex(buf));
 }
 
-static void probe_match(int insensitive, const char *s, const char *pat) {
-    char name[256] = {0};
-    SDL_snprintf(name, sizeof name, "strings.match(\"%s\",\"%s\"%s)", s, pat,
-                 insensitive ? ",true" : "");
-    probe_int(name, insensitive ? string.matchi(s, pat) : string.match(s, pat));
-}
-
-/* strings.count was deleted in w11 (use std/strutils.count); no differential case. */
-
-static void probe_hash(const char *s) {
-    char name[256] = {0};
-    SDL_snprintf(name, sizeof name, "strings.fnv1a(\"%s\")", s);
-    probe_u64(name, string.hash(s));
-}
-
 static void probe_color_queries(void) {
     probe_hex("#abc");
     probe_hex("#abcd");
@@ -109,29 +94,6 @@ static void probe_color_grid(void) {
     probe_u32("color.rgba(255,128,0,255)", color.rgba(255.f, 128.f, 0.f, 255.f));
 }
 
-static void probe_strings(void) {
-    struct { const char *s, *pat; } cases[] = {
-        { "", "*" }, { "", "" }, { "", "?" },
-        { "abc", "abc" }, { "abc", "a?c" }, { "a.c", "a?c" },
-        { "abc", "a*c" }, { "abc", "*" }, { "abc", "*b*" },
-        { "abc", "a**c" }, { "abc", "ab" }, { "ab", "abc" },
-        { "abc", "a?d" }, { "abc", "a*d" }, { "abc", "abc*" },
-        { "abc", "*abc" }, { "AbC", "abc" }, { "AbC", "a?c" },
-        { "a.c", "a.c" }, { "aXc", "a.c" }, { "abc", "A*C" },
-        { "abc", "a.c" },
-    };
-    for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
-        probe_match(0, cases[i].s, cases[i].pat);
-        probe_match(1, cases[i].s, cases[i].pat);
-    }
-
-    probe_hash("");
-    probe_hash("a");
-    probe_hash("hello");
-    probe_hash("KIT");
-    probe_hash("#rgb");
-}
-
 static void probe_endian(void) {
     probe_bool("endian.big", endian.big());
     probe_bool("endian.little", endian.little());
@@ -170,7 +132,6 @@ int main(int argc, char **argv) {
     (void)argv;
     probe_color_queries();
     probe_color_grid();
-    probe_strings();
     probe_endian();
     probe_ease();
     /* KIT registers an atexit ANSI reset; skip it so output is only probe lines. */

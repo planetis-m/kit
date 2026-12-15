@@ -143,8 +143,9 @@ proc visualize() =
 
 proc demo(ev: Event) =
   if ev.init:
-    let w = int(float64(display.width(0)) * 0.85)
-    let h = int(float64(display.height(0)) * 0.85)
+    let screen = displays()[0]
+    let w = int(float64(screen.width) * 0.85)
+    let h = int(float64(screen.height) * 0.85)
     let flags = SDL_WINDOW_BORDERLESS or SDL_WINDOW_RESIZABLE
 
     var win: nil ptr SDL_Window = nil

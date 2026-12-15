@@ -1,6 +1,6 @@
-import std/[assertions, colors, dirs, strutils, syncio, times]
+import std/[assertions, colors, dirs, os, strutils, syncio, times]
 import kit/ffi/[sdl_core, sdl_video, vendor]
-import kit/[file, kitapi, render, clock, types, window]
+import kit/[kitapi, render, types, window]
 
 try:
   createDir(path("nimcache/w1-graphics/tmp"))
@@ -115,7 +115,7 @@ block frame_loop:
   assert window.title().find(" fps") >= 0
 
   # A second FPS window still keeps the title format after a rewrite.
-  clock.sleep(initDuration(milliseconds = 520))
+  sleep(520)
   render.clear(rgb(0x66, 0x55, 0x44))
   render.present()
   assert kitapi.loop(true)
@@ -125,12 +125,12 @@ block frame_loop:
 
   # A title containing " |" keeps its text when the FPS suffix is written.
   discard window.title("App | Window")
-  clock.sleep(initDuration(milliseconds = 520))
+  sleep(520)
   assert kitapi.loop(true)
   let piped = window.title()
   assert piped.startsWith("App | Window | ")
   assert piped.endsWith(" fps")
-  clock.sleep(initDuration(milliseconds = 520))
+  sleep(520)
   assert kitapi.loop(true)
   let pipedAgain = window.title()
   assert pipedAgain.startsWith("App | Window | ")
@@ -196,16 +196,20 @@ block render_save:
   render.present()
   let dir = path("nimcache/w1-graphics/tmp")
   let pngPath = dir / path("twindow.png")
-  discard file.write(pngPath, "")
-  assert file.exists(pngPath)
-  assert file.size(pngPath) == 0
-  assert render.save(pngPath)
-  assert file.exists(pngPath)
-  assert file.size(pngPath) > 0
-  let png = file.read(pngPath)
-  assert png.len >= 8
-  assert ord(png[0]) == 0x89 and png[1] == 'P' and png[2] == 'N' and
-    png[3] == 'G'
+  discard tryWriteFile($pngPath, "")
+  assert fileExists($pngPath)
+  try:
+    assert getFileSize($pngPath) == 0
+    assert render.save(pngPath)
+    assert fileExists($pngPath)
+    assert getFileSize($pngPath) > 0
+    let png = readFile($pngPath)
+    assert png.len >= 8
+    assert ord(png[0]) == 0x89 and png[1] == 'P' and png[2] == 'N' and
+      png[3] == 'G'
+  except ErrorCode as e:
+    discard e
+    quit "FAILURE: twindow"
   let badPath = dir / path("no_such_dir") / path("out.png")
   assert not render.save(badPath)
 
