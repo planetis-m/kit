@@ -623,6 +623,26 @@ returning `Color`, and the palette. Byte order changes only where a color
 is handed to C as a packed integer (ImGui's `ImU32`, pixel buffers): convert
 there, in one place per boundary.
 
+**1c. One vector family.** `Vec2`, `Vec3`, `Vec4` (plain consecutive
+`float32` fields, `avoidtemps` plugin, inline operators; w16/w19) move from
+`ddcore` to `types` and are the only float vectors in the API. KIT's
+`Float2`/`Float3`/`Float4` (C unions with `xy`/`rg`/`wh` aliases, a C
+convenience) and the generic `float2(...)` constructors are deleted;
+`vec2(x, y)` etc. take `float32`. Where:
+
+| Where | Before | After |
+|---|---|---|
+| `audio`: `newSpeaker(position)`, speaker `position=`/`velocity=`/`direction=`, `setListenerPosition`/`Velocity`/`Orientation` | `array[3, float32]` | `Vec3` |
+| `fx.uniform`/`setUniform` | `array[4, float32]` | `Vec4` |
+| `ui.float2/3/4` and `ui.vec2/3/4` | two widget sets on `var array[N, float32]` | one set on `var Vec2/Vec3/Vec4` (pick the names; say why) |
+| `ui.color3f`/`color4f` | float colour arrays | deleted if `color3`/`color4` on `Color` cover the use; else say why they stay |
+| `display.workarea` | `Float4` | `Rect` |
+| window position and size | `Float2` | `tuple[x, y: int]` / `tuple[w, h: int]` (pixels) |
+| `mesh`, `sprite` demos, `Int2` users | `Float2`/`Float4` | `Vec2`/`Vec4`; `Int2` stays only if something needs integer pairs |
+
+`Quat` and `Rect` stay. Mouse and touch positions become `Vec2` in the
+input card.
+
 **2. The window is global, named like raylib.** KIT has one window, so
 there is no `Window` value. Names are full verb phrases:
 `openWindow(w, h; area; flags)`, `windowTitle()`/`setWindowTitle(s)`,
