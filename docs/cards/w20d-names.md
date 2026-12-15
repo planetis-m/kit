@@ -22,7 +22,9 @@ the modules you change. Then the skills `nimony-porting`, `nim-style-guide`,
    (rule 1a); callers that used an echoed value call the getter.
 3. Modules: `app`, `window`, `render`, `timer` stay separate modules (no
    merge). Other modules stay as they are now.
-4. `app`: `quitApp(ok = true)` (rule 2), `runApp`, `reloadApp`. `Event`
+4. `app`: `quitApp(code)` called with `QuitSuccess`/`QuitFailure` from
+   `std/syncio` (no new constants; KIT's `-1` becomes `QuitFailure`),
+   `runApp`, `reloadApp`. `Event`
    keeps its fields and its `EventKind` enum; build each event in one
    object constructor (`event = Event(frame: event.frame + 1, tick: delta())`),
    never `default(Event)` plus assignments. Demos test `ev.kind == Quit`

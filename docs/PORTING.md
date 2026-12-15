@@ -666,9 +666,9 @@ name in this section and in the w20a–c tables).** No bare short names
 - Where the KIT word is unclear alone, keep its meaning and pick the
   plainest noun; say which in the report.
 
-App: `runApp(entry, name): int`, `quitApp(ok = true)` (KIT only ever exits
-with 0 or -1; `ok = false` logs the SDL error and exits -1, as KIT's
-`quit(-1)` did; `app.quit` collided with `system.quit`), `reloadApp()`, the `event` variable. `Event` keeps its
+App: `runApp(entry, name): int`, `quitApp(code)` with `std/syncio`'s
+`QuitSuccess`/`QuitFailure` (KIT only ever used 0 and -1; a non-zero
+code logs the SDL error as before; `app.quit` collided with `system.quit`), `reloadApp()`, the `event` variable. `Event` keeps its
 fields and its own `EventKind` enum; demos test `ev.kind == Quit` and use
 `ev.emit` only to read event data.
 
