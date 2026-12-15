@@ -541,15 +541,48 @@ to keep strings in our API.
 
 ## Vector follow-up (w19)
 
-- Every vector operator and vector proc in `ddcore` and `types` is
-  `{.inline.}` (the benchmark in `bench/` measured 2–3x on chains and
-  `normalize` from this alone).
-- `normalize(v)` divides by the length and makes no promise for a zero
-  vector (as `std/vectors`). `safeNormalize(v, fallback: Vec3;
-  threshold: float32): Vec3` returns `fallback` when the length is below
-  `threshold`. KIT's silent `(0, 1, 0)` becomes an explicit
-  `safeNormalize(v, vec3(0, 1, 0), 1e-8)` only where a zero vector can
-  really reach the call; elsewhere plain `normalize`.
+- Every vector operator and vector proc is `{.inline.}`: in `ddcore`,
+  `vec3`, every `Vec3`/`Vec4` operator (`+= -= *= /=`, `+ -`, scalar and
+  vector `*` or `/` where declared, unary `-`), `dot`, `cross`, `length`,
+  `normalize`, `safeNormalize`, `Mat4 * Vec4` and `Mat4 * Mat4`
+  (`Vec2` has no operators or vector procs); in `types`, every `Float2` and
+  `Float4` operator, including `Float4`'s vector `/` and `/=`. The benchmark
+  in `bench/` dropped 2–3x on chains, `normalize`, `lerp` and `mouse_ray`,
+  and now ties `std/vectors` within noise on all nine kernels.
+- `normalize(v)` is component-wise `v / length(v)` shaped as `a / length(a)`
+  and makes no promise for a zero vector (as `std/vectors`); it no longer
+  returns KIT's `(0, 1, 0)`. `safeNormalize(v, fallback: Vec3;
+  threshold: float32): Vec3` returns `fallback` when `length(v) <
+  threshold`, else `v / length(v)` (also `{.inline.}`).
+- Every `normalize` call was reviewed. Caller-input and geometry calls that
+  can see a zero or near-zero vector use
+  `safeNormalize(v, vec3(0, 1, 0), 1e-8)` (KIT's old fallback), except the
+  `ddgizmo` mouse ray, whose fallback is the already-normalized camera
+  forward `fwd`. Converted: `ddcore` `lookAt` (forward and right), `depth`,
+  `circle` normal, `cone`/`capsule` axes, `ray` direction, `label3d`
+  forward/right, `prism` normal, `aabbCorners` edge, `camera`
+  forward/right/up, `boid` direction, `diamond` up and right;
+  `ddgizmo` mouse ray forward/right/ray, `worldToScreen` forward/right,
+  `gizmoThickLine` perpendicular, `gizmoRotRing` right/camera forward/mid
+  direction, `pickPlaneQuad` normal, translate and translate-2D camera
+  forward/right, rotate `pick.rotAxis` right, rotate hover view normal,
+  `rotate` draw view normal; `demo11_dd` View rotation axis.
+- Kept plain `normalize`: geometry proved non-zero — `ddcore` `silhouette`
+  and `silhouetteHalf` (non-parallel `wu`, unit `vd`), `cone`/`capsule`/
+  `prism` ring bases (unit axis/normal and non-parallel `refVec`),
+  `orientedRing` (caller `positionDir` checks `length(dir) > 1e-4`),
+  `boid` `rt` (cross checked `< 0.001` or the vertical branch), `diamond`
+  forward (normalized before `* size`); `ddgizmo` rotate-hover `right2`
+  (unit `viewN2` and non-parallel `ref2`); `tests/tddgizmo` helpers (fixed
+  non-zero camera and axes); `bench` kernels (deterministic non-zero
+  inputs).
+- `tests/tddcore` and `tests/tddgizmo` float comparisons use closeness
+  (relative `1e-5`, absolute `1e-6` near zero) because `normalize` now
+  divides instead of multiplying by the reciprocal; measured worst
+  differences: `tddcore` max abs `9.54e-7`, max rel `7.91e-6`; `tddgizmo`
+  deltas max abs `2.86e-6`, max rel `1.36e-4` at small values (covered by
+  the `1e-6` absolute arm). Pixel comparisons were re-measured: zero
+  differing bytes in both test suites, so they stay exact.
 
 ## Names and modules (w20)
 
@@ -662,7 +695,7 @@ type
 const Uint24Max: Uint24; Uint53Max: Uint53
 proc int2(x, y: SomeNumber): Int2   # likewise float2, float3, float4, rect, quat
 # Float2 and Float4 arithmetic (avoidtemps; in-place first, binary as
-# result = a; result op= b):
+# result = a; result op= b; all operators are {.inline.} (w19)):
 proc `+=`(a: var Float2; b: Float2);  proc `-=`(a: var Float2; b: Float2)
 proc `*=`(a: var Float2; s: float32);  proc `/=`(a: var Float2; s: float32)
 proc `+`(a, b: Float2): Float2;  proc `-`(a, b: Float2): Float2
@@ -1059,12 +1092,22 @@ Mapping rules for `dd3d.h` (both owners):
   `updateTranslate(g: var GizmoDesc; inp: GizmoInput): GizmoDelta`
   (also `updateTranslate2D`, `updateRotate`, `updateRotate2D`,
   `updateScale`).
-- Math types and helpers (w16): `Vec2`, `Vec3`, `Vec4` carry
+- Math types and helpers (w16/w19): `Vec2`, `Vec3`, `Vec4` carry
   `{.plugin: "std/deps/avoidtemps".}` and operators; `dd3` → `vec3`,
-  `dot3`/`cross3`/`len3`/`norm3` → `dot`/`cross`/`length`/`normalize`,
+  `dot3`/`cross3`/`len3`/`norm3` → `dot`/`cross`/`length`/`normalize`
+  plus `safeNormalize(v, fallback: Vec3; threshold: float32): Vec3`,
   `add3`/`sub3`/`scale3` → `+`/`-`/`*` (in-place `+= -= *= /=`, unary `-`),
   `m4Mul`/`m4MulVec4` → `*`, `m4Identity` → `Mat4Identity` (const),
-  `m4Lookat`/`m4Perspective` → `lookAt`/`perspective`.
+  `m4Lookat`/`m4Perspective` → `lookAt`/`perspective`. Every vector
+  operator and `vec3`/`dot`/`cross`/`length`/`normalize`/`safeNormalize`/
+  both `Mat4 *` overloads are `{.inline.}` (w19). `normalize(v)` is
+  component-wise `v / length(v)` and returns NaN/Inf on zero (no KIT
+  fallback); `safeNormalize` returns `fallback` when `length(v) <
+  threshold`. `ddcore`, `ddgizmo` and `demo11_dd` call `safeNormalize(…,
+  vec3(0, 1, 0), 1e-8)` wherever caller input or geometry can be zero
+  (camera forward/right, parallel crosses, coincident points, zero
+  axes/normals/size; the `ddgizmo` mouse ray falls back to `fwd`);
+  provably non-zero geometry and fixed test cameras keep `normalize`.
 - Types drop `dd_` and `_t`, PascalCase: `dd_vec3` → `Vec3`, `dd_mat4` →
   `Mat4`, `dd_rgba` → `Rgba` (an alias of `SDL_Color`), `dd_camera_t` →
   `Camera`, `dd_style`, `dd_depthFade`, `dd_stats`, `dd_context`,
