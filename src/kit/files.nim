@@ -15,7 +15,6 @@ export appdirs
 
 proc userFolder(folder: SDL_Folder): Path =
   result = path($SDL_GetUserFolder(folder))
-  result.normalizePathEnd(trailingSep = false)
 
 proc desktopDir*(): Path =
   result = userFolder(SDL_FOLDER_DESKTOP)
@@ -51,7 +50,6 @@ proc installDir*(): Path =
   # GAP: std/os getAppDir returns a string path, because it has no Path
   # result yet; see docs/bugs/std-path-overloads.md.
   result = path(stdos.getAppDir())
-  result.normalizePathEnd(trailingSep = false)
 
 proc storageDir*(company, appname: string): Path =
   var company = company
@@ -59,7 +57,6 @@ proc storageDir*(company, appname: string): Path =
   let pref = SDL_GetPrefPath(toCString(company), toCString(appname))
   result = path($cast[cstring](pref))
   SDL_free(pref)
-  result.normalizePathEnd(trailingSep = false)
 
 var storage: StoragePtr = nil
 

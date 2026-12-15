@@ -4,9 +4,9 @@ import kit/[files]
 import kit/ffi/sdl_core
 
 proc checkFolder(p: Path) =
-  let name = $p
-  if name.len > 0:
-    assert name[name.len - 1] != '/'
+  if $p != "":
+    let joined = $(p / path("x"))
+    assert joined.endsWith("/x") and "//" notin joined
 
 proc archiveCleanup(base: Path) {.raises.} =
   discard tryRemoveFile(base / path("kitplatform_A.txt"))
