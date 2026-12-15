@@ -140,6 +140,11 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   `1`/`0`. An integer stays an integer only when it counts, sizes or
   indexes something. Where the value crosses into C, the enum's ordinals
   equal the C constants. *Enums and bools (w12)* lists the known sites.
+- A proc with more than three or four optional parameters, or several of
+  the same type in a row, takes an options object with defaults
+  (`proc open(…; options = WindowOptions())`), so calls name what they set.
+  Fewer stay plain parameters: `os.log(msg, Error)` beats
+  `os.log(msg, LogOptions(level: Error))`.
 - Callers that also need `std/os` or `std/random` import them
   with `as` (`import std/os as stdos`).
 
@@ -483,7 +488,8 @@ proc openFile(slot: FileSlot);  proc saveFile(slot: FileSlot);  proc openFolder(
 # os  (KIT's arg/argc/argv are not ported: see *Command line*)
 proc memory(): int;  proc storage(): int;  proc name(): string
 proc browse(url: string);  proc beep()
-proc log(msg: string)                   # callers format with `&`; KIT colour bytes \1..\7 and '!' kept
+type LogLevel {.pure.} = enum Trace = 1, Verbose, Debug, Info, Warn, Error, Critical  # = SDL_LogPriority
+proc log(msg: string; level = LogLevel.Info; trace = false)  # KIT's \1..\7 colour bytes and '!' prefix are parameters
 # file
 proc read(url: string): string          # "" on failure (KIT: NULL, len 0)
 proc write(url: string; data: string): bool

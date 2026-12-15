@@ -9,7 +9,7 @@ import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/clock
 import kit/thread
-import kit/trace
+import kit/trace as stacktrace
 import kit/private/sdlcheck
 
 proc memory*(): int =
@@ -42,8 +42,16 @@ proc beep*() =
   if not beeped:
     write(stdout, '\x7')
 
-const AnsiColors: array[8, int] = [0, 34, 31, 35, 32, 36, 33, 0]
-const HexDigits = "0123456789abcdef"
+type
+  LogLevel* {.pure.} = enum  ## ordinals = SDL_LogPriority
+    Trace = 1, Verbose, Debug, Info, Warn, Error, Critical
+
+const
+  HexDigits = "0123456789abcdef"
+  # KIT's colour for each priority (kit.c os_log/os_logger).
+  LevelColors: array[LogLevel, int] = [
+    Trace: 32, Verbose: 34, Debug: 36, Info: 0, Warn: 33, Error: 35,
+    Critical: 31]
 
 func ansiEscape(code: int): string =
   result = "\e["
@@ -76,66 +84,39 @@ func formatTimestamp(clk: float64): string =
 
 proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
     message: SDL_ConstCString) {.cdecl.} =
+  # Installed as SDL's log output by the first `log` call, as KIT does, so
+  # every SDL log line from then on is printed this way.
   discard userdata
   discard category
-  discard priority
-  let raw = $cast[cstring](message)
-  # KIT calls elapsed.ss() from the SDL log callback thread.
-  let clk = clock.seconds()
-  var span = 0
-  while span < raw.len and raw[span] >= '\1' and raw[span] <= '\7':
-    inc span
-  var def = 7
-  if span > 0:
-    def = ord(raw[span - 1])
-  var line = ""
-  line.add ansiEscape(AnsiColors[def])
-  var pos = span
-  if pos < raw.len and raw[pos] == '!':
-    line.add trace(16)
-    line.add "\e[6m"
-    inc pos
+  let level =
+    if priority >= uint32(ord(LogLevel.Trace)) and
+        priority <= uint32(ord(LogLevel.Critical)):
+      LogLevel(priority)
+    else:
+      LogLevel.Info
+  var line = ansiEscape(LevelColors[level])
   line.add hex4(thread.self() and 0xFFFF)
   line.add ' '
-  line.add formatTimestamp(clk)
+  line.add formatTimestamp(clock.seconds())
   line.add ' '
-  var i = pos
-  while i < raw.len:
-    let c = raw[i]
-    if c >= '\1' and c <= '\7':
-      line.add ansiEscape(AnsiColors[ord(c)])
-    else:
-      line.add c
-    inc i
-  line.add ansiEscape(AnsiColors[7])
+  line.add $cast[cstring](message)
+  line.add ansiEscape(LevelColors[Info])
   line.add '\n'
   write(stdout, line)
 
-const LogPriorities: array[8, SDL_LogPriority] = [
-  SDL_LOG_PRIORITY_INVALID,
-  SDL_LOG_PRIORITY_VERBOSE,
-  SDL_LOG_PRIORITY_CRITICAL,
-  SDL_LOG_PRIORITY_ERROR,
-  SDL_LOG_PRIORITY_TRACE,
-  SDL_LOG_PRIORITY_DEBUG,
-  SDL_LOG_PRIORITY_WARN,
-  SDL_LOG_PRIORITY_INFO
-]
-
-func logPriority(msg: string): SDL_LogPriority =
-  let i = if msg.len > 0 and msg[0] == '!': 1 else: 0
-  if i < msg.len and msg[i] >= '\1' and msg[i] <= '\7':
-    result = LogPriorities[ord(msg[i])]
-  else:
-    result = SDL_LOG_PRIORITY_INFO
-
 var loggerInstalled = false
 
-proc log*(msg: string) =
+proc log*(msg: string; level = LogLevel.Info; trace = false) =
+  ## Prints `msg` on KIT's console log: thread id, seconds since start, and
+  ## the text in `level`'s colour. `trace` adds the call stack below it.
   if not loggerInstalled:
     loggerInstalled = true
     SDL_SetLogOutputFunction(osLogger, nil)
-  var msg = msg
-  SDL_LogMessage(0, logPriority(msg), "%s", toCString(msg))
+  var text = msg
+  if trace:
+    text.add '\n'
+    text.add stacktrace.trace(16)
+    text.setLen text.len - 1
+  SDL_LogMessage(0, SDL_LogPriority(ord(level)), "%s", toCString(text))
   # KIT prints SDL_GetError() after every line, which adds a blank line.
 

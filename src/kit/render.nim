@@ -58,7 +58,7 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
       let oneChar =
         if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
       let rendererName = $SDL_GetRendererName(ren)
-      os.log(&(" \x08\x06Kit", oneChar, "\x07 (renderer=", rendererName,
+      os.log(&("Kit", oneChar, " (renderer=", rendererName,
         ", vsync=", int(vsyncValue), ", backends=", kitapi.backends(), ")"))
       result = true
 

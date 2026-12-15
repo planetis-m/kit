@@ -37,8 +37,8 @@ proc main() {.raises.} =
 
   os.log("plain message")
   os.log("percent %s %d %")
-  os.log("\2red\7 plain")
-  os.log("!bang")
+  os.log("red", Critical)
+  os.log("bang", Warn, trace = true)
   flushFile(stdout)
 
   assert posix.dup2(3, 1) == 1
@@ -48,10 +48,10 @@ proc main() {.raises.} =
   assert captured.find(" plain message\e[0m\n") >= 0
   assert captured.find(" percent %s %d %\e[0m\n") >= 0
   assert captured.find("\e[31m") >= 0
-  assert captured.find(" red\e[0m plain\e[0m\n") >= 0
+  assert captured.find(" red\e[0m\n") >= 0
+  assert captured.find("\e[33m") >= 0
   assert captured.find("001: 0x") >= 0
-  assert captured.find("\e[6m") >= 0
-  assert captured.find(" bang\e[0m\n") >= 0
+  assert captured.find(" bang\n001: 0x") >= 0
   assert captured.find("\n\n") < 0
   discard tryRemoveFile(path(capPath))
 
