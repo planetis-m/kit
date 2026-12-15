@@ -12,33 +12,23 @@ import kit/private/[sdlcheck, timing]
 
 type
   WindowFlag* {.pure.} = enum
-    ## SDL window flags accepted by `render.open`; ordinals are the SDL bit
-    ## positions, so a set converts with `cast[SDL_WindowFlags]`.
+    ## Window options a program can ask `render.open` for. Ordinals are the
+    ## SDL_WINDOW_* bit positions, so a set converts with
+    ## `cast[SDL_WindowFlags]`. The window is always resizable and
+    ## transparent (KIT adds both), so those are not options.
     Fullscreen = 0
     OpenGl = 1
-    Occluded = 2
     Hidden = 3
     Borderless = 4
-    Resizable = 5
     Minimized = 6
     Maximized = 7
     MouseGrabbed = 8
-    InputFocus = 9
-    MouseFocus = 10
-    External = 11
-    Modal = 12
     HighPixelDensity = 13
-    MouseCapture = 14
-    MouseRelativeMode = 15
     AlwaysOnTop = 16
     Utility = 17
-    Tooltip = 18
-    PopupMenu = 19
     KeyboardGrabbed = 20
-    FillDocument = 21
     Vulkan = 28
     Metal = 29
-    Transparent = 30
     NotFocusable = 31
 
 var renderHandle: nil ptr SDL_Renderer = nil

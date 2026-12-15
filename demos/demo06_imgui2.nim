@@ -26,7 +26,7 @@ proc demo(ev: Event) =
     # passed, as in KIT's 06_imgui2.c.
     let w1280 = int(float64(display.width(0)) * 0.85) # 1280
     let h800 = int(float64(display.height(0)) * 0.85) # 800
-    if not render.open(w1280, h800, area = 0.85, flags = {Hidden, Resizable}):
+    if not render.open(w1280, h800, area = 0.85, flags = {Hidden}):
       os.log(&("cannot create renderer: ", $SDL_GetError()))
       app.quit(-1)
     hwnd = window.handle()

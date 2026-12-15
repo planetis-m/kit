@@ -20,14 +20,10 @@ type
     Transparent
     Fullscreen
 
-  FilterbarPlace {.pure.} = enum
-    Right
-    Bottom
-
   InputTextUser = object
     str: pointer
 
-  NotifyKind {.pure.} = enum
+  NotifyKind* {.pure.} = enum
     Error = 0x65
     Info = 0x69
     Success = 0x6b
@@ -51,7 +47,6 @@ var uiHue = 0
 var ui2GlobalId = 0
 var ui2Filter = ""
 var uiFilterOpen = false
-var filterbarLocation: set[FilterbarPlace] = {Right}
 var ui2Hue32: uint32 = 0
 var uiTrayGlobal = true
 var uiIsEnabled = true
@@ -65,8 +60,6 @@ var uiLabelRestore: float32 = 0
 
 var panelSet: Table[string, int] = initTable[string, int]()
 var panelItems = 0
-var windowFlagsMap: Table[string, nil ptr set[UiFlag]] =
-  initTable[string, nil ptr set[UiFlag]]()
 
 var demoInteger = 42
 var demoBoolean = true
@@ -296,16 +289,9 @@ proc filterBar() =
   const Pad: float32 = 10
   let workPos = viewport.WorkPos
   let workSize = viewport.WorkSize
-  let windowPos = ImVec2(
-    x: if FilterbarPlace.Right in filterbarLocation:
-      workPos.x + workSize.x - Pad
-    else: workPos.x + Pad,
-    y: if FilterbarPlace.Bottom in filterbarLocation:
-      workPos.y + workSize.y - Pad
-    else: workPos.y + Pad)
-  let pivot = ImVec2(
-    x: if FilterbarPlace.Right in filterbarLocation: 1 else: 0,
-    y: if FilterbarPlace.Bottom in filterbarLocation: 1 else: 0)
+  # KIT anchors the filter bar to the top right corner.
+  let windowPos = ImVec2(x: workPos.x + workSize.x - Pad, y: workPos.y + Pad)
+  let pivot = ImVec2(x: 1, y: 0)
   igSetNextWindowPos(windowPos, ImGuiCond_Always, pivot)
   igSetNextWindowViewport(viewport.ID)
   windowFlags = windowFlags or ImGuiWindowFlags_NoMove
@@ -337,29 +323,11 @@ proc tick*() =
   else:
     ui2Filter = ""
 
-proc windowShown*(name: string): bool =
-  if windowFlagsMap.hasKey(name):
-    let p = windowFlagsMap.getOrDefault(name)
-    if p != nil:
-      result = Open in p[]
-    else:
-      result = false
-  else:
-    result = false
-
-proc windowShow*(name: string; visible: bool): bool =
-  if windowFlagsMap.hasKey(name):
-    let p = windowFlagsMap.getOrDefault(name)
-    if p != nil:
-      if visible:
-        p[].incl Open
-      else:
-        p[].excl Open
-  result = visible
-
 proc window*(label: string; flags: var set[UiFlag]): bool =
+  ## Draws the window while `Open in flags`; closing it removes `Open`. Show
+  ## or hide it by changing `flags` (KIT's `window_show(name)` lookup is not
+  ## ported).
   var label = label
-  windowFlagsMap[label] = addr flags
   var wopen = Open in flags
   if wopen:
     inc ui2GlobalId
@@ -407,17 +375,8 @@ proc windowEnd*(): bool =
   igPopID()
   result = true
 
-proc notify*(label, body: string): bool =
-  var kind = NotifyKind.Info
-  if strstri(label, "warn"):
-    kind = Warning
-  elif strstri(label, "err") or strstri(label, "fail"):
-    kind = Error
-  elif strstri(label, "succ") or strstri(label, "complet"):
-    kind = Success
-  elif strstri(label, "random"):
-    let kinds: array[4, NotifyKind] = [Warning, Error, Info, Success]
-    kind = kinds[rand(3)]
+proc notify*(label, body: string; kind = NotifyKind.Info): bool =
+  ## A toast; info and success toasts close after 3 seconds.
   let timeout: float64 = if kind == Success or kind == Info: 3 else: -1
   var label = label
   var body = body
@@ -868,67 +827,36 @@ proc alert*(message: string; open: var AlertState): AlertState =
     igEndPopup()
   result = open
 
-proc bitmaskImpl(label: string; numbits: int; value: var uint64): int =
-  var displayLabel = label
-  if numbits == 8:
-    displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(value), 2)), ")")
-  elif numbits == 16:
-    displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(value), 4)), ")")
-  elif numbits == 32:
-    displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(value), 8)), ")")
-  elif numbits == 64:
-    displayLabel = &(label, " (",
-      toLowerAscii(toHex(BiggestInt(value), 16)), ")")
-  if not label1Of2(displayLabel):
-    result = 0
+proc bitmask*[T: SomeUnsignedInt](label: string; bits: var T): bool =
+  ## A row of toggle buttons, one per bit of `bits`, bit 0 first; the label
+  ## shows the value in hex. Returns whether a bit was toggled.
+  const width = sizeof(T) * 8
+  var value = uint64(bits)
+  let hex = toLowerAscii(toHex(BiggestInt(value), sizeof(T) * 2))
+  if not label1Of2(&(label, " (", hex, ")")):
+    result = false
   else:
     let style = igGetStyle()
     let restoreX = style.FramePadding.x
-    if numbits > 8:
+    if width > 8:
       style.FramePadding.x = 0
-    # KIT UB: numbits > 64 overflows KIT's uintptr_t copy and shifts; treat
-    # bits outside 0..63 as unset.
-    var touched = 0
-    var i = 0
-    while i < numbits:
-      let j = when defined(bigEndian): numbits - 1 - i else: i
+    var touched = false
+    for i in 0 ..< width:
       if i > 0:
         igSameLine(0, 0)
       igPushID_Int(cint(i))
-      let bitMask = if j >= 0 and j < 64: 1'u64 shl uint64(j)
-        else: 0
-      var bitText = if (value and bitMask) != 0: "1" else: "0"
+      let mask = 1'u64 shl i
+      var bitText = if (value and mask) != 0: "1" else: "0"
       if igSmallButton(toCString(bitText)):
-        touched = i + 1
-        value = value xor bitMask
+        touched = true
+        value = value xor mask
       if igIsItemHovered(0):
-        var tip = &("Bit ", j)
+        var tip = &("Bit ", i)
         igSetTooltip("%s", toCString(tip))
       igPopID()
-      inc i
     style.FramePadding.x = restoreX
+    bits = T(value)
     result = label2Of2(touched)
-
-proc bitmask*(label: string; numbits: int; bits: var uint8): int =
-  var value: uint64 = uint64(bits)
-  result = bitmaskImpl(label, numbits, value)
-  bits = uint8(value and 0xFF)
-
-proc bitmask*(label: string; numbits: int; bits: var uint16): int =
-  var value: uint64 = uint64(bits)
-  result = bitmaskImpl(label, numbits, value)
-  bits = uint16(value and 0xFFFF)
-
-proc bitmask*(label: string; numbits: int; bits: var uint32): int =
-  var value: uint64 = uint64(bits)
-  result = bitmaskImpl(label, numbits, value)
-  bits = uint32(value and 0xFFFFFFFF'u64)
-
-proc bitmask*(label: string; numbits: int; bits: var uint64): int =
-  result = bitmaskImpl(label, numbits, bits)
 
 proc list*(label: string; selected: var int; items: openArray[string]): bool =
   igPushStyleColor_Vec4(ImGuiCol_Header,
@@ -1135,7 +1063,7 @@ proc demo*(doWindows: bool): int =
     if color4f("my color4f@this is a tooltip", demoRgbaF):
       writeLine(stdout, "color4f changed")
     discard separator("Others")
-    if bitmask("my bitmask", 8, demoBitmask) != 0:
+    if bitmask("my bitmask", demoBitmask):
       writeLine(stdout, &("bitmask changed ",
         toLowerAscii(toHex(BiggestInt(demoBitmask), 2))))
     discard separator("Buttons")
@@ -1152,7 +1080,8 @@ proc demo*(doWindows: bool): int =
       let toastTitle = &("My random toast (", rand(2147483647), ")")
       inc demoHits
       let toastBody = &("This is notification #", demoHits)
-      discard notify(toastTitle, toastBody)
+      const kinds = [NotifyKind.Warning, Error, Info, Success]
+      discard notify(toastTitle, toastBody, kinds[rand(3)])
     if buttons("yes", "no") != 0:
       writeLine(stdout, "button2 clicked")
     if buttons("yes", "no", "maybe") != 0:

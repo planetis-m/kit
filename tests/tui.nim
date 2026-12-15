@@ -83,11 +83,7 @@ for frame in 0 ..< 7:
 
   if frame == 0:
     assert ui.window("Toggle", toggleFlags)
-    assert ui.windowShown("Toggle")
-    assert not ui.windowShow("Toggle", false)
-    assert not ui.windowShown("Toggle")
-    assert ui.windowShow("Toggle", true)
-    assert ui.windowShown("Toggle")
+    assert Open in toggleFlags
     assert ui.windowEnd()
 
   if frame == 5:
@@ -135,10 +131,10 @@ for frame in 0 ..< 7:
     assert ui.radio("Radio", radioSel, "A", "B") == 0
     assert ui.dialog("Dialog", "text", choices = 2) == 0
     assert ui.alert("Alert", alertState) == Closed
-    assert ui.bitmask("Bitmask", 8, bitmaskValue) == 0
-    assert ui.bitmask("Bitmask16", 16, bitmask16Value) == 0
-    assert ui.bitmask("Bitmask32", 32, bitmask32Value) == 0
-    assert ui.bitmask("Bitmask64", 64, bitmask64Value) == 0
+    assert not ui.bitmask("Bitmask", bitmaskValue)
+    assert not ui.bitmask("Bitmask16", bitmask16Value)
+    assert not ui.bitmask("Bitmask32", bitmask32Value)
+    assert not ui.bitmask("Bitmask64", bitmask64Value)
     assert not ui.list("List", listSel, listItems)
     assert not ui.slider("Slider", floatValue)
     assert not ui.slider2("Slider2", floatValue, "50%")

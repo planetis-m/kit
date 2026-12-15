@@ -427,8 +427,8 @@ Options were decided case by case with the user; each row says why.
 | Where | Before | After |
 |---|---|---|
 | `ui` window/panel flags | `const UiOpen = 1; UiMenus = 2; UiCenter = 4; UiTransparent = 8; UiFullscreen = 16`, `flags: int` / `var int`, tested with `and` | `UiFlag {.pure.} = enum Open, Menus, Center, Transparent, Fullscreen` (ordinals = bit positions); `window(label; flags: var set[UiFlag])`, `panel(label; flags: set[UiFlag])`; tests use `in`, updates `incl`/`excl` |
-| `ui` filterbar location | private `filterbarLocation = 1`, tested with `and 1` / `and 2` | private `set[FilterbarPlace] = {Right}`, tested with `in` |
-| `ui.bitmask` | `(label; numbits; bits: pointer)` with `copyMem` | overloads over `bits: var uint8`/`uint16`/`uint32`/`uint64`; typed `uint64` accumulator |
+| `ui` filterbar location | private `filterbarLocation = 1`, never changed, tested with `and 1` / `and 2` | inlined: the bar is anchored top right |
+| `ui.bitmask` | `(label; numbits; bits: pointer)` with `copyMem`; bit order reversed on big-endian | one generic `bitmask[T: SomeUnsignedInt](label; bits: var T): bool`, width from `T`; bits are bits, no byte order |
 | `render.open` window flags | `flags: uint64` (SDL window flags) | `WindowFlag {.pure.}` enum with ordinals = SDL bit positions; `flags: set[WindowFlag] = {}`, converted with `cast[SDL_WindowFlags]` at the SDL call |
 | `render.open` settings | `open(w, h: int; area: float32; flags: uint64)` with bare `0.75, 0` at calls | `area` stays required (KIT has no default) and is named at calls: `render.open(640, 480, area = 0.75)`; flags default `{}` |
 | `ddcore` groups | `Context.groupMask: uint64`, `DdGroupAll = 0xFFFFFFFFFFFFFFFF'u64`, `and`/`or`/`shl` tests | `GroupId = range[0..63]`; `Context.groupMask: set[GroupId]`; `DdGroupAll = {GroupId(0)..GroupId(63)}`; `setGroupVisible` uses `incl`/`excl`, culling uses `in` |
@@ -762,10 +762,7 @@ proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)
 proc boolean(label: string; b: var bool): bool
 proc windowEnd(): bool
 proc alert(message: string; open: var AlertState): AlertState
-proc bitmask(label: string; numbits: int; bits: var uint8): int
-proc bitmask(label: string; numbits: int; bits: var uint16): int
-proc bitmask(label: string; numbits: int; bits: var uint32): int
-proc bitmask(label: string; numbits: int; bits: var uint64): int
+proc bitmask[T: SomeUnsignedInt](label: string; bits: var T): bool   # width from T
 # all other ui2_* result flags are bool too; buttons, toolbar, radio, dialog,
 # bitmask still return the chosen index (1..N or 0), and demo returns int
 # ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
@@ -788,8 +785,7 @@ KIT's `kit.ui2.h` functions are public C API that programs call directly
 `ui` too, `ui2_` dropped: `ui2_tick()` → `ui.tick()`, `ui2_demo(1)` →
 `ui.demo(true)`, `ui2_label(…)` → `ui.label(…)`, with the same parameter
 rules as the five struct members (`T*` written → `var T`). Yes/no results
-are `bool`: `window`, `panel`, the widget "changed"/shown results, `windowShown`,
-`windowShow(name, visible: bool)`, `enabled`, `hidden`, `hovered`, `active`,
+are `bool`: `window`, `panel`, the widget "changed"/shown results, `enabled`, `hidden`, `hovered`, `active`,
 `tray`, `menu`, `caseItem`, `enable`, `hide`, `notify`, and the `*End` calls.
 `list` returns `bool` while its `selected` is an index; `buttons`, `toolbar`,
 `radio`, `dialog` and `bitmask` return the chosen index. Where a `ui2_*` name equals a struct member
