@@ -551,6 +551,88 @@ to keep strings in our API.
   `safeNormalize(v, vec3(0, 1, 0), 1e-8)` only where a zero vector can
   really reach the call; elsewhere plain `normalize`.
 
+## Names and modules (w20)
+
+A call reads without a module qualifier. `texture.open`, `font.open`,
+`window.size()` and `keyboard.down(F11)` are C's `texture_open` with a dot.
+After `import kit`, every public name is unambiguous by itself or by its
+argument types; no program needs `module.proc` (the stdlib's own `quit`,
+`log`, `sleep`, `rand` included: don't shadow a stdlib name with the same
+argument types).
+
+**1. Resources are values; loaders name what they make.**
+`loadTexture(path): Texture`, `loadImage(path): Image`,
+`loadFont(files, size): Font`, `loadSound(path): Sound` (was `Sample`),
+`newSpeaker(): Speaker`, `captureWebcam(id): Texture`. Everything after
+works on the type and overloads by it: `close(tex)`, `tex.width`,
+`snd.duration`, `spk.play(snd)`. State with a receiver uses getter plus
+`=` setter (`fnt.bold = true`, `spk.volume = 0.5`, `spk.looping = true`),
+replacing w14's `bold(f, on): bool` overloads. Setters return nothing; a
+setter that KIT chained (`speaker` returned the speaker) no longer does.
+
+**2. The window is global, named like raylib.** KIT has one window, so
+there is no `Window` value. Names are full verb phrases:
+`openWindow(w, h; area; flags)`, `windowTitle()`/`setWindowTitle(s)`,
+`isFullscreen()`/`setFullscreen(on)`, `windowSize()`/`setWindowSize(w, h)`,
+`windowPosition`, `setWindowIcon(path)`, `clearBackground(color)`,
+`present()`, `saveScreenshot(path)`, `vsync()`/`setVsync(mode)`, `fps()`,
+the remaining window and render state likewise (`setWindowOpacity`,
+`setWindowProgress`, `setWindowAspect`, `windowState`/`setWindowState`,
+`setAlwaysOnTop`, `setDecorated`, `setResizable`, `setMouseConfined`,
+`flashWindow`). The raw handles: `windowHandle()`, `rendererHandle()`.
+App: `runApp(entry, name): int` (was `app.main` + `app.run`),
+`stopApp(code)` (was `app.quit`, which collided with `system.quit`),
+`reloadApp()`, the `event` variable.
+
+**3. Things you query are data.** `displays(): seq[Display]` (fields
+`name, width, height, bpp, hz, scale, dpi, workarea`), `battery(): Battery`
+(`percent, seconds, charging` or KIT's equivalents), `userLocale(): Locale`
+(`language, country`). Clipboard: `clipboardText()`, `setClipboardText(s)`,
+`hasClipboardText()`.
+
+**4. Input is one module; the enum type picks the device.** Keys:
+`pressed(k)`, `released(k)`, `held(k)`, `tapped(k)`, `repeated(k, frames)`
+and `anyKeyPressed()` (one consistent verb set for every device; map KIT's
+`down/up/held/idle/tapped/repeat` onto it and state the mapping). Mouse:
+`MouseButton` enum for the same verbs, `mousePosition(): Float2`,
+`mouseDelta(): Float2`, `mouseWheel()`, `mouseCursor()`/`setMouseCursor`.
+Gamepads: `gamepad(i): Gamepad` value; `pad.connected`, `pad.pressed(b)`,
+…, `pad.axis(GamepadAxis.LeftX)`, `pad.rumble(lo, hi, ms)`,
+`pad.rumbleTriggers(l, r, ms)`. Touch: `touches(): seq[Touch]` (fields `id,
+x, y, pressure, dx, dy`, plus the verbs on a `Touch`), `pinchDelta()`,
+`rotationDelta()`. Gestures: `swipedUp()` …, `tappedWith(fingers)`,
+`doubleTappedWith(fingers)`, `recordGesture(name)`, `gestureScore(name)`,
+`saveGestures(path)`, `loadGestures(path)`. Device rumble: `rumble(amount,
+ms)`.
+
+**5. Fewer modules.**
+
+| New module | From | Notes |
+|---|---|---|
+| `app` | `app`, `window`, `render`, `timer` | rule 2; `after(seconds, fn)`, `every(seconds, fn)` |
+| `input` | `keyboard`, `mouse`, `gamepad`, `touch`, `gesture`, `rumble` | rule 4 |
+| `audio` | `audio`, `speaker`, `listener` | listener as `setListener…` procs or a `listener` value; pick one and say why |
+| `image` | `image`, `texture`, `webcam` | rule 1 |
+| `font` | `font` | rule 1 |
+| `color` | `color`, `palette` | palette `paletteColor(i)`/`setPaletteColor(i, c)` |
+| `platform` | `display`, `battery`, `user`, `locale`, `clipboard`, `os` | rule 3; `os.name` → `platformName()`, `memory` → `systemMemory()`, `browse` → `openUrl`, `log` keeps its name (it doesn't clash with `math.log`'s types) |
+| `files` | `folder`, `archive`, `dialog`'s file pickers | `folder.desktop()` → `desktopDir()` etc. (std/appdirs style); `archive.dir` → `titleFiles(filter)`; pickers `openFileDialog(slot)` … |
+| `dialog` | `dialog` (prompt, alert, fatal) | `alert` must not clash with `ui.alert` |
+| `ease`, `fx`, `ui`, `imgui`, `dd`, `thread`, `types`, `sdl` | stay | rename only clashes and qualifier-dependent names |
+
+Deleted, stdlib instead: `file` (`std/syncio`, `std/files`), `random`
+(`std/random`: `rand`, `randomize`, `coin` → `rand(1) == 1` or the
+stdlib's equivalent), `clock` (`std/monotimes`, `std/times`; `sleep` →
+`std/os.sleep`, or keep `SDL_DelayPrecise` behind one well-named proc only
+if precision is the point), `endian` (`std/endians`/`std/bitops` if they
+cover it; otherwise fold into the one module that uses it), `dll`
+(`std/dynlib`). `strings` and `trace` move to `src/kit/private/` (archive
+filter, log stack traces) unless a program-facing use remains.
+
+**6. The check.** Every demo is written without module qualifiers and
+compiles with only `import kit` (plus `kit/sdl` where it calls SDL
+directly). A name that needs a qualifier to resolve is a naming bug.
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
