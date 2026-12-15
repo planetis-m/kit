@@ -145,11 +145,12 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   or of a range for numbered bits (`set[0..63]`). Where the set crosses into
   C, it is converted to the C flags at the call (`cast` when the enum's
   ordinals are the C bit positions).
-- A proc with more than three or four optional parameters, or several of
-  the same type in a row, takes an options object with defaults
-  (`proc open(…; options = WindowOptions())`), so calls name what they set.
-  Fewer stay plain parameters: `os.log(msg, Error)` beats
-  `os.log(msg, LogOptions(level: Error))`.
+- Options objects and named parameters are decided case by case, not by a
+  parameter count: only where a real call reads badly (bare numbers whose
+  meaning a reader can't see, same-typed parameters a caller can swap) and
+  the change makes it read better. The lead decides each one with the
+  reason written down. `os.log(msg, Error)` stays plain: an object would
+  add a type name to every call for two options.
 - Callers that also need `std/os` or `std/random` import them
   with `as` (`import std/os as stdos`).
 

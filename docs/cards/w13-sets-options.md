@@ -1,4 +1,4 @@
-# Task card: w13-sets-options (bit flags become sets, long parameter lists become options objects)
+# Task card: w13-sets-options (bit flags become sets; options-object proposals)
 
 You are `w13-sets-options`, one of the agents working on the KIT → Nimony
 port. Read `AGENTS.md`, `docs/STYLE.md`, then in `docs/PORTING.md` the
@@ -34,23 +34,23 @@ second an options object or named parameters.
      overloads over `var uint8`/`uint16`/`uint32`/`uint64`, or a `var` set.
    Then read every module under `src/kit/` (not `ffi/`) and every demo for
    more integers used as bit sets, and convert them too.
-2. Options objects. Apply the rule to every public proc: more than three or
-   four optional parameters, or several parameters of the same type in a
-   row that a caller can swap by mistake, or positional numbers whose
-   meaning a reader can't see at the call. Known first candidate:
-   `render.open(w, h: int; area: float32; flags)`; check `ui`, `font`
-   (`bake`), `fx`, `speaker`, `texture`, `window`, `dd` and the rest.
-   Decide per proc between an options object with defaults and named
-   parameters with defaults; prefer the lighter one that makes calls
-   readable, and keep required arguments positional. List every proc you
-   looked at with your decision and one line why, including those you
-   left alone.
+2. Options objects: proposals only, no code changes. The lead and the user
+   decide each case. Look at the public procs whose real calls (in demos,
+   tests and the library) read badly: bare numbers whose meaning a reader
+   can't see, same-typed parameters a caller can swap. For each candidate
+   write: the proc, two or three real calls as they read today, what they
+   would read like as an options object and as named parameters, and your
+   recommendation with the reason, including "leave it" when the change
+   doesn't make the calls clearer. `render.open(640, 480, 0.75, 0)` is the
+   first to look at; `render.open`'s flags become a set (item 1) either
+   way. Don't propose anything for procs whose calls already read well.
 3. C bindings keep their C types; conversions happen at the call.
 4. Update every caller (library, demos, tests, `tests/diff/probe.nim` and
    `tools/kitref/probe.c`; probe cases keep comparing the same behaviour),
    and rewrite the manifest entries of the modules you change. Add rows for
-   your sites to a new table *Sets and options (w13)* placed after
-   *Enums and bools (w12)* in `docs/PORTING.md`.
+   your set sites to a new table *Sets (w13)* placed after *Enums and bools
+   (w12)* in `docs/PORTING.md`. The options proposals go in your report,
+   not in `PORTING.md`.
 
 ## You own
 
@@ -74,5 +74,5 @@ files.
 
 ## Report
 
-Each set site (before → after, file), the options-object decision list,
+Each set site (before → after, file), the options-object proposals,
 files touched, gaps, commands run and results (probe line count).
