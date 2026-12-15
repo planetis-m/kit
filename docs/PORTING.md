@@ -281,9 +281,12 @@ The Nimony way, as `lib/std` does it (`envvars`, `os`, `dirs`, `syncio`):
    length without a NUL; it copies too (filed as nimony-bugs-llms#937).
 5. Bytes that are not text (file contents, audio and pixel buffers) go
    through `readRawData` and `beginStore`/`endStore`, never `cstring`.
-6. No printf from Nim: build the message with `&` and `$`, then log it with
-   one `SDL_Log("%s", toCString(msg))` inside the logging proc. Variadic
-   `SDL_Log("… %s … %d", …)` calls are C emulation.
+6. No printf from Nim: build the message with `&` and `$`. Variadic
+   `SDL_Log("… %s … %d", …)` calls are C emulation. Where KIT calls
+   `SDL_Log` (library diagnostics, which a program may redirect through
+   SDL's log output), the port calls `sdlLog(msg)` from
+   `src/kit/private/sdllog.nim`; where KIT calls `os_log`, the port calls
+   `os.log` (KIT's console format). They are not interchangeable.
 
 ### Binding pattern (from the spike)
 
@@ -431,10 +434,10 @@ proc elapsed(): Duration;  proc seconds(): float64;  proc sleep(d: Duration)
 proc seed(n: int);  proc coin(): bool
 proc rand(max: int): int;  proc rand(max: float64): float64
 proc rand(x: Slice[float64]): float64
-# strings  (dup/open/close/va/valid/stable are plain Nim strings: not ported)
-proc count(s: string; ch: char): int
-proc match(s, wildcard: string): bool;  proc matchi(s, wildcard: string): bool
-proc hash(s: string): uint64            # kit.hash.h fnv1a, same values
+# strings  (dup/open/close/va/valid/stable are plain Nim strings: not ported;
+# count deleted in w11: use std/strutils.count)
+proc match(s, pattern: string; ignoreCase = false): bool
+proc fnv1a(s: string): uint64           # kit.hash.h fnv1a, same values
 # thread  (cores: use std/cpuinfo countProcessors)
 type ThreadFn = proc (userdata: pointer): cint {.cdecl.}
 proc yieldCpu();  proc primary(): bool;  proc self(): uint64
@@ -449,13 +452,12 @@ proc trace(depth: int): string          # KIT trace(16); "" + GAP if unavailable
 type FileSlot = ref object
   path: string                          # "" when cancelled, as KIT
   done: bool                            # set when the callback has fired
-proc alert(msg: string);  proc fatal(msg: string)
+proc alert(msg: string);  proc fatal(msg: string) {.noreturn.}
 proc prompt(head, body: string; buttons: int; labels: varargs[string]): int
-proc loadfile(slot: FileSlot);  proc savefile(slot: FileSlot);  proc folder(slot: FileSlot)
-proc sdlCheck(ok: bool; expr: string)
+proc openFile(slot: FileSlot);  proc saveFile(slot: FileSlot);  proc openFolder(slot: FileSlot)
 # os  (KIT's arg/argc/argv are not ported: see *Command line*)
 proc memory(): int;  proc storage(): int;  proc name(): string
-proc browse(url: string);  proc beep();  proc die(msg: string) {.noreturn.}
+proc browse(url: string);  proc beep()
 proc log(msg: string)                   # callers format with `&`; KIT colour bytes \1..\7 and '!' kept
 # file
 proc read(url: string): string          # "" on failure (KIT: NULL, len 0)

@@ -5,6 +5,7 @@
 
 import std/[algorithm, strutils]
 import kit/ffi/sdl_core
+import kit/private/sdllog
 import kit/ffi/sdl_system
 import kit/strings
 
@@ -17,7 +18,7 @@ proc dir*(filter = "*"): seq[string] =
   if storage == nil:
     storage = SDL_OpenTitleStorage(nil, 0)
     if storage == nil:
-      SDL_Log("Unable to open storage %s", SDL_GetError())
+      sdlLog(&("Unable to open storage ", $SDL_GetError()))
       return
   let pattern: nil cstring = if "**" in filter: nil else: "*"
   var count = cint(0)
@@ -27,10 +28,11 @@ proc dir*(filter = "*"): seq[string] =
   for i in 0 ..< int(count):
     let entry = cast[cstring](entries[i])
     let name = $entry
-    if not name.startsWith(".") and matchi(name, filter):
+    if not name.startsWith(".") and match(name, filter, ignoreCase = true):
       var info {.noinit.}: SDL_PathInfo
       if not SDL_GetStoragePathInfo(storage, entry, addr info):
-        SDL_Log("GetStoragePathInfo failed (%s): %s", entry, SDL_GetError())
+        sdlLog(&("GetStoragePathInfo failed (", name, "): ",
+          $SDL_GetError()))
       elif info.`type` != SDL_PATHTYPE_DIRECTORY:
         result.add name
   SDL_free(cast[nil pointer](entries))

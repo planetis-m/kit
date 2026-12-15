@@ -1,7 +1,7 @@
 ## KIT's battery service on SDL_GetPowerInfo.
 
 import kit/ffi/sdl_system
-import kit/dialog
+import kit/private/sdlcheck
 
 proc powerInfo(): tuple[state: SDL_PowerState; secs, pct: cint] =
   var secs: cint = 0

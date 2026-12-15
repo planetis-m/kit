@@ -1,7 +1,7 @@
 ## KIT's SDL timer service. Callbacks run on SDL's timer thread.
 
 import kit/ffi/sdl_runtime
-import kit/dialog
+import kit/private/sdlcheck
 
 proc timerCallbackOnce(userdata: pointer; timerID: SDL_TimerID;
     interval: uint64): uint64 {.cdecl.} =

@@ -17,8 +17,8 @@ proc handle*(): nil ptr SDL_Window =
   result = windowHandle
 
 proc icon*(pngfile: string): string =
-  var file = pngfile
-  let icon = SDL_LoadPNG(toCString(file))
+  var pngfile = pngfile
+  let icon = SDL_LoadPNG(toCString(pngfile))
   if icon != nil:
     discard SDL_SetWindowIcon(windowHandle, icon)
     discard SDL_SyncWindow(windowHandle)
@@ -27,15 +27,11 @@ proc icon*(pngfile: string): string =
   result = pngfile
 
 proc title*(): string =
-  let p = SDL_GetWindowTitle(windowHandle)
-  if p == nil:
-    result = ""
-  else:
-    result = $p
+  result = $SDL_GetWindowTitle(windowHandle)
 
 proc title*(s: string): string =
-  var value = s
-  discard SDL_SetWindowTitle(windowHandle, toCString(value))
+  var s = s
+  discard SDL_SetWindowTitle(windowHandle, toCString(s))
   discard SDL_SyncWindow(windowHandle)
   result = title()
 

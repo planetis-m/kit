@@ -10,7 +10,9 @@ import std/strutils
 import std/syncio as io
 import std/posix/posix as posix
 import kit/ffi/[sdl_core, sdl_video]
+import kit/private/sdllog
 import kit/[dialog, display, file, input, kitapi, os, render, window]
+import kit/private/sdlcheck
 
 type
   Event* = object
@@ -53,13 +55,6 @@ proc dispatchEvent() =
   let e = appEvent
   currentEntry(e)
 
-proc sdlErrorString(): string =
-  let p = SDL_GetError()
-  if p == nil:
-    result = ""
-  else:
-    result = $p
-
 proc cmpRegistration(a, b: Registration): int =
   let byName = cmp(a.name, b.name)
   if byName != 0:
@@ -86,19 +81,15 @@ proc applyHints(hints: string) =
         let value =
           if eq + 1 < line.len: substr(line, eq + 1, line.len - 1) else: ""
         if name.startsWith("SDL_HINT_"):
-          let rewritten = "SDL_" & substr(name, 9)
-          var nameBuf = rewritten
-          var valueBuf = value
-          let nameC = toCString(nameBuf)
-          let valueC = toCString(valueBuf)
-          sdlCheck(SDL_SetHint(nameC, valueC), "SDL_SetHint(name, value)")
+          var hintName = "SDL_" & substr(name, 9)
+          var hintValue = value
+          sdlCheck(SDL_SetHint(toCString(hintName), toCString(hintValue)),
+            "SDL_SetHint(name, value)")
         elif name.startsWith("SDL.app.metadata."):
-          var nameBuf = name
-          var valueBuf = value
-          let nameC = toCString(nameBuf)
-          let valueC = toCString(valueBuf)
-          sdlCheck(SDL_SetAppMetadataProperty(nameC, valueC),
-            "SDL_SetAppMetadataProperty(name, value)")
+          var propName = name
+          var propValue = value
+          sdlCheck(SDL_SetAppMetadataProperty(toCString(propName),
+            toCString(propValue)), "SDL_SetAppMetadataProperty(name, value)")
         else:
           dialog.alert(&("Unknown hint/prop provided: `", name, "`=`", value, "`"))
       if i < n:
@@ -205,10 +196,8 @@ proc run*(hints = ""; entry = -1): int =
       idx += count
     if idx < 0 or idx >= count:
       let plural = if count == 1: "" else: "s"
-      let msg = &("app.run: entry index ", entry, " is out of range for ",
-        count, " registered entry point", plural)
-      var buf = msg
-      SDL_Log("%s", toCString(buf))
+      sdlLog(&("app.run: entry index ", entry, " is out of range for ",
+        count, " registered entry point", plural))
       result = 1
     else:
       currentEntry = registrations[idx].fn
@@ -226,7 +215,7 @@ proc run*(hints = ""; entry = -1): int =
       applyHints(hints)
       if SDL_WasInit(SDL_INIT_VIDEO) == 0:
         if not SDL_Init(SDL_INIT_VIDEO):
-          os.die(&("Couldn't initialize SDL: ", sdlErrorString()))
+          dialog.fatal(&("Couldn't initialize SDL: ", $SDL_GetError()))
       result = int(SDL_EnterAppMainCallbacks(cmdCount, cast[SDL_Argv](cmdLine),
         appInit, appIterate, appEventCallback, appQuitCallback))
       if exitCode != 0:
@@ -234,7 +223,7 @@ proc run*(hints = ""; entry = -1): int =
 
 proc quit*(rc: int) =
   if rc != 0:
-    os.log(sdlErrorString())
+    os.log($SDL_GetError())
   exitCode = rc
   # GAP: KIT's fflush(0) flushes every open C stdio stream; Nimony's std/syncio
   # has no process-wide flush, so only the standard streams are flushed.

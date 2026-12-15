@@ -2,19 +2,17 @@
 
 import kit/ffi/sdl_core
 import kit/ffi/sdl_system
-import kit/dialog
+import kit/private/sdlcheck
 
 proc set*(contents: string) =
-  var text = contents
-  let ok = SDL_SetClipboardText(toCString(text))
+  var contents = contents
+  let ok = SDL_SetClipboardText(toCString(contents))
   sdlCheck(ok, "ok")
 
 proc get*(): string =
   let raw = SDL_GetClipboardText()
-  result = ""
-  if raw != nil:
-    result = $raw
-    SDL_free(cast[nil pointer](raw))
+  result = $raw
+  SDL_free(cast[nil pointer](raw))
 
 proc empty*(): bool =
   # KIT returns SDL_HasClipboardText() directly.

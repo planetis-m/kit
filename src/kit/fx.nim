@@ -6,6 +6,7 @@
 
 import std/syncio
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
+import kit/private/sdllog
 import kit/render
 
 const
@@ -206,11 +207,7 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: string;
   if not haveFile and stage == SDL_GPU_SHADERSTAGE_VERTEX:
     useBuiltin = true
   if not haveFile and not useBuiltin:
-    if path.len > 0:
-      var pathBuf = path
-      SDL_Log("[kit.fx] missing shader: %s", toCString(pathBuf))
-    else:
-      SDL_Log("[kit.fx] missing shader: %s", "(null)")
+    sdlLog(&("[kit.fx] missing shader: ", path))
     result = nil
   else:
     var codePtr: nil ptr uint8 = nil
@@ -232,9 +229,8 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: string;
     let sh = SDL_CreateGPUShader(dev, addr ci)
     if sh == nil:
       let label = if path.len > 0: path else: "built-in"
-      var labelBuf = label
-      SDL_Log("[kit.fx] SDL_CreateGPUShader failed (%s): %s",
-        toCString(labelBuf), SDL_GetError())
+      sdlLog(&("[kit.fx] SDL_CreateGPUShader failed (", label, "): ",
+        $SDL_GetError()))
     result = sh
 
 proc makeRt(dev: nil ptr SDL_GPUDevice; w, h: int;
@@ -249,19 +245,16 @@ proc makeRt(dev: nil ptr SDL_GPUDevice; w, h: int;
   ci.num_levels = 1
   let t = SDL_CreateGPUTexture(dev, addr ci)
   if t == nil:
-    SDL_Log("[kit.fx] SDL_CreateGPUTexture failed: %s", SDL_GetError())
+    sdlLog(&("[kit.fx] SDL_CreateGPUTexture failed: ", $SDL_GetError()))
   result = t
 
 proc fxInit(): bool =
   state = default(FxState)
   let rname = SDL_GetRendererName(render.handle())
-  var isGpuRenderer = false
-  if rname != nil:
-    isGpuRenderer = $rname == "gpu"
-  state.gpuRenderer = isGpuRenderer
+  state.gpuRenderer = $rname == "gpu"
   state.dev = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nil)
   if state.dev == nil:
-    SDL_Log("[kit.fx] SDL_CreateGPUDevice failed: %s", SDL_GetError())
+    sdlLog(&("[kit.fx] SDL_CreateGPUDevice failed: ", $SDL_GetError()))
     result = false
   else:
     state.fmt = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
@@ -284,9 +277,9 @@ proc fxInit(): bool =
       if state.sampler == nil:
         result = false
       else:
-        let gpuFlag: cint = if state.gpuRenderer: 1 else: 0
-        SDL_Log("[kit.fx] init ok. renderer=%s gpu_renderer=%d size=%dx%d",
-          rname, gpuFlag, cint(state.w), cint(state.h))
+        let gpuFlag = if state.gpuRenderer: 1 else: 0
+        sdlLog(&("[kit.fx] init ok. renderer=", $rname, " gpu_renderer=",
+          gpuFlag, " size=", state.w, "x", state.h))
         result = true
 
 proc resizeIfNeeded() =
@@ -326,8 +319,8 @@ proc rebuildSdlTexGpuPath(srcGpuTex: nil ptr SDL_GPUTexture) =
       SDL_DestroyTexture(old)
     state.sdlTex = t
   else:
-    SDL_Log("[kit.fx] GPU wrap failed (%s), falling back to readback",
-      SDL_GetError())
+    sdlLog(&("[kit.fx] GPU wrap failed (", $SDL_GetError(),
+      "), falling back to readback"))
     state.gpuRenderer = false
 
 proc rebuildSdlTexReadback(srcGpuTex: nil ptr SDL_GPUTexture) =
@@ -337,7 +330,7 @@ proc rebuildSdlTexReadback(srcGpuTex: nil ptr SDL_GPUTexture) =
       SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING,
       cint(state.w), cint(state.h))
     if state.sdlTex == nil:
-      SDL_Log("[kit.fx] SDL_CreateTexture failed: %s", SDL_GetError())
+      sdlLog(&("[kit.fx] SDL_CreateTexture failed: ", $SDL_GetError()))
       ready = false
   if ready:
     let surf = SDL_CreateSurface(cint(state.w), cint(state.h),
@@ -347,13 +340,12 @@ proc rebuildSdlTexReadback(srcGpuTex: nil ptr SDL_GPUTexture) =
       var readOk = false
       let cmdbuf = SDL_AcquireGPUCommandBuffer(state.dev)
       if cmdbuf == nil:
-        SDL_Log("[kit.fx] SDL_AcquireGPUCommandBuffer failed: %s",
-          SDL_GetError())
+        sdlLog(&("[kit.fx] SDL_AcquireGPUCommandBuffer failed: ",
+          $SDL_GetError()))
       else:
         let cp = SDL_BeginGPUCopyPass(cmdbuf)
         if cp == nil:
-          SDL_Log("[kit.fx] SDL_BeginGPUCopyPass failed: %s",
-            SDL_GetError())
+          sdlLog(&("[kit.fx] SDL_BeginGPUCopyPass failed: ", $SDL_GetError()))
           discard SDL_SubmitGPUCommandBuffer(cmdbuf)
         else:
           var region = default(SDL_GPUTextureRegion)
@@ -369,8 +361,8 @@ proc rebuildSdlTexReadback(srcGpuTex: nil ptr SDL_GPUTexture) =
           tbci.size = uint32(state.w * state.h * 4)
           let tb = SDL_CreateGPUTransferBuffer(state.dev, addr tbci)
           if tb == nil:
-            SDL_Log("[kit.fx] SDL_CreateGPUTransferBuffer failed: %s",
-              SDL_GetError())
+            sdlLog(&("[kit.fx] SDL_CreateGPUTransferBuffer failed: ",
+              $SDL_GetError()))
             SDL_EndGPUCopyPass(cp)
             discard SDL_SubmitGPUCommandBuffer(cmdbuf)
           else:
@@ -379,22 +371,21 @@ proc rebuildSdlTexReadback(srcGpuTex: nil ptr SDL_GPUTexture) =
             SDL_EndGPUCopyPass(cp)
             var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmdbuf)
             if fence == nil:
-              SDL_Log(
-                "[kit.fx] SDL_SubmitGPUCommandBufferAndAcquireFence failed: %s",
-                SDL_GetError())
+              sdlLog(&("[kit.fx] SDL_SubmitGPUCommandBufferAndAcquireFence ",
+                "failed: ", $SDL_GetError()))
               SDL_ReleaseGPUTransferBuffer(state.dev, tb)
             else:
               let waited = SDL_WaitForGPUFences(state.dev, true, addr fence, 1)
               SDL_ReleaseGPUFence(state.dev, fence)
               if not waited:
-                SDL_Log("[kit.fx] SDL_WaitForGPUFences failed: %s",
-                  SDL_GetError())
+                sdlLog(&("[kit.fx] SDL_WaitForGPUFences failed: ",
+                  $SDL_GetError()))
                 SDL_ReleaseGPUTransferBuffer(state.dev, tb)
               else:
                 let mapped = SDL_MapGPUTransferBuffer(state.dev, tb, false)
                 if mapped == nil:
-                  SDL_Log("[kit.fx] SDL_MapGPUTransferBuffer failed: %s",
-                    SDL_GetError())
+                  sdlLog(&("[kit.fx] SDL_MapGPUTransferBuffer failed: ",
+                    $SDL_GetError()))
                 else:
                   copyMem(cast[pointer](surf.pixels), mapped,
                     state.w * state.h * 4)
@@ -441,7 +432,7 @@ proc open*(): bool =
 
 proc add*(fragSpv: string; vertSpv = ""): int =
   if state.passCount >= MaxPasses:
-    SDL_Log("[kit.fx] too many passes")
+    sdlLog("[kit.fx] too many passes")
     result = -1
   else:
     let idx = state.passCount
@@ -474,17 +465,14 @@ proc add*(fragSpv: string; vertSpv = ""): int =
       SDL_ReleaseGPUShader(state.dev, vert)
       SDL_ReleaseGPUShader(state.dev, frag)
       if pipeline == nil:
-        var fragBuf = fragSpv
-        SDL_Log("[kit.fx] SDL_CreateGPUGraphicsPipeline failed (%s) %s",
-          toCString(fragBuf), SDL_GetError())
+        sdlLog(&("[kit.fx] SDL_CreateGPUGraphicsPipeline failed (", fragSpv,
+          ") ", $SDL_GetError()))
         result = -1
       else:
         state.passes[idx].pipeline = pipeline
         inc state.passCount
         inc state.enabledCount
-        var fragBuf = fragSpv
-        SDL_Log("[kit.fx] pass[%d] '%s' added", cint(idx),
-          toCString(fragBuf))
+        sdlLog(&("[kit.fx] pass[", idx, "] '", fragSpv, "' added"))
         result = idx
 
 proc enable*(idx, on: int): bool =
@@ -538,8 +526,8 @@ proc finish*() =
     var write = 1 - read
     let cmdbuf = SDL_AcquireGPUCommandBuffer(state.dev)
     if cmdbuf == nil:
-      SDL_Log("[kit.fx] SDL_AcquireGPUCommandBuffer failed: %s",
-        SDL_GetError())
+      sdlLog(&("[kit.fx] SDL_AcquireGPUCommandBuffer failed: ",
+        $SDL_GetError()))
     else:
       # KIT does not check the acquired command buffer.
       var e = 0

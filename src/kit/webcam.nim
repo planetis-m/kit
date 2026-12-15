@@ -4,7 +4,8 @@
 {.feature: "assumeSync".}
 
 import kit/ffi/[sdl_core, sdl_video]
-import kit/[dialog, os, texture, types]
+import kit/[dialog, texture, types]
+import kit/private/sdlcheck
 
 var camDevices: seq[nil ptr SDL_Camera] = @[]
 var camTextures: seq[uint32] = @[]
@@ -39,7 +40,7 @@ proc capture*(camid: int): Texture =
       cameraInitTried = true
       if SDL_WasInit(SDL_INIT_CAMERA) == 0:
         if not SDL_Init(SDL_INIT_CAMERA):
-          os.die("Cannot init webcam")
+          dialog.fatal("Cannot init webcam")
 
     if id >= camDevices.len:
       setLen(camDevices, id + 1)

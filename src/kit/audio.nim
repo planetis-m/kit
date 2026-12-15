@@ -3,7 +3,8 @@
 
 {.feature: "assumeSync".}
 
-import kit/[types, os]
+import kit/[types, dialog]
+import kit/private/sdllog
 import kit/ffi/[al, sdl_core]
 
 var device: nil ptr ALCdevice = nil
@@ -23,19 +24,19 @@ proc alOpen(): bool =
   discard alClose()
   device = alcOpenDevice(nil)
   if device == nil:
-    SDL_Log("Couldn't open OpenAL default device.")
+    sdlLog("Couldn't open OpenAL default device.")
     result = false
   else:
     context = alcCreateContext(device, nil)
     if context == nil:
-      SDL_Log("Couldn't create OpenAL context.")
+      sdlLog("Couldn't create OpenAL context.")
       result = false
     else:
       discard alcMakeContextCurrent(context)
       result = true
 
 if not alOpen():
-  os.die("cannot init audio")
+  dialog.fatal("cannot init audio")
 
 type
   DecodedAudio = object
@@ -43,7 +44,9 @@ type
     buflen: uint32
     spec: SDL_AudioSpec
 
-proc decodeAudio(pathC: cstring): DecodedAudio =
+proc decodeAudio(file: string): DecodedAudio =
+  var file = file
+  let pathC = toCString(file)
   result = DecodedAudio(buf: nil, buflen: 0, spec: default(SDL_AudioSpec))
 
   # KIT's decoder order: dr_wav, stb_vorbis, dr_mp3, dr_flac. Every decoder
@@ -102,11 +105,9 @@ proc decodeAudio(pathC: cstring): DecodedAudio =
       drflac_close(flac)
 
 proc open*(file: string): Sample =
-  var path = file
-  let pathC = toCString(path)
-  let decoded = decodeAudio(pathC)
+  let decoded = decodeAudio(file)
   if decoded.buf == nil:
-    SDL_Log("Loading '%s' failed! %s", pathC, SDL_GetError())
+    sdlLog(&("Loading '", file, "' failed! ", $SDL_GetError()))
     result = Sample(0)
   else:
     var fmt: ALenum = AL_NONE
@@ -138,7 +139,7 @@ proc open*(file: string): Sample =
       fmt = alGetEnumValue("AL_FORMAT_STEREO_FLOAT32")
 
     if fmt == AL_NONE:
-      SDL_Log("Can't queue '%s', format not supported by the AL.", pathC)
+      sdlLog(&("Can't queue '", file, "', format not supported by the AL."))
       SDL_free(decoded.buf)
       result = Sample(0)
     else:

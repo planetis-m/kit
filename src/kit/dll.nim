@@ -9,6 +9,7 @@ var dlls = initTable[string, LibHandle]()
 
 proc load*(file, name: string): nil pointer =
   result = nil
+  var name = name
   var lib: LibHandle
   if dlls.hasKey(file):
     lib = dlls.getOrDefault(file)
@@ -16,8 +17,7 @@ proc load*(file, name: string): nil pointer =
     lib = loadLib(file)
     dlls[file] = lib
   if lib != nil:
-    var nameBuf = name
-    result = symAddr(lib, toCString(nameBuf))
+    result = symAddr(lib, toCString(name))
 
 proc unload*(file: string) =
   if dlls.hasKey(file):

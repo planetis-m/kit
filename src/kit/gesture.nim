@@ -13,9 +13,8 @@ proc record*(name: string): bool =
     result = false
 
 proc save*(file: string): bool =
-  var fileName = file
-  var mode = "wb"
-  let rw = SDL_IOFromFile(fileName.toCString, mode.toCString)
+  var file = file
+  let rw = SDL_IOFromFile(toCString(file), "wb")
   if rw == nil:
     result = false
   else:
@@ -24,8 +23,7 @@ proc save*(file: string): bool =
     result = ok != 0
 
 proc load*(file: string): bool =
-  var fileName = file
-  var mode = "rb"
+  var file = file
   # KIT's -1 for all touches becomes high(SDL_TouchID) with the unsigned
   # SDL3 touch id, so the vendored loader never finds a touch.
   var ids = gestureTouches()
@@ -45,7 +43,7 @@ proc load*(file: string): bool =
     SDL_free(cast[nil pointer](devices))
   var loaded = 0
   for id in ids:
-    let rw = SDL_IOFromFile(fileName.toCString, mode.toCString)
+    let rw = SDL_IOFromFile(toCString(file), "rb")
     if rw != nil:
       let n = Gesture_LoadDollarTemplates(id, rw)
       discard SDL_CloseIO(rw)

@@ -54,18 +54,17 @@ proc probeHex(s: string) =
   putU32(&("color.hex(", s, ")"), color.hex(s))
 
 proc probeMatch(insensitive: bool; s, pat: string) =
-  let prefix = if insensitive: "strmatchi" else: "strmatch"
-  let name = &(prefix, "(\"", s, "\",\"", pat, "\")")
-  if insensitive:
-    putBool(name, strings.matchi(s, pat))
-  else:
-    putBool(name, strings.match(s, pat))
+  let name =
+    if insensitive:
+      &("strings.match(\"", s, "\",\"", pat, "\",true)")
+    else:
+      &("strings.match(\"", s, "\",\"", pat, "\")")
+  putBool(name, strings.match(s, pat, ignoreCase = insensitive))
 
-proc probeCount(s: string; ch: char) =
-  putInt(&("strcnt(\"", s, "\",'", ch, "')"), strings.count(s, ch))
+# strings.count was deleted in w11 (use std/strutils.count); no differential case.
 
 proc probeHash(s: string) =
-  putU64(&("hash(\"", s, "\")"), strings.hash(s))
+  putU64(&("strings.fnv1a(\"", s, "\")"), strings.fnv1a(s))
 
 proc probeColorQueries() =
   probeHex("#abc")
@@ -149,11 +148,6 @@ proc probeStrings() =
   for i in 0 ..< ss.len:
     probeMatch(false, ss[i], ps[i])
     probeMatch(true, ss[i], ps[i])
-
-  probeCount("banana", 'a')
-  probeCount("", 'a')
-  probeCount("a,b,,c", ',')
-  probeCount("aaaa", 'a')
 
   probeHash("")
   probeHash("a")

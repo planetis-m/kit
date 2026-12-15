@@ -5,9 +5,10 @@
 
 import std/strutils
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
-import kit/[color as colors, dialog, display, os, types, window]
+import kit/private/sdllog
+import kit/[color as colors, display, os, types, window]
 import kit/kitapi
-import kit/private/timing
+import kit/private/[sdlcheck, timing]
 
 var renderHandle: nil ptr SDL_Renderer = nil
 var videoInitTried = false
@@ -23,7 +24,7 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
     videoInitTried = true
     if SDL_WasInit(SDL_INIT_VIDEO) == 0:
       if not SDL_Init(SDL_INIT_VIDEO):
-        SDL_Log("Couldn't initialize SDL: %s", SDL_GetError())
+        sdlLog(&("Couldn't initialize SDL: ", $SDL_GetError()))
         videoOk = false
   if videoOk:
     var physical = area
@@ -39,7 +40,7 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
       SDL_WINDOW_RESIZABLE or SDL_WINDOW_TRANSPARENT or flags
     if not SDL_CreateWindowAndRenderer("", cint(phyw), cint(phyh),
         windowFlags, addr win, addr ren):
-      SDL_Log("Couldn't create window+renderer: %s", SDL_GetError())
+      sdlLog(&("Couldn't create window+renderer: ", $SDL_GetError()))
       result = false
     else:
       window.setHandle(win)
@@ -56,8 +57,7 @@ proc open*(w, h: int; area: float32; flags: uint64): bool =
       let fullVersion = kitapi.version()
       let oneChar =
         if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
-      let namePtr = SDL_GetRendererName(ren)
-      let rendererName = if namePtr == nil: "" else: $namePtr
+      let rendererName = $SDL_GetRendererName(ren)
       os.log(&(" \x08\x06Kit", oneChar, "\x07 (renderer=", rendererName,
         ", vsync=", int(vsyncValue), ", backends=", kitapi.backends(), ")"))
       result = true
@@ -106,6 +106,7 @@ proc size*(): Float2 =
   result = float2(w, h)
 
 proc save*(filePng: string): bool =
+  var filePng = filePng
   result = false
   let r = renderHandle
   if r != nil:
@@ -119,10 +120,9 @@ proc save*(filePng: string): bool =
         let rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32)
         SDL_DestroySurface(surface)
         if rgba != nil:
-          var path = filePng
           # KIT ignores stbi_write_png's result and reports success even
           # when the PNG cannot be written.
-          result = stbi_write_png(toCString(path), rgba.w, rgba.h, 4,
+          result = stbi_write_png(toCString(filePng), rgba.w, rgba.h, 4,
             rgba.pixels, rgba.pitch) != 0
           SDL_DestroySurface(rgba)
 

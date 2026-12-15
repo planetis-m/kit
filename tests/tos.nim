@@ -1,6 +1,7 @@
 import std/[assertions, syncio, strutils, dirs, paths, files, times]
 import std/posix/posix as posix
 import kit/[os, trace, dialog, file, clock]
+import kit/private/sdlcheck
 
 proc main() {.raises.} =
   # platform queries
@@ -77,7 +78,7 @@ proc main() {.raises.} =
   assert dialog.prompt("!Fatal", "!body", 0) == 0
 
   # sdlCheck accepts success in both build modes
-  dialog.sdlCheck(true, "ok")
+  sdlCheck(true, "ok")
 
   echo "ok"
 

@@ -1,11 +1,4 @@
-## KIT's string helpers: character count, wildcard match and fnv1a hash.
-
-proc count*(s: string; ch: char): int =
-  # KIT treats the text as a C string and stops at an embedded NUL.
-  result = 0
-  for i in 0 ..< s.len:
-    if s[i] == ch:
-      inc result
+## KIT's string helpers: wildcard match and fnv1a hash.
 
 func lowerAscii(c: char): char =
   if c >= 'A' and c <= 'Z':
@@ -13,39 +6,28 @@ func lowerAscii(c: char): char =
   else:
     result = c
 
-func matchAt(s, wildcard: string; si, wi, sl, wl: int): bool =
+func matchAt(s, wildcard: string; si, wi, sl, wl: int; ignoreCase: bool): bool =
   if wi >= wl:
     result = si >= sl
   elif wildcard[wi] == '*':
-    result = matchAt(s, wildcard, si, wi + 1, sl, wl) or
-      (si < sl and matchAt(s, wildcard, si + 1, wi, sl, wl))
+    result = matchAt(s, wildcard, si, wi + 1, sl, wl, ignoreCase) or
+      (si < sl and matchAt(s, wildcard, si + 1, wi, sl, wl, ignoreCase))
   elif wildcard[wi] == '?':
     result = si < sl and s[si] != '.' and
-      matchAt(s, wildcard, si + 1, wi + 1, sl, wl)
+      matchAt(s, wildcard, si + 1, wi + 1, sl, wl, ignoreCase)
   else:
-    result = si < sl and s[si] == wildcard[wi] and
-      matchAt(s, wildcard, si + 1, wi + 1, sl, wl)
+    if si < sl:
+      let a = if ignoreCase: lowerAscii(s[si]) else: s[si]
+      let b = if ignoreCase: lowerAscii(wildcard[wi]) else: wildcard[wi]
+      result = a == b and
+        matchAt(s, wildcard, si + 1, wi + 1, sl, wl, ignoreCase)
+    else:
+      result = false
 
-func matchiAt(s, wildcard: string; si, wi, sl, wl: int): bool =
-  if wi >= wl:
-    result = si >= sl
-  elif wildcard[wi] == '*':
-    result = matchiAt(s, wildcard, si, wi + 1, sl, wl) or
-      (si < sl and matchiAt(s, wildcard, si + 1, wi, sl, wl))
-  elif wildcard[wi] == '?':
-    result = si < sl and s[si] != '.' and
-      matchiAt(s, wildcard, si + 1, wi + 1, sl, wl)
-  else:
-    result = si < sl and lowerAscii(s[si]) == lowerAscii(wildcard[wi]) and
-      matchiAt(s, wildcard, si + 1, wi + 1, sl, wl)
+proc match*(s, pattern: string; ignoreCase = false): bool =
+  result = matchAt(s, pattern, 0, 0, s.len, pattern.len, ignoreCase)
 
-proc match*(s, wildcard: string): bool =
-  result = matchAt(s, wildcard, 0, 0, s.len, wildcard.len)
-
-proc matchi*(s, wildcard: string): bool =
-  result = matchiAt(s, wildcard, 0, 0, s.len, wildcard.len)
-
-proc hash*(s: string): uint64 =
+proc fnv1a*(s: string): uint64 =
   # KIT's fnv1a in kit.hash.h, including the signed-char extension of bytes
   # >= 0x80 on the reference x86-64 platform.
   var x = 0xcbf29ce484222325'u64

@@ -5,7 +5,7 @@
 
 from std/strutils import split
 import kit/ffi/[sdl_core, ttf]
-import kit/[color, os, types]
+import kit/[color, dialog, types]
 
 var fonts: seq[seq[nil ptr TTF_Font]] = @[]
 
@@ -18,17 +18,18 @@ proc handle*(f: Font): ptr TTF_Font =
 proc open*(ptsize: float32; files: string; sdf = false): Font =
   if TTF_WasInit() == 0:
     if not TTF_Init():
-      os.die("cannot init ttf library")
+      dialog.fatal("cannot init ttf library")
   var handles: seq[nil ptr TTF_Font] = @[]
-  for file in files.split({',', ';', '|', '\t', '\n'}):
-    var fname = file
-    let font = TTF_OpenFont(toCString(fname), ptsize)
+  var file = ""
+  for name in files.split({',', ';', '|', '\t', '\n'}):
+    file = name
+    let font = TTF_OpenFont(toCString(file), ptsize)
     if font == nil:
-      os.die("cannot load truetype file")
+      dialog.fatal("cannot load truetype file")
     handles.add font
     if handles.len > 1:
       if not TTF_AddFallbackFont(handles[0], font):
-        os.die("")
+        dialog.fatal("")
   let mainFont = handles[0]
   discard TTF_SetFontDirection(mainFont, TTF_DIRECTION_LTR)
   TTF_SetFontKerning(mainFont, true)
@@ -157,8 +158,8 @@ proc bake*(f: Font; quality03: int; fg, bg: uint32; width: int;
   let white = SDL_Color(r: color.r(bg), g: color.g(bg), b: color.b(bg),
     a: color.a(bg))
   let wrap = if width < 0: high(cint) else: cint(width)
-  var message = s
-  let text = toCString(message)
+  var s = s
+  let text = toCString(s)
   result = nil
   if quality03 == 0:
     result = TTF_RenderText_Solid_Wrapped(font, text, csize_t(0), black, wrap)

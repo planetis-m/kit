@@ -163,16 +163,16 @@ proc demo(ev: Event) =
   # Create a window
   scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0)
   if scene.window == nil:
-    os.die(&("cannot create window ", SDL_GetError()))
+    syncio.quit(&("cannot create window ", $SDL_GetError()))
 
   scene.renderer = SDL_CreateRenderer(scene.window, nil) # SDL_GPU_RENDERER
   if scene.renderer == nil:
-    os.die("cannot create renderer")
+    syncio.quit("cannot create renderer")
   discard SDL_SetRenderVSync(scene.renderer, 1)
 
   let engine = TTF_CreateRendererTextEngine(scene.renderer)
   if engine == nil:
-    os.die("cannot create ttf renderer")
+    syncio.quit("cannot create ttf renderer")
 
   # Show which font file we're looking at
   var captionText = &("Font test\n", DefaultText, "\n", Help)
@@ -189,7 +189,7 @@ proc demo(ev: Event) =
   let wrapWidth = 0
   let text = font.bake(myfont, quality, black, white, wrapWidth, DefaultText)
   if text == nil:
-    os.die(&("Couldn't bake font: ", SDL_GetError()))
+    syncio.quit(&("Couldn't bake font: ", $SDL_GetError()))
   let textW = int(text.w)
   let textH = int(text.h)
   scene.messageRect.x = float32((Width - textW) div 2)

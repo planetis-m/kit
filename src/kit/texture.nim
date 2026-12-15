@@ -4,6 +4,7 @@
 {.feature: "assumeSync".}
 
 import kit/ffi/[sdl_core, sdl_video, sdl_runtime]
+import kit/private/sdllog
 import kit/image
 import kit/render
 import kit/types
@@ -25,12 +26,12 @@ proc copy*(pixels: nil pointer; w, h, n: int): Texture =
     let surface = SDL_CreateSurfaceFrom(cint(w), cint(h), fmt, pixels,
       cint(w * n))
     if surface == nil:
-      SDL_Log("Couldn't copy image: %s", SDL_GetError())
+      sdlLog(&("Couldn't copy image: ", $SDL_GetError()))
       result = Texture(0)
     else:
       texture = SDL_CreateTextureFromSurface(render.handle(), surface)
       if texture == nil:
-        SDL_Log("Couldn't create static texture: %s", SDL_GetError())
+        sdlLog(&("Couldn't create static texture: ", $SDL_GetError()))
       SDL_DestroySurface(surface)
       if texture == nil:
         result = Texture(0)
@@ -41,7 +42,7 @@ proc copy*(pixels: nil pointer; w, h, n: int): Texture =
     texture = SDL_CreateTexture(render.handle(), fmt,
       SDL_TEXTUREACCESS_STREAMING, cint(w), cint(h))
     if texture == nil:
-      SDL_Log("Couldn't create dynamic texture: %s", SDL_GetError())
+      sdlLog(&("Couldn't create dynamic texture: ", $SDL_GetError()))
       result = Texture(0)
     else:
       textures.add texture
@@ -58,9 +59,8 @@ proc open*(path: string): Texture =
     image.close(pixels)
     result = tx
   else:
-    var pathBuf = path
-    SDL_Log("Couldn't create static texture `%s`: %s", toCString(pathBuf),
-      SDL_GetError())
+    sdlLog(&("Couldn't create static texture `", path, "`: ",
+      $SDL_GetError()))
 
 proc width*(t: Texture): int =
   let idx = indexOf(t)

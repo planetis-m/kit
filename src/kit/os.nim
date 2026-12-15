@@ -1,5 +1,5 @@
 ## KIT's platform-flavoured os service: memory/storage, name,
-## browse, beep, die and coloured logging.
+## browse, beep and coloured logging.
 
 {.feature: "assumeSync".}
 
@@ -7,10 +7,10 @@ import std/[syncio, strutils]
 import std/os as stdos
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
-import kit/dialog
 import kit/clock
 import kit/thread
 import kit/trace
+import kit/private/sdlcheck
 
 proc memory*(): int =
   result = int(SDL_GetSystemRAM())
@@ -27,12 +27,11 @@ proc storage*(): int =
 
 proc name*(): string =
   # GAP: Nimony does not expose `hostOS`, so the platform name stays on SDL.
-  let p = SDL_GetPlatform()
-  result = if p == nil: "" else: $p
+  result = $SDL_GetPlatform()
 
 proc browse*(url: string) =
-  var u = url
-  let ok = SDL_OpenURL(toCString(u))
+  var url = url
+  let ok = SDL_OpenURL(toCString(url))
   sdlCheck(ok, "ok")
 
 proc beep*() =
@@ -42,11 +41,6 @@ proc beep*() =
       beeped = true
   if not beeped:
     write(stdout, '\x7')
-
-proc die*(msg: string) {.noreturn.} =
-  writeLine(stderr, msg)
-  fatal(msg)
-  quit(-1)
 
 const AnsiColors: array[8, int] = [0, 34, 31, 35, 32, 36, 33, 0]
 const HexDigits = "0123456789abcdef"
@@ -85,7 +79,7 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
   discard userdata
   discard category
   discard priority
-  let raw = if message == nil: "" else: $cast[cstring](message)
+  let raw = $cast[cstring](message)
   # KIT calls elapsed.ss() from the SDL log callback thread.
   let clk = clock.seconds()
   var span = 0
@@ -141,8 +135,7 @@ proc log*(msg: string) =
   if not loggerInstalled:
     loggerInstalled = true
     SDL_SetLogOutputFunction(osLogger, nil)
-  var m = msg
-  let mc = toCString(m)
-  SDL_LogMessage(0, logPriority(msg), "%s", mc)
+  var msg = msg
+  SDL_LogMessage(0, logPriority(msg), "%s", toCString(msg))
   # KIT prints SDL_GetError() after every line, which adds a blank line.
 

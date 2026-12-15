@@ -9,7 +9,7 @@ proc demo(ev: Event) =
   discard ev
   var sample = audio.open(audioFile)
   if sample == Sample(0):
-    os.die("cannot load audio file")
+    syncio.quit("cannot load audio file")
 
   listener.position([0'f32, 0, 0])
 

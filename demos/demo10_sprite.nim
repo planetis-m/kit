@@ -203,7 +203,7 @@ proc demo(ev: Event) =
           inc counter
 
         if down != 0:
-          let cnt = strings.count(scripts[item], '|')
+          let cnt = count(scripts[item], '|')
           used[item] = used[item] + 1
           if used[item] > cnt:
             used[item] = cnt

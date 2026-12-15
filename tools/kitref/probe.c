@@ -39,20 +39,16 @@ static void probe_hex(const char *s) {
 
 static void probe_match(int insensitive, const char *s, const char *pat) {
     char name[256] = {0};
-    SDL_snprintf(name, sizeof name, "%s(\"%s\",\"%s\")",
-                 insensitive ? "strmatchi" : "strmatch", s, pat);
+    SDL_snprintf(name, sizeof name, "strings.match(\"%s\",\"%s\"%s)", s, pat,
+                 insensitive ? ",true" : "");
     probe_int(name, insensitive ? string.matchi(s, pat) : string.match(s, pat));
 }
 
-static void probe_count(const char *s, char ch) {
-    char name[256] = {0};
-    SDL_snprintf(name, sizeof name, "strcnt(\"%s\",'%c')", s, ch);
-    probe_int(name, string.count(s, ch));
-}
+/* strings.count was deleted in w11 (use std/strutils.count); no differential case. */
 
 static void probe_hash(const char *s) {
     char name[256] = {0};
-    SDL_snprintf(name, sizeof name, "hash(\"%s\")", s);
+    SDL_snprintf(name, sizeof name, "strings.fnv1a(\"%s\")", s);
     probe_u64(name, string.hash(s));
 }
 
@@ -153,11 +149,6 @@ static void probe_strings(void) {
         probe_match(0, cases[i].s, cases[i].pat);
         probe_match(1, cases[i].s, cases[i].pat);
     }
-
-    probe_count("banana", 'a');
-    probe_count("", 'a');
-    probe_count("a,b,,c", ',');
-    probe_count("aaaa", 'a');
 
     probe_hash("");
     probe_hash("a");

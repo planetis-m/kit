@@ -6,7 +6,7 @@
 
 import std/atomics
 import kit/ffi/sdl_runtime
-import kit/dialog
+import kit/private/sdlcheck
 
 type
   ThreadFn* = proc (userdata: pointer): cint {.cdecl.}

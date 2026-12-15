@@ -5,9 +5,8 @@ import kit/ffi/[sdl_core, stb]
 import kit/folder
 
 proc open*(path: string; w, h, n: var int): nil pointer =
-  var full = folder.install()
-  full.add path
-  let cpath = toCString(full)
+  var path = folder.install() & path
+  let cpath = toCString(path)
   var cw = cint(w)
   var ch = cint(h)
   var cn = cint(n)

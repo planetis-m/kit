@@ -6,7 +6,7 @@
 
 import std/syncio
 import kit/ffi/[cimgui, sdl_core, sdl_video]
-import kit/[app, clock, file, os, render, window]
+import kit/[app, clock, dialog, file, render, window]
 
 var ui2Fonts = default(array[4, nil ptr ImFont])
 var fontBuffers: seq[string] = @[]
@@ -20,8 +20,7 @@ proc notifyElapsedMs(): float64 {.cdecl.} =
   result = clock.seconds() * 1000
 
 proc notifyOsDie(msg: SDL_ConstCString) {.cdecl.} =
-  let text = if msg == nil: "" else: $cast[cstring](msg)
-  os.die(text)
+  dialog.fatal($cast[cstring](msg))
 
 func vec4(r, g, b, a: float32): ImVec4 =
   result = ImVec4(x: r, y: g, z: b, w: a)
@@ -357,9 +356,7 @@ proc open*(): bool =
   let initFlags = SDL_INIT_VIDEO or SDL_INIT_GAMEPAD
   if SDL_WasInit(initFlags) == 0:
     if not SDL_Init(initFlags):
-      let err = SDL_GetError()
-      let errStr = if err == nil: "" else: $err
-      write(stdout, &("Error: SDL_Init(): ", errStr, "\n"))
+      write(stdout, &("Error: SDL_Init(): ", $SDL_GetError(), "\n"))
       app.quit(-1)
 
   KitNotify_SetElapsedMs(notifyElapsedMs)

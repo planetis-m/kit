@@ -7,8 +7,7 @@ import kit/ffi/sdl_runtime
 import kit/ffi/sdl_system
 
 proc userFolder(folder: SDL_Folder): string =
-  let path = SDL_GetUserFolder(folder)
-  result = if path == nil: "" else: $path
+  result = $SDL_GetUserFolder(folder)
 
 proc home*(): string =
   result = userFolder(SDL_FOLDER_HOME)
@@ -57,10 +56,8 @@ proc install*(): string =
   stdos.normalizePathEnd(result, trailingSep = true)
 
 proc storage*(company, appname: string): string =
-  var org = company
-  var app = appname
-  let path = SDL_GetPrefPath(toCString(org), toCString(app))
-  result = ""
-  if path != nil:
-    result = $cast[cstring](path)
-    SDL_free(path)
+  var company = company
+  var appname = appname
+  let path = SDL_GetPrefPath(toCString(company), toCString(appname))
+  result = $cast[cstring](path)
+  SDL_free(path)

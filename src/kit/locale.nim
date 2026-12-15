@@ -5,7 +5,7 @@
 
 import std/times
 import kit/ffi/sdl_system
-import kit/dialog
+import kit/private/sdlcheck
 
 var dateFormat: SDL_DateFormat = SDL_DATE_FORMAT_YYYYMMDD
 var timeFormat: SDL_TimeFormat = SDL_TIME_FORMAT_24HR

@@ -1,5 +1,6 @@
 ## KIT's dialog service: message boxes, prompts and async file dialogs.
 
+import std/syncio
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/trace
@@ -63,7 +64,6 @@ proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
       message = message & "\n\n" & trace(16)
 
     var texts: array[5, string] = ["", "", "", "", ""]
-    var ctexts = default(array[5, nil cstring])
     var btnData = default(array[5, SDL_MessageBoxButtonData])
     for i in 0 ..< n:
       if i < labels.len:
@@ -71,11 +71,10 @@ proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
       else:
         # KIT reads a missing vararg; use "Button" for that undefined case.
         texts[i] = "Button"
-      ctexts[i] = toCString(texts[i])
       btnData[i].flags =
         if i == 0: SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT else: 0
       btnData[i].buttonID = cint(i + 1)
-      btnData[i].text = ctexts[i]
+      btnData[i].text = toCString(texts[i])
 
     var flags = SDL_MESSAGEBOX_INFORMATION
     if severe or containsAsciiCI(title, "fail") or
@@ -85,13 +84,11 @@ proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
         containsAsciiCI(title, "cann") or containsAsciiCI(title, "couldn"):
       flags = SDL_MESSAGEBOX_WARNING
 
-    let titleC = toCString(title)
-    let messageC = toCString(message)
     var data = default(SDL_MessageBoxData)
     data.flags = flags
     data.window = nil
-    data.title = titleC
-    data.message = messageC
+    data.title = toCString(title)
+    data.message = toCString(message)
     data.numbuttons = cint(n)
     data.buttons = addr btnData[0]
     data.colorScheme = nil
@@ -106,8 +103,10 @@ proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
 proc alert*(msg: string) =
   discard prompt("Alert", msg, 1, "Ok")
 
-proc fatal*(msg: string) =
+proc fatal*(msg: string) {.noreturn.} =
+  writeLine(stderr, msg)
   discard prompt("Fatal", msg & "\n\n" & trace(16), -1, "Ok")
+  quit(1)
 
 proc dialogCallback(userdata: pointer; filelist: SDL_DialogFileList;
     filter: cint) {.cdecl.} =
@@ -118,27 +117,18 @@ proc dialogCallback(userdata: pointer; filelist: SDL_DialogFileList;
   slot.path = ""
   if filelist != nil:
     let files = cast[ptr UncheckedArray[ptr cchar]](filelist)
-    if files[0] != nil:
-      slot.path = $cast[cstring](files[0])
+    slot.path = $cast[cstring](files[0])
   # Set done last: the callback runs on SDL's dialog thread, so another thread
   # checking done must see the selected path already published.
   slot.done = true
 
-proc loadfile*(slot: FileSlot) =
+proc openFile*(slot: FileSlot) =
   SDL_ShowOpenFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0,
     nil, false)
 
-proc savefile*(slot: FileSlot) =
+proc saveFile*(slot: FileSlot) =
   SDL_ShowSaveFileDialog(dialogCallback, cast[pointer](slot), nil, nil, 0,
     nil)
 
-proc folder*(slot: FileSlot) =
+proc openFolder*(slot: FileSlot) =
   SDL_ShowOpenFolderDialog(dialogCallback, cast[pointer](slot), nil, nil, false)
-
-proc sdlCheck*(ok: bool; expr: string) =
-  when not (defined(release) or defined(danger)):
-    if not ok:
-      let err = SDL_GetError()
-      let errStr = if err == nil: "" else: $err
-      discard prompt("Fatal", expr & "\n" & errStr & "\n\n" & trace(16),
-        1, "Ok")

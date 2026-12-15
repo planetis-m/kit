@@ -44,11 +44,7 @@ proc count*(): int =
   result = int(n)
 
 proc name*(monitor: int): string =
-  let p = SDL_GetDisplayName(displayId(monitor))
-  if p == nil:
-    result = ""
-  else:
-    result = $p
+  result = $SDL_GetDisplayName(displayId(monitor))
 
 proc width*(monitor: int): int =
   let mode = SDL_GetDesktopDisplayMode(displayId(monitor))

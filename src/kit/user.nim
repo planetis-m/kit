@@ -2,7 +2,7 @@
 
 import kit/ffi/sdl_core
 import kit/ffi/sdl_system
-import kit/dialog
+import kit/private/sdlcheck
 
 proc preferredLocale(): tuple[language, country: string] =
   result = ("", "")
@@ -11,10 +11,8 @@ proc preferredLocale(): tuple[language, country: string] =
   if list != nil:
     let first = list[0]
     if first != nil:
-      if first.language != nil:
-        result.language = $first.language
-      if first.country != nil:
-        result.country = $first.country
+      result.language = $first.language
+      result.country = $first.country
     SDL_free(cast[nil pointer](list))
 
 proc language*(): string =
