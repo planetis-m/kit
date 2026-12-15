@@ -28,15 +28,15 @@ proc main() =
     discard ui.windowEnd()
   imgui.finish()
   assert imgui.close()
-  let ctx = dd.createContext(render.handle())
+  let ctx = createContext(render.handle())
   assert ctx != nil
-  dd.beginFrame(0.0, 320, 240)
-  dd.color(dd.ddRed)
-  dd.line(dd.dd3(0, 0, 0), dd.dd3(1, 1, 1))
-  debugdraw.box(dd.dd3(0, 0, 0), dd.dd3(1, 1, 1))
-  dd.endFrame()
-  assert dd.getStats().linesSubmitted > 0
-  dd.destroyContext(ctx)
+  beginFrame(0.0, 320, 240)
+  color(ddRed)
+  dd.line(dd3(0, 0, 0), dd3(1, 1, 1))
+  debugdraw.box(dd3(0, 0, 0), dd3(1, 1, 1))
+  endFrame()
+  assert getStats().linesSubmitted > 0
+  destroyContext(ctx)
   assert color.r(0x11223344'u32) == 68
   echo "ok"
 

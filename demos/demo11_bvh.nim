@@ -282,7 +282,7 @@ proc demo(ev: Event) =
 
     # KIT bug: the context returned by dd_createContext is never stored or
     # destroyed.
-    discard dd.createContext(render.handle())
+    discard createContext(render.handle())
 
     # Allocate boxes
     boxes = newSeq[Box](BoxCount)
@@ -347,7 +347,7 @@ proc demo(ev: Event) =
     # Draw boxes
     let t4 = SDL_GetTicksNS()
     var last = -1
-    dd.beginFrame(float64(now) / 1e6'f64, WindowW, WindowH)
+    beginFrame(float64(now) / 1e6'f64, WindowW, WindowH)
     for i in 0..<BoxCount:
       let sx = boxes[i].px - boxes[i].w
       let ex = boxes[i].px + boxes[i].w
@@ -358,9 +358,9 @@ proc demo(ev: Event) =
 
       if boxes[i].colliding != last:
         last = boxes[i].colliding
-        dd.color(if last != 0: dd.ddRed else: dd.ddGreen)
-      dd.aabb(dd.dd3(sx, sy, sz), dd.dd3(ex, ey, ez))
-    dd.endFrame()
+        color(if last != 0: ddRed else: ddGreen)
+      dd.aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
+    endFrame()
     let t5 = SDL_GetTicksNS()
     renderMs = float64(t5 - t4) * 1e-6'f64
 

@@ -255,77 +255,77 @@ proc bSetCamera(b: Backend; cam: Camera) =
     var c = toC(cam)
     cSetCamera(addr c)
   else:
-    ddcore.setCamera(cam)
+    setCamera(cam)
 
 proc bSetViewport(b: Backend; w, h: int) =
   case b
   of bkC: cSetViewport(cint(w), cint(h))
-  else: ddcore.setViewport(w, h)
+  else: setViewport(w, h)
 
 proc bSetGroup(b: Backend; id: int) =
   case b
   of bkC: cSetGroup(cint(id))
-  else: ddcore.setGroup(id)
+  else: setGroup(id)
 
 proc bSetGroupVisible(b: Backend; id: int; visible: bool) =
   case b
   of bkC: cSetGroupVisible(cint(id), visible)
-  else: ddcore.setGroupVisible(id, visible)
+  else: setGroupVisible(id, visible)
 
 proc bSetAllGroupsVisible(b: Backend; visible: bool) =
   case b
   of bkC: cSetAllGroupsVisible(visible)
-  else: ddcore.setAllGroupsVisible(visible)
+  else: setAllGroupsVisible(visible)
 
 proc bSetDepthFade(b: Backend; settings: DepthFade) =
   case b
   of bkC: cSetDepthFade(toC(settings))
-  else: ddcore.setDepthFade(settings)
+  else: setDepthFade(settings)
 
 proc bEnableDepthFade(b: Backend; enable: bool) =
   case b
   of bkC: cEnableDepthFade(enable)
-  else: ddcore.enableDepthFade(enable)
+  else: enableDepthFade(enable)
 
 proc bSetStyle(b: Backend; style: Style) =
   case b
   of bkC: cSetStyle(toC(style))
-  else: ddcore.setStyle(style)
+  else: setStyle(style)
 
 proc bResetStyle(b: Backend) =
   case b
   of bkC: cResetStyle()
-  else: ddcore.resetStyle()
+  else: resetStyle()
 
 proc bBeginFrame(b: Backend; now: float64; width, height: int) =
   case b
   of bkC: cBeginFrame(now, cint(width), cint(height))
-  else: ddcore.beginFrame(now, width, height)
+  else: beginFrame(now, width, height)
 
 proc bEndFrame(b: Backend) =
   case b
   of bkC: cEndFrame()
-  else: ddcore.endFrame()
+  else: endFrame()
 
 proc bColor(b: Backend; c: Rgba) =
   case b
   of bkC: cColor(toC(c))
-  else: ddcore.color(c)
+  else: color(c)
 
 proc bPushColor(b: Backend; c: Rgba) =
   case b
   of bkC: cPushColor(toC(c))
-  else: ddcore.pushColor(c)
+  else: pushColor(c)
 
 proc bPopColors(b: Backend; num: int) =
   case b
   of bkC: cPopColors(cint(num))
-  else: ddcore.popColors(num)
+  else: popColors(num)
 
 proc bClearTimed(b: Backend) =
   case b
   of bkC: cClearTimed()
-  else: ddcore.clearTimed()
+  else: clearTimed()
 
 proc bLine(b: Backend; a, c: Vec3) =
   case b
@@ -483,29 +483,29 @@ proc bDiamond(b: Backend; center, up: Vec3; size: float32) =
 proc bLineTimed(b: Backend; a, c: Vec3; lifetimeSeconds: float32) =
   case b
   of bkC: cLineTimed(toC(a), toC(c), lifetimeSeconds)
-  else: ddcore.lineTimed(a, c, lifetimeSeconds)
+  else: lineTimed(a, c, lifetimeSeconds)
 
 proc bPointTimed(b: Backend; p: Vec3; size, lifetimeSeconds: float32) =
   case b
   of bkC: cPointTimed(toC(p), size, lifetimeSeconds)
-  else: ddcore.pointTimed(p, size, lifetimeSeconds)
+  else: pointTimed(p, size, lifetimeSeconds)
 
 proc bSphereTimed(b: Backend; center: Vec3; radius,
     lifetimeSeconds: float32) =
   case b
   of bkC: cSphereTimed(toC(center), radius, lifetimeSeconds)
-  else: ddcore.sphereTimed(center, radius, lifetimeSeconds)
+  else: sphereTimed(center, radius, lifetimeSeconds)
 
 proc bBoxTimed(b: Backend; center, half: Vec3; lifetimeSeconds: float32) =
   case b
   of bkC: cBoxTimed(toC(center), toC(half), lifetimeSeconds)
-  else: ddcore.boxTimed(center, half, lifetimeSeconds)
+  else: boxTimed(center, half, lifetimeSeconds)
 
 proc bRayTimed(b: Backend; origin, dir: Vec3; length,
     lifetimeSeconds: float32) =
   case b
   of bkC: cRayTimed(toC(origin), toC(dir), length, lifetimeSeconds)
-  else: ddcore.rayTimed(origin, dir, length, lifetimeSeconds)
+  else: rayTimed(origin, dir, length, lifetimeSeconds)
 
 proc bLabel(b: Backend; pos: Vec3; s: string) =
   case b
@@ -513,7 +513,7 @@ proc bLabel(b: Backend; pos: Vec3; s: string) =
     var text = s
     cLabel(toC(pos), toCString(text))
   else:
-    ddcore.label(pos, s)
+    label(pos, s)
 
 proc bLabelTimed(b: Backend; pos: Vec3; lifetimeSeconds: float32; s: string) =
   case b
@@ -521,7 +521,7 @@ proc bLabelTimed(b: Backend; pos: Vec3; lifetimeSeconds: float32; s: string) =
     var text = s
     cLabelTimed(toC(pos), lifetimeSeconds, toCString(text))
   else:
-    ddcore.labelTimed(pos, lifetimeSeconds, s)
+    labelTimed(pos, lifetimeSeconds, s)
 
 proc bLabel3d(b: Backend; pos: Vec3; scale: float32; s: string) =
   case b
@@ -529,7 +529,7 @@ proc bLabel3d(b: Backend; pos: Vec3; scale: float32; s: string) =
     var text = s
     cLabel3d(toC(pos), scale, toCString(text))
   else:
-    ddcore.label3d(pos, scale, s)
+    label3d(pos, scale, s)
 
 proc bLabel3dTimed(b: Backend; pos: Vec3; scale, lifetimeSeconds: float32;
     s: string) =
@@ -538,7 +538,7 @@ proc bLabel3dTimed(b: Backend; pos: Vec3; scale, lifetimeSeconds: float32;
     var text = s
     cLabel3dTimed(toC(pos), scale, lifetimeSeconds, toCString(text))
   else:
-    ddcore.label3dTimed(pos, scale, lifetimeSeconds, s)
+    label3dTimed(pos, scale, lifetimeSeconds, s)
 
 # -----------------------------------------------------------------------------
 # Scenes
@@ -977,16 +977,16 @@ proc sceneCapTimedLabels(b: Backend; now: float64) =
 
 proc pairBegin() =
   gCCtx = cCreateContext(rendererHandle(gRenderer))
-  gNCtx = ddcore.createContext(rendererHandle(gRenderer))
+  gNCtx = createContext(rendererHandle(gRenderer))
   assert gCCtx != nil
   assert gNCtx != nil
   cSetViewport(cint(W), cint(H))
-  ddcore.setViewport(W, H)
+  setViewport(W, H)
 
 proc pairEnd() =
   cDestroyContext(gCCtx)
   gCCtx = nil
-  ddcore.destroyContext(gNCtx)
+  destroyContext(gNCtx)
   gNCtx = nil
 
 proc pairStep(scene: SceneProc; name: string; now: float64;
@@ -1002,7 +1002,7 @@ proc pairStep(scene: SceneProc; name: string; now: float64;
 
   rendererClear(gRenderer, 0'u8, 0'u8, 0'u8, 255'u8)
   scene(nimBackend, now)
-  let nStats = ddcore.getStats()
+  let nStats = getStats()
   var npix = newSeq[uint8](total)
   let gotN = rendererRead(gRenderer, addr npix[0], cint(total))
   assert gotN == cint(total)
@@ -1147,7 +1147,7 @@ proc checkProjection(now: float64) =
   for i in 0 ..< points.len:
     var co = CVec4(x: 0.0'f32, y: 0.0'f32, z: 0.0'f32, w: 0.0'f32)
     cProject(toC(points[i]), addr co)
-    let nv = ddcore.project(points[i])
+    let nv = project(points[i])
     checkVec4(&("project/", i), Vec4(x: co.x, y: co.y, z: co.z, w: co.w), nv)
   let ndc = [
     [0.0'f32, 0.0'f32],
@@ -1157,7 +1157,7 @@ proc checkProjection(now: float64) =
   for i in 0 ..< ndc.len:
     var co = CVec2(x: 0.0'f32, y: 0.0'f32)
     cNdcToScreen(ndc[i][0], ndc[i][1], addr co)
-    let nv = ddcore.ndcToScreen(ndc[i][0], ndc[i][1])
+    let nv = ndcToScreen(ndc[i][0], ndc[i][1])
     assert sameBits(co.x, nv.x), &("ndcToScreen/", i, " x")
     assert sameBits(co.y, nv.y), &("ndcToScreen/", i, " y")
   pairEnd()
@@ -1168,12 +1168,12 @@ proc checkViewportOverloads() =
   cGetViewport(addr cw, addr ch)
   var nw = 0
   var nh = 0
-  ddcore.getViewport(nw, nh)
+  getViewport(nw, nh)
   assert int(cw) == nw and int(ch) == nh
   assert nw == W and nh == H
   var ptrW = 0
   var ptrH = 0
-  ddcore.getViewport(addr ptrW, addr ptrH)
+  getViewport(addr ptrW, addr ptrH)
   assert ptrW == W and ptrH == H
 
 proc main() =
