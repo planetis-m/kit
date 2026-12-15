@@ -368,9 +368,10 @@ block gesture_dollar:
     createDir(path("nimcache/w1-input/tmp"))
   except ErrorCode as e:
     quit("create temp dir: " & $e)
-  let missing = "nimcache/w1-input/tmp/missing_dollar.bin"
+  let tmp = path("nimcache/w1-input/tmp")
+  let missing = tmp / path("missing_dollar.bin")
   assert gesture.load(missing) == false
-  let emptyFile = "nimcache/w1-input/tmp/empty_dollar.bin"
+  let emptyFile = tmp / path("empty_dollar.bin")
   assert gesture.save(emptyFile) == false
   assert gesture.load(emptyFile) == false
 
@@ -429,7 +430,7 @@ block vendored_gesture:
   assert gesture.recognized("vendored") > 0
   assert gesture.recognized("vendored") == 0
 
-  let templateFile = "nimcache/w1-input/tmp/vendor_dollar.bin"
+  let templateFile = path("nimcache/w1-input/tmp") / path("vendor_dollar.bin")
   assert gesture.save(templateFile) == true
   assert gesture.load(templateFile) == true
 

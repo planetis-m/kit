@@ -3,6 +3,7 @@
 
 {.feature: "assumeSync".}
 
+import std/paths
 import kit/ffi/[sdl_core, sdl_video, sdl_runtime]
 import kit/private/sdllog
 import kit/image
@@ -49,7 +50,7 @@ proc copy*(pixels: nil pointer; width, height: int;
       textures.add texture
       result = Texture(uint32(textures.len - 1))
 
-proc open*(path: string): Texture =
+proc open*(path: Path): Texture =
   var img = image.open(path)
   result = Texture(0)
   if img.pixels != nil:
@@ -57,7 +58,7 @@ proc open*(path: string): Texture =
     image.close(img)
     result = tx
   else:
-    sdlLog(&("Couldn't create static texture `", path, "`: ",
+    sdlLog(&("Couldn't create static texture `", $path, "`: ",
       $SDL_GetError()))
 
 proc width*(t: Texture): int =

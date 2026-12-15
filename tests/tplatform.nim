@@ -2,9 +2,10 @@ import std/[assertions, syncio, dirs, files, strutils]
 import kit/[archive, battery, clipboard, dll, folder, locale, user]
 import kit/ffi/[sdl_core, sdl_system]
 
-proc checkFolder(p: string) =
-  if p.len > 0:
-    assert p[p.len - 1] == '/'
+proc checkFolder(p: Path) =
+  let name = $p
+  if name.len > 0:
+    assert name[name.len - 1] != '/'
 
 proc isDate(d: string): bool =
   result = d.len == 10
@@ -15,34 +16,36 @@ proc isDate(d: string): bool =
       elif d[i] < '0' or d[i] > '9':
         result = false
 
-proc archiveCleanup(base: string) {.raises.} =
-  discard tryRemoveFile(path(base & "kitplatform_A.txt"))
-  discard tryRemoveFile(path(base & "kitplatform_b.txt"))
-  discard tryRemoveFile(path(base & ".kitplatform_hidden.txt"))
-  discard tryRemoveFile(path(base & "kitplatform_subdir/kitplatform_sub.txt"))
-  removeDir(path(base & "kitplatform_subdir"))
+proc archiveCleanup(base: Path) {.raises.} =
+  discard tryRemoveFile(base / path("kitplatform_A.txt"))
+  discard tryRemoveFile(base / path("kitplatform_b.txt"))
+  discard tryRemoveFile(base / path(".kitplatform_hidden.txt"))
+  discard tryRemoveFile(base / path("kitplatform_subdir") /
+    path("kitplatform_sub.txt"))
+  removeDir(base / path("kitplatform_subdir"))
 
 proc main() {.raises.} =
   assert SDL_Init(SDL_INIT_VIDEO)
 
   # archive: entries live in the executable's folder (title storage)
   let base = folder.install()
-  assert base.len > 0
-  assert base[base.len - 1] == '/'
+  assert $base != ""
+  checkFolder(base)
   archiveCleanup(base)
-  writeFile(base & "kitplatform_A.txt", "a")
-  writeFile(base & "kitplatform_b.txt", "b")
-  writeFile(base & ".kitplatform_hidden.txt", "h")
-  createDir(path(base & "kitplatform_subdir"))
-  writeFile(base & "kitplatform_subdir/kitplatform_sub.txt", "s")
+  writeFile($(base / path("kitplatform_A.txt")), "a")
+  writeFile($(base / path("kitplatform_b.txt")), "b")
+  writeFile($(base / path(".kitplatform_hidden.txt")), "h")
+  createDir(base / path("kitplatform_subdir"))
+  writeFile($(base / path("kitplatform_subdir") /
+    path("kitplatform_sub.txt")), "s")
 
   let filtered = archive.dir("kitplatform_*.txt")
-  assert filtered == @["kitplatform_A.txt", "kitplatform_b.txt"]
+  assert filtered == @[path("kitplatform_A.txt"), path("kitplatform_b.txt")]
   assert archive.dir("KITPLATFORM_*.TXT") == filtered
   assert archive.dir(".kitplatform_hidden.txt").len == 0
   assert archive.dir("*kitplatform_subdir*").len == 0
   assert archive.dir("**kitplatform_sub.txt") ==
-    @["kitplatform_subdir/kitplatform_sub.txt"]
+    @[path("kitplatform_subdir") / path("kitplatform_sub.txt")]
 
   let all = archive.dir()
   assert all == archive.dir("*")
@@ -50,11 +53,12 @@ proc main() {.raises.} =
   var idxB = -1
   for i in 0 ..< all.len:
     let entry = all[i]
-    assert entry.len > 0 and entry[0] != '.'
-    assert entry != "kitplatform_subdir"
-    if entry == "kitplatform_A.txt":
+    let name = $entry
+    assert name.len > 0 and name[0] != '.'
+    assert entry != path("kitplatform_subdir")
+    if entry == path("kitplatform_A.txt"):
       idxA = i
-    elif entry == "kitplatform_b.txt":
+    elif entry == path("kitplatform_b.txt"):
       idxB = i
   assert idxA >= 0 and idxB >= 0 and idxA < idxB
   archiveCleanup(base)
@@ -75,30 +79,29 @@ proc main() {.raises.} =
     assert clipboard.empty()
 
   # dll: cache loads (including failure), load symbols, unload
-  let libFile = "libSDL3.so.0"
+  let libFile = path("libSDL3.so.0")
   assert dll.load(libFile, "SDL_GetVersion") != nil
   assert dll.load(libFile, "SDL_GetError") != nil
   assert dll.load(libFile, "kit_missing_symbol_xyz") == nil
   dll.unload(libFile)
   assert dll.load(libFile, "SDL_GetVersion") != nil
   dll.unload(libFile)
-  let missingLib = "libkit_nimony_missing.so.0"
+  let missingLib = path("libkit_nimony_missing.so.0")
   assert dll.load(missingLib, "anything") == nil
   assert dll.load(missingLib, "anything") == nil
   dll.unload(missingLib)
   assert dll.load(missingLib, "anything") == nil
-  dll.unload("libkit_never_loaded.so.0")
+  dll.unload(path("libkit_never_loaded.so.0"))
 
   # folder: current directory, base path, user folders and storage
-  let cwd = $getCurrentDir()
-  let working = folder.working()
-  assert working.len > 0
-  assert working[working.len - 1] == '/'
-  if cwd.len > 0 and cwd[cwd.len - 1] == '/':
-    assert working == cwd
-  else:
-    assert working == cwd & "/"
-  checkFolder(folder.home())
+  let cwd = getCurrentDir()
+  assert $cwd != ""
+  checkFolder(cwd)
+  assert $getHomeDir() != ""
+  assert $getConfigDir() != ""
+  assert $getDataDir() != ""
+  assert $getCacheDir() != ""
+  assert $getTempDir() != ""
   checkFolder(folder.desktop())
   checkFolder(folder.documents())
   checkFolder(folder.downloads())
@@ -111,9 +114,11 @@ proc main() {.raises.} =
   checkFolder(folder.videos())
   assert folder.install() == base
   let pref = folder.storage("kit-nimony-test", "w1-platform")
-  assert pref.len > 0 and pref[pref.len - 1] == '/'
-  assert pref.find("w1-platform") >= 0
-  removeDir(path(pref))
+  let prefName = $pref
+  assert prefName.len > 0
+  checkFolder(pref)
+  assert prefName.find("w1-platform") >= 0
+  removeDir(pref)
 
   # locale: date is 10 chars in one of KIT's three date orders; time is
   # 24-hour HH:MM:SS or 12-hour 01..12:MM:SS am/pm

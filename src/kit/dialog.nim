@@ -1,6 +1,7 @@
 ## KIT's dialog service: message boxes, prompts and async file dialogs.
 
 import std/syncio
+import std/paths
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/trace
@@ -12,7 +13,7 @@ type
     Info = 0x40
 
   FileSlot* = ref object
-    path*: string
+    path*: Path
     done*: bool
 
 proc prompt*(title, message: string; labels: openArray[string];
@@ -66,10 +67,10 @@ proc dialogCallback(userdata: pointer; filelist: SDL_DialogFileList;
   # KIT's SDL dialog callback runs on SDL's dialog thread and writes through
   # the same userdata pointer.
   let slot = cast[FileSlot](userdata)
-  slot.path = ""
+  slot.path = path("")
   if filelist != nil:
     let files = cast[ptr UncheckedArray[ptr cchar]](filelist)
-    slot.path = $cast[cstring](files[0])
+    slot.path = path($cast[cstring](files[0]))
   # Set done last: the callback runs on SDL's dialog thread, so another thread
   # checking done must see the selected path already published.
   slot.done = true

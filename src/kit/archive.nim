@@ -4,6 +4,7 @@
 {.feature: "assumeSync".}
 
 import std/[algorithm, strutils]
+import std/paths
 import kit/ffi/sdl_core
 import kit/private/sdllog
 import kit/ffi/sdl_system
@@ -11,7 +12,7 @@ import kit/strings
 
 var storage: StoragePtr = nil
 
-proc dir*(filter = "*"): seq[string] =
+proc dir*(filter = "*"): seq[Path] =
   ## Files in title storage whose path matches `filter` (`*` and `?`, case
   ## ignored). A filter containing `**` also searches subdirectories.
   result = @[]
@@ -34,6 +35,6 @@ proc dir*(filter = "*"): seq[string] =
         sdlLog(&("GetStoragePathInfo failed (", name, "): ",
           $SDL_GetError()))
       elif info.`type` != SDL_PATHTYPE_DIRECTORY:
-        result.add name
+        result.add path(name)
   SDL_free(cast[nil pointer](entries))
-  sort(result, cmpIgnoreCase)
+  sort(result, proc (a, b: Path): int = cmpIgnoreCase($a, $b))

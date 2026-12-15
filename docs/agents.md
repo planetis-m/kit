@@ -90,4 +90,6 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w13-sets-options` (first start stopped before editing; includes both runs) | 62 | 298,574 | 97,298 | 16,470,016 | 0.31 |
 | `w14-accessors` | 103 | 407,457 | 110,488 | 37,312,640 | 0.48 |
 | `w16-vecmath` | 49 | 269,975 | 97,805 | 12,684,544 | 0.27 |
-| **total** | 2,672 | 8,767,478 | 4,134,517 | 654,560,640 | **11.54** |
+| `bench-vectors2` | 70 | 139,461 | 101,344 | 10,420,224 | 0.23 |
+| `w18-paths` | 60 | 242,883 | 89,188 | 12,439,168 | 0.25 |
+| **total** | 2,802 | 9,149,822 | 4,325,049 | 677,420,032 | **12.02** |

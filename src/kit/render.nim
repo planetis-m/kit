@@ -4,6 +4,7 @@
 {.feature: "assumeSync".}
 
 import std/strutils
+import std/paths
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
 import kit/private/sdllog
 import kit/[color as colors, display, os, types, window]
@@ -141,8 +142,8 @@ proc size*(): Float2 =
     h = 0
   result = float2(w, h)
 
-proc save*(filePng: string): bool =
-  var filePng = filePng
+proc save*(filePng: Path): bool =
+  var file = $filePng
   result = false
   let r = renderHandle
   if r != nil:
@@ -158,7 +159,7 @@ proc save*(filePng: string): bool =
         if rgba != nil:
           # KIT ignores stbi_write_png's result and reports success even
           # when the PNG cannot be written.
-          result = stbi_write_png(toCString(filePng), rgba.w, rgba.h, 4,
+          result = stbi_write_png(toCString(file), rgba.w, rgba.h, 4,
             rgba.pixels, rgba.pitch) != 0
           SDL_DestroySurface(rgba)
 

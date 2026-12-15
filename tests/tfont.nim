@@ -1,13 +1,13 @@
-import std/[assertions, syncio]
+import std/[assertions, paths, syncio]
 import kit/ffi/[sdl_core, ttf, vendor]
 import kit/[font, types]
 
-let regular = KitDir & "/demos/res/B612Regular.ttf"
-let boldItalic = KitDir & "/demos/res/B612BoldItalic.ttf"
+let regular = path(KitDir) / path("demos/res/B612Regular.ttf")
+let boldItalic = path(KitDir) / path("demos/res/B612BoldItalic.ttf")
 
 assert TTF_Version() > 0
 
-let f = font.open(24, regular)
+let f = font.open(24, [regular])
 assert f != Font(0)
 assert $f == "1"
 assert font.handle(f) != nil
@@ -105,12 +105,12 @@ assert unlimited[].h > 0
 SDL_DestroySurface(unlimited)
 
 # sdf flag passes through to the font
-let sdfFont = font.open(24, regular, sdf = true)
+let sdfFont = font.open(24, [regular], sdf = true)
 assert sdfFont != Font(0)
 assert font.handle(sdfFont) != nil
 
 # fallback list with two files
-let multi = font.open(20, regular & "," & boldItalic)
+let multi = font.open(20, [regular, boldItalic])
 assert multi != Font(0)
 assert multi != f
 assert font.handle(multi) != nil

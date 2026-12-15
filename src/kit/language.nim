@@ -5,6 +5,7 @@
 
 import std/tables
 import std/opt
+import std/paths
 import kit/file as kitfile
 
 {.feature: "assumeSync".}
@@ -45,7 +46,7 @@ proc stringAt(data: string; entry: Entry): Opt[string] =
     else:
       result = some(substr(data, entry.offset, last - 1))
 
-proc load*(file: string): bool =
+proc load*(file: Path): bool =
   # KIT clears the table before reading, so a failed load also empties it.
   lockit.clear()
   let data = kitfile.read(file)

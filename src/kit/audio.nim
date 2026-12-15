@@ -3,6 +3,7 @@
 
 {.feature: "assumeSync".}
 
+import std/paths
 import kit/[types, dialog]
 import kit/private/sdllog
 import kit/ffi/[al, sdl_core]
@@ -44,9 +45,9 @@ type
     buflen: uint32
     spec: SDL_AudioSpec
 
-proc decodeAudio(file: string): DecodedAudio =
-  var file = file
-  let pathC = toCString(file)
+proc decodeAudio(file: Path): DecodedAudio =
+  var fileStr = $file
+  let pathC = toCString(fileStr)
   result = DecodedAudio(buf: nil, buflen: 0, spec: default(SDL_AudioSpec))
 
   # KIT's decoder order: dr_wav, stb_vorbis, dr_mp3, dr_flac. Every decoder
@@ -104,10 +105,10 @@ proc decodeAudio(file: string): DecodedAudio =
         cast[ptr int16](result.buf))
       drflac_close(flac)
 
-proc open*(file: string): Sample =
+proc open*(file: Path): Sample =
   let decoded = decodeAudio(file)
   if decoded.buf == nil:
-    sdlLog(&("Loading '", file, "' failed! ", $SDL_GetError()))
+    sdlLog(&("Loading '", $file, "' failed! ", $SDL_GetError()))
     result = Sample(0)
   else:
     var fmt: ALenum = AL_NONE
@@ -139,7 +140,7 @@ proc open*(file: string): Sample =
       fmt = alGetEnumValue("AL_FORMAT_STEREO_FLOAT32")
 
     if fmt == AL_NONE:
-      sdlLog(&("Can't queue '", file, "', format not supported by the AL."))
+      sdlLog(&("Can't queue '", $file, "', format not supported by the AL."))
       SDL_free(decoded.buf)
       result = Sample(0)
     else:

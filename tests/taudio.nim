@@ -47,12 +47,12 @@ proc makeWav(channels, sampleRate, frames: int): string =
     result.add '\0'
 
 proc main() {.raises.} =
-  createDir(path("nimcache/w1-audio/tmp"))
-  let base = "nimcache/w1-audio/tmp/"
-  let monoPath = base & "taudio_mono.wav"
-  let stereoPath = base & "taudio_stereo.wav"
-  let missingPath = base & "taudio_missing.wav"
-  discard tryRemoveFile(path(missingPath))
+  let tmp = path("nimcache/w1-audio/tmp")
+  createDir(tmp)
+  let monoPath = tmp / path("taudio_mono.wav")
+  let stereoPath = tmp / path("taudio_stereo.wav")
+  let missingPath = tmp / path("taudio_missing.wav")
+  discard tryRemoveFile(missingPath)
   assert file.write(monoPath, makeWav(1, 8000, 8000))
   assert file.write(stereoPath, makeWav(2, 44100, 4410))
 
@@ -72,7 +72,7 @@ proc main() {.raises.} =
   let missing = audio.open(missingPath)
   assert missing == Sample(0)
   assert logCount == 1
-  assert logText.startsWith("Loading '" & missingPath & "' failed!")
+  assert logText.startsWith("Loading '" & $missingPath & "' failed!")
 
   # speaker lifecycle and chaining setters
   var spk = speaker.open([10'f32, 0, 10])
@@ -135,8 +135,8 @@ proc main() {.raises.} =
   assert mono == Sample(0)
   audio.close(stereo)
   assert stereo == Sample(0)
-  discard tryRemoveFile(path(monoPath))
-  discard tryRemoveFile(path(stereoPath))
+  discard tryRemoveFile(monoPath)
+  discard tryRemoveFile(stereoPath)
   echo "ok"
 
 try:

@@ -2,10 +2,10 @@ import std/[assertions, syncio, dirs, paths, files]
 import kit/file
 
 proc main() {.raises.} =
-  createDir(path("nimcache/w1-runtime/tmp"))
-  let base = "nimcache/w1-runtime/tmp/"
-  let fp = base & "tfile_test.bin"
-  discard tryRemoveFile(path(fp))
+  let tmp = path("nimcache/w1-runtime/tmp")
+  createDir(tmp)
+  let fp = tmp / path("tfile_test.bin")
+  discard tryRemoveFile(fp)
 
   assert not file.exists(fp)
   assert file.size(fp) == 0
@@ -30,17 +30,19 @@ proc main() {.raises.} =
   assert file.size(fp) == 0
   assert file.read(fp) == ""
 
-  assert not file.exists(base & "missing.bin")
-  assert file.read(base & "missing.bin") == ""
-  assert file.size(base & "missing.bin") == 0
+  let missing = tmp / path("missing.bin")
+  assert not file.exists(missing)
+  assert file.read(missing) == ""
+  assert file.size(missing) == 0
 
   # KIT only reports regular files as existing
-  assert not file.exists("nimcache/w1-runtime/tmp")
-  assert file.size("nimcache/w1-runtime/tmp") == 0
-  assert not file.exists(base & "no_such_dir/file.bin")
-  assert not file.write(base & "no_such_dir/file.bin", "x")
+  assert not file.exists(tmp)
+  assert file.size(tmp) == 0
+  let bad = tmp / path("no_such_dir") / path("file.bin")
+  assert not file.exists(bad)
+  assert not file.write(bad, "x")
 
-  discard tryRemoveFile(path(fp))
+  discard tryRemoveFile(fp)
   echo "ok"
 
 try:

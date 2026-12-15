@@ -89,8 +89,9 @@ block window_setters_and_queries:
   assert not window.flash()
 
   # icon returns the file name; missing files are ignored, valid ones load
-  assert window.icon("missing-icon.png") == "missing-icon.png"
-  let fixture = KitDir & "/demos/art/tray.png"
+  let missingIcon = path("missing-icon.png")
+  assert window.icon(missingIcon) == missingIcon
+  let fixture = path(KitDir) / path("demos/art/tray.png")
   assert window.icon(fixture) == fixture
 
 block frame_loop:
@@ -191,7 +192,8 @@ block window_position_macros:
 block render_save:
   render.clear(0xFF336699'u32)
   render.present()
-  let pngPath = "nimcache/w1-graphics/tmp/twindow.png"
+  let dir = path("nimcache/w1-graphics/tmp")
+  let pngPath = dir / path("twindow.png")
   discard file.write(pngPath, "")
   assert file.exists(pngPath)
   assert file.size(pngPath) == 0
@@ -202,7 +204,7 @@ block render_save:
   assert png.len >= 8
   assert ord(png[0]) == 0x89 and png[1] == 'P' and png[2] == 'N' and
     png[3] == 'G'
-  let badPath = "nimcache/w1-graphics/tmp/no_such_dir/out.png"
+  let badPath = dir / path("no_such_dir") / path("out.png")
   assert not render.save(badPath)
 
 block kit_metadata:

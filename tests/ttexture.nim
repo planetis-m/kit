@@ -75,10 +75,10 @@ block streaming_texture:
   assert closed == Texture(0)
 
 block open_image_texture:
-  let fixture = KitDir & "/demos/art/tray.png"
-  var rel = ""
+  let fixture = path(KitDir) / path("demos/art/tray.png")
+  var rel = path("")
   try:
-    rel = $relativePath(path(fixture), path(getAppDir()))
+    rel = relativePath(fixture, path(getAppDir()))
   except ErrorCode as e:
     discard e
   let t = texture.open(rel)

@@ -1,4 +1,4 @@
-import std/[assertions, strutils, syncio]
+import std/[assertions, paths, strutils, syncio]
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video, vendor]
 import kit/[fx, render]
 
@@ -35,8 +35,8 @@ block closed_initial:
 
 assert render.open(64, 64, area = 0.5)
 SDL_SetLogOutputFunction(captureLog, nil)
-let passthrough = KitDir & "/demos/art/fx/passthrough.frag.spv"
-let missingPath = "nimcache/w2-fx/tmp/no_such_shader.spv"
+let passthrough = path(KitDir) / path("demos/art/fx/passthrough.frag.spv")
+let missingPath = path("nimcache/w2-fx/tmp/no_such_shader.spv")
 
 resetLog()
 let opened = fx.open()
@@ -49,14 +49,14 @@ if opened:
   # Missing fragment with a device: the built-in vertex shader succeeds and
   # is released, then the fragment path is reported missing.
   resetLog()
-  assert fx.add(missingPath) == -1
+  assert fx.addPass(missingPath) == -1
   assert logCount == 1
-  assert logLast == "[kit.fx] missing shader: " & missingPath
+  assert logLast == "[kit.fx] missing shader: " & $missingPath
 
   resetLog()
-  let idx = fx.add(passthrough)
+  let idx = fx.addPass(passthrough)
   assert idx == 0
-  assert logLast == "[kit.fx] pass[0] '" & passthrough & "' added"
+  assert logLast == "[kit.fx] pass[0] '" & $passthrough & "' added"
 
   assert fx.enable(idx)
   assert not fx.enable(idx, false)
@@ -104,7 +104,7 @@ if opened:
   assert not fx.enable(0, true)
   assert isZero(fx.uniform(0))
   resetLog()
-  assert fx.add(passthrough) == -1
+  assert fx.addPass(passthrough) == -1
 else:
   echo "path: no gpu device"
   assert fx.handle() == nil
@@ -114,17 +114,17 @@ else:
   # Missing fragment: the built-in vertex shader is tried first, then the
   # fragment path is reported missing.
   resetLog()
-  assert fx.add(missingPath) == -1
+  assert fx.addPass(missingPath) == -1
   assert logCount == 2
-  assert logLast == "[kit.fx] missing shader: " & missingPath
+  assert logLast == "[kit.fx] missing shader: " & $missingPath
 
   # A real fragment file reaches SDL_CreateGPUShader for both built-in vertex
   # and fragment stages; both fail with no GPU device.
   resetLog()
-  assert fx.add(passthrough) == -1
+  assert fx.addPass(passthrough) == -1
   assert logCount == 2
   assert logLast.startsWith(
-    "[kit.fx] SDL_CreateGPUShader failed (" & passthrough & "): ")
+    "[kit.fx] SDL_CreateGPUShader failed (" & $passthrough & "): ")
 
   assert not fx.enable(0, false)
   assert not fx.enable(-1, true)

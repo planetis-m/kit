@@ -150,10 +150,10 @@ proc main() {.raises.} =
   # line remains "ok".
   io.flushFile(io.stdout)
   createDir(path("nimcache/w1-runtime/tmp"))
-  let capPath = "nimcache/w1-runtime/tmp/tapp_reset.bin"
-  discard tryRemoveFile(path(capPath))
+  let capPath = path("nimcache/w1-runtime/tmp/tapp_reset.bin")
+  discard tryRemoveFile(capPath)
   assert posix.dup2(1, 3) == 3
-  var capC = capPath
+  var capC = $capPath
   let capFd = posix.open(capC.toCString,
     posix.O_WRONLY or posix.O_CREAT or posix.O_TRUNC, posix.Mode(0o600))
   assert capFd >= 0
@@ -164,7 +164,7 @@ proc main() {.raises.} =
   discard posix.close(3)
   let captured = file.read(capPath)
   assert captured == "\e[0m"
-  discard tryRemoveFile(path(capPath))
+  discard tryRemoveFile(capPath)
 
   io.writeLine(io.stdout, "ok")
 

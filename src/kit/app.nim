@@ -5,6 +5,7 @@
 
 import std/algorithm
 import std/envvars
+import std/paths
 import std/exitprocs
 import std/strutils
 import std/syncio as io
@@ -223,14 +224,15 @@ proc applyHints(hints: string) =
 proc ansiOff() =
   io.write(io.stdout, "\e[0m")
 
-proc screenshotUrl(i: int): string =
-  result = ".screenshot"
+proc screenshotUrl(i: int): Path =
+  var name = ".screenshot"
   if i < 10:
-    result.add "00"
+    name.add "00"
   elif i < 100:
-    result.add '0'
-  result.addInt int64(i)
-  result.add ".png"
+    name.add '0'
+  name.addInt int64(i)
+  name.add ".png"
+  result = path(name)
 
 proc appInit(appstate: ptr pointer; argc: cint;
     argv: SDL_Argv): SDL_AppResult {.cdecl.} =

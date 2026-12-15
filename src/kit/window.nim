@@ -3,6 +3,7 @@
 
 {.feature: "assumeSync".}
 
+import std/paths
 import kit/ffi/[sdl_core, sdl_input, sdl_video]
 import kit/types
 
@@ -22,9 +23,9 @@ proc setHandle*(w: nil ptr SDL_Window) =
 proc handle*(): nil ptr SDL_Window =
   result = windowHandle
 
-proc icon*(pngfile: string): string =
-  var pngfile = pngfile
-  let icon = SDL_LoadPNG(toCString(pngfile))
+proc icon*(pngfile: Path): Path =
+  var file = $pngfile
+  let icon = SDL_LoadPNG(toCString(file))
   if icon != nil:
     discard SDL_SetWindowIcon(windowHandle, icon)
     discard SDL_SyncWindow(windowHandle)

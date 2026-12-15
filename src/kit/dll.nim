@@ -4,22 +4,25 @@
 
 import std/dynlib
 import std/tables
+import std/paths
 
-var dlls = initTable[string, LibHandle]()
+var dlls = initTable[Path, LibHandle]()
 
-proc load*(file, name: string): nil pointer =
+proc load*(file: Path; name: string): nil pointer =
   result = nil
   var name = name
   var lib: LibHandle
   if dlls.hasKey(file):
     lib = dlls.getOrDefault(file)
   else:
-    lib = loadLib(file)
+    # GAP: std/dynlib loadLib takes a string path, because it has no Path
+    # overload yet; see docs/bugs/std-path-overloads.md.
+    lib = loadLib($file)
     dlls[file] = lib
   if lib != nil:
     result = symAddr(lib, toCString(name))
 
-proc unload*(file: string) =
+proc unload*(file: Path) =
   if dlls.hasKey(file):
     let lib = dlls.getOrDefault(file)
     if lib != nil:

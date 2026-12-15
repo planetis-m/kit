@@ -10,8 +10,8 @@ proc main() {.raises.} =
   assert os.storage() >= 0
 
   createDir(path("nimcache/w1-runtime/tmp"))
-  let capPath = "nimcache/w1-runtime/tmp/tos_log.txt"
-  discard tryRemoveFile(path(capPath))
+  let capPath = path("nimcache/w1-runtime/tmp/tos_log.txt")
+  discard tryRemoveFile(capPath)
 
   # beep on Linux spawns paplay asynchronously; silence the shell's stderr
   # while it starts so the test itself prints nothing but ok.
@@ -28,7 +28,7 @@ proc main() {.raises.} =
 
   # logging: redirect stdout to a file and check the exact logger format
   assert posix.dup2(1, 3) == 3
-  var capC = capPath
+  var capC = $capPath
   let capFd = posix.open(capC.toCString,
     posix.O_WRONLY or posix.O_CREAT or posix.O_TRUNC, posix.Mode(0o600))
   assert capFd >= 0
@@ -53,7 +53,7 @@ proc main() {.raises.} =
   assert captured.find("001: 0x") >= 0
   assert captured.find(" bang\n001: 0x") >= 0
   assert captured.find("\n\n") < 0
-  discard tryRemoveFile(path(capPath))
+  discard tryRemoveFile(capPath)
 
   # trace
   assert trace.trace(0) == ""
@@ -64,12 +64,12 @@ proc main() {.raises.} =
   assert trace.trace(-16).len > 0
 
   # dialog without showing a modal
-  let slot = dialog.FileSlot(path: "", done: false)
-  assert slot.path == ""
+  let slot = dialog.FileSlot(path: path(""), done: false)
+  assert slot.path == path("")
   assert not slot.done
-  slot.path = "some/path"
+  slot.path = path("some/path")
   slot.done = true
-  assert slot.path == "some/path" and slot.done
+  assert slot.path == path("some/path") and slot.done
 
   # prompt rejects no labels or more than five before showing anything
   assert dialog.prompt("Alert", "body", []) == 0

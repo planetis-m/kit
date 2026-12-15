@@ -5,8 +5,8 @@ import kit/[folder, image]
 proc main() {.raises.} =
   # image.open prefixes paths with folder.install(), so pass the fixture
   # path relative to the running executable's directory.
-  let fixture = KitDir & "/demos/art/tray.png"
-  let rel = $relativePath(path(fixture), path(folder.install()))
+  let fixture = path(KitDir) / path("demos/art/tray.png")
+  let rel = relativePath(fixture, folder.install())
 
   var img = image.open(rel)
   assert img.pixels != nil
@@ -23,7 +23,7 @@ proc main() {.raises.} =
   assert img3.channels == 3
 
   # Missing file returns an empty Image.
-  var missing = image.open(rel & ".missing")
+  var missing = image.open(rel.changeFileExt("missing"))
   assert missing.pixels == nil
   assert missing.width == 0
   assert missing.height == 0

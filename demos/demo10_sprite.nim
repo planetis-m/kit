@@ -1,6 +1,6 @@
 # WIP! WIP! WIP! WIP! come back later
 
-import std/[syncio, strutils, parseutils, times]
+import std/[paths, syncio, strutils, parseutils, times]
 import kit
 import kit/sdl
 import mesh
@@ -79,12 +79,12 @@ proc demo(ev: Event) =
 
     discard window.title("audio+sprite+mouse+text")
 
-    tex = texture.open("demos/art/Rusted Music Studio - Assets/Rusted (27).png")
-    mou = texture.open("demos/art/Cursor_1.png")
+    tex = texture.open(path("demos/art/Rusted Music Studio - Assets/Rusted (27).png"))
+    mou = texture.open(path("demos/art/Cursor_1.png"))
 
-    bgm = audio.open("demos/art/spacelifeNo14.ogg")
+    bgm = audio.open(path("demos/art/spacelifeNo14.ogg"))
     # KIT opens `Dreaming-of-cyberpunk.ogg` with the wrong case.
-    mus = audio.open("demos/art/Dreaming-of-Cyberpunk.ogg")
+    mus = audio.open(path("demos/art/Dreaming-of-Cyberpunk.ogg"))
     spk = speaker.loop(speaker.open(), true)
     discard speaker.play(spk, bgm)
 

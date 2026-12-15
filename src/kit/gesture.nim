@@ -1,6 +1,7 @@
 ## Gesture service from KIT's `kit.input.h`: dollar-gesture templates through
 ## the vendored SDL gesture library plus directional swipes and tap counts.
 
+import std/paths
 import kit/private/inputstate
 import kit/ffi/[sdl_core, sdl_gesture, sdl_input]
 
@@ -12,9 +13,9 @@ proc record*(name: string): bool =
   else:
     result = false
 
-proc save*(file: string): bool =
-  var file = file
-  let rw = SDL_IOFromFile(toCString(file), "wb")
+proc save*(file: Path): bool =
+  var fileName = $file
+  let rw = SDL_IOFromFile(toCString(fileName), "wb")
   if rw == nil:
     result = false
   else:
@@ -22,8 +23,8 @@ proc save*(file: string): bool =
     discard SDL_CloseIO(rw)
     result = ok != 0
 
-proc load*(file: string): bool =
-  var file = file
+proc load*(file: Path): bool =
+  var fileName = $file
   # KIT's -1 for all touches becomes high(SDL_TouchID) with the unsigned
   # SDL3 touch id, so the vendored loader never finds a touch.
   var ids = gestureTouches()
@@ -43,7 +44,7 @@ proc load*(file: string): bool =
     SDL_free(cast[nil pointer](devices))
   var loaded = 0
   for id in ids:
-    let rw = SDL_IOFromFile(toCString(file), "rb")
+    let rw = SDL_IOFromFile(toCString(fileName), "rb")
     if rw != nil:
       let n = Gesture_LoadDollarTemplates(id, rw)
       discard SDL_CloseIO(rw)

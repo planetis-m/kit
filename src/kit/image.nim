@@ -1,6 +1,7 @@
 ## KIT's image service: decodes through stb_image, koi_image and tiny-webp in
 ## that order, with the same requested-channel rules as KIT's `image_open`.
 
+import std/paths
 import kit/ffi/[sdl_core, stb]
 import kit/folder
 
@@ -9,9 +10,10 @@ type
     width*, height*, channels*: int
     pixels*: nil pointer
 
-proc open*(path: string; channels = 0): Image =
-  var path = folder.install() & path
-  let cpath = toCString(path)
+proc open*(path: Path; channels = 0): Image =
+  let full = folder.install() / path
+  var file = $full
+  let cpath = toCString(file)
   var cw = cint(0)
   var ch = cint(0)
   var cn = cint(channels)

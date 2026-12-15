@@ -6,7 +6,7 @@
 #   glslc -fshader-stage=frag vignette.glsl -o vignette.frag.spv
 #   glslc -fshader-stage=frag fxaa.glsl     -o fxaa.frag.spv
 
-import std/syncio
+import std/[paths, syncio]
 import kit
 import kit/sdl
 
@@ -47,9 +47,9 @@ proc demo(ev: Event) =
 
     discard fx.open()
 
-    fxaaPass = fx.add("demos/art/fx/fxaa.frag.spv")
-    vhsPass = fx.add("demos/art/fx/vhs.frag.spv")
-    vignettePass = fx.add("demos/art/fx/vignette.frag.spv")
+    fxaaPass = fx.addPass(path("demos/art/fx/fxaa.frag.spv"))
+    vhsPass = fx.addPass(path("demos/art/fx/vhs.frag.spv"))
+    vignettePass = fx.addPass(path("demos/art/fx/vignette.frag.spv"))
 
     if fxaaPass < 0 or vhsPass < 0 or vignettePass < 0:
       app.quit(-1)

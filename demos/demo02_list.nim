@@ -11,7 +11,7 @@ proc demo(ev: Event) =
   for filter in filters:
     let names = archive.dir(filter)
     for name in names:
-      echo name
+      echo $name
     echo &(names.len, " items")
   app.quit(0)
 

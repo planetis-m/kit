@@ -1,9 +1,9 @@
-import std/[syncio, math, strutils, smartcli, times]
+import std/[syncio, math, paths, strutils, smartcli, times]
 import kit
 
 {.feature: "assumeSync".}
 
-var audioFile = "demos/art/tada.wav"
+var audioFile = path("demos/art/tada.wav")
 
 proc demo(ev: Event) =
   discard ev
@@ -43,7 +43,7 @@ Options:
   --audio=FILE  Audio file to play (default demos/art/tada.wav)
 """)
   if options.audio.len > 0:
-    audioFile = options.audio
+    audioFile = path(options.audio)
   app.main(demo, "03_audio.c")
   syncio.quit app.run()
 

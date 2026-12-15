@@ -5,6 +5,7 @@
 {.feature: "assumeSync".}
 
 import std/syncio
+import std/paths
 import kit/ffi/[cimgui, sdl_core, sdl_video]
 import kit/[app, clock, dialog, file, render, window]
 
@@ -295,12 +296,12 @@ proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
 
   result = true
 
-proc loadFont(slot: int; pt, brightness: float32; resource: string;
+proc loadFont(slot: int; pt, brightness: float32; resource: Path;
     runes: nil pointer): bool =
   let cfg = ImFontConfig_ImFontConfig()
   result = false
   if slot >= 0 and slot < 4 and pt != 0 and brightness != 0 and
-      resource.len > 0:
+      resource != path(""):
     cfg.FontDataOwnedByAtlas = false
     cfg.RasterizerMultiply = brightness
     let data = file.read(resource)
@@ -324,18 +325,18 @@ proc loadFont(slot: int; pt, brightness: float32; resource: string;
 
 proc loadFonts(): int =
   var loaded = loadFont(0, 14, 1,
-    "demos/res/mplus-1p-medium.ttf", nil)
+    path("demos/res/mplus-1p-medium.ttf"), nil)
   when not defined(macosx):
     if not loaded:
       let fallback =
-        when defined(windows): "C:/Windows/Fonts/Arial.ttf"
-        else: "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"
+        when defined(windows): path("C:/Windows/Fonts/Arial.ttf")
+        else: path("/usr/share/fonts/liberation/LiberationSans-Regular.ttf")
       loaded = loadFont(0, 15, 1, fallback, nil)
   if not loaded:
-    discard loadFont(0, 0, 0, "", nil)
+    discard loadFont(0, 0, 0, path(""), nil)
 
   let iconSize: float32 = 23.5
-  let iconData = file.read("demos/res/MaterialSymbolsRounded_28pt-Regular.ttf")
+  let iconData = file.read(path("demos/res/MaterialSymbolsRounded_28pt-Regular.ttf"))
   if iconData.len > 0:
     fontBuffers.add iconData
     let cfg = ImFontConfig_ImFontConfig()
@@ -352,7 +353,7 @@ proc loadFonts(): int =
       iconSize, cfg, cast[nil ptr ImWchar](addr iconRunes[0]))
     ImFontConfig_destroy(cfg)
 
-  if not loadFont(1, 16, 1.5, "demos/res/B612BoldItalic.ttf", nil):
+  if not loadFont(1, 16, 1.5, path("demos/res/B612BoldItalic.ttf"), nil):
     ui2Fonts[1] = ui2Fonts[0]
 
   result = 0

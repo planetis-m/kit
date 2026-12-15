@@ -5,6 +5,7 @@
 {.feature: "assumeSync".}
 
 import std/syncio
+import std/paths
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
 import kit/private/sdllog
 import kit/render
@@ -180,10 +181,13 @@ type
 var state: FxState = default(FxState)
 var handleValue: nil ptr SDL_GPUDevice = nil
 
-proc readBytes(path: string; data: var string): bool =
+proc readBytes(path: Path; data: var string): bool =
   result = false
   var f: File
-  if open(f, path, fmRead):
+  # GAP: std/syncio open takes a string path, because it has no Path
+  # overload yet; see docs/bugs/std-path-overloads.md.
+  var fileName = $path
+  if open(f, fileName, fmRead):
     try:
       data = readAll(f)
       result = true
@@ -194,12 +198,13 @@ proc readBytes(path: string; data: var string): bool =
   else:
     data = ""
 
-proc shader(dev: nil ptr SDL_GPUDevice; path: string;
+proc shader(dev: nil ptr SDL_GPUDevice; path: Path;
     stage: SDL_GPUShaderStage; numSamplers, numUbos: uint32):
     nil ptr SDL_GPUShader =
   var data = ""
   var haveFile = false
-  if path.len > 0:
+  let name = $path
+  if name.len > 0:
     # KIT treats an empty file as a non-null zero-sized buffer because
     # SDL_malloc(0) is non-null on glibc.
     haveFile = readBytes(path, data) and data.len > 0
@@ -207,7 +212,7 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: string;
   if not haveFile and stage == SDL_GPU_SHADERSTAGE_VERTEX:
     useBuiltin = true
   if not haveFile and not useBuiltin:
-    sdlLog(&("[kit.fx] missing shader: ", path))
+    sdlLog(&("[kit.fx] missing shader: ", name))
     result = nil
   else:
     var codePtr: nil ptr uint8 = nil
@@ -228,7 +233,7 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: string;
     ci.num_uniform_buffers = numUbos
     let sh = SDL_CreateGPUShader(dev, addr ci)
     if sh == nil:
-      let label = if path.len > 0: path else: "built-in"
+      let label = if name.len > 0: name else: "built-in"
       sdlLog(&("[kit.fx] SDL_CreateGPUShader failed (", label, "): ",
         $SDL_GetError()))
     result = sh
@@ -430,7 +435,9 @@ proc open*(): bool =
   else:
     destroy()
 
-proc add*(fragSpv: string; vertSpv = ""): int =
+proc addPass*(fragSpv, vertSpv: Path): int =
+  ## Adds a pass from a fragment and a vertex shader file; a missing vertex
+  ## file falls back to the built-in full-screen vertex shader, as in KIT.
   if state.passCount >= MaxPasses:
     sdlLog("[kit.fx] too many passes")
     result = -1
@@ -465,15 +472,21 @@ proc add*(fragSpv: string; vertSpv = ""): int =
       SDL_ReleaseGPUShader(state.dev, vert)
       SDL_ReleaseGPUShader(state.dev, frag)
       if pipeline == nil:
-        sdlLog(&("[kit.fx] SDL_CreateGPUGraphicsPipeline failed (", fragSpv,
+        sdlLog(&("[kit.fx] SDL_CreateGPUGraphicsPipeline failed (", $fragSpv,
           ") ", $SDL_GetError()))
         result = -1
       else:
         state.passes[idx].pipeline = pipeline
         inc state.passCount
         inc state.enabledCount
-        sdlLog(&("[kit.fx] pass[", idx, "] '", fragSpv, "' added"))
+        sdlLog(&("[kit.fx] pass[", idx, "] '", $fragSpv, "' added"))
         result = idx
+
+
+proc addPass*(fragSpv: Path): int =
+  ## Adds a pass from a fragment shader file over the built-in full-screen
+  ## vertex shader.
+  result = addPass(fragSpv, path(""))
 
 proc enable*(idx: int): bool =
   if idx < 0 or idx >= state.passCount:

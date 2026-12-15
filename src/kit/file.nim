@@ -2,32 +2,36 @@
 
 import std/os as stdos
 from std/syncio import readFile, writeFile
+import std/paths
 
-proc read*(url: string): string =
+# GAP: readFile, writeFile, fileExists and getFileSize take string paths,
+# because std/syncio and std/os have no Path overloads yet; see
+# docs/bugs/std-path-overloads.md.
+proc read*(url: Path): string =
   result = ""
   try:
-    result = readFile(url)
+    result = readFile($url)
   except ErrorCode as e:
     discard e
     result = ""
 
-proc write*(url: string; data: string): bool =
+proc write*(url: Path; data: string): bool =
   result = false
   try:
-    writeFile(url, data)
+    writeFile($url, data)
     result = true
   except ErrorCode as e:
     discard e
     result = false
 
-proc exists*(url: string): bool =
-  stdos.fileExists(url)
+proc exists*(url: Path): bool =
+  result = stdos.fileExists($url)
 
-proc size*(url: string): int =
+proc size*(url: Path): int =
   result = 0
-  if stdos.fileExists(url):
+  if stdos.fileExists($url):
     try:
-      result = int(stdos.getFileSize(url))
+      result = int(stdos.getFileSize($url))
     except ErrorCode as e:
       discard e
       result = 0

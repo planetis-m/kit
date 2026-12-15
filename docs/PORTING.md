@@ -536,6 +536,8 @@ to keep strings in our API.
 | `font.open(ptsize; files: string)` | one string of paths split on `,;|` tab newline (in-band list) | `files: openArray[Path]` |
 | `archive.dir` | `seq[string]` | `seq[Path]` |
 | `dialog` `FileSlot.path` | `string` | `Path` |
+| `folder.home`, `folder.working` | wrappers around `getHomeDir` / `getCurrentDir` | deleted: `folder` re-exports `std/appdirs` (`getHomeDir`, `getConfigDir`, `getDataDir`, `getCacheDir`, `getTempDir`); callers use `std/paths.getCurrentDir` for the working directory |
+| `fx.add` | `add(fragSpv: string; ...)` | `fx.addPass(fragSpv: Path)` and `addPass(fragSpv, vertSpv: Path)`: with `Path`, `add` is ambiguous with `std/paths.add(Path, Path)` at every call site |
 
 ## API manifest (Waves 1–3)
 
@@ -613,7 +615,7 @@ proc trace(depth: int): string          # KIT trace(16); "" + GAP if unavailable
 type Severity {.pure.} = enum          # ordinals = SDL_MessageBoxFlags
   Error = 0x10, Warning = 0x20, Info = 0x40
 type FileSlot = ref object
-  path: string                          # "" when cancelled, as KIT
+  path: Path                            # empty when cancelled, as KIT
   done: bool                            # set when the callback has fired
 proc alert(msg: string);  proc fatal(msg: string) {.noreturn.}
 proc prompt(title, message: string; labels: openArray[string];
@@ -625,35 +627,37 @@ proc browse(url: string);  proc beep()
 type LogLevel {.pure.} = enum Trace = 1, Verbose, Debug, Info, Warn, Error, Critical  # = SDL_LogPriority
 proc log(msg: string; level = LogLevel.Info; trace = false)  # KIT's \1..\7 colour bytes and '!' prefix are parameters
 # file
-proc read(url: string): string          # "" on failure (KIT: NULL, len 0)
-proc write(url: string; data: string): bool
-proc exists(url: string): bool;  proc size(url: string): int
+proc read(url: Path): string            # "" on failure (KIT: NULL, len 0)
+proc write(url: Path; data: string): bool
+proc exists(url: Path): bool;  proc size(url: Path): int
 ```
 
 ### Layer 2 services
 
 ```nim
 # archive (w1-platform)
-proc dir(filter = "*"): seq[string]                          # KIT filter NULL = "*"
+proc dir(filter = "*"): seq[Path]                            # KIT filter NULL = "*"
 # battery
 proc time(): int;  proc power(): int;  proc inuse(): bool
 # clipboard
 proc set(contents: string);  proc get(): string;  proc empty(): bool
 # dll
-proc load(file, name: string): nil pointer;  proc unload(file: string)
-# folder
-proc home(): string;  proc desktop(): string;  proc documents(): string
-proc downloads(): string;  proc music(): string;  proc pictures(): string
-proc shared(): string;  proc savedgames(): string;  proc screenshots(): string
-proc templates(): string;  proc videos(): string;  proc working(): string
-proc install(): string;  proc storage(company, appname: string): string
+proc load(file: Path; name: string): nil pointer;  proc unload(file: Path)
+# folder  (home, config, data, cache and temp are re-exported from std/appdirs:
+# getHomeDir, getConfigDir, getDataDir, getCacheDir, getTempDir; working is
+# std/paths getCurrentDir)
+proc desktop(): Path;  proc documents(): Path
+proc downloads(): Path;  proc music(): Path;  proc pictures(): Path
+proc shared(): Path;  proc savedgames(): Path;  proc screenshots(): Path
+proc templates(): Path;  proc videos(): Path
+proc install(): Path;  proc storage(company, appname: string): Path
 # user  (user.name is declared but never assigned in KIT: not ported)
 proc language(): string;  proc country(): string
 # locale
 proc date(): string;  proc time(): string
 
 # language
-proc load(file: string): bool;  proc translate(key: string): string
+proc load(file: Path): bool;  proc translate(key: string): string
 # ease
 type Ease {.pure.} = enum
   Zero, One, Linear, OutSine, OutQuad, OutCubic, OutQuart, OutQuint,
@@ -667,7 +671,7 @@ proc pingpong(t01: float32; fn1, fn2: Ease): float32
 proc pongping(t01: float32; fn1, fn2: Ease): float32
 
 # audio (w1-audio); `audio` opens OpenAL at import (kit.c:112) and dies on failure
-proc open(file: string): Sample;  proc duration(s: Sample): int;  proc close(s: var Sample)
+proc open(file: Path): Sample;  proc duration(s: Sample): int;  proc close(s: var Sample)
 # speaker  (setters return the speaker, for chaining, as KIT)
 proc open(position: array[3, float32]): Speaker;  proc open(): Speaker   # open() = KIT open(NULL)
 proc range(s: Speaker; minDistance: float32 = 1;
@@ -701,7 +705,7 @@ proc hz(monitor: int): float32;  proc scale(monitor: int): float32;  proc dpi(mo
 proc workarea(monitor: int): Float4
 # window
 type WindowState {.pure.} = enum Restored, Minimized, Maximized
-proc icon(pngfile: string): string
+proc icon(pngfile: Path): Path
 proc title(): string;  proc title(s: string): string
 proc show(): bool;  proc show(on: bool): bool
 proc ontop(): bool;  proc ontop(on: bool): bool
@@ -732,10 +736,10 @@ proc clear(color: uint32)
 proc vsync(): int;  proc vsync(mode: VsyncMode): int   # returns SDL's current interval
 proc vsync(n: int): int   # every Nth frame through the limiter, as KIT allows
 proc fps(): int;  proc delta(): float32;  proc size(): Float2
-proc save(filePng: string): bool;  proc present()
+proc save(filePng: Path): bool;  proc present()
 proc handle(): nil ptr SDL_Renderer;  proc setHandle(r: nil ptr SDL_Renderer)
 # texture  (texture.pitch is declared but never assigned in KIT: not ported)
-proc open(path: string): Texture
+proc open(path: Path): Texture
 proc copy(pixels: nil pointer; width, height: int;
     channels: int = 4): Texture
 proc handle(t: Texture): nil pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
@@ -744,7 +748,7 @@ proc close(t: var Texture)
 type Image = object
   width, height, channels: int
   pixels: nil pointer
-proc open(path: string; channels = 0): Image   # channels = 0 decodes the file count
+proc open(path: Path; channels = 0): Image   # channels = 0 decodes the file count
 proc close(img: var Image)                      # frees pixels, sets pixels to nil
 # font
 type Align {.pure.} = enum Left = 0, Center = 1, Right = 2
@@ -752,7 +756,7 @@ type Direction {.pure.} = enum Invalid = 0, Ltr = 4, Rtl = 5, Ttb = 6, Btt = 7
 type Hinting {.pure.} = enum
   Invalid = -1, Normal = 0, Light = 1, Mono = 2, None = 3, LightSubpixel = 4
 type Quality {.pure.} = enum Solid, Shaded, Blended, Lcd
-proc open(ptsize: float32; files: string; sdf = false): Font   # sdf: KIT's --sdf switch
+proc open(ptsize: float32; files: openArray[Path]; sdf = false): Font   # sdf: KIT's --sdf switch
 proc size(f: Font): float32;  proc size(f: Font; size: float32): float32
 proc bold(f: Font): bool;  proc bold(f: Font; on: bool): bool
 proc italic(f: Font): bool;  proc italic(f: Font; on: bool): bool
@@ -826,7 +830,7 @@ proc tapped(id: int): bool;  proc any(): bool
 proc swipeX(id: int): float32;  proc swipeY(id: int): float32
 proc pinch(): float32;  proc rotate(): float32
 # gesture: `recognized` stays the analog 0..1 match score
-proc record(name: string): bool;  proc save(file: string): bool;  proc load(file: string): bool
+proc record(name: string): bool;  proc save(file: Path): bool;  proc load(file: Path): bool
 proc recognized(name: string): float32
 proc swipeUp(): bool;  proc swipeDown(): bool;  proc swipeLeft(): bool;  proc swipeRight(): bool
 proc tap(fingers: int): bool;  proc doubleTap(fingers: int): bool
@@ -905,9 +909,9 @@ proc bitmask[T: SomeUnsignedInt](label: string; bits: var T): bool   # width fro
 # separator, percent, link, demo and the *End calls return nothing
 # ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
 
-# fx (w2-fx): kits/kit.fx/kit.fx.h. Paths are as KIT passes them.
+# fx (w2-fx): kits/kit.fx/kit.fx.h.
 proc open(): bool                                  # after render.open()
-proc add(fragSpv: string; vertSpv = ""): int       # KIT vert NULL -> ""
+proc addPass(fragSpv: Path): int;  proc addPass(fragSpv, vertSpv: Path): int  # add collides with std/paths.add
 proc enable(idx: int): bool
 proc enable(idx: int; on: bool): bool
 proc uniform(idx: int; slot = 0): array[4, float32]   # copy, zeros if invalid
@@ -1042,6 +1046,7 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 | `src/kit/random.nim` | seeded sequences and draws differ from KIT's SDL generator | the port uses `std/random` (`xoroshiro128+`) instead of `SDL_rand`/`SDL_randf`, per the FFI rule (SDL only for what the stdlib cannot do) |
 | `src/kit/os.nim` (`name`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
+| `src/kit/file.nim`, `src/kit/fx.nim`, `src/kit/folder.nim`, `src/kit/dll.nim` | paths cross to string-only stdlib procs (`readFile`, `writeFile`, `fileExists`, `getFileSize`, `open`, `getAppDir`, `loadLib`) with `$p` or `path(...)` | Nimony `std/syncio`, `std/os` and `std/dynlib` have no `Path` overloads or `Path` results yet; see `docs/bugs/std-path-overloads.md` |
 
 ## C undefined behaviour
 

@@ -1,4 +1,4 @@
-import std/[syncio, strutils, smartcli]
+import std/[syncio, paths, strutils, smartcli]
 import kit
 import kit/sdl
 
@@ -27,13 +27,13 @@ jumped over the 学习某课程必读的
   MaxFallbacks = 4
   Width = 640
   Height = 480
-  MyFont = "demos/res/mplus-1p-medium.ttf" # "demos/art/fonts/NotoSansCJKjp-Regular.otf"
-  MyEmoji = "demos/art/fonts/EmojiOneColor.otf" # "demos/art/fonts/NotoColorEmoji-Regular.ttf"
-  DefaultFonts = MyFont & "," & MyEmoji & ",c:\\windows\\fonts\\arial.ttf"
 
 var
   fontSize: float32 = 18
-  fontFiles = DefaultFonts
+  fontFiles = @[
+    path("demos/res/mplus-1p-medium.ttf"), # "demos/art/fonts/NotoSansCJKjp-Regular.otf"
+    path("demos/art/fonts/EmojiOneColor.otf"), # "demos/art/fonts/NotoColorEmoji-Regular.ttf"
+    path("c:\\windows\\fonts\\arial.ttf")]
   quality = Blended
   sdf = false
 
@@ -255,7 +255,9 @@ Options:
     except ErrorCode:
       syncio.quit("--quality: not a number: " & options.quality)
   if options.font.len > 0:
-    fontFiles = options.font
+    fontFiles = @[]
+    for part in options.font.split({',', ';', '|', '\t', '\n'}):
+      fontFiles.add path(part)
   sdf = options.sdf
   app.main(demo, "08_font.c")
   syncio.quit app.run()
