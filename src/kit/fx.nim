@@ -22,18 +22,17 @@ type
   FxPass = object
     pipeline: nil ptr SDL_GPUGraphicsPipeline
     u: array[MaxUniforms, Vec4]
-    ucount: int
+    ucount: range[0..MaxUniforms]
     enabled: bool
 
   FxState = object
     dev: nil ptr SDL_GPUDevice
     sampler: nil ptr SDL_GPUSampler
-    rt: array[2, nil ptr SDL_GPUTexture]
-    src: int
+    rt: array[2, nil ptr SDL_GPUTexture]  ## the scene renders into rt[0]
     w, h: int
     fmt: SDL_GPUTextureFormat
     passes: array[MaxPasses, FxPass]
-    passCount: int
+    passCount: range[0..MaxPasses]
     enabledCount: int
     sdlTex: nil ptr SDL_Texture
     gpuRenderer: bool
@@ -337,7 +336,7 @@ proc addPass*(fragSpv, vertSpv: Path): Pass =
         result = Pass(-1)
       else:
         state.passes[idx].pipeline = pipeline
-        inc state.passCount
+        state.passCount = idx + 1
         inc state.enabledCount
         sdlLog(&("[kit.fx] pass[", idx, "] '", $fragSpv, "' added"))
         result = Pass(idx)
@@ -359,6 +358,9 @@ proc `enabled=`*(p: Pass; on: bool) =
   let idx = int(p)
   if idx >= 0 and idx < state.passCount:
     let was = state.passes[idx].enabled
+    # GAP: this store keeps a runtime bounds check, because the prover loses
+    # `idx < state.passCount` (a range-typed sibling field) at a store into an
+    # array element's field (docs/bugs/contracts-element-field-store.md).
     state.passes[idx].enabled = on
     if was and not on:
       dec state.enabledCount
@@ -376,6 +378,8 @@ proc setUniform*(p: Pass; v: Vec4; slot = 0) =
   let idx = int(p)
   if idx >= 0 and idx < state.passCount and slot >= 0 and slot < MaxUniforms:
     state.passes[idx].u[slot] = v
+    # GAP: checked at run time, as in `enabled=`
+    # (docs/bugs/contracts-element-field-store.md).
     if slot >= state.passes[idx].ucount:
       state.passes[idx].ucount = slot + 1
 
@@ -384,39 +388,31 @@ proc beginFx*(): nil ptr SDL_GPUTexture =
     result = nil
   else:
     resizeIfNeeded()
-    state.src = 0
     result = state.rt[0]
 
 proc finishFx*() =
   if state.enabledCount != 0:
-    var ei = default(array[MaxPasses, int])
-    var ec = 0
-    var i = 0
-    while i < state.passCount:
-      if state.passes[i].enabled:
-        ei[ec] = i
-        inc ec
-      inc i
-    var read = state.src
-    var write = 1 - read
+    var readRt = state.rt[0]
+    var writeRt = state.rt[1]
     let cmdbuf = SDL_AcquireGPUCommandBuffer(state.dev)
     if cmdbuf == nil:
       sdlLog(&("[kit.fx] SDL_AcquireGPUCommandBuffer failed: ",
         $SDL_GetError()))
     else:
       # KIT does not check the acquired command buffer.
-      var e = 0
-      while e < ec:
-        let idx = ei[e]
+      let passCount = state.passCount
+      for idx in 0 ..< passCount:
+        if not state.passes[idx].enabled:
+          continue
         var ct = default(SDL_GPUColorTargetInfo)
-        ct.texture = state.rt[write]
+        ct.texture = writeRt
         ct.load_op = SDL_GPU_LOADOP_DONT_CARE
         ct.store_op = SDL_GPU_STOREOP_STORE
         ct.cycle = false
         let rp = SDL_BeginGPURenderPass(cmdbuf, addr ct, 1, nil)
         SDL_BindGPUGraphicsPipeline(rp, state.passes[idx].pipeline)
         var tsb = default(SDL_GPUTextureSamplerBinding)
-        tsb.texture = state.rt[read]
+        tsb.texture = readRt
         tsb.sampler = state.sampler
         SDL_BindGPUFragmentSamplers(rp, 0, addr tsb, 1)
         var ucount = state.passes[idx].ucount
@@ -427,11 +423,9 @@ proc finishFx*() =
           uint32(ucount * sizeof(Vec4)))
         SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0)
         SDL_EndGPURenderPass(rp)
-        read = write
-        write = 1 - write
-        inc e
+        swap(readRt, writeRt)
       discard SDL_SubmitGPUCommandBuffer(cmdbuf)
-      let finalRt = state.rt[read]
+      let finalRt = readRt
       # KIT only switches to readback on the next frame when the GPU wrap
       # fails.
       if state.gpuRenderer:

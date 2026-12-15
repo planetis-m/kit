@@ -286,8 +286,8 @@ proc demo(ev: Event) =
 
     # Allocate boxes
     boxes = newSeq[Box](BoxCount)
-    for i in 0..<BoxCount:
-      boxInit(boxes[i])
+    for b in boxes.mitems:
+      boxInit(b)
 
     # BVH pool: 2*N - 1 nodes worst case
     bvhPoolSize = 2 * BoxCount
@@ -302,10 +302,10 @@ proc demo(ev: Event) =
 
   if ev.tick > 0:
     # ---- Update boxes ----
-    for i in 0..<BoxCount:
-      boxUpdate(boxes[i])
-    for i in 0..<BoxCount:
-      collidingFlags[i] = false
+    for b in boxes.mitems:
+      boxUpdate(b)
+    for flag in collidingFlags.mitems:
+      flag = false
 
     # ---- Build BVH ----
     let t0 = getMonoTime().ticks
@@ -316,9 +316,8 @@ proc demo(ev: Event) =
     # ---- Collision detection ----
     gCheckCount = 0
     let t2 = getMonoTime().ticks
-    for i in 0..<BoxCount:
-      let qa = boxAabb(boxes[i])
-      findCollisions(i, qa, root, bvhPool, boxes, collidingFlags)
+    for i, b in boxes:
+      findCollisions(i, boxAabb(b), root, bvhPool, boxes, collidingFlags)
     let t3 = getMonoTime().ticks
     checkMs = float64(t3 - t2) * 1e-6
     bvhChecks = gCheckCount
@@ -333,8 +332,9 @@ proc demo(ev: Event) =
     # ---- FPS ----
     inc fpsFrames
     let now = getMonoTime().ticks div 1_000_000
-    if now - fpsTick >= 1000:
-      fps = int((fpsFrames * 1000) div (now - fpsTick))
+    let elapsedMs = now - fpsTick
+    if elapsedMs >= 1000:
+      fps = int((fpsFrames * 1000) div elapsedMs)
       fpsFrames = 0
       fpsTick = now
 
@@ -348,17 +348,17 @@ proc demo(ev: Event) =
     var last = false
     var haveLast = false
     beginFrame(float64(now) / 1e6, WindowW, WindowH)
-    for i in 0..<BoxCount:
-      let sx = boxes[i].px - boxes[i].w
-      let ex = boxes[i].px + boxes[i].w
-      let sy = boxes[i].py - boxes[i].h
-      let ey = boxes[i].py + boxes[i].h
-      let sz = boxes[i].pz - boxes[i].d
-      let ez = boxes[i].pz + boxes[i].d
+    for b in boxes:
+      let sx = b.px - b.w
+      let ex = b.px + b.w
+      let sy = b.py - b.h
+      let ey = b.py + b.h
+      let sz = b.pz - b.d
+      let ez = b.pz + b.d
 
-      if not haveLast or boxes[i].colliding != last:
+      if not haveLast or b.colliding != last:
         haveLast = true
-        last = boxes[i].colliding
+        last = b.colliding
         color(if last: DdRed else: DdGreen)
       aabb(vec3(sx, sy, sz), vec3(ex, ey, ez))
     endFrame()

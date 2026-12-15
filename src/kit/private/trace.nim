@@ -3,6 +3,8 @@
 import std/strutils
 import kit/ffi/sdl_runtime
 
+{.feature: "staticContracts".}
+
 func pad3(n: int): string =
   result = ""
   if n < 10:
@@ -49,14 +51,11 @@ proc trace*(depth: int): string =
   result = ""
   when defined(linux):
     const MaxTraces = 96
-    var traces = depth
-    var reverse = false
-    if traces < 0:
-      traces = -traces
-      reverse = true
-    if traces != 0:
-      if traces > MaxTraces:
-        traces = MaxTraces
+    let reverse = depth < 0
+    var traces = abs(depth)
+    if traces > MaxTraces:
+      traces = MaxTraces
+    if traces > 0:
       var stacks = default(array[MaxTraces + 1, nil pointer])
       let actual = int(backtrace(addr stacks[0], cint(traces)))
       if actual > 0:
@@ -69,10 +68,8 @@ proc trace*(depth: int): string =
                 inc number
                 appendEntry(result, number, stacks[i], symbols[i])
           else:
-            var i = actual - 1
-            while i >= 1:
+            for i in countdown(actual - 1, 1):
               if symbols[i] != nil:
                 inc number
                 appendEntry(result, number, stacks[i], symbols[i])
-              dec i
           free(cast[nil pointer](symbols))

@@ -113,7 +113,8 @@ type
 
 when defined(linux):
   proc backtrace*(buffer: BacktraceBuffer; size: cint): cint
-    {.importc, header: "<execinfo.h>", cdecl.}
+    {.importc, header: "<execinfo.h>", cdecl, ensures: result <= size.}
+    ## Stores at most `size` frames and returns how many it stored.
   proc backtrace_symbols*(buffer: BacktraceBuffer; size: cint): BacktraceSymbols
     {.importc, header: "<execinfo.h>", cdecl.}
 

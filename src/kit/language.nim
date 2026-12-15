@@ -7,10 +7,12 @@ import std/[opt, paths, tables]
 from std/syncio import readFile
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 var lockit {.threadvar.}: Table[string, string]
 
-func le32(data: string; offset: int): uint32 =
+func le32(data: string; offset: int): uint32
+    {.requires: 0 <= offset and offset < data.len - 3.} =
   result = uint32(ord(data[offset])) or
     (uint32(ord(data[offset + 1])) shl 8) or
     (uint32(ord(data[offset + 2])) shl 16) or
@@ -26,7 +28,7 @@ proc entryAt(data: string; table, index: int): Opt[Entry] =
   # ignores the length word.
   result = none[Entry]()
   let pos = table + index * 8
-  if pos >= 0 and pos + 8 <= data.len:
+  if pos >= 0 and pos <= data.len - 8:
     result = some(Entry(length: int(le32(data, pos)),
       offset: int(le32(data, pos + 4))))
 
@@ -36,6 +38,7 @@ proc stringAt(data: string; entry: Entry): Opt[string] =
   if entry.offset >= 0 and entry.offset <= data.len and entry.length >= 0 and
       entry.length <= data.len - entry.offset:
     let limit = entry.offset + entry.length
+    {.assume: limit <= data.len.}  # length <= data.len - offset, checked above
     var last = entry.offset
     while last < limit and data[last] != '\0':
       inc last
@@ -60,9 +63,7 @@ proc importLanguage*(file: Path): bool =
       let numStrings = int(le32(data, 8))
       let keysTable = int(le32(data, 12))
       let valuesTable = int(le32(data, 16))
-      var i = 0
-      var keepGoing = true
-      while i < numStrings and keepGoing:
+      for i in 0 ..< numStrings:
         let keyEntry = entryAt(data, keysTable, i)
         let valueEntry = entryAt(data, valuesTable, i)
         case keyEntry
@@ -82,10 +83,9 @@ proc importLanguage*(file: Path): bool =
             of None():
               discard
           of None():
-            keepGoing = false
+            break
         of None():
-          keepGoing = false
-        inc i
+          break
   result = lockit.len > 0
 
 proc translateText*(key: string): string =

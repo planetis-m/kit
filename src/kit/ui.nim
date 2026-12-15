@@ -840,13 +840,12 @@ proc list*(label: string; selected: var int; items: openArray[string]): bool =
   var resultVal = false
   if label1Of2(label):
     var sel = cint(selected)
-    var itemBufs = newSeq[string](items.len)
+    var itemBufs = @items
     let allocCount = if items.len > 0: items.len * sizeof(cstring)
       else: sizeof(cstring)
     let raw = allocCBuffer(allocCount)
     let rawArray = cast[ptr UncheckedArray[cstring]](cast[pointer](raw))
-    for i in 0 ..< items.len:
-      itemBufs[i] = items[i]
+    for i in 0 ..< itemBufs.len:
       rawArray[i] = toCString(itemBufs[i])
     let changed = igListBox_Str_arr("##", addr sel,
       cast[nil pointer](rawArray), cint(items.len), cint(height))
@@ -1044,6 +1043,9 @@ proc demo*(doWindows: bool) =
       inc demoHits
       let toastBody = &("This is notification #", demoHits)
       const kinds = [NotifyKind.Warning, Error, Info, Success]
+      # GAP: this index keeps a runtime bounds check and keeps ui out of
+      # staticContracts, because std/random's rand states no ensures for its
+      # range (docs/bugs/std-random-sample-static-contracts.md).
       notify(toastTitle, toastBody, kinds[rand(3)])
     if buttons("yes", "no") != 0:
       writeLine(stdout, "button2 clicked")

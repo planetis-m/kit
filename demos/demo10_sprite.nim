@@ -171,13 +171,11 @@ proc demo(ev: Event) =
     let mx = int(mousePos.x)
     let my = int(mousePos.y)
     let lmb = mouseHeld(MouseButton.Left)
-    var i = 0
-    while i < rects.len:
-      if float32(mx) > rects[i].x and float32(mx) < rects[i].z:
-        if float32(my) > rects[i].y and float32(my) < rects[i].w:
+    for i, r in rects:
+      if float32(mx) > r.x and float32(mx) < r.z:
+        if float32(my) > r.y and float32(my) < r.w:
           item = i
       # Dead code in KIT skipped: if(1) continue; SDL_RenderFillRect(...)
-      inc i
 
     # @todo: LMB -> walk to object or location
     # @todo: LMB while close to object -> examine

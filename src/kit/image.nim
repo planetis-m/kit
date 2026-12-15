@@ -154,9 +154,9 @@ proc close*(t: var Texture) =
   if idx > 0 and idx < textures.len:
     let texture = textures[idx]
     if texture != nil:
-      SDL_DestroyTexture(texture)
       # KIT leaves the destroyed pointer in the handle table.
       textures[idx] = nil
+      SDL_DestroyTexture(texture)
   t = Texture(0)
 
 textures.add(addr emptyTexture)
@@ -177,13 +177,13 @@ proc closeWebcam*(camid: int) =
   if id >= 0 and id < camDevices.len:
     let camera = camDevices[id]
     if camera != nil:
-      SDL_CloseCamera(camera)
       camDevices[id] = nil
+      SDL_CloseCamera(camera)
   if id >= 0 and id < camTextures.len:
     if camTextures[id] != 0:
       var tex = Texture(camTextures[id])
+      camTextures[id] = 0
       close(tex)
-      camTextures[id] = uint32(tex)
 
 proc captureWebcam*(camid: int): Texture =
   result = Texture(0)
@@ -214,18 +214,12 @@ proc captureWebcam*(camid: int): Texture =
           var chosen: nil ptr SDL_CameraSpec = nil
           let specCount = int(numspecs)
           if specs != nil and specCount > 0:
-            var i = 0
-            var found = false
-            while i < specCount and not found:
+            for i in 0 ..< specCount:
               let spec = specs[i]
-              if spec != nil:
-                # KIT skips YUY2 (likely interleaved) and accepts NV12 only.
-                if spec.format == SDL_PIXELFORMAT_YUY2:
-                  discard
-                elif spec.format == SDL_PIXELFORMAT_NV12:
-                  chosen = spec
-                  found = true
-              inc i
+              # KIT skips YUY2 (likely interleaved) and accepts NV12 only.
+              if spec != nil and spec.format == SDL_PIXELFORMAT_NV12:
+                chosen = spec
+                break
           if chosen != nil:
             camDevices[id] = SDL_OpenCamera(devices[0], chosen)
           # KIT never frees the SDL_CameraSpec list.
@@ -250,18 +244,14 @@ proc captureWebcam*(camid: int): Texture =
           let srcPitch = int(frame.pitch)
           let src = cast[ptr UncheckedArray[uint8]](frame.pixels)
           let dst = cast[ptr UncheckedArray[uint8]](pixels)
-          var y = 0
-          while y < h:
+          for y in 0 ..< h:
             let rowBase = y * w * 3
-            var x = 0
-            while x < w:
+            for x in 0 ..< w:
               let v = src[y * srcPitch + (w - 1 - x)]
               let o = rowBase + x * 3
               dst[o] = v
               dst[o + 1] = v
               dst[o + 2] = v
-              inc x
-            inc y
           SDL_UnlockTexture(tex)
       else:
         texId = uint32(copyTexture(nil, int(frame.w),

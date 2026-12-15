@@ -8,6 +8,13 @@ proc main() {.raises.} =
   assert tr.startsWith("001: 0x")
   assert tr[tr.len - 1] == '\n'
   assert trace(-16).len > 0
+  # One frame is trace's own, which is skipped.
+  assert trace(1) == ""
+  assert trace(-1) == ""
+  # Depths past the 96-frame buffer are clamped to it.
+  assert count(trace(1000), '\n') <= 95
+  assert count(trace(-1000), '\n') <= 95
+  assert trace(-1000).len > 0
   echo "ok"
 
 try:

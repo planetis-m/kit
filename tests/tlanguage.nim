@@ -57,4 +57,48 @@ block length_fields_bound_strings:
   assert translateText("abc") == "xyz"
   assert translateText("abcdef") == "[[abcdef]]"
 
+proc writeMo(name: string; mo: string): Path =
+  result = path("nimcache/w10-fix-rt/tmp") / path(name)
+  try:
+    createDir(path("nimcache/w10-fix-rt/tmp"))
+    writeFile($result, mo)
+  except:
+    quit "FAILURE: tlanguage"
+
+proc moHeader(numStrings, keysTable, valuesTable: uint32): string =
+  result = ""
+  addU32(result, 0x950412de'u32)
+  addU32(result, 0)
+  addU32(result, numStrings)
+  addU32(result, keysTable)
+  addU32(result, valuesTable)
+
+block no_strings:
+  assert not importLanguage(writeMo("lang_empty.mo", moHeader(0, 20, 20)))
+
+block count_past_tables_stops:
+  # Two strings are declared, but the second value entry would start past the
+  # end of the data, so loading stops there and keeps the first entry.
+  var mo = moHeader(2, 20, 28)
+  addU32(mo, 1)
+  addU32(mo, 36)
+  addU32(mo, 1)
+  addU32(mo, 38)
+  mo.add "k\0v\0"
+  let moPath = writeMo("lang_short.mo", mo)
+  assert importLanguage(moPath)
+  assert translateText("k") == "v"
+
+block string_ends_at_data_end:
+  # The value runs to the last byte of the file with no NUL after it.
+  var mo = moHeader(1, 20, 28)
+  addU32(mo, 1)
+  addU32(mo, 36)
+  addU32(mo, 2)
+  addU32(mo, 38)
+  mo.add "k\0vw"
+  let moPath = writeMo("lang_tail.mo", mo)
+  assert importLanguage(moPath)
+  assert translateText("k") == "vw"
+
 echo "ok"

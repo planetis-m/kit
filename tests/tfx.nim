@@ -107,6 +107,35 @@ if opened:
   assert rt2 != nil
   finishFx()
 
+  # A disabled pass between enabled ones is skipped by the ping-pong chain.
+  let p2 = addPass(passthrough)
+  let p3 = addPass(passthrough)
+  assert int(p2) == 1 and int(p3) == 2
+  p2.enabled = false
+  assert beginFx() != nil
+  finishFx()
+  p.enabled = false
+  p3.enabled = false
+  assert beginFx() == nil
+  finishFx()
+  p.enabled = true
+  p2.enabled = true
+  p3.enabled = true
+
+  # The pass table holds 32 passes; the last slot is usable and then full.
+  for idx in 3 ..< 32:
+    assert int(addPass(passthrough)) == idx
+  let last = Pass(31)
+  last.setUniform(vec4(1, 1, 1, 1), slot = 7)
+  assert last.uniform(slot = 7).x == 1
+  last.enabled = false
+  assert not last.enabled
+  resetLog()
+  assert int(addPass(passthrough)) == -1
+  assert logLast == "[kit.fx] too many passes"
+  assert beginFx() != nil
+  finishFx()
+
   closeFx()
   assert fxHandle() == nil
   assert beginFx() == nil

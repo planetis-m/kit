@@ -291,9 +291,6 @@ proc pumpEvent*(e: ptr SDL_Event) =
       mice[idx].now = 0
       mice[idx].upFrame = frameNo
   of SDL_EVENT_MOUSE_MOTION:
-    var w = cint(1)
-    var h = cint(1)
-    discard SDL_GetWindowSize(SDL_GetWindowFromEvent(e), addr w, addr h)
     mice[8].now = e.motion.x
     mice[9].now = e.motion.y
   of SDL_EVENT_MOUSE_WHEEL:

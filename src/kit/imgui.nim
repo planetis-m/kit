@@ -15,6 +15,8 @@ type
     Pill = 2
     Diamond = 3
 
+const ThemeLetters = "CRYOLAMP"  ## theme colour i is also named by letter i
+
 var ui2Fonts = default(array[4, nil ptr ImFont])
 var fontBuffers: seq[string] = @[]
 var iconRunes: array[3, ImWchar] = [0xe003, 0xf8ff, 0]
@@ -68,12 +70,9 @@ func pick07(v: cint; colors: array[8, ImVec4]; dflt: ImVec4): ImVec4 =
   if v >= 0 and v <= 7:
     result = colors[int(v)]
   else:
-    let letters = "CRYOLAMP"
-    var i = 0
-    while i < 8:
-      if v == cint(ord(letters[i])):
+    for i in 0 ..< ThemeLetters.len:
+      if v == cint(ord(ThemeLetters[i])):
         result = colors[i]
-      inc i
 
 proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
     shape: Shape; showDemo: bool): bool =
@@ -107,10 +106,9 @@ proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
       if igCheckbox("Borders", addr themeBorders):
         changed = true
       if changed:
-        let letters = "CRYOLAMP"
-        let hue = cint(ord(letters[int(themeHue)]))
-        let alt = cint(ord(letters[int(themeAlt)]))
-        let nav = cint(ord(letters[int(themeNav)]))
+        let hue = cint(ord(ThemeLetters[int(themeHue)]))
+        let alt = cint(ord(ThemeLetters[int(themeAlt)]))
+        let nav = cint(ord(ThemeLetters[int(themeNav)]))
         discard themeKit(hue, alt, nav, themeLight, themeBorders, themeCompact,
           themeShape, false)
     igEnd()
@@ -298,11 +296,10 @@ proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
   result = true
 
 proc loadFont(slot: int; pt, brightness: float32; resource: Path;
-    runes: nil pointer): bool =
+    runes: nil pointer): bool {.requires: 0 <= slot and slot < 4.} =
   let cfg = ImFontConfig_ImFontConfig()
   result = false
-  if slot >= 0 and slot < 4 and pt != 0 and brightness != 0 and
-      resource != path(""):
+  if pt != 0 and brightness != 0 and resource != path(""):
     cfg.FontDataOwnedByAtlas = false
     cfg.RasterizerMultiply = brightness
     var data = ""

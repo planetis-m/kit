@@ -127,6 +127,9 @@ for frame in 0 ..< 7:
     assert not bitmask("Bitmask32", bitmask32Value)
     assert not bitmask("Bitmask64", bitmask64Value)
     assert not list("List", listSel, listItems)
+    let noItems: array[0, string] = []
+    assert not list("Empty list", listSel, noItems)
+    assert not list("Long list", listSel, ["1", "2", "3", "4", "5"])
     assert not slider("Slider", floatValue)
     assert not slider2("Slider2", floatValue, "50%")
 

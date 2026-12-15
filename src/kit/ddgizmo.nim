@@ -6,6 +6,7 @@
 ## each frame; the module keeps only the active-drag pick state.
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 import std/[colors, math]
 import kit/ddcore
@@ -23,6 +24,7 @@ const
   RingRF: float32 = 0.50      # rotation ring radius
   OuterRF: float32 = 0.54     # outer (view-plane) ring
   CenterRF: float32 = 0.12    # centre sphere pick radius
+  RingSegs = 48               # segments of each rotation ring
 
 # -----------------------------------------------------------------------------
 # PUBLIC API
@@ -269,7 +271,7 @@ proc gizmoThickLine(fromPos, toPos, dir: Vec3; s: float32) =
   line(fromPos + perp * thk, toPos + perp * thk)
   line(fromPos + perp * (-thk), toPos + perp * (-thk))
 
-proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
+proc gizmoRotRing(origin, normal: Vec3; radius: float32;
     which, hot: GizmoAxis) =
   let refVec = if abs(normal.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
@@ -282,8 +284,8 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
   let isHot = hot != None and which == hot
   var prev = origin + right * radius
   let bak = ctx.ddColorInuse[]
-  for i in 1..segs:
-    let t = float32(i) / float32(segs) * DdTau
+  for i in 1..RingSegs:
+    let t = float32(i) / float32(RingSegs) * DdTau
     let cur = origin + (right * (cos(t) * radius) + up * (sin(t) * radius))
     let mid = 0.5 * (prev + cur)
     let midDir = safeNormalize(mid - origin, vec3(0, 1, 0), 1e-8)
@@ -292,7 +294,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
     line(prev, cur)
     if isHot and front:
       let ri = radius * 0.91
-      let tp = t - DdTau / float32(segs)
+      let tp = t - DdTau / float32(RingSegs)
       let pi = origin + (right * (cos(tp) * ri) + up * (sin(tp) * ri))
       let ci = origin + (right * (cos(t) * ri) + up * (sin(t) * ri))
       line(pi, ci)
@@ -852,12 +854,11 @@ proc translate*(g: GizmoDesc) =
 
 proc rotate*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
-  const Segs = 48
   let ringR = s * RingRF
 
-  gizmoRotRing(g.origin, g.axisX, ringR, Segs, X, g.hotAxis)
-  gizmoRotRing(g.origin, g.axisY, ringR, Segs, Y, g.hotAxis)
-  gizmoRotRing(g.origin, g.axisZ, ringR, Segs, Z, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisX, ringR, X, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisY, ringR, Y, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisZ, ringR, Z, g.hotAxis)
 
   # Outer view-plane ring: yellow, brighter when hot
   let cam = ctx.cam
@@ -869,7 +870,7 @@ proc rotate*(g: GizmoDesc) =
       rgba(200, 180, 40, 160)
 
   pushColor(cview)
-  circle(g.origin, viewN, s * OuterRF, Segs)
+  circle(g.origin, viewN, s * OuterRF, RingSegs)
   popColors(1)
   # Hot ring extra thickness is handled inside gizmoRotRing.
 
