@@ -73,21 +73,19 @@ proc demo(ev: Event) =
     if event != nil:
       if ev.kind == Quit:
         quitApp(QuitSuccess)
-      if ev.kind == KeyDown:
-        case event.key.key
-        of SDLK_ESCAPE:
-          quitApp(QuitSuccess)
-        of SDLK_F:
-          fxaaPass.enabled = not fxaaPass.enabled
-        of SDLK_V:
-          vhsPass.enabled = not vhsPass.enabled
-        of SDLK_B:
-          vignettePass.enabled = not vignettePass.enabled
-        else:
-          discard
 
   # --- tick (variable dt)
   if ev.tick > 0:
+    if keyDown(Escape):
+      quitApp(QuitSuccess)
+      return
+    if keyDown(F):
+      fxaaPass.enabled = not fxaaPass.enabled
+    if keyDown(V):
+      vhsPass.enabled = not vhsPass.enabled
+    if keyDown(B):
+      vignettePass.enabled = not vignettePass.enabled
+
     let sz = renderSize()
     elapsedSec += ev.tick
 

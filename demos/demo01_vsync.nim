@@ -40,42 +40,39 @@ proc demo(ev: Event) =
   if ev.kind == Quit:
     quitApp(QuitSuccess)
 
-  let event = ev.emit
-  if event != nil:
-    if ev.kind == KeyDown:
-      # ESC quits
-      if event.key.key == SDLK_ESCAPE:
-        quitApp(QuitSuccess)
-
-      # V toggles vsync
-      if event.key.key == SDLK_V:
-        var current: int32 = 0
-
-        if SDL_GetRenderVSync(renderHandle(), addr current):
-          let newValue: int32 = if current != 0: 0 else: 1
-
-          if not SDL_SetRenderVSync(renderHandle(), newValue):
-            error("Failed to set vsync: ", SDL_GetError())
-          else:
-            info("VSync changed to: ", int(newValue))
-
-      # F toggles fullscreen
-      if event.key.key == SDLK_F:
-        let flags = SDL_GetWindowFlags(windowHandle())
-
-        let fullscreen = (flags and SDL_WINDOW_FULLSCREEN) != 0
-
-        discard SDL_SetWindowFullscreen(windowHandle(), not fullscreen)
-
-        if fullscreen:
-          info("Fullscreen: OFF")
-        else:
-          info("Fullscreen: ON")
-
   # --------------------------------------------------------
   # TIMING
   # --------------------------------------------------------
   if ev.tick > 0:
+    # ESC quits
+    if keyDown(Escape):
+      quitApp(QuitSuccess)
+      return
+    # V toggles vsync
+    if keyDown(V):
+      var current: int32 = 0
+
+      if SDL_GetRenderVSync(renderHandle(), addr current):
+        let newValue: int32 = if current != 0: 0 else: 1
+
+        if not SDL_SetRenderVSync(renderHandle(), newValue):
+          error("Failed to set vsync: ", SDL_GetError())
+        else:
+          info("VSync changed to: ", int(newValue))
+
+    # F toggles fullscreen
+    if keyDown(F):
+      let flags = SDL_GetWindowFlags(windowHandle())
+
+      let fullscreen = (flags and SDL_WINDOW_FULLSCREEN) != 0
+
+      discard SDL_SetWindowFullscreen(windowHandle(), not fullscreen)
+
+      if fullscreen:
+        info("Fullscreen: OFF")
+      else:
+        info("Fullscreen: ON")
+
     let now = getMonoTime().ticks
 
     let dt = float64(now - lastCounter) / 1e9

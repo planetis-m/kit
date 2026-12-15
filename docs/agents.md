@@ -100,4 +100,5 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w20d-app` (stopped: contract overdid raylib names) | 117 | 610,168 | 192,296 | 35,605,248 | 0.63 |
 | `w20d-app2` (stopped: naming changed to KIT words in full) | 75 | 424,225 | 92,067 | 24,477,440 | 0.38 |
 | `w20d-names` | 137 | 498,686 | 194,157 | 59,312,384 | 0.74 |
-| **total** | 3,402 | 11,920,362 | 5,243,537 | 855,153,536 | **15.03** |
+| `w22-demo-input` | 25 | 97,243 | 35,976 | 2,264,832 | 0.09 |
+| **total** | 3,427 | 12,017,605 | 5,279,513 | 857,418,368 | **15.12** |

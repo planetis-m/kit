@@ -283,15 +283,6 @@ var H = 720
 var orbit = OrbitalCamera(yaw: 35, pitch: 25,
   distance: 18, target: vec3(0, 0, 0))
 var running = true
-var mouseDown = false
-var mousePressed = false
-var mouseReleased = false
-var mouseX: float32 = 0
-var mouseY: float32 = 0
-var mousePrevX: float32 = 0
-var mousePrevY: float32 = 0
-var orbitDxAccum: float32 = 0 # accumulated between ticks
-var orbitDyAccum: float32 = 0
 var t0: int64 = 0
 var gizmoMode = GizmoKind.Translate
 # Interactive gizmo state — caller owns the transform
@@ -333,60 +324,44 @@ proc demo(ev: Event) =
     quitApp(QuitSuccess)
   let emitPtr = ev.emit
   if emitPtr != nil:
-    let event = emitPtr
-    case ev.kind
-    of KeyDown:
-      if event.key.key == SDLK_ESCAPE or event.key.key == SDLK_Q:
-        quitApp(QuitSuccess)
-      if event.key.key == SDLK_R:
-        orbit.yaw = 35
-        orbit.pitch = 25
-        orbit.distance = 18
-      # G cycles gizmo mode
-      if event.key.key == SDLK_SPACE:
-        case gizmoMode
-        of Translate: gizmoMode = Rotate
-        of Rotate: gizmoMode = Scale
-        else: gizmoMode = Translate
-      # P toggles physics group (group 1)
-      if event.key.key == SDLK_P:
-        physVisible = not physVisible
-        groupVisible(1, physVisible)
-    of MouseButtonDown:
-      if uint32(event.button.button) == SDL_BUTTON_LEFT:
-        # Only start orbit if gizmo didn't consume the press.
-        mousePressed = true
-        mouseDown = true
-        mouseX = event.button.x
-        mouseY = event.button.y
-        mousePrevX = mouseX
-        mousePrevY = mouseY
-    of MouseButtonUp:
-      if uint32(event.button.button) == SDL_BUTTON_LEFT:
-        mouseReleased = true
-        mouseDown = false
-    of MouseMotion:
-      mouseX = event.motion.x
-      mouseY = event.motion.y
-      if mouseDown:
-        # Accumulate — do NOT apply here. Orbit is applied after
-        # dd_gizmoUpdate* so we can check dd_gizmoIsDragging().
-        orbitDxAccum += mouseX - mousePrevX
-        orbitDyAccum += mouseY - mousePrevY
-        mousePrevX = mouseX
-        mousePrevY = mouseY
-    of MouseWheel:
-      orbit.distance -= event.wheel.y * 0.8
-      if orbit.distance < 1:
-        orbit.distance = 1
-    of WindowResized:
-      W = int(event.window.data1)
-      H = int(event.window.data2)
+    if ev.kind == WindowResized:
+      W = int(emitPtr.window.data1)
+      H = int(emitPtr.window.data2)
       viewportSize(W, H)
-    else:
-      discard
 
   if ev.tick > 0:
+    if keyDown(Escape) or keyDown(Q):
+      quitApp(QuitSuccess)
+      return
+    if keyDown(R):
+      orbit.yaw = 35
+      orbit.pitch = 25
+      orbit.distance = 18
+    # G cycles gizmo mode
+    if keyDown(Space):
+      case gizmoMode
+      of Translate: gizmoMode = Rotate
+      of Rotate: gizmoMode = Scale
+      else: gizmoMode = Translate
+    # P toggles physics group (group 1)
+    if keyDown(P):
+      physVisible = not physVisible
+      groupVisible(1, physVisible)
+
+    let wheel = mouseWheel()
+    if wheel != 0:
+      orbit.distance -= wheel * 0.8
+      if orbit.distance < 1:
+        orbit.distance = 1
+
+    let pos = mousePosition()
+    let pressed = mouseDown(Left)
+    let released = mouseUp(Left)
+    let held = mouseHeld(Left)
+    let orbitDelta =
+      if (held and not pressed) or released: mouseDelta()
+      else: vec2(0, 0)
+
     let t = float32(getMonoTime().ticks - t0) / 1_000_000_000
 
     # Update camera
@@ -394,19 +369,15 @@ proc demo(ev: Event) =
     orbitalToDd(orbit, cam)
     cameraState(cam)
 
-    # Build input snapshot BEFORE clearing edge flags
+    # Build input snapshot
     let inp = GizmoInput(
-      mouseX: mouseX,
-      mouseY: mouseY,
-      mouseDown: mouseDown,
-      mousePressed: mousePressed,
-      mouseReleased: mouseReleased,
+      mouseX: pos.x,
+      mouseY: pos.y,
+      mouseDown: held,
+      mousePressed: pressed,
+      mouseReleased: released,
       vpX: 0,
       vpY: 0)
-
-    # Clear edge-triggered flags for next tick
-    mousePressed = false
-    mouseReleased = false
 
     # Render
     discard SDL_SetRenderDrawColor(renderHandle(), 18, 18, 22,
@@ -419,14 +390,12 @@ proc demo(ev: Event) =
 
     # Apply orbit only if gizmo didn't claim the drag this tick
     if not gizmoDragging():
-      orbit.yaw -= orbitDxAccum * 0.4
-      orbit.pitch -= orbitDyAccum * 0.4
+      orbit.yaw -= orbitDelta.x * 0.4
+      orbit.pitch -= orbitDelta.y * 0.4
       if orbit.pitch > 89:
         orbit.pitch = 89
       if orbit.pitch < -89:
         orbit.pitch = -89
-    orbitDxAccum = 0
-    orbitDyAccum = 0
 
     # Apply delta to the gizmo's own transform
     if delta.active:
