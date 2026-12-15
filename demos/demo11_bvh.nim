@@ -253,6 +253,7 @@ proc hudLine(ren: nil ptr SDL_Renderer; x: int; y: var int; text: string) =
 # Main
 
 var boxes: seq[Box] = @[]
+var ctx: nil ptr Context = nil
 
 # BVH pool: 2*N - 1 nodes worst case
 var bvhPoolSize = 0
@@ -280,9 +281,8 @@ proc demo(ev: Event) =
 
     discard SDL_SetRenderVSync(render.handle(), 1)
 
-    # KIT bug: the context returned by dd_createContext is never stored or
-    # destroyed.
-    discard createContext(render.handle())
+    # KIT discards the context returned by dd_createContext.
+    ctx = createContext(render.handle())
 
     # Allocate boxes
     boxes = newSeq[Box](BoxCount)
@@ -407,6 +407,8 @@ proc demo(ev: Event) =
     bvhPool = @[]
     scratch = @[]
     collidingFlags = @[]
+    destroyContext(ctx)
+    ctx = nil
 
 app.main(demo, "11_bvh.c")
 syncio.quit app.run()

@@ -50,10 +50,10 @@ proc velocity*(v: array[3, float32]) =
     alListenerfv(AL_VELOCITY, addr copy[0]))
 
 proc orientation*(normDir, normUp: array[3, float32]) =
-  # KIT bug: negates the up vector when passing AL_ORIENTATION.
+  # KIT negates the up vector.
   var orientation6: array[6, float32] = [
     normDir[0], normDir[1], normDir[2],
-    -normUp[0], -normUp[1], -normUp[2]
+    normUp[0], normUp[1], normUp[2]
   ]
   alCheck("al_listener_orientation",
     "alListenerfv( AL_ORIENTATION, orientation6 )",

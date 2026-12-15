@@ -402,9 +402,8 @@ proc pushColor*(c: Rgba) =
     ctx.ddColorInuse = addr ctx.ddColors[idx + 1]
     ctx.ddColorInuse[] = c
   else:
-    # KIT bug: the capacity check wraps the increment, so pushing past the
-    # stack increments to dd_colors[128] (aliasing the adjacent
-    # dd_color_inuse pointer) and writes out of bounds; stay at the last slot.
+    # KIT advances past the end of the stack at capacity; the port keeps the
+    # last slot.
     ctx.ddColorInuse[] = c
 
 proc popColors*(num: int) =
@@ -644,6 +643,31 @@ proc renderLine(l: Line) =
               l.thickness, l.stipple, l.stipplePx, offset)
           ctx.stats.linesDrawn += 1
 
+proc renderLabel(lb: Label) =
+  if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0:
+    let clip = project(lb.pos)
+    if clip.w > 0.001:
+      let nx = clip.x / clip.w
+      let ny = clip.y / clip.w
+      if inFrustum(nx, ny):
+        let sp = ndcToScreen(nx, ny)
+        var c = lb.color
+        if ctx.depthFade.enabled:
+          let d = depth(lb.pos)
+          var t = (d - ctx.depthFade.fadeNear) /
+            (ctx.depthFade.fadeFar - ctx.depthFade.fadeNear)
+          if t < 0:
+            t = 0
+          elif t > 1:
+            t = 1
+          let minA = float32(ctx.depthFade.minAlpha) / 255
+          c.a = uint8(float32(c.a) * (1 - t * (1 - minA)))
+        if c.a != 0:
+          discard SDL_SetRenderDrawColor(ctx.renderer, c.r, c.g, c.b, c.a)
+          discard SDL_RenderDebugText(ctx.renderer, sp.x, sp.y,
+            cast[cstring](addr lb.text[0]))
+          ctx.stats.labelsDrawn += 1
+
 proc endFrame*() =
   ctx.stats.linesSubmitted = ctx.lineCount
   for i in 0..<ctx.lineCount:
@@ -664,50 +688,16 @@ proc endFrame*() =
   ctx.stats.timedLinesActive = alive
 
   for i in 0..<ctx.labelCount:
-    let lb = ctx.labels[i]
-    if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0:
-      let clip = project(lb.pos)
-      if clip.w > 0.001:
-        let nx = clip.x / clip.w
-        let ny = clip.y / clip.w
-        if inFrustum(nx, ny):
-          let sp = ndcToScreen(nx, ny)
-          var c = lb.color
-          if ctx.depthFade.enabled:
-            let d = depth(lb.pos)
-            var t = (d - ctx.depthFade.fadeNear) /
-              (ctx.depthFade.fadeFar - ctx.depthFade.fadeNear)
-            if t < 0:
-              t = 0
-            elif t > 1:
-              t = 1
-            let minA = float32(ctx.depthFade.minAlpha) / 255
-            c.a = uint8(float32(c.a) * (1 - t * (1 - minA)))
-          if c.a != 0:
-            discard SDL_SetRenderDrawColor(ctx.renderer, c.r, c.g, c.b, c.a)
-            discard SDL_RenderDebugText(ctx.renderer, sp.x, sp.y,
-              cast[cstring](addr lb.text[0]))
-            ctx.stats.labelsDrawn += 1
+    renderLabel(ctx.labels[i])
 
-  # KIT bug: timed labels bypass depth fade and the alpha==0 check that the
-  # per-frame label path applies.
+  # KIT renders timed labels without depth fade or the alpha==0 check; the
+  # port uses the same label path as per-frame labels.
   var talive = 0
   for i in 0..<ctx.tlabelCount:
     let lb = ctx.tlabels[i]
     if lb.expire > ctx.now:
       if ctx.labelCount < DdLabelCapacity:
-        if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0:
-          let clip = project(lb.pos)
-          if clip.w > 0.001:
-            let nx = clip.x / clip.w
-            let ny = clip.y / clip.w
-            if inFrustum(nx, ny):
-              let sp = ndcToScreen(nx, ny)
-              let c = lb.color
-              discard SDL_SetRenderDrawColor(ctx.renderer, c.r, c.g, c.b, c.a)
-              discard SDL_RenderDebugText(ctx.renderer, sp.x, sp.y,
-                cast[cstring](addr lb.text[0]))
-              ctx.stats.labelsDrawn += 1
+        renderLabel(lb)
       if i != talive:
         ctx.tlabels[talive] = lb
       inc talive
@@ -769,7 +759,7 @@ proc pushTimed*(a, b: Vec3; lifetimeSeconds: float32) =
 
 proc setLabelText(lb: ptr Label; s: string) =
   var i = 0
-  while i < DdLabelMaxLen - 1 and i < s.len and s[i] != '\0':
+  while i < DdLabelMaxLen - 1 and i < s.len:
     lb.text[i] = s[i]
     inc i
   lb.text[i] = '\0'
@@ -1182,6 +1172,7 @@ proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
     result = advance
 
 proc label3d*(worldPos: Vec3; scale: float32; s: string) =
+  # KIT formats into a 256-byte buffer and stops at an embedded NUL.
   let camFwd = norm3(sub3(ctx.cam.target, ctx.cam.position))
   let camRt = norm3(cross3(camFwd, ctx.cam.up))
   let camUp = cross3(camRt, camFwd)
@@ -1190,14 +1181,9 @@ proc label3d*(worldPos: Vec3; scale: float32; s: string) =
   let lineH = float32(ord(Hershey[ord('W') - 32][1]) - 65) * 1.35
   var lineStart = worldPos
   var cursor = lineStart
-  var limit = s.len
-  if limit > 255:
-    limit = 255
   var i = 0
-  while i < limit:
+  while i < s.len:
     let ch = s[i]
-    if ch == '\0':
-      break
     if ch == '\n':
       lineStart = add3(lineStart, scale3(upW, -lineH))
       cursor = lineStart
@@ -1297,10 +1283,9 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     else: dd3(0, 1, 0)
   let rt = norm3(cross3(refVec, n))
   let up2 = norm3(cross3(n, rt))
-  var pts: array[256, Vec3] = default(array[256, Vec3])
-  var segs = segments
-  if segs > 255:
-    segs = 255
+  # KIT caps segments at 255 to fit its fixed point array.
+  let segs = if segments > 0: segments else: 0
+  var pts = newSeq[Vec3](segs)
   var i = 0
   while i < segs:
     let t = float32(i) / float32(segs) * DdTau
@@ -1319,7 +1304,7 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
         push(pts[i], apex)
         inc i
     else:
-      var pts2: array[256, Vec3] = default(array[256, Vec3])
+      var pts2 = newSeq[Vec3](segs)
       i = 0
       while i < segs:
         pts2[i] = add3(pts[i], scale3(n, -height))
@@ -1461,11 +1446,14 @@ proc position*(pos: Vec3; radius: float32) =
 proc boid*(position, dir: Vec3) =
   let fwd = norm3(dir)
   let worldUp = dd3(0, 1, 0)
-  var rt = norm3(cross3(fwd, worldUp))
-  # KIT bug: norm3 returns (0,1,0) for a zero cross product, so this fallback
-  # for a vertical direction is never entered.
-  if len3(rt) < 0.001:
-    rt = norm3(cross3(fwd, dd3(0, 0, 1)))
+  let rawRt = cross3(fwd, worldUp)
+  # KIT checks the length of the normalized vector, so its vertical-direction
+  # fallback never runs; check the cross product before normalizing.
+  var rt =
+    if len3(rawRt) < 0.001:
+      norm3(cross3(fwd, dd3(0, 0, 1)))
+    else:
+      norm3(rawRt)
   let front = add3(position, scale3(fwd, 1))
   let back = add3(position, scale3(fwd, -0.25))
   let right2 = add3(back, scale3(rt, 0.5))

@@ -45,8 +45,9 @@ proc datetime(): string =
   if timeFormat == SDL_TIME_FORMAT_24HR:
     hour.add twoDigits(hh)
   else:
-    # KIT bug: hh % 12 shows 00 at midnight and noon instead of 12.
-    hour.add twoDigits(hh mod 12)
+    # KIT uses hh % 12, showing 00 at midnight and noon.
+    let h12 = if hh mod 12 == 0: 12 else: hh mod 12
+    hour.add twoDigits(h12)
   hour.add ':'
   hour.add twoDigits(mm)
   hour.add ':'

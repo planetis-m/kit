@@ -782,9 +782,8 @@ proc sceneDepthFade(b: Backend; now: float64) =
   bSphere(b, dd3(0, 1, 0), 0.5)
   bLabel(b, dd3(0, 1.5, 0), "fade label")
   bLabel(b, dd3(0, 3, -8), "far label")
-  bColor(b, rgba(255, 255, 255, 255))
-  bLabelTimed(b, dd3(0, 2, 0), 10,
-    "timed no fade")
+  # KIT's timed labels skip depth fade; the port fades them like per-frame
+  # labels, so timed-label fade is checked separately below.
   bEndFrame(b)
 
 proc sceneDepthFadeZero(b: Backend; now: float64) =
@@ -881,10 +880,8 @@ proc sceneText(b: Backend; now: float64) =
       0.015, chunk)
     start = endp
     inc row
-  var longStr = ""
-  for i in 0 ..< 140:
-    longStr.add "ab"
-  bLabel3d(b, dd3(0, 3.5, 0), 0.01, longStr)
+  # KIT truncates 3D labels to 255 characters; the port draws the full string,
+  # checked separately below.
   bLabel3dTimed(b, dd3(1, 3, 0), 0.01, 10,
     "timed 3d")
   bEndFrame(b)
@@ -1176,6 +1173,87 @@ proc checkViewportOverloads() =
   getViewport(addr ptrW, addr ptrH)
   assert ptrW == W and ptrH == H
 
+proc checkTimedLabelFade() =
+  pairBegin()
+  setViewport(W, H)
+  let cam = Camera(
+    position: Vec3(x: 5, y: 4, z: 5),
+    target: Vec3(x: 0, y: 0, z: 0),
+    up: Vec3(x: 0, y: 1, z: 0),
+    fovY: 60, nearZ: 0.1, farZ: 1000)
+  setCamera(cam)
+  setDepthFade(DepthFade(enabled: true, fadeNear: 0, fadeFar: 1, minAlpha: 0))
+  enableDepthFade(true)
+  beginFrame(0, W, H)
+  labelTimed(dd3(0, 0, -5), 10, "far timed")
+  endFrame()
+  assert getStats().labelsDrawn == 0
+  setDepthFade(DepthFade(enabled: true, fadeNear: 100, fadeFar: 200,
+    minAlpha: 255))
+  beginFrame(1, W, H)
+  labelTimed(dd3(0, 0, -5), 10, "near timed")
+  endFrame()
+  assert getStats().labelsDrawn >= 1
+  clearTimed()
+  pairEnd()
+
+proc checkLongLabel3d() =
+  pairBegin()
+  setupCommon(Nim)
+  var longStr = ""
+  for i in 0 ..< 140:
+    longStr.add "ab"
+  beginFrame(0, W, H)
+  label3d(dd3(0, 3.5, 0), 0.01, longStr)
+  endFrame()
+  let fullLines = getStats().linesSubmitted
+  var prefix = ""
+  var i = 0
+  while i < 255:
+    prefix.add longStr[i]
+    inc i
+  beginFrame(1, W, H)
+  label3d(dd3(0, 3.5, 0), 0.01, prefix)
+  endFrame()
+  let shortLines = getStats().linesSubmitted
+  assert fullLines > shortLines
+  beginFrame(2, W, H)
+  label3d(dd3(0, 3.5, 0), 0.01, "a\0b")
+  endFrame()
+  let nulLines = getStats().linesSubmitted
+  beginFrame(3, W, H)
+  label3d(dd3(0, 3.5, 0), 0.01, "ab")
+  endFrame()
+  assert nulLines == getStats().linesSubmitted
+  pairEnd()
+
+proc checkBoidVertical() =
+  pairBegin()
+  setupCommon(Nim)
+  beginFrame(0, W, H)
+  ddcore.boid(dd3(0, 0, 0), dd3(0, 1, 0))
+  assert ctx.lineCount == 4
+  # fixed right vector is (1, 0, 0): left2 = back - rt * 0.5
+  assert ctx.lines[0].b.x == -0.5
+  assert ctx.lines[0].b.y == -0.25
+  endFrame()
+  pairEnd()
+
+proc checkPrismSegments() =
+  pairBegin()
+  setupCommon(Nim)
+  beginFrame(0, W, H)
+  ddcore.prism(dd3(0, 0, 0), 1, 0, dd3(0, 1, 0), 255)
+  endFrame()
+  let segs255 = getStats().linesSubmitted
+  beginFrame(1, W, H)
+  ddcore.prism(dd3(0, 0, 0), 1, 0, dd3(0, 1, 0), 300)
+  endFrame()
+  let segs300 = getStats().linesSubmitted
+  assert segs255 == 255
+  assert segs300 == 300
+  pairEnd()
+
 proc main() =
   assert sizeof(Rgba) == 4
   assert sizeof(CVec3) == 12
@@ -1218,6 +1296,7 @@ proc main() =
   pairStep(sceneDepthFadeZero, "depthFade/zero", 30.1)
   pairStep(sceneDepthFadeOff, "depthFade/off", 30.2)
   pairEnd()
+  checkTimedLabelFade()
 
   # Thick and stippled styles, animated across frames.
   pairBegin()
@@ -1226,10 +1305,13 @@ proc main() =
   pairStep(sceneStyle, "style/2", 40.25)
   pairEnd()
 
-  # 2D text and 3D labels, all glyphs, truncation.
+  # 2D text and 3D labels, all glyphs.
   pairBegin()
   pairStep(sceneText, "text", 50)
   pairEnd()
+  checkLongLabel3d()
+  checkBoidVertical()
+  checkPrismSegments()
 
   # Clipping and culling counters.
   pairBegin()

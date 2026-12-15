@@ -65,14 +65,14 @@ proc main() {.raises.} =
   assert pct >= 0 and pct <= 100
   discard battery.inuse()
 
-  # clipboard: KIT's empty() keeps SDL_HasClipboardText()'s inverted meaning
+  # clipboard: empty() reports whether the clipboard has no text
   clipboard.set("kit platform clipboard test")
   var clipboardOk = clipboard.get() == "kit platform clipboard test"
   if clipboardOk:
-    assert clipboard.empty()
+    assert not clipboard.empty()
     clipboard.set("")
     assert clipboard.get() == ""
-    assert not clipboard.empty()
+    assert clipboard.empty()
 
   # dll: cache loads (including failure), load symbols, unload
   let libFile = "libSDL3.so.0"
@@ -80,8 +80,7 @@ proc main() {.raises.} =
   assert dll.load(libFile, "SDL_GetError") != nil
   assert dll.load(libFile, "kit_missing_symbol_xyz") == nil
   dll.unload(libFile)
-  # KIT bug: unload leaves a nil cache entry, so the file cannot reload
-  assert dll.load(libFile, "SDL_GetVersion") == nil
+  assert dll.load(libFile, "SDL_GetVersion") != nil
   dll.unload(libFile)
   let missingLib = "libkit_nimony_missing.so.0"
   assert dll.load(missingLib, "anything") == nil
@@ -117,7 +116,7 @@ proc main() {.raises.} =
   removeDir(path(pref))
 
   # locale: date is 10 chars in one of KIT's three date orders; time is
-  # 24-hour HH:MM:SS or 12-hour HH:MM:SS am/pm with hh % 12
+  # 24-hour HH:MM:SS or 12-hour 01..12:MM:SS am/pm
   let date = locale.date()
   assert isDate(date)
   var slashCount = 0
@@ -139,9 +138,13 @@ proc main() {.raises.} =
   assert time[2] == ':' and time[5] == ':'
   for i in [0, 1, 3, 4, 6, 7]:
     assert time[i] >= '0' and time[i] <= '9'
+  let timeHour = (ord(time[0]) - ord('0')) * 10 + (ord(time[1]) - ord('0'))
   if time.len == 11:
+    assert timeHour >= 1 and timeHour <= 12
     assert time[8] == ' '
     assert time[10] == 'm' and (time[9] == 'a' or time[9] == 'p')
+  else:
+    assert timeHour >= 0 and timeHour <= 23
 
   # user: first preferred locale (skip when the environment provides none)
   let rawList = SDL_GetPreferredLocales(nil)

@@ -17,28 +17,33 @@ func le32(data: string; offset: int): uint32 =
     (uint32(ord(data[offset + 2])) shl 16) or
     (uint32(ord(data[offset + 3])) shl 24)
 
-proc entryOffsetAt(data: string; table, index: int): Opt[int] =
-  # Each offset-table entry is a little-endian (length, offset) pair.
-  result = none[int]()
+type
+  Entry = object
+    length: int
+    offset: int
+
+proc entryAt(data: string; table, index: int): Opt[Entry] =
+  # Each offset-table entry is a little-endian (length, offset) pair; KIT
+  # ignores the length word.
+  result = none[Entry]()
   let pos = table + index * 8
   if pos >= 0 and pos + 8 <= data.len:
-    # KIT bug: the length word at pos is ignored; keys and values are read as
-    # NUL-terminated C strings instead.
-    result = some(int(le32(data, pos + 4)))
+    result = some(Entry(length: int(le32(data, pos)),
+      offset: int(le32(data, pos + 4))))
 
-proc cStringAt(data: string; offset: int): Opt[string] =
-  # KIT bug: length fields are ignored and strings are read up to the next
-  # NUL; a missing NUL reads past the buffer in KIT (C UB), while the port
-  # stops at the end of the buffer.
+proc stringAt(data: string; entry: Entry): Opt[string] =
+  # .mo strings are NUL-terminated; stop at the NUL within the declared length.
   result = none[string]()
-  if offset >= 0 and offset < data.len:
-    var last = offset
-    while last < data.len and data[last] != '\0':
+  if entry.offset >= 0 and entry.offset <= data.len and entry.length >= 0 and
+      entry.length <= data.len - entry.offset:
+    let limit = entry.offset + entry.length
+    var last = entry.offset
+    while last < limit and data[last] != '\0':
       inc last
-    if last == offset:
+    if last == entry.offset:
       result = some("")
     else:
-      result = some(substr(data, offset, last - 1))
+      result = some(substr(data, entry.offset, last - 1))
 
 proc load*(file: string): bool =
   # KIT clears the table before reading, so a failed load also empties it.
@@ -54,21 +59,21 @@ proc load*(file: string): bool =
       var i = 0
       var keepGoing = true
       while i < numStrings and keepGoing:
-        let keyOff = entryOffsetAt(data, keysTable, i)
-        let valueOff = entryOffsetAt(data, valuesTable, i)
-        case keyOff
-        of Some(kp):
-          case valueOff
-          of Some(vp):
-            let key = cStringAt(data, kp)
-            let value = cStringAt(data, vp)
+        let keyEntry = entryAt(data, keysTable, i)
+        let valueEntry = entryAt(data, valuesTable, i)
+        case keyEntry
+        of Some(ke):
+          case valueEntry
+          of Some(ve):
+            let key = stringAt(data, ke)
+            let value = stringAt(data, ve)
             case key
             of Some(k):
               case value
               of Some(v):
                 lockit[k] = v
               of None():
-                # C UB: offset past the buffer; skip this entry.
+                # Out-of-range value offset: skip this entry.
                 discard
             of None():
               discard

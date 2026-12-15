@@ -1,6 +1,6 @@
 # WIP! WIP! WIP! WIP! come back later
 
-import std/[syncio, strutils]
+import std/[syncio, strutils, parseutils]
 import kit
 import mesh
 import sprite
@@ -58,26 +58,11 @@ proc ddText(x, y: float32; col: string; sc: float32; t: string) =
 # style3 = "100MMMMMAAAAAMMMMMAAAAAABCDEFGABCDEFG"; // Candle-like flicker.
 # style4 = "10MAMAMAMAMAMA"; // Fast strobe.
 # style5 = "10JKLMNOPQRSTUVWXYZYXWVUTSRQPONMLKJ"; // gentle pulse
-func parseLeadingInt(s: string): int =
-  var i = 0
-  var value = 0
-  var any = false
-  while i < s.len and s[i] in {'0'..'9'}:
-    any = true
-    value = value * 10 + ord(s[i]) - ord('0')
-    inc i
-  if any:
-    result = value
-  else:
-    result = 0
-
 proc luma(light: string): float32 =
-  var digits = 0
-  while digits < light.len and light[digits] in {'0'..'9'}:
-    inc digits
+  var speed = 0
+  let digits = parseInt(light, speed)
   let text = if digits < light.len: substr(light, digits, light.len - 1)
     else: ""
-  let speed = parseLeadingInt(light)
   let repeatRate = speed + (if speed == 0: 1 else: 0)
   let index = (int(elapsed.ss() * float64(repeatRate))) mod text.len
   result = float32(ord(text[index]) - ord('A')) /
@@ -97,16 +82,18 @@ proc demo(ev: Event) =
     mou = texture.open("demos/art/Cursor_1.png")
 
     bgm = audio.open("demos/art/spacelifeNo14.ogg")
-    # KIT bug: the asset file is `Dreaming-of-Cyberpunk.ogg` (capital C), so
-    # this lowercase path fails on case-sensitive filesystems.
-    mus = audio.open("demos/art/Dreaming-of-cyberpunk.ogg")
+    # KIT opens `Dreaming-of-cyberpunk.ogg` with the wrong case.
+    mus = audio.open("demos/art/Dreaming-of-Cyberpunk.ogg")
     spk = speaker.loop(speaker.open(), true)
     discard speaker.play(spk, bgm)
 
   if ev.quit:
-    # KIT bug: only the main texture is closed; `mou`, the audio samples and
-    # the speaker are not released.
+    # KIT only closes `tex`; the port closes all resources.
+    speaker.close(spk)
+    audio.close(bgm)
+    audio.close(mus)
     texture.close(tex)
+    texture.close(mou)
 
   let emitPtr = ev.emit
   if emitPtr != nil:
@@ -115,8 +102,7 @@ proc demo(ev: Event) =
           "Are you sure that you want to quit?", 2, "No", "Yes") == 2:
         app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
-      # KIT bug: "enter" is not an SDL key name; KIT never sees it
-      # KIT bug: "Alt" is not an SDL key name; KIT never sees it
+      # KIT asks for "enter" and "Alt", which SDL does not know.
       if keyboard.down(F11) > 0 or
           (keyboard.down(Return) > 0 and
            (keyboard.held(LeftAlt) > 0 or

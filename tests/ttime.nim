@@ -2,7 +2,7 @@ import std/[assertions, syncio]
 import kit/[elapsed, sleep]
 
 # The module called elapsed.ns() at import (KIT's AUTORUN), so the clock starts
-# near zero instead of returning the absolute wall-clock value.
+# at that point instead of returning the absolute wall-clock value.
 let ss0 = elapsed.ss()
 assert ss0 >= 0 and ss0 < 60
 assert elapsed.ms() >= 0

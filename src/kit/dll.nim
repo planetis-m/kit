@@ -24,6 +24,5 @@ proc unload*(file: string) =
     let lib = dlls.getOrDefault(file)
     if lib != nil:
       unloadLib(lib)
-    # KIT bug: unload keeps the cache entry with a nil handle, so a later
-    # load of the same file finds the entry and never reloads the library.
-    dlls[file] = LibHandle(nil)
+    # KIT keeps the cache entry with a null handle.
+    dlls.del(file)

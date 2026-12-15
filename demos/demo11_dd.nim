@@ -286,6 +286,8 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
 # Main
 
 var ctx: nil ptr Context = nil
+var W = 1280
+var H = 720
 var orbit = OrbitalCamera(yaw: 35, pitch: 25,
   distance: 18, target: dd3(0, 0, 0))
 var running = true
@@ -318,11 +320,8 @@ var physVisible = true
 const ModeNames = ["TRANSLATE", "ROTATE", "SCALE"]
 
 proc demo(ev: Event) =
-  # KIT bug: W and H are non-static locals in main(), so a window resize is
-  # forgotten on the next call; kept as locals to preserve that behaviour.
-  var W = 1280
-  var H = 720
-
+  # KIT declares W and H as non-static locals, so a window resize is lost
+  # before the next call; the port keeps them across frames.
   if ev.init:
     discard render.open(W, H, 0.85, 0)
 

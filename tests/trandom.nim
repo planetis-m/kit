@@ -23,30 +23,21 @@ random.seed(12345)
 assert not random.boolean()
 assert random.integer(100) == 3
 let ff = random.floating(5)
-assert abs(ff - 4.3952067005970905) < 0.000001
+assert abs(ff - 1.112294721981723) < 0.000001
 let rr = random.range(1, 5)
-assert abs(rr - 3.677922620477478) < 0.000001
+assert abs(rr - 4.646138323723295) < 0.000001
 
-# KIT bug: SDL_clamp draws up to three times per floating() call. Check that
-# floating() consumes the same draws as the stdlib generator would for that
-# sequence.
+# floating() draws once and clamps to [0, max]; check it consumes the same
+# draws as the stdlib generator would.
 random.seed(777)
 var refState = stdrandom.initRand(777)
 discard stdrandom.next(refState)
 let unit: float64 = 1
+let limit: float64 = 5
 for i in 0 ..< 200:
-  let got = random.floating(5)
-  let v1 = stdrandom.rand(refState, unit) * (5 + 0.1)
-  var expected: float64 = 0
-  if v1 < 0:
-    expected = 0
-  else:
-    let v2 = stdrandom.rand(refState, unit) * (5 + 0.1)
-    if v2 > 5:
-      expected = 5
-    else:
-      let v3 = stdrandom.rand(refState, unit) * (5 + 0.1)
-      expected = v3
+  let got = random.floating(limit)
+  let v = stdrandom.rand(refState, unit) * (limit + 0.1)
+  let expected = if v < 0: 0.0 elif v > limit: limit else: v
   assert got == expected
 let gotInt = random.integer(100)
 let expInt = stdrandom.rand(refState, 100)
@@ -68,18 +59,16 @@ assert random.integer(-1) == 0
 for i in 0 ..< 200:
   let v = random.integer(6)
   assert v >= 0 and v <= 6
-  # KIT bug: SDL_clamp evaluates SDL_randf() up to three times, so the
-  # returned value can exceed max by less than 0.1 (but never negative here).
   let f = random.floating(5)
-  assert f >= 0 and f < 5.1
+  assert f >= 0 and f <= 5
   let r = random.range(1, 5)
-  assert r >= 1 and r < 5.1
+  assert r >= 1 and r <= 5
   let r2 = random.range(5, 1)
-  assert r2 >= 1 and r2 < 5.1
+  assert r2 >= 1 and r2 <= 5
 let z = random.floating(0)
-assert z >= 0 and z < 0.1
+assert z == 0
 let r3 = random.range(2, 2)
-assert r3 >= 2 and r3 < 2.1
+assert r3 == 2
 
 var sawTrue = false
 var sawFalse = false

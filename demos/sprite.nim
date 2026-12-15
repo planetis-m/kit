@@ -8,9 +8,8 @@ proc tileNum*(at, cols, rows: int): Float2 =
   let num = cols * rows
   while index < 0:
     index += num
-  # KIT bug: the loop condition is `at > num`, so `at == num` is not wrapped
-  # and selects row `rows` outside the tile matrix.
-  while index > num:
+  # KIT uses `at > num`, leaving tile `num` unwrapped outside the matrix.
+  while index >= num:
     index -= num
   result = float2(index mod cols, index div cols)
 

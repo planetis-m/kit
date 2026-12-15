@@ -1,26 +1,22 @@
-## KIT's elapsed-time service, with the first call returning the absolute
-## wall-clock value and a module-init call to seed the clock.
+## KIT's elapsed-time service, seeded at module import.
 
 {.feature: "assumeSync".}
 
 import std/times
 
 var clockStart: int64 = 0
-var clockNow: int64 = 0
 
 proc nowNs(): int64 =
   let t = getTime()
   result = seconds(t) * 1_000_000_000 + int64(nanosecond(t))
 
 proc elapsedDt(): uint64 =
-  # KIT bug: the first call returns the absolute clock value instead of a
-  # delta.
   if clockStart != 0:
-    clockNow = nowNs()
-    result = cast[uint64](clockNow - clockStart)
+    result = cast[uint64](nowNs() - clockStart)
   else:
+    # KIT returns the absolute clock value on the first call.
     clockStart = nowNs()
-    result = cast[uint64](clockStart)
+    result = 0
 
 proc ns*(): uint64 =
   result = elapsedDt()

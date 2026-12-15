@@ -10,48 +10,28 @@ import kit/strings
 
 var storage: StoragePtr = nil
 
-proc cmpStri(x, y: string): int =
-  result = cmpIgnoreCase(x, y)
-
-proc listDir(filter: string; useFilter: bool): seq[string] =
+proc dir*(filter = "*"): seq[string] =
+  ## Files in title storage whose path matches `filter` (`*` and `?`, case
+  ## ignored). A filter containing `**` also searches subdirectories.
   result = @[]
   if storage == nil:
     storage = SDL_OpenTitleStorage(nil, 0)
     if storage == nil:
-      let err = SDL_GetError()
-      if err == nil:
-        SDL_Log("Unable to open storage %s", "")
-      else:
-        SDL_Log("Unable to open storage %s", err)
-  if storage != nil:
-    var pattern: nil cstring = "*"
-    if useFilter and filter.find("**") >= 0:
-      pattern = nil
-    var results = SDL_GlobStorageDirectory(storage, "", pattern, 0, nil)
-    if results != nil:
-      var i = 0
-      while results[i] != nil:
-        let entry = $cast[cstring](results[i])
-        let hidden = entry.len > 0 and entry[0] == '.'
-        let filtered = useFilter and not strings.matchi(entry, filter)
-        if not hidden and not filtered:
-          var entryBuf = entry
-          let entryC = toCString(entryBuf)
-          var info {.noinit.}: SDL_PathInfo
-          if not SDL_GetStoragePathInfo(storage, entryC, addr info):
-            let err = SDL_GetError()
-            if err == nil:
-              SDL_Log("GetStoragePathInfo failed (%s): %s", entryC, "")
-            else:
-              SDL_Log("GetStoragePathInfo failed (%s): %s", entryC, err)
-          elif info.`type` != SDL_PATHTYPE_DIRECTORY:
-            result.add entry
-        inc i
-      SDL_free(cast[nil pointer](results))
-    sort(result, cmpStri)
-
-proc dir*(): seq[string] =
-  result = listDir("", false)
-
-proc dir*(filter: string): seq[string] =
-  result = listDir(filter, true)
+      SDL_Log("Unable to open storage %s", SDL_GetError())
+      return
+  let pattern: nil cstring = if "**" in filter: nil else: "*"
+  var count = cint(0)
+  let entries = SDL_GlobStorageDirectory(storage, "", pattern, 0, addr count)
+  if entries == nil:
+    return
+  for i in 0 ..< int(count):
+    let entry = cast[cstring](entries[i])
+    let name = $entry
+    if not name.startsWith(".") and matchi(name, filter):
+      var info {.noinit.}: SDL_PathInfo
+      if not SDL_GetStoragePathInfo(storage, entry, addr info):
+        SDL_Log("GetStoragePathInfo failed (%s): %s", entry, SDL_GetError())
+      elif info.`type` != SDL_PATHTYPE_DIRECTORY:
+        result.add name
+  SDL_free(cast[nil pointer](entries))
+  sort(result, cmpIgnoreCase)

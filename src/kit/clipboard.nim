@@ -17,6 +17,5 @@ proc get*(): string =
     SDL_free(cast[nil pointer](raw))
 
 proc empty*(): bool =
-  # KIT bug: returns SDL_HasClipboardText() directly, so empty() is true when
-  # the clipboard holds text and false when it does not.
-  result = SDL_HasClipboardText()
+  # KIT returns SDL_HasClipboardText() directly.
+  result = not SDL_HasClipboardText()

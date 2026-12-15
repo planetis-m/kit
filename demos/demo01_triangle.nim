@@ -15,8 +15,7 @@ proc demo(ev: Event) =
       # if( dialog.prompt("Exit Game","Are you sure that you want to quit?", 2, "No", "Yes") == 2 )
       app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
-      # KIT bug: "enter" is not an SDL key name; KIT never sees it
-      # KIT bug: "Alt" is not an SDL key name; KIT never sees it
+      # KIT asks for "enter" and "Alt", which SDL does not know.
       if keyboard.down(F11) > 0 or
           (keyboard.down(Return) > 0 and
            (keyboard.held(LeftAlt) > 0 or

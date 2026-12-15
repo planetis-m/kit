@@ -30,14 +30,15 @@ proc demo(ev: Event) =
       app.quit(-1)
 
     # create tray
-    let trayLocal = SDL_CreateTray(icon, "Kit Tray Demo")
+    # KIT declares this as a local, shadowing the file-static `tray`.
+    tray = SDL_CreateTray(icon, "Kit Tray Demo")
 
     # we can free the surface after creating the tray
     if icon != nil:
       SDL_DestroySurface(icon)
 
     # create options tree
-    let menu = SDL_CreateTrayMenu(trayLocal)
+    let menu = SDL_CreateTrayMenu(tray)
     let checkEntry = SDL_InsertTrayEntryAt(menu, -1, "Enable feature",
       SDL_TRAYENTRY_CHECKBOX)
     let submenuEntry = SDL_InsertTrayEntryAt(menu, -1, "Options",
@@ -70,8 +71,6 @@ proc demo(ev: Event) =
 
   # cleanup
   if ev.quit:
-    # KIT bug: the `tray` local in the init block shadows the file-static
-    # `tray`, so the created tray is leaked and this destroys NULL.
     SDL_DestroyTray(tray)
 
 app.main(demo, "01_tray.c")
