@@ -29,22 +29,22 @@ const
 # PUBLIC API
 
 type
-  GizmoAxis* = enum
-    ddGizmoAxisNone = 0
-    ddGizmoAxisX = 1
-    ddGizmoAxisY = 2
-    ddGizmoAxisZ = 3
-    ddGizmoAxisXy = 4    # plane handle; also 2D screen translate
-    ddGizmoAxisXz = 5
-    ddGizmoAxisYz = 6
-    ddGizmoAxisAll = 7   # uniform scale centre
-    ddGizmoAxisView = 8  # view-plane rotate (outer ring)
+  GizmoAxis* {.pure.} = enum
+    None = 0
+    X = 1
+    Y = 2
+    Z = 3
+    Xy = 4    # plane handle; also 2D screen translate
+    Xz = 5
+    Yz = 6
+    All = 7   # uniform scale centre
+    View = 8  # view-plane rotate (outer ring)
 
   GizmoDesc* = object
     origin*: Vec3
     axisX*, axisY*, axisZ*: Vec3  # unit local axes
     screenSize*: float32   # desired diameter pixels (80-140)
-    scale*: float32        # uniform scale (ALL handle): also read by gizmoScale
+    scale*: float32        # uniform scale (All handle): also read by gizmoScale
     scaleX*: float32       # per-axis scale factors: read by gizmoScale
     scaleY*: float32
     scaleZ*: float32
@@ -217,16 +217,16 @@ proc angleOnPlane(p, center, right, up: Vec3): float32 =
 proc gizmoCol(which, hot: GizmoAxis; dim: bool): Rgba =
   var base =
     case which
-    of ddGizmoAxisX: DdRed
-    of ddGizmoAxisY: DdGreen
-    of ddGizmoAxisZ: DdBlue
-    of ddGizmoAxisXy: DdYellow
-    of ddGizmoAxisXz: DdMagenta
-    of ddGizmoAxisYz: DdCyan
-    of ddGizmoAxisAll: DdWhite2
-    of ddGizmoAxisView: DdOrange
+    of X: DdRed
+    of Y: DdGreen
+    of Z: DdBlue
+    of Xy: DdYellow
+    of Xz: DdMagenta
+    of Yz: DdCyan
+    of All: DdWhite2
+    of View: DdOrange
     else: DdOrange
-  let isHot = hot != ddGizmoAxisNone and which == hot
+  let isHot = hot != None and which == hot
   if isHot:
     base.r = uint8(float32(base.r) +
       (255 - float32(base.r)) * 0.55)
@@ -279,7 +279,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
   let camFwd = norm3(sub3(origin, cam.position))
   let colFront = gizmoCol(which, hot, false)
   let colBack = gizmoCol(which, hot, true)
-  let isHot = hot != ddGizmoAxisNone and which == hot
+  let isHot = hot != None and which == hot
   var prev = add3(origin, scale3(right, radius))
   let bak = ctx.ddColorInuse[]
   for i in 1..segs:
@@ -370,7 +370,7 @@ proc pickCenter(ro, rd, origin: Vec3; s: float32): float32 =
     result = if t > 0.001: t else: -1
 
 proc resetDelta(delta: var GizmoDelta) =
-  delta = GizmoDelta(active: false, part: ddGizmoAxisNone, translate: Vec3(),
+  delta = GizmoDelta(active: false, part: None, translate: Vec3(),
     rotate: 0, scale: 1)
 
 # -----------------------------------------------------------------------------
@@ -388,13 +388,13 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
-      g.hotAxis = ddGizmoAxisNone
+      g.hotAxis = None
     else:
       delta.active = true
       delta.part = pick.part
       g.hotAxis = pick.part
 
-      if pick.part == ddGizmoAxisAll:
+      if pick.part == All:
         # 2D screen-plane drag: pixel delta -> world via camera right/up
         let cam = getCamera()
         let fwd = norm3(sub3(cam.target, cam.position))
@@ -407,8 +407,8 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
         pick.anchorMy = inp.mouseY
         delta.translate = add3(scale3(right, dmx * wpp),
           scale3(up, -dmy * wpp))
-      elif pick.part == ddGizmoAxisX or pick.part == ddGizmoAxisY or
-          pick.part == ddGizmoAxisZ:
+      elif pick.part == X or pick.part == Y or
+          pick.part == Z:
         let curT = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
         let curHit = add3(g.origin, scale3(pick.dragAxis, curT))
         delta.translate = sub3(curHit, pick.dragHit)
@@ -424,17 +424,17 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
     # Hover
     if not inp.mouseDown:
       var bestT: float32 = 1e30
-      var best = ddGizmoAxisNone
+      var best = GizmoAxis.None
 
       # Centre sphere -> 2D screen pan
       let tCtr = pickCenter(ro, rd, g.origin, s)
       if tCtr > 0.001:
         bestT = tCtr
-        best = ddGizmoAxisAll
+        best = All
 
       # Arrows
       let axisDirs = [g.axisX, g.axisY, g.axisZ]
-      let axisIds = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
+      let axisIds = [GizmoAxis.X, Y, Z]
       for i in 0..<3:
         let t = pickArrow(ro, rd, g.origin, axisDirs[i], s)
         if t > 0.001 and t < bestT:
@@ -444,7 +444,7 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
       # Plane quads
       let planeAs = [g.axisX, g.axisX, g.axisY]
       let planeBs = [g.axisY, g.axisZ, g.axisZ]
-      let planeIds = [ddGizmoAxisXy, ddGizmoAxisXz, ddGizmoAxisYz]
+      let planeIds = [GizmoAxis.Xy, Xz, Yz]
       let po = s * PlaneOffF
       let ps = s * PlaneSzF
       for i in 0..<3:
@@ -456,29 +456,29 @@ proc gizmoUpdateTranslate*(g: var GizmoDesc; inp: GizmoInput;
       g.hotAxis = best
 
     # Press: begin drag
-    if inp.mousePressed and g.hotAxis != ddGizmoAxisNone:
+    if inp.mousePressed and g.hotAxis != None:
       pick.dragging = true
       pick.claimed = true
       pick.gizmoType = 0
       pick.part = g.hotAxis
 
-      if g.hotAxis == ddGizmoAxisAll:
+      if g.hotAxis == All:
         # 2D pan: anchor mouse position
         pick.anchorMx = inp.mouseX
         pick.anchorMy = inp.mouseY
-      elif g.hotAxis == ddGizmoAxisX or g.hotAxis == ddGizmoAxisY or
-          g.hotAxis == ddGizmoAxisZ:
+      elif g.hotAxis == X or g.hotAxis == Y or
+          g.hotAxis == Z:
         pick.dragAxis =
-          if g.hotAxis == ddGizmoAxisX: g.axisX
-          elif g.hotAxis == ddGizmoAxisY: g.axisY
+          if g.hotAxis == X: g.axisX
+          elif g.hotAxis == Y: g.axisY
           else: g.axisZ
         let t0 = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
         pick.dragHit = add3(g.origin, scale3(pick.dragAxis, t0))
       else:
         let cam = getCamera()
         var planeN =
-          if g.hotAxis == ddGizmoAxisXy: g.axisZ
-          elif g.hotAxis == ddGizmoAxisXz: g.axisY
+          if g.hotAxis == Xy: g.axisZ
+          elif g.hotAxis == Xz: g.axisY
           else: g.axisX
         if dot3(planeN, sub3(cam.position, g.origin)) < 0:
           planeN = scale3(planeN, -1)
@@ -502,15 +502,15 @@ proc gizmoUpdateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
   let visible = worldToScreen(g.origin, inp, sx, sy)
   let pickPx = g.screenSize * PlaneOffF * 1.4
 
-  if pick.dragging and pick.gizmoType == 1 and pick.part == ddGizmoAxisXy:
+  if pick.dragging and pick.gizmoType == 1 and pick.part == Xy:
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
-      g.hotAxis = ddGizmoAxisNone
+      g.hotAxis = None
     else:
       delta.active = true
-      delta.part = ddGizmoAxisXy
-      g.hotAxis = ddGizmoAxisXy
+      delta.part = Xy
+      g.hotAxis = Xy
 
       # Convert pixel delta to world-space displacement on camera plane
       let cam = getCamera()
@@ -530,16 +530,16 @@ proc gizmoUpdateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
       if visible and
           sqrt((inp.mouseX - sx) * (inp.mouseX - sx) +
             (inp.mouseY - sy) * (inp.mouseY - sy)) < pickPx:
-        g.hotAxis = ddGizmoAxisXy
+        g.hotAxis = Xy
       else:
-        g.hotAxis = ddGizmoAxisNone
+        g.hotAxis = None
 
     # Press
-    if inp.mousePressed and g.hotAxis == ddGizmoAxisXy:
+    if inp.mousePressed and g.hotAxis == Xy:
       pick.dragging = true
       pick.claimed = true
       pick.gizmoType = 1
-      pick.part = ddGizmoAxisXy
+      pick.part = Xy
       pick.anchorMx = inp.mouseX
       pick.anchorMy = inp.mouseY
 
@@ -559,13 +559,13 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
-      g.hotAxis = ddGizmoAxisNone
+      g.hotAxis = None
     else:
       delta.active = true
       delta.part = pick.part
       g.hotAxis = pick.part
 
-      if pick.part == ddGizmoAxisView:
+      if pick.part == View:
         # View-plane rotate: angle from projected gizmo centre
         let curAngle = arctan2(-(inp.mouseY - pick.projCy),
           inp.mouseX - pick.projCx)
@@ -596,7 +596,7 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
     # Hover
     if not inp.mouseDown:
       var bestT: float32 = 1e30
-      var best = ddGizmoAxisNone
+      var best = GizmoAxis.None
 
       # Outer view-plane ring: project a point on the ring to get true pixel
       # radius
@@ -621,11 +621,11 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
           let distPx = sqrt(dx * dx + dy * dy)
           if abs(distPx - ringPx) < bandPx:
             bestT = 0
-            best = ddGizmoAxisView
+            best = View
 
       # 3D axis rings
       let ringAxes = [g.axisX, g.axisY, g.axisZ]
-      let ringIds = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
+      let ringIds = [GizmoAxis.X, Y, Z]
       for i in 0..<3:
         let t = pickRing(ro, rd, g.origin, ringAxes[i], ringR, s)
         if t > 0.001 and t < bestT:
@@ -634,13 +634,13 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
       g.hotAxis = best
 
     # Press
-    if inp.mousePressed and g.hotAxis != ddGizmoAxisNone:
+    if inp.mousePressed and g.hotAxis != None:
       pick.dragging = true
       pick.claimed = true
       pick.gizmoType = 2
       pick.part = g.hotAxis
 
-      if g.hotAxis == ddGizmoAxisView:
+      if g.hotAxis == View:
         # Store projected centre for angle computation. KIT uses the
         # projected coordinates without checking world_to_screen here; start
         # them at 0 so a forced press behind the camera is defined.
@@ -653,8 +653,8 @@ proc gizmoUpdateRotate*(g: var GizmoDesc; inp: GizmoInput;
           inp.mouseX - cx)
       else:
         pick.rotAxis =
-          if g.hotAxis == ddGizmoAxisX: g.axisX
-          elif g.hotAxis == ddGizmoAxisY: g.axisY
+          if g.hotAxis == X: g.axisX
+          elif g.hotAxis == Y: g.axisY
           else: g.axisZ
         let t0 = rayPlane(ro, rd, g.origin, pick.rotAxis)
         let refVec = if abs(pick.rotAxis.x) < 0.9:
@@ -679,7 +679,7 @@ proc gizmoUpdateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
   var cy: float32 = 0
   let visible = worldToScreen(g.origin, inp, cx, cy)
   if not visible:
-    g.hotAxis = ddGizmoAxisNone
+    g.hotAxis = None
   else:
     # Pick band in pixels matching outer ring size
     let ringPx = g.screenSize * OuterRF
@@ -689,15 +689,15 @@ proc gizmoUpdateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
     let distPx = sqrt(dx * dx + dy * dy)
 
     if pick.dragging and pick.gizmoType == 3 and
-        pick.part == ddGizmoAxisView:
+        pick.part == View:
       if inp.mouseReleased:
         pick.dragging = false
         pick.claimed = false
-        g.hotAxis = ddGizmoAxisNone
+        g.hotAxis = None
       else:
         delta.active = true
-        delta.part = ddGizmoAxisView
-        g.hotAxis = ddGizmoAxisView
+        delta.part = View
+        g.hotAxis = View
 
         # Compute signed angle delta in screen space. atan2(dy,dx) gives the
         # angle of the mouse from the projected center. We negate dy because
@@ -714,14 +714,14 @@ proc gizmoUpdateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
       # Hover
       if not inp.mouseDown:
         let onRing = abs(distPx - ringPx) < bandPx
-        g.hotAxis = if onRing: ddGizmoAxisView else: ddGizmoAxisNone
+        g.hotAxis = if onRing: View else: None
 
       # Press
-      if inp.mousePressed and g.hotAxis == ddGizmoAxisView:
+      if inp.mousePressed and g.hotAxis == View:
         pick.dragging = true
         pick.claimed = true
         pick.gizmoType = 3
-        pick.part = ddGizmoAxisView
+        pick.part = View
         pick.projCx = cx
         pick.projCy = cy
         pick.rot2dStartAngle = arctan2(-(inp.mouseY - cy),
@@ -742,13 +742,13 @@ proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
-      g.hotAxis = ddGizmoAxisNone
+      g.hotAxis = None
     else:
       delta.active = true
       delta.part = pick.part
       g.hotAxis = pick.part
 
-      if pick.part == ddGizmoAxisAll:
+      if pick.part == All:
         # Uniform scale: use vertical mouse movement. Moving up (decreasing Y)
         # = scale up.
         let dy = pick.scaleStartMouse - inp.mouseY
@@ -772,9 +772,9 @@ proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
         if g.scaleY > 0: g.scaleY else: 1,
         if g.scaleZ > 0: g.scaleZ else: 1]
       var bestT: float32 = 1e30
-      var best = ddGizmoAxisNone
+      var best = GizmoAxis.None
       let axisDirs = [g.axisX, g.axisY, g.axisZ]
-      let axisIds = [ddGizmoAxisX, ddGizmoAxisY, ddGizmoAxisZ]
+      let axisIds = [GizmoAxis.X, Y, Z]
       for i in 0..<3:
         let shaftLen = s * (ShaftF + ConeHF) * sc * sca[i]
         let pickR = s * 0.055
@@ -787,22 +787,22 @@ proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
             best = axisIds[i]
       let tCtr = pickCenter(ro, rd, g.origin, s)
       if tCtr > 0.001 and tCtr < bestT:
-        best = ddGizmoAxisAll
+        best = All
       g.hotAxis = best
 
     # Press
-    if inp.mousePressed and g.hotAxis != ddGizmoAxisNone:
+    if inp.mousePressed and g.hotAxis != None:
       pick.dragging = true
       pick.claimed = true
       pick.gizmoType = 4
       pick.part = g.hotAxis
 
-      if g.hotAxis == ddGizmoAxisAll:
+      if g.hotAxis == All:
         pick.scaleStartMouse = inp.mouseY
       else:
         pick.dragAxis =
-          if g.hotAxis == ddGizmoAxisX: g.axisX
-          elif g.hotAxis == ddGizmoAxisY: g.axisY
+          if g.hotAxis == X: g.axisX
+          elif g.hotAxis == Y: g.axisY
           else: g.axisZ
         pick.scaleStartMouse = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
 
@@ -812,12 +812,12 @@ proc gizmoUpdateScale*(g: var GizmoDesc; inp: GizmoInput;
 proc gizmoTranslate*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
   let bak = ctx.ddColorInuse[]
-  let cx = gizmoCol(ddGizmoAxisX, g.hotAxis, false)
-  let cy = gizmoCol(ddGizmoAxisY, g.hotAxis, false)
-  let cz = gizmoCol(ddGizmoAxisZ, g.hotAxis, false)
-  let cxy = gizmoCol(ddGizmoAxisXy, g.hotAxis, false)
-  let cxz = gizmoCol(ddGizmoAxisXz, g.hotAxis, false)
-  let cyz = gizmoCol(ddGizmoAxisYz, g.hotAxis, false)
+  let cx = gizmoCol(X, g.hotAxis, false)
+  let cy = gizmoCol(Y, g.hotAxis, false)
+  let cz = gizmoCol(Z, g.hotAxis, false)
+  let cxy = gizmoCol(Xy, g.hotAxis, false)
+  let cxz = gizmoCol(Xz, g.hotAxis, false)
+  let cyz = gizmoCol(Yz, g.hotAxis, false)
 
   color(cx)
   gizmoArrow(g.origin, g.axisX, s, ShaftF, ConeRF, ConeHF)
@@ -837,7 +837,7 @@ proc gizmoTranslate*(g: GizmoDesc) =
 
   # Centre sphere: 2D screen-pan handle: small yellow sphere
   let call =
-    if g.hotAxis == ddGizmoAxisAll:
+    if g.hotAxis == All:
       Rgba(r: 255, g: 255, b: 80, a: 255)
     else:
       Rgba(r: 220, g: 200, b: 40, a: 200)
@@ -846,10 +846,10 @@ proc gizmoTranslate*(g: GizmoDesc) =
 
   # Hot axis thickness
   let h = g.hotAxis
-  if h == ddGizmoAxisX or h == ddGizmoAxisY or h == ddGizmoAxisZ:
+  if h == X or h == Y or h == Z:
     let dir =
-      if h == ddGizmoAxisX: g.axisX
-      elif h == ddGizmoAxisY: g.axisY
+      if h == X: g.axisX
+      elif h == Y: g.axisY
       else: g.axisZ
     let ch = gizmoCol(h, h, false)
     let endPos = add3(g.origin, scale3(dir, s * ShaftF))
@@ -863,15 +863,15 @@ proc gizmoRotate*(g: GizmoDesc) =
   let segs = 48
   let ringR = s * RingRF
 
-  gizmoRotRing(g.origin, g.axisX, ringR, segs, ddGizmoAxisX, g.hotAxis)
-  gizmoRotRing(g.origin, g.axisY, ringR, segs, ddGizmoAxisY, g.hotAxis)
-  gizmoRotRing(g.origin, g.axisZ, ringR, segs, ddGizmoAxisZ, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisX, ringR, segs, X, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisY, ringR, segs, Y, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisZ, ringR, segs, Z, g.hotAxis)
 
   # Outer view-plane ring: yellow, brighter when hot
   let cam = getCamera()
   let viewN = norm3(sub3(g.origin, cam.position))
   let cview =
-    if g.hotAxis == ddGizmoAxisView:
+    if g.hotAxis == View:
       Rgba(r: 255, g: 230, b: 50, a: 255)
     else:
       Rgba(r: 200, g: 180, b: 40, a: 160)
@@ -888,12 +888,12 @@ proc gizmoScale*(g: GizmoDesc) =
   let scy = if g.scaleY > 0: g.scaleY else: 1
   let scz = if g.scaleZ > 0: g.scaleZ else: 1
 
-  let cx = gizmoCol(ddGizmoAxisX, g.hotAxis, false)
-  let cy = gizmoCol(ddGizmoAxisY, g.hotAxis, false)
-  let cz = gizmoCol(ddGizmoAxisZ, g.hotAxis, false)
+  let cx = gizmoCol(X, g.hotAxis, false)
+  let cy = gizmoCol(Y, g.hotAxis, false)
+  let cz = gizmoCol(Z, g.hotAxis, false)
   let call =
-    if g.hotAxis == ddGizmoAxisAll:
-      gizmoCol(ddGizmoAxisAll, g.hotAxis, false)
+    if g.hotAxis == All:
+      gizmoCol(All, g.hotAxis, false)
     else:
       Rgba(r: 255, g: 220, b: 50, a: 255)
 
@@ -918,14 +918,14 @@ proc gizmoScale*(g: GizmoDesc) =
   gizmoCube(g.origin, g.axisX, g.axisY, g.axisZ, s * ch * 0.9)
 
   let h = g.hotAxis
-  if h == ddGizmoAxisX or h == ddGizmoAxisY or h == ddGizmoAxisZ:
+  if h == X or h == Y or h == Z:
     let dir =
-      if h == ddGizmoAxisX: g.axisX
-      elif h == ddGizmoAxisY: g.axisY
+      if h == X: g.axisX
+      elif h == Y: g.axisY
       else: g.axisZ
     let hsc =
-      if h == ddGizmoAxisX: scx
-      elif h == ddGizmoAxisY: scy
+      if h == X: scx
+      elif h == Y: scy
       else: scz
     let endPos = add3(g.origin, scale3(dir, s * shaft * sc * hsc))
     color(gizmoCol(h, h, false))

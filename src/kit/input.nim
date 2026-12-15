@@ -1,6 +1,6 @@
-## Raw input state, name/index tables, event pumping and frame advance, ported
-## from KIT's `kits/kit.io/kit.input.h` without its Lua parts. The sibling
-## service modules (`keyboard`, `mouse`, `gamepad`, `rumble`, `touch`,
+## Raw input state, input identifier enums, event pumping and frame advance,
+## ported from KIT's `kits/kit.io/kit.input.h` without its Lua parts. The
+## sibling service modules (`keyboard`, `mouse`, `gamepad`, `rumble`, `touch`,
 ## `gesture`) read this state through the exported helpers below.
 
 import std/[strutils]
@@ -20,6 +20,76 @@ const
   InputDtapMs* = 300
 
 type
+  Key* {.pure.} = enum
+    A = 4, B = 5, C = 6, D = 7,
+    E = 8, F = 9, G = 10, H = 11,
+    I = 12, J = 13, K = 14, L = 15,
+    M = 16, N = 17, O = 18, P = 19,
+    Q = 20, R = 21, S = 22, T = 23,
+    U = 24, V = 25, W = 26, X = 27,
+    Y = 28, Z = 29, Digit1 = 30, Digit2 = 31,
+    Digit3 = 32, Digit4 = 33, Digit5 = 34, Digit6 = 35,
+    Digit7 = 36, Digit8 = 37, Digit9 = 38, Digit0 = 39,
+    Return = 40, Escape = 41, Backspace = 42, Tab = 43,
+    Space = 44, Minus = 45, Equals = 46, LeftBracket = 47,
+    RightBracket = 48, Backslash = 49, NonUsHash = 50, Semicolon = 51,
+    Apostrophe = 52, Grave = 53, Comma = 54, Period = 55,
+    Slash = 56, CapsLock = 57, F1 = 58, F2 = 59,
+    F3 = 60, F4 = 61, F5 = 62, F6 = 63,
+    F7 = 64, F8 = 65, F9 = 66, F10 = 67,
+    F11 = 68, F12 = 69, PrintScreen = 70, ScrollLock = 71,
+    Pause = 72, Insert = 73, Home = 74, PageUp = 75,
+    Delete = 76, End = 77, PageDown = 78, Right = 79,
+    Left = 80, Down = 81, Up = 82, NumLockClear = 83,
+    KpDivide = 84, KpMultiply = 85, KpMinus = 86, KpPlus = 87,
+    KpEnter = 88, Kp1 = 89, Kp2 = 90, Kp3 = 91,
+    Kp4 = 92, Kp5 = 93, Kp6 = 94, Kp7 = 95,
+    Kp8 = 96, Kp9 = 97, Kp0 = 98, KpPeriod = 99,
+    NonUsBackslash = 100, Application = 101, Power = 102, KpEquals = 103,
+    F13 = 104, F14 = 105, F15 = 106, F16 = 107,
+    F17 = 108, F18 = 109, F19 = 110, F20 = 111,
+    F21 = 112, F22 = 113, F23 = 114, F24 = 115,
+    Execute = 116, Help = 117, Menu = 118, Select = 119,
+    Stop = 120, Again = 121, Undo = 122, Cut = 123,
+    Copy = 124, Paste = 125, Find = 126, Mute = 127,
+    VolumeUp = 128, VolumeDown = 129, KpComma = 133, KpEqualsAs400 = 134,
+    International1 = 135, International2 = 136, International3 = 137, International4 = 138,
+    International5 = 139, International6 = 140, International7 = 141, International8 = 142,
+    International9 = 143, Lang1 = 144, Lang2 = 145, Lang3 = 146,
+    Lang4 = 147, Lang5 = 148, Lang6 = 149, Lang7 = 150,
+    Lang8 = 151, Lang9 = 152, AltErase = 153, SysReq = 154,
+    Cancel = 155, Clear = 156, Prior = 157, Return2 = 158,
+    Separator = 159, Out = 160, Oper = 161, ClearAgain = 162,
+    CrSel = 163, ExSel = 164, Front = 165, Kp00 = 176,
+    Kp000 = 177, ThousandsSeparator = 178, DecimalSeparator = 179, CurrencyUnit = 180,
+    CurrencySubUnit = 181, KpLeftParen = 182, KpRightParen = 183, KpLeftBrace = 184,
+    KpRightBrace = 185, KpTab = 186, KpBackspace = 187, KpA = 188,
+    KpB = 189, KpC = 190, KpD = 191, KpE = 192,
+    KpF = 193, KpXor = 194, KpPower = 195, KpPercent = 196,
+    KpLess = 197, KpGreater = 198, KpAmpersand = 199, KpDblAmpersand = 200,
+    KpVerticalBar = 201, KpDblVerticalBar = 202, KpColon = 203, KpHash = 204,
+    KpSpace = 205, KpAt = 206, KpExclam = 207, KpMemStore = 208,
+    KpMemRecall = 209, KpMemClear = 210, KpMemAdd = 211, KpMemSubtract = 212,
+    KpMemMultiply = 213, KpMemDivide = 214, KpPlusMinus = 215, KpClear = 216,
+    KpClearEntry = 217, KpBinary = 218, KpOctal = 219, KpDecimal = 220,
+    KpHexadecimal = 221, LeftCtrl = 224, LeftShift = 225, LeftAlt = 226,
+    LeftGui = 227, RightCtrl = 228, RightShift = 229, RightAlt = 230,
+    RightGui = 231, Mode = 257, Sleep = 258, Wake = 259,
+    ChannelIncrement = 260, ChannelDecrement = 261, MediaPlay = 262, MediaPause = 263,
+    MediaRecord = 264, MediaFastForward = 265, MediaRewind = 266, MediaNextTrack = 267,
+    MediaPreviousTrack = 268, MediaStop = 269, MediaEject = 270, MediaPlayPause = 271,
+    MediaSelect = 272, AcNew = 273, AcOpen = 274, AcClose = 275,
+    AcExit = 276, AcSave = 277, AcPrint = 278, AcProperties = 279,
+    AcSearch = 280, AcHome = 281, AcBack = 282, AcForward = 283,
+    AcStop = 284, AcRefresh = 285, AcBookmarks = 286, SoftLeft = 287,
+    SoftRight = 288, Call = 289, EndCall = 290,
+  MouseInput* {.pure.} = enum
+    Left = 0, Middle = 1, Right = 2, X1 = 3, X2 = 4, X = 8, Y = 9, Wheel = 10
+  GamepadInput* {.pure.} = enum
+    South = 0, East, West, North, Back, Guide, Start,
+    L3, R3, L1, R1, Up, Down, Left, Right,
+    LX = 32, LY, RX, RY, L2, R2
+
   InputState* = object
     now*, prev*: float32
     downFrame*, upFrame*: int
@@ -68,93 +138,6 @@ var dollarRecording = false
 var dollarRecName = ""
 
 var inputInitialized = false
-
-# ---------------------------------------------------------------------------
-# index helpers
-
-func sameName(n, key: string): bool =
-  cmpIgnoreCase(n, key) == 0
-
-proc inputKeyIndex*(n: string): int =
-  result = -1
-  if n.len > 0:
-    var name = n
-    let cs = name.toCString
-    let sc = SDL_GetScancodeFromName(cs)
-    if sc != SDL_SCANCODE_UNKNOWN:
-      result = int(sc)
-    elif n.len == 1:
-      let kc = SDL_GetKeyFromName(cs)
-      if kc != SDLK_UNKNOWN:
-        let sc2 = SDL_GetScancodeFromKey(kc, nil)
-        if sc2 != SDL_SCANCODE_UNKNOWN:
-          result = int(sc2)
-
-func gamepadIndex*(n: string): int =
-  if sameName(n, "^"):
-    result = int(SDL_GAMEPAD_BUTTON_DPAD_UP)
-  elif sameName(n, "v"):
-    result = int(SDL_GAMEPAD_BUTTON_DPAD_DOWN)
-  elif sameName(n, "<"):
-    result = int(SDL_GAMEPAD_BUTTON_DPAD_LEFT)
-  elif sameName(n, ">"):
-    result = int(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
-  elif sameName(n, "A") or sameName(n, "south") or sameName(n, "cross"):
-    result = int(SDL_GAMEPAD_BUTTON_SOUTH)
-  elif sameName(n, "B") or sameName(n, "east") or sameName(n, "circle"):
-    result = int(SDL_GAMEPAD_BUTTON_EAST)
-  elif sameName(n, "X") or sameName(n, "west") or sameName(n, "square"):
-    result = int(SDL_GAMEPAD_BUTTON_WEST)
-  elif sameName(n, "Y") or sameName(n, "north") or sameName(n, "triangle"):
-    result = int(SDL_GAMEPAD_BUTTON_NORTH)
-  elif sameName(n, "lx"):
-    result = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTX)
-  elif sameName(n, "ly"):
-    result = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTY)
-  elif sameName(n, "rx"):
-    result = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTX)
-  elif sameName(n, "ry"):
-    result = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTY)
-  elif sameName(n, "L2"):
-    result = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
-  elif sameName(n, "R2"):
-    result = GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
-  elif sameName(n, "L1"):
-    result = int(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
-  elif sameName(n, "R1"):
-    result = int(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
-  elif sameName(n, "L3"):
-    result = int(SDL_GAMEPAD_BUTTON_LEFT_STICK)
-  elif sameName(n, "R3"):
-    result = int(SDL_GAMEPAD_BUTTON_RIGHT_STICK)
-  elif sameName(n, "start"):
-    result = int(SDL_GAMEPAD_BUTTON_START)
-  elif sameName(n, "back"):
-    result = int(SDL_GAMEPAD_BUTTON_BACK)
-  elif sameName(n, "guide"):
-    result = int(SDL_GAMEPAD_BUTTON_GUIDE)
-  else:
-    result = -1
-
-func mouseIndex*(n: string): int =
-  if sameName(n, "x"):
-    result = 8
-  elif sameName(n, "y"):
-    result = 9
-  elif sameName(n, "l") or sameName(n, "lmb") or sameName(n, "left"):
-    result = 0
-  elif sameName(n, "m") or sameName(n, "mmb") or sameName(n, "middle"):
-    result = 1
-  elif sameName(n, "r") or sameName(n, "rmb") or sameName(n, "right"):
-    result = 2
-  elif sameName(n, "w") or sameName(n, "wheel"):
-    result = 10
-  elif sameName(n, "1") or sameName(n, "x1"):
-    result = 3
-  elif sameName(n, "2") or sameName(n, "x2"):
-    result = 4
-  else:
-    result = -1
 
 # ---------------------------------------------------------------------------
 # generic state accessors
@@ -231,26 +214,16 @@ proc gamepadAny*(gid: int): float32 =
         result = 1
         break
 
-proc keyboardState*(vk: string): nil ptr InputState =
-  let i = inputKeyIndex(vk)
-  if i >= 0 and i < InputMaxKeys:
-    result = addr keyboards[i]
-  else:
-    result = nil
+proc keyboardState*(k: Key): ptr InputState =
+  result = addr keyboards[int(k)]
 
-proc mouseState*(vk: string): nil ptr InputState =
-  let i = mouseIndex(vk)
-  if i >= 0 and i < InputMaxMs:
-    result = addr mice[i]
-  else:
-    result = nil
+proc mouseState*(m: MouseInput): ptr InputState =
+  result = addr mice[int(m)]
 
-proc gamepadState*(gid: int; vk: string): nil ptr InputState =
+proc gamepadState*(gid: int; b: GamepadInput): nil ptr InputState =
   result = nil
   if gid >= 0 and gid < InputMaxGamepads:
-    let i = gamepadIndex(vk)
-    if i >= 0 and i < InputMaxGp:
-      result = addr gamepads[gid][i]
+    result = addr gamepads[gid][int(b)]
 
 proc fingerAt*(id: int): nil ptr Finger =
   if id >= 0 and id < InputMaxFingers:

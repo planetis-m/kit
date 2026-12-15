@@ -5,10 +5,6 @@ import kit/ffi/[sdl_core, sdl_input]
 func near(got, exp: float32): bool =
   got >= exp - 0.001 and got <= exp + 0.001
 
-proc scancode(name: string): SDL_Scancode =
-  var n = name
-  result = SDL_GetScancodeFromName(n.toCString)
-
 proc keyEvent(sc: SDL_Scancode; down: bool; repeat = false): SDL_Event =
   var ev = default(SDL_Event)
   var kind = SDL_EVENT_KEY_UP
@@ -76,60 +72,60 @@ proc gpadDeviceEvent(kind: uint32; which: SDL_JoystickID): SDL_Event =
   ev.gdevice.which = which
   result = ev
 
-proc gpSet(gid: int; vk: string; now, prev: float32) =
-  let s = gamepadState(gid, vk)
+proc gpSet(gid: int; b: GamepadInput; now, prev: float32) =
+  let s = gamepadState(gid, b)
   assert s != nil
   s[].now = now
   s[].prev = prev
 
-proc gpSetNow(gid: int; vk: string; value: float32) =
-  let s = gamepadState(gid, vk)
+proc gpSetNow(gid: int; b: GamepadInput; value: float32) =
+  let s = gamepadState(gid, b)
   assert s != nil
   s[].now = value
 
-proc pumpKey(name: string; down: bool; repeat = false) =
-  var ev = keyEvent(scancode(name), down, repeat)
+proc pumpKey(k: Key; down: bool; repeat = false) =
+  var ev = keyEvent(SDL_Scancode(ord(k)), down, repeat)
   input.pumpEvent(addr ev)
 
 # ---------------------------------------------------------------------------
 # KIT self-test: keyboard (frames 0..3 of kit.input.h AUTOTEST)
 
 block keyboard_selftest:
-  pumpKey("a", true)
-  assert keyboard.down("a") == 1
-  assert keyboard.held("a") == 1
-  assert keyboard.up("a") == 0
-  assert keyboard.idle("a") == 0
+  pumpKey(A, true)
+  assert keyboard.down(A) == 1
+  assert keyboard.held(A) == 1
+  assert keyboard.up(A) == 0
+  assert keyboard.idle(A) == 0
   assert keyboard.any() == 1
 
   input.nextFrame()
-  assert keyboard.down("a") == 0
-  assert keyboard.held("a") == 1
+  assert keyboard.down(A) == 0
+  assert keyboard.held(A) == 1
 
   input.nextFrame()
-  pumpKey("a", false)
-  pumpKey("b", true)
-  assert keyboard.up("a") == 1
-  assert keyboard.down("b") == 1
-  assert keyboard.tapped("a") == 1
+  pumpKey(A, false)
+  pumpKey(B, true)
+  assert keyboard.up(A) == 1
+  assert keyboard.down(B) == 1
+  assert keyboard.tapped(A) == 1
 
   input.nextFrame()
-  pumpKey("a", true)
+  pumpKey(A, true)
 
 # ---------------------------------------------------------------------------
 # KIT self-test: gamepad state and delta (direct state, no device needed)
 
 block gamepad_selftest:
-  gpSet(0, "lx", 0.8, 0.3)
-  gpSet(0, "ly", -0.5, -0.2)
-  assert near(gamepad.get(0, "lx"), 0.8)
+  gpSet(0, LX, 0.8, 0.3)
+  gpSet(0, LY, -0.5, -0.2)
+  assert near(gamepad.get(0, LX), 0.8)
   assert gamepad.any(0) == 1
-  assert near(gamepad.delta(0, "lx"), 0.5)
-  assert near(gamepad.get(0, "ly"), -0.5)
-  assert near(gamepad.delta(0, "ly"), -0.3)
-  gpSet(0, "lx", 0, 0)
-  gpSet(0, "ly", 0, 0)
-  assert gamepad.get(0, "lx") == 0
+  assert near(gamepad.delta(0, LX), 0.5)
+  assert near(gamepad.get(0, LY), -0.5)
+  assert near(gamepad.delta(0, LY), -0.3)
+  gpSet(0, LX, 0, 0)
+  gpSet(0, LY, 0, 0)
+  assert gamepad.get(0, LX) == 0
   assert gamepad.any(0) == 0
 
 # ---------------------------------------------------------------------------
@@ -149,280 +145,280 @@ block rumble_no_device:
 
 # cleanup the keys left down by the keyboard self-test
 block cleanup_selftest_keys:
-  pumpKey("a", false)
-  pumpKey("b", false)
+  pumpKey(A, false)
+  pumpKey(B, false)
   input.nextFrame()
 
 # ---------------------------------------------------------------------------
-# keyboard: repeat, key-repeat events, invalid names
+# keyboard: repeat, key-repeat events, ordinals
 
 block keyboard_repeat:
-  pumpKey("c", true)
-  assert keyboard.down("c") == 1
-  assert keyboard.held("c") == 1
-  assert keyboard.repeat("c", 0) == 1   # hf = 0
-  assert keyboard.repeat("c", 1) == 0
+  pumpKey(C, true)
+  assert keyboard.down(C) == 1
+  assert keyboard.held(C) == 1
+  assert keyboard.repeat(C, 0) == 1   # hf = 0
+  assert keyboard.repeat(C, 1) == 0
   input.nextFrame()                           # hf = 1
-  assert keyboard.down("c") == 0
-  assert keyboard.held("c") == 1
-  assert keyboard.repeat("c", 0) == 0
-  assert keyboard.repeat("c", 1) == 0
+  assert keyboard.down(C) == 0
+  assert keyboard.held(C) == 1
+  assert keyboard.repeat(C, 0) == 0
+  assert keyboard.repeat(C, 1) == 0
   input.nextFrame()                           # hf = 2
-  assert keyboard.repeat("c", 0) == 0
+  assert keyboard.repeat(C, 0) == 0
   input.nextFrame()                           # hf = 3
-  assert keyboard.repeat("c", 0) == 0
+  assert keyboard.repeat(C, 0) == 0
   input.nextFrame()                           # hf = 4
-  assert keyboard.repeat("c", 0) == 1
-  assert keyboard.repeat("c", 4) == 1
-  assert keyboard.repeat("c", 5) == 0
+  assert keyboard.repeat(C, 0) == 1
+  assert keyboard.repeat(C, 4) == 1
+  assert keyboard.repeat(C, 5) == 0
   input.nextFrame()                           # hf = 5
-  assert keyboard.repeat("c", 0) == 0
-  pumpKey("c", false)
+  assert keyboard.repeat(C, 0) == 0
+  pumpKey(C, false)
   input.nextFrame()
-  assert keyboard.idle("c") == 1
+  assert keyboard.idle(C) == 1
 
 block keyboard_repeat_event:
-  pumpKey("d", true)
+  pumpKey(D, true)
   input.nextFrame()
-  assert keyboard.held("d") == 1
-  pumpKey("d", true, repeat = true)
-  assert keyboard.held("d") == 1
-  assert keyboard.down("d") == 0
-  pumpKey("d", false)
-  assert keyboard.up("d") == 1
+  assert keyboard.held(D) == 1
+  pumpKey(D, true, repeat = true)
+  assert keyboard.held(D) == 1
+  assert keyboard.down(D) == 0
+  pumpKey(D, false)
+  assert keyboard.up(D) == 1
   input.nextFrame()
-  assert keyboard.idle("d") == 1
+  assert keyboard.idle(D) == 1
   # a repeat key-down while released must not set the key
-  pumpKey("d", true, repeat = true)
-  assert keyboard.get("d") == 0
-  assert keyboard.down("d") == 0
-  assert keyboard.idle("d") == 1
+  pumpKey(D, true, repeat = true)
+  assert keyboard.get(D) == 0
+  assert keyboard.down(D) == 0
+  assert keyboard.idle(D) == 1
   input.nextFrame()
 
-block keyboard_names:
-  pumpKey("escape", true)
-  assert keyboard.down("escape") == 1
-  assert keyboard.down("ESCAPE") == 1
-  assert keyboard.down("") == 0
-  assert keyboard.idle("") == 1
-  pumpKey("escape", false)
+block keyboard_escape:
+  pumpKey(Escape, true)
+  assert keyboard.down(Escape) == 1
+  pumpKey(Escape, false)
   input.nextFrame()
-  assert keyboard.get("not-a-key") == 0
-  assert keyboard.up("not-a-key") == 0
-  assert keyboard.down("not-a-key") == 0
-  assert keyboard.idle("not-a-key") == 1
-  assert keyboard.held("not-a-key") == 0
-  assert keyboard.tapped("not-a-key") == 0
-  assert keyboard.repeat("not-a-key", 0) == 0
   assert keyboard.any() == 0
 
+block key_ordinals:
+  assert ord(Key.A) == int(SDL_SCANCODE_A)
+  assert ord(Key.EndCall) == int(SDL_SCANCODE_ENDCALL)
+  assert ord(Key.A) == 4
+  assert ord(Key.EndCall) == 290
+  assert ord(Key.Z) == int(SDL_SCANCODE_Z)
+  assert ord(Key.Digit1) == int(SDL_SCANCODE_1)
+  assert ord(Key.Digit0) == int(SDL_SCANCODE_0)
+  assert ord(Key.Return) == int(SDL_SCANCODE_RETURN)
+  assert ord(Key.Escape) == int(SDL_SCANCODE_ESCAPE)
+  assert ord(Key.Space) == int(SDL_SCANCODE_SPACE)
+  assert ord(Key.LeftBracket) == int(SDL_SCANCODE_LEFTBRACKET)
+  assert ord(Key.CapsLock) == int(SDL_SCANCODE_CAPSLOCK)
+  assert ord(Key.PageUp) == int(SDL_SCANCODE_PAGEUP)
+  assert ord(Key.Left) == int(SDL_SCANCODE_LEFT)
+  assert ord(Key.NonUsBackslash) == int(SDL_SCANCODE_NONUSBACKSLASH)
+  assert ord(Key.KpEnter) == int(SDL_SCANCODE_KP_ENTER)
+  assert ord(Key.Kp1) == int(SDL_SCANCODE_KP_1)
+  assert ord(Key.Kp0) == int(SDL_SCANCODE_KP_0)
+  assert ord(Key.LeftCtrl) == int(SDL_SCANCODE_LCTRL)
+  assert ord(Key.LeftShift) == int(SDL_SCANCODE_LSHIFT)
+  assert ord(Key.LeftAlt) == int(SDL_SCANCODE_LALT)
+  assert ord(Key.LeftGui) == int(SDL_SCANCODE_LGUI)
+  assert ord(Key.RightCtrl) == int(SDL_SCANCODE_RCTRL)
+  assert ord(Key.RightShift) == int(SDL_SCANCODE_RSHIFT)
+  assert ord(Key.RightAlt) == int(SDL_SCANCODE_RALT)
+  assert ord(Key.RightGui) == int(SDL_SCANCODE_RGUI)
+  assert ord(Key.F1) == int(SDL_SCANCODE_F1)
+  assert ord(Key.F11) == int(SDL_SCANCODE_F11)
+  assert ord(Key.F12) == int(SDL_SCANCODE_F12)
+  assert ord(Key.F24) == int(SDL_SCANCODE_F24)
+  assert ord(Key.VolumeUp) == int(SDL_SCANCODE_VOLUMEUP)
+  assert ord(Key.MediaPlay) == int(SDL_SCANCODE_MEDIA_PLAY)
+  assert ord(Key.MediaNextTrack) == int(SDL_SCANCODE_MEDIA_NEXT_TRACK)
+  assert ord(Key.MediaPlayPause) == int(SDL_SCANCODE_MEDIA_PLAY_PAUSE)
+  assert ord(Key.MediaSelect) == int(SDL_SCANCODE_MEDIA_SELECT)
+
 # ---------------------------------------------------------------------------
-# mouse: buttons, aliases, edges, motion, wheel
+# mouse: buttons, ordinals, edges, motion, wheel
 
 block mouse_buttons:
   var ev = buttonEvent(1, true)
   input.pumpEvent(addr ev)
-  assert mouse.down("left") == 1
-  assert mouse.down("lmb") == 1
-  assert mouse.down("l") == 1
-  assert mouse.down("LEFT") == 1
-  assert mouse.held("left") == 1
-  assert mouse.get("left") == 1
-  assert mouse.up("left") == 0
-  assert mouse.idle("left") == 0
+  assert mouse.down(Left) == 1
+  assert mouse.held(Left) == 1
+  assert mouse.get(Left) == 1
+  assert mouse.up(Left) == 0
+  assert mouse.idle(Left) == 0
   assert mouse.any() == 1
-  assert near(mouse.delta("left"), 1)
+  assert near(mouse.delta(Left), 1)
   input.nextFrame()
-  assert mouse.down("left") == 0
-  assert mouse.held("left") == 1
-  assert near(mouse.delta("left"), 0)
+  assert mouse.down(Left) == 0
+  assert mouse.held(Left) == 1
+  assert near(mouse.delta(Left), 0)
   ev = buttonEvent(1, false)
   input.pumpEvent(addr ev)
-  assert mouse.up("left") == 1
-  assert mouse.tapped("left") == 1
-  assert mouse.held("left") == 0
-  assert mouse.idle("left") == 0
+  assert mouse.up(Left) == 1
+  assert mouse.tapped(Left) == 1
+  assert mouse.held(Left) == 0
+  assert mouse.idle(Left) == 0
   input.nextFrame()
-  assert mouse.up("left") == 0
-  assert mouse.tapped("left") == 0
-  assert mouse.idle("left") == 1
+  assert mouse.up(Left) == 0
+  assert mouse.tapped(Left) == 0
+  assert mouse.idle(Left) == 1
   assert mouse.any() == 0
 
-block mouse_aliases:
+block mouse_ordinals:
+  assert ord(MouseInput.Left) == 0
+  assert ord(MouseInput.Middle) == 1
+  assert ord(MouseInput.Right) == 2
+  assert ord(MouseInput.X1) == 3
+  assert ord(MouseInput.X2) == 4
+  assert ord(MouseInput.X) == 8
+  assert ord(MouseInput.Y) == 9
+  assert ord(MouseInput.Wheel) == 10
+
+block mouse_extra_buttons:
   # button index 2: middle
   var ev = buttonEvent(2, true)
   input.pumpEvent(addr ev)
-  assert mouse.down("middle") == 1
-  assert mouse.down("mmb") == 1
-  assert mouse.down("m") == 1
+  assert mouse.down(Middle) == 1
   ev = buttonEvent(2, false)
   input.pumpEvent(addr ev)
   input.nextFrame()
   # button index 3: right
   ev = buttonEvent(3, true)
   input.pumpEvent(addr ev)
-  assert mouse.down("right") == 1
-  assert mouse.down("rmb") == 1
-  assert mouse.down("r") == 1
+  assert mouse.down(Right) == 1
   ev = buttonEvent(3, false)
   input.pumpEvent(addr ev)
   input.nextFrame()
-  # button index 4: x1 / "1"
+  # button index 4: x1
   ev = buttonEvent(4, true)
   input.pumpEvent(addr ev)
-  assert mouse.down("x1") == 1
-  assert mouse.down("1") == 1
+  assert mouse.down(X1) == 1
   ev = buttonEvent(4, false)
   input.pumpEvent(addr ev)
   input.nextFrame()
-  # button index 5: x2 / "2"
+  # button index 5: x2
   ev = buttonEvent(5, true)
   input.pumpEvent(addr ev)
-  assert mouse.down("x2") == 1
-  assert mouse.down("2") == 1
+  assert mouse.down(X2) == 1
   ev = buttonEvent(5, false)
   input.pumpEvent(addr ev)
   input.nextFrame()
   assert mouse.any() == 0
-  assert mouse.get("not-a-button") == 0
-  assert mouse.delta("not-a-button") == 0
-  assert mouse.up("not-a-button") == 0
-  assert mouse.down("not-a-button") == 0
-  assert mouse.idle("not-a-button") == 1
-  assert mouse.held("not-a-button") == 0
-  assert mouse.tapped("not-a-button") == 0
-  assert mouse.repeat("not-a-button", 0) == 0
 
 block mouse_motion_wheel:
   var ev = motionEvent(120.5, 80.25)
   input.pumpEvent(addr ev)
-  assert near(mouse.get("x"), 120.5)
-  assert near(mouse.get("y"), 80.25)
-  assert near(mouse.delta("x"), 120.5)
-  assert near(mouse.delta("y"), 80.25)
+  assert near(mouse.get(X), 120.5)
+  assert near(mouse.get(Y), 80.25)
+  assert near(mouse.delta(X), 120.5)
+  assert near(mouse.delta(Y), 80.25)
   input.nextFrame()
-  assert near(mouse.get("x"), 120.5)
-  assert near(mouse.delta("x"), 0)
+  assert near(mouse.get(X), 120.5)
+  assert near(mouse.delta(X), 0)
   ev = motionEvent(140, 70)
   input.pumpEvent(addr ev)
-  assert near(mouse.get("x"), 140)
-  assert near(mouse.delta("x"), 19.5)
-  assert near(mouse.get("y"), 70)
-  assert near(mouse.delta("y"), -10.25)
+  assert near(mouse.get(X), 140)
+  assert near(mouse.delta(X), 19.5)
+  assert near(mouse.get(Y), 70)
+  assert near(mouse.delta(Y), -10.25)
   input.nextFrame()
 
   ev = wheelEvent(1.5)
   input.pumpEvent(addr ev)
   ev = wheelEvent(0.25)
   input.pumpEvent(addr ev)
-  assert near(mouse.get("wheel"), 1.75)
-  assert near(mouse.get("w"), 1.75)
-  assert near(mouse.delta("wheel"), 1.75)
+  assert near(mouse.get(Wheel), 1.75)
+  assert near(mouse.delta(Wheel), 1.75)
   input.nextFrame()
-  assert near(mouse.get("wheel"), 0)
+  assert near(mouse.get(Wheel), 0)
   # KIT bug: wheel is cleared after prev=now, so the next delta is negated
-  assert near(mouse.delta("wheel"), -1.75)
+  assert near(mouse.delta(Wheel), -1.75)
   input.nextFrame()
-  assert near(mouse.delta("wheel"), 0)
+  assert near(mouse.delta(Wheel), 0)
 
 # ---------------------------------------------------------------------------
-# gamepad: not-connected values, ignored synthetic events, aliases
+# gamepad: not-connected values, ignored synthetic events, inputs
 
 block gamepad_no_device:
   assert gamepad.connected(0) == 0
   assert gamepad.connected(-1) == 0
   assert gamepad.connected(4) == 0
-  assert gamepad.get(0, "south") == 0
-  assert gamepad.delta(0, "lx") == 0
-  assert gamepad.up(0, "south") == 0
-  assert gamepad.down(0, "south") == 0
-  assert gamepad.idle(0, "south") == 1
-  assert gamepad.held(0, "south") == 0
-  assert gamepad.tapped(0, "south") == 0
-  assert gamepad.repeat(0, "south", 0) == 0
+  assert gamepad.get(0, South) == 0
+  assert gamepad.delta(0, LX) == 0
+  assert gamepad.up(0, South) == 0
+  assert gamepad.down(0, South) == 0
+  assert gamepad.idle(0, South) == 1
+  assert gamepad.held(0, South) == 0
+  assert gamepad.tapped(0, South) == 0
+  assert gamepad.repeat(0, South, 0) == 0
   assert gamepad.any(0) == 0
-  assert gamepad.get(99, "south") == 0
-  assert gamepad.idle(99, "south") == 1
+  assert gamepad.get(99, South) == 0
+  assert gamepad.idle(99, South) == 1
   assert gamepad.any(99) == 0
-  assert gamepad.get(0, "not-a-button") == 0
-  assert gamepad.idle(0, "not-a-button") == 1
 
   # synthetic gamepad events are ignored when no matching gamepad is open
   var ev = gpadButtonEvent(int(SDL_GAMEPAD_BUTTON_SOUTH), 1, true)
   input.pumpEvent(addr ev)
-  assert gamepad.down(0, "south") == 0
+  assert gamepad.down(0, South) == 0
   assert gamepad.any(0) == 0
   ev = gpadAxisEvent(int(SDL_GAMEPAD_AXIS_LEFTX), 20000, 1)
   input.pumpEvent(addr ev)
-  assert near(gamepad.get(0, "lx"), 0)
+  assert near(gamepad.get(0, LX), 0)
   ev = gpadDeviceEvent(SDL_EVENT_GAMEPAD_ADDED, 1)
   input.pumpEvent(addr ev)
   ev = gpadDeviceEvent(SDL_EVENT_GAMEPAD_REMOVED, 1)
   input.pumpEvent(addr ev)
   assert gamepad.connected(0) == 0
 
-block gamepad_aliases:
-  assert gamepadIndex("^") == int(SDL_GAMEPAD_BUTTON_DPAD_UP)
-  assert gamepadIndex("v") == int(SDL_GAMEPAD_BUTTON_DPAD_DOWN)
-  assert gamepadIndex("<") == int(SDL_GAMEPAD_BUTTON_DPAD_LEFT)
-  assert gamepadIndex(">") == int(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
-  assert gamepadIndex("A") == int(SDL_GAMEPAD_BUTTON_SOUTH)
-  assert gamepadIndex("south") == int(SDL_GAMEPAD_BUTTON_SOUTH)
-  assert gamepadIndex("cross") == int(SDL_GAMEPAD_BUTTON_SOUTH)
-  assert gamepadIndex("B") == int(SDL_GAMEPAD_BUTTON_EAST)
-  assert gamepadIndex("east") == int(SDL_GAMEPAD_BUTTON_EAST)
-  assert gamepadIndex("circle") == int(SDL_GAMEPAD_BUTTON_EAST)
-  assert gamepadIndex("X") == int(SDL_GAMEPAD_BUTTON_WEST)
-  assert gamepadIndex("west") == int(SDL_GAMEPAD_BUTTON_WEST)
-  assert gamepadIndex("square") == int(SDL_GAMEPAD_BUTTON_WEST)
-  assert gamepadIndex("Y") == int(SDL_GAMEPAD_BUTTON_NORTH)
-  assert gamepadIndex("north") == int(SDL_GAMEPAD_BUTTON_NORTH)
-  assert gamepadIndex("triangle") == int(SDL_GAMEPAD_BUTTON_NORTH)
-  assert gamepadIndex("lx") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTX)
-  assert gamepadIndex("LY") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTY)
-  assert gamepadIndex("rx") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTX)
-  assert gamepadIndex("ry") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTY)
-  assert gamepadIndex("L2") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
-  assert gamepadIndex("R2") == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
-  assert gamepadIndex("l1") == int(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
-  assert gamepadIndex("R1") == int(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
-  assert gamepadIndex("l3") == int(SDL_GAMEPAD_BUTTON_LEFT_STICK)
-  assert gamepadIndex("R3") == int(SDL_GAMEPAD_BUTTON_RIGHT_STICK)
-  assert gamepadIndex("start") == int(SDL_GAMEPAD_BUTTON_START)
-  assert gamepadIndex("BACK") == int(SDL_GAMEPAD_BUTTON_BACK)
-  assert gamepadIndex("guide") == int(SDL_GAMEPAD_BUTTON_GUIDE)
-  assert gamepadIndex("not-a-button") == -1
-  assert gamepadIndex("") == -1
+block gamepad_inputs:
+  assert ord(GamepadInput.South) == int(SDL_GAMEPAD_BUTTON_SOUTH)
+  assert ord(GamepadInput.East) == int(SDL_GAMEPAD_BUTTON_EAST)
+  assert ord(GamepadInput.West) == int(SDL_GAMEPAD_BUTTON_WEST)
+  assert ord(GamepadInput.North) == int(SDL_GAMEPAD_BUTTON_NORTH)
+  assert ord(GamepadInput.Back) == int(SDL_GAMEPAD_BUTTON_BACK)
+  assert ord(GamepadInput.Guide) == int(SDL_GAMEPAD_BUTTON_GUIDE)
+  assert ord(GamepadInput.Start) == int(SDL_GAMEPAD_BUTTON_START)
+  assert ord(GamepadInput.L3) == int(SDL_GAMEPAD_BUTTON_LEFT_STICK)
+  assert ord(GamepadInput.R3) == int(SDL_GAMEPAD_BUTTON_RIGHT_STICK)
+  assert ord(GamepadInput.L1) == int(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+  assert ord(GamepadInput.R1) == int(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+  assert ord(GamepadInput.Up) == int(SDL_GAMEPAD_BUTTON_DPAD_UP)
+  assert ord(GamepadInput.Down) == int(SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+  assert ord(GamepadInput.Left) == int(SDL_GAMEPAD_BUTTON_DPAD_LEFT)
+  assert ord(GamepadInput.Right) == int(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
+  assert ord(GamepadInput.LX) == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTX)
+  assert ord(GamepadInput.LY) == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFTY)
+  assert ord(GamepadInput.RX) == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTX)
+  assert ord(GamepadInput.RY) == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHTY)
+  assert ord(GamepadInput.L2) == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
+  assert ord(GamepadInput.R2) == GamepadAxisOfs + int(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
 
-  gpSetNow(0, "A", 1)
-  assert gamepad.get(0, "A") == 1
-  assert gamepad.get(0, "south") == 1
-  assert gamepad.get(0, "cross") == 1
+  gpSetNow(0, South, 1)
+  assert gamepad.get(0, South) == 1
   assert gamepad.any(0) == 1
-  gpSetNow(0, "A", 0)
+  gpSetNow(0, South, 0)
 
-  gpSetNow(0, "B", 1)
-  assert gamepad.get(0, "east") == 1
-  assert gamepad.get(0, "circle") == 1
-  gpSetNow(0, "B", 0)
+  gpSetNow(0, East, 1)
+  assert gamepad.get(0, East) == 1
+  gpSetNow(0, East, 0)
 
-  gpSetNow(0, "X", 1)
-  assert gamepad.get(0, "west") == 1
-  assert gamepad.get(0, "square") == 1
-  gpSetNow(0, "X", 0)
+  gpSetNow(0, West, 1)
+  assert gamepad.get(0, West) == 1
+  gpSetNow(0, West, 0)
 
-  gpSetNow(0, "Y", 1)
-  assert gamepad.get(0, "north") == 1
-  assert gamepad.get(0, "triangle") == 1
-  gpSetNow(0, "Y", 0)
+  gpSetNow(0, North, 1)
+  assert gamepad.get(0, North) == 1
+  gpSetNow(0, North, 0)
 
-  gpSetNow(0, "L2", 0.5)
-  assert gamepad.get(0, "l2") == 0.5
+  gpSetNow(0, L2, 0.5)
+  assert gamepad.get(0, L2) == 0.5
   assert gamepad.any(0) == 1
-  gpSetNow(0, "L2", 0)
-
+  gpSetNow(0, L2, 0)
   assert gamepad.any(0) == 0
-  assert gamepad.get(0, "") == 0
 
 # ---------------------------------------------------------------------------
 # SDL input constants and helpers

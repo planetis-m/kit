@@ -9,7 +9,7 @@ proc main() =
   assert strings.match("hello.c", "*.c")
   assert kit.version() == "0.0.0"
   assert ease.ping(1, "linear") == 1
-  assert keyboard.down("escape") == 0
+  assert keyboard.down(Escape) == 0
   assert render.open(320, 240, 0.5, 0)
   assert display.count() >= 1
   render.clear(Black)

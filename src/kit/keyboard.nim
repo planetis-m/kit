@@ -2,54 +2,26 @@
 
 import kit/input
 
-proc get*(vk: string): float32 =
-  let s = keyboardState(vk)
-  if s != nil:
-    result = stateRead(s[])
-  else:
-    result = 0
+proc get*(k: Key): float32 =
+  result = stateRead(keyboardState(k)[])
 
-proc up*(vk: string): float32 =
-  let s = keyboardState(vk)
-  if s != nil:
-    result = stateUp(s[])
-  else:
-    result = 0
+proc up*(k: Key): float32 =
+  result = stateUp(keyboardState(k)[])
 
-proc down*(vk: string): float32 =
-  let s = keyboardState(vk)
-  if s != nil:
-    result = stateDown(s[])
-  else:
-    result = 0
+proc down*(k: Key): float32 =
+  result = stateDown(keyboardState(k)[])
 
-proc idle*(vk: string): float32 =
-  let s = keyboardState(vk)
-  if s != nil:
-    result = stateIdle(s[])
-  else:
-    result = 1
+proc idle*(k: Key): float32 =
+  result = stateIdle(keyboardState(k)[])
 
-proc held*(vk: string): float32 =
-  let s = keyboardState(vk)
-  if s != nil:
-    result = stateHeld(s[])
-  else:
-    result = 0
+proc held*(k: Key): float32 =
+  result = stateHeld(keyboardState(k)[])
 
-proc tapped*(vk: string): float32 =
-  let s = keyboardState(vk)
-  if s != nil:
-    result = stateTapped(s[])
-  else:
-    result = 0
+proc tapped*(k: Key): float32 =
+  result = stateTapped(keyboardState(k)[])
 
-proc repeat*(vk: string; delayFrames: int): float32 =
-  let s = keyboardState(vk)
-  if s != nil:
-    result = stateRepeat(s[], delayFrames)
-  else:
-    result = 0
+proc repeat*(k: Key; delayFrames: int): float32 =
+  result = stateRepeat(keyboardState(k)[], delayFrames)
 
 proc any*(): float32 =
   result = keyboardAny()

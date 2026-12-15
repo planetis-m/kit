@@ -15,9 +15,12 @@ proc demo(ev: Event) =
       # if( dialog.prompt("Exit Game","Are you sure that you want to quit?", 2, "No", "Yes") == 2 )
       app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
-      if keyboard.down("F11") > 0 or
-          (keyboard.down("enter") > 0 and
-           keyboard.held("Alt") > 0):
+      # KIT bug: "enter" is not an SDL key name; KIT never sees it
+      # KIT bug: "Alt" is not an SDL key name; KIT never sees it
+      if keyboard.down(F11) > 0 or
+          (keyboard.down(Return) > 0 and
+           (keyboard.held(LeftAlt) > 0 or
+            keyboard.held(RightAlt) > 0)):
         let current = window.fullscreen(-1)
         discard window.fullscreen(if current: 0 else: 1) # on()
   if ev.tick > 0:

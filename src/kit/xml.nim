@@ -24,8 +24,8 @@ type
     nodes: seq[XmlElem]
     root: int          # first top-level node index, -1 for none
     tail: int
-  PathKind = enum
-    pkNone, pkNode, pkText
+  PathKind {.pure.} = enum
+    None, Node, Text
   PathVal = object
     kind: PathKind
     node: int
@@ -252,10 +252,10 @@ func xmlAtt(doc: var XmlDoc; node: int; name: string): AttrVal =
 
 proc xmlPath(doc: var XmlDoc; node: int; path: string; pos: int;
     down: bool): PathVal =
-  result = PathVal(kind: pkNone, node: -1, text: "")
+  result = PathVal(kind: None, node: -1, text: "")
   if pos >= path.len:
     if node >= 0:
-      result = PathVal(kind: pkNode, node: node, text: "")
+      result = PathVal(kind: Node, node: node, text: "")
   elif node >= 0:
     var p = pos
     var typ = path[p]
@@ -282,22 +282,22 @@ proc xmlPath(doc: var XmlDoc; node: int; path: string; pos: int;
       let child = doc.nodes[node].down
       if child >= 0:
         if doc.nodes[child].name.len == 0:
-          result = PathVal(kind: pkText, node: -1, text: doc.nodes[child].text)
+          result = PathVal(kind: Text, node: -1, text: doc.nodes[child].text)
         else:
-          result = PathVal(kind: pkNone, node: -1, text: "")
+          result = PathVal(kind: None, node: -1, text: "")
       else:
         if doc.nodes[node].name.len > 0:
-          result = PathVal(kind: pkText, node: -1, text: doc.nodes[node].name)
+          result = PathVal(kind: Text, node: -1, text: doc.nodes[node].name)
         else:
-          result = PathVal(kind: pkNone, node: -1, text: "")
+          result = PathVal(kind: None, node: -1, text: "")
     elif typ == '@':
       let attrName = if p + 1 < path.len: substr(path, p + 1, path.len - 1)
         else: ""
       let found = xmlAtt(doc, node, attrName)
       if found.found:
-        result = PathVal(kind: pkText, node: -1, text: found.value)
+        result = PathVal(kind: Text, node: -1, text: found.value)
       else:
-        result = PathVal(kind: pkNone, node: -1, text: "")
+        result = PathVal(kind: None, node: -1, text: "")
     elif typ == '[':
       let atoiStart = p + 1
       let count = atoiAt(path, atoiStart)
@@ -331,7 +331,7 @@ proc str*(key: string): string =
   if docs.len > 0:
     let top = topDoc()
     let value = xmlPath(docs[top], docs[top].root, key, 0, false)
-    if value.kind == pkText:
+    if value.kind == Text:
       result = value.text
 
 proc count*(key: string): int =
@@ -341,7 +341,7 @@ proc count*(key: string): int =
     let value = xmlPath(docs[top], docs[top].root, key, 0, false)
     # KIT casts whatever xml_path returned to a node pointer; a text/attr path
     # would dereference a string as a node (C UB). The port counts only nodes.
-    if value.kind == pkNode:
+    if value.kind == Node:
       let tag = docs[top].nodes[value.node].name
       var cur = value.node
       result = 1

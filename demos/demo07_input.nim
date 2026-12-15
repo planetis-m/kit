@@ -82,11 +82,11 @@ proc keyPill(labelStr: string; val: float32) =
 proc drawMouseVis(ox, oy: float32) =
   discard ox
   discard oy
-  let mx = mouse.get("x")
-  let my = mouse.get("y")
+  let mx = mouse.get(X)
+  let my = mouse.get(Y)
   # crosshair at mouse position
-  let col = if mouse.held("left") > 0: color.hex("#f84")
-    elif mouse.held("right") > 0: color.hex("#48f")
+  let col = if mouse.held(Left) > 0: color.hex("#f84")
+    elif mouse.held(Right) > 0: color.hex("#48f")
     else: color.hex("#fff")
   var w = cint(0)
   var h = cint(0)
@@ -96,7 +96,7 @@ proc drawMouseVis(ox, oy: float32) =
   drawRect(px - 8, py - 1, 16, 2, col)
   drawRect(px - 1, py - 8, 2, 16, col)
   # wheel indicator
-  let wheel = mouse.get("wheel")
+  let wheel = mouse.get(Wheel)
   if wheel != 0:
     drawRect(px + 12,
       py + (if wheel > 0: -8'f32 else: 4'f32),
@@ -117,38 +117,38 @@ proc drawGamepadVis(ox, oy: float32; gid: int) =
 
     # face buttons
     igText("Face: ")
-    keyPill("S", gamepad.held(gid, "south"))
-    keyPill("E", gamepad.held(gid, "east"))
-    keyPill("W", gamepad.held(gid, "west"))
-    keyPill("N", gamepad.held(gid, "north"))
+    keyPill("S", gamepad.held(gid, South))
+    keyPill("E", gamepad.held(gid, East))
+    keyPill("W", gamepad.held(gid, West))
+    keyPill("N", gamepad.held(gid, North))
     igNewLine()
 
     # shoulders/triggers
     igText("Shoulders: ")
-    keyPill("L1", gamepad.held(gid, "L1"))
-    keyPill("R1", gamepad.held(gid, "R1"))
+    keyPill("L1", gamepad.held(gid, L1))
+    keyPill("R1", gamepad.held(gid, R1))
     igNewLine()
     igText("Triggers: ")
-    let l2 = gamepad.get(gid, "L2")
-    let r2 = gamepad.get(gid, "R2")
+    let l2 = gamepad.get(gid, L2)
+    let r2 = gamepad.get(gid, R2)
     igProgressBar(l2, ImVec2(x: 60, y: 0), "L2")
     igSameLine(0, -1)
     igProgressBar(r2, ImVec2(x: 60, y: 0), "R2")
 
     # sticks
-    let lx = gamepad.get(gid, "lx")
-    let ly = gamepad.get(gid, "ly")
-    let rx = gamepad.get(gid, "rx")
-    let ry = gamepad.get(gid, "ry")
+    let lx = gamepad.get(gid, LX)
+    let ly = gamepad.get(gid, LY)
+    let rx = gamepad.get(gid, RX)
+    let ry = gamepad.get(gid, RY)
     igText("Left stick:  x=%.2f y=%.2f", lx, ly)
     igText("Right stick: x=%.2f y=%.2f", rx, ry)
 
     # dpad
     igText("Dpad: ")
-    keyPill("^", gamepad.held(gid, "^"))
-    keyPill("v", gamepad.held(gid, "v"))
-    keyPill("<", gamepad.held(gid, "<"))
-    keyPill(">", gamepad.held(gid, ">"))
+    keyPill("^", gamepad.held(gid, Up))
+    keyPill("v", gamepad.held(gid, Down))
+    keyPill("<", gamepad.held(gid, Left))
+    keyPill(">", gamepad.held(gid, Right))
     igNewLine()
 
     # stick visualisation (tiny 2D plot)
@@ -262,36 +262,36 @@ proc demo(ev: Event) =
     section("State (WASD + arrows)")
     igText("held(w): ")
     igSameLine(0, -1)
-    keyPill("W", keyboard.held("w"))
+    keyPill("W", keyboard.held(W))
     igNewLine()
     igText("held(a): ")
     igSameLine(0, -1)
-    keyPill("A", keyboard.held("a"))
+    keyPill("A", keyboard.held(A))
     igNewLine()
     igText("held(s): ")
     igSameLine(0, -1)
-    keyPill("S", keyboard.held("s"))
+    keyPill("S", keyboard.held(S))
     igNewLine()
     igText("held(d): ")
     igSameLine(0, -1)
-    keyPill("D", keyboard.held("d"))
+    keyPill("D", keyboard.held(D))
     igNewLine()
 
     section("Transitions")
     label(&("down(space)  : ",
-      if keyboard.down("space") > 0: "DOWN" else: "-"))
+      if keyboard.down(Space) > 0: "DOWN" else: "-"))
     label(&("held(space)  : ",
-      if keyboard.held("space") > 0: "HELD" else: "-"))
+      if keyboard.held(Space) > 0: "HELD" else: "-"))
     label(&("up(space)    : ",
-      if keyboard.up("space") > 0: "UP" else: "-"))
+      if keyboard.up(Space) > 0: "UP" else: "-"))
     label(&("tapped(space): ",
-      if keyboard.tapped("space") > 0: "TAPPED" else: "-"))
+      if keyboard.tapped(Space) > 0: "TAPPED" else: "-"))
     label(&("idle(space)  : ",
-      if keyboard.idle("space") > 0: "idle" else: "-"))
+      if keyboard.idle(Space) > 0: "idle" else: "-"))
 
     section("repeat(r, 30 frames)")
     label(&("repeat(r,30) : ",
-      if keyboard.repeat("r", 30) > 0: "REPEAT!" else: "-"))
+      if keyboard.repeat(R, 30) > 0: "REPEAT!" else: "-"))
 
     section("any key")
     label(&("any()        : ",
@@ -299,8 +299,8 @@ proc demo(ev: Event) =
 
     section("chord")
     label(&("ctrl+z held  : ",
-      if keyboard.held("left ctrl") > 0 and
-          keyboard.held("z") > 0: "YES" else: "no"))
+      if keyboard.held(LeftCtrl) > 0 and
+          keyboard.held(Z) > 0: "YES" else: "no"))
 
     igEnd()
 
@@ -313,31 +313,31 @@ proc demo(ev: Event) =
     discard igBegin("Mouse", nil, 0)
 
     section("Position")
-    label(&("x=", fmt1(mouse.get("x")), "  y=", fmt1(mouse.get("y"))))
-    label(&("dx=", fmt2(mouse.delta("x")), " dy=", fmt2(mouse.delta("y"))))
-    label(&("wheel=", fmt1(mouse.get("wheel"))))
+    label(&("x=", fmt1(mouse.get(X)), "  y=", fmt1(mouse.get(Y))))
+    label(&("dx=", fmt2(mouse.delta(X)), " dy=", fmt2(mouse.delta(Y))))
+    label(&("wheel=", fmt1(mouse.get(Wheel))))
 
     section("Buttons")
     igText("left  : ")
     igSameLine(0, -1)
-    keyPill("L", mouse.held("left"))
+    keyPill("L", mouse.held(Left))
     igNewLine()
     igText("right : ")
     igSameLine(0, -1)
-    keyPill("R", mouse.held("right"))
+    keyPill("R", mouse.held(Right))
     igNewLine()
     igText("middle: ")
     igSameLine(0, -1)
-    keyPill("M", mouse.held("middle"))
+    keyPill("M", mouse.held(Middle))
     igNewLine()
 
     section("Transitions")
     label(&("down(left)   : ",
-      if mouse.down("left") > 0: "DOWN" else: "-"))
+      if mouse.down(Left) > 0: "DOWN" else: "-"))
     label(&("up(left)     : ",
-      if mouse.up("left") > 0: "UP" else: "-"))
+      if mouse.up(Left) > 0: "UP" else: "-"))
     label(&("tapped(left) : ",
-      if mouse.tapped("left") > 0: "TAPPED" else: "-"))
+      if mouse.tapped(Left) > 0: "TAPPED" else: "-"))
 
     section("Cursor shape")
     igText("click buttons 1-8 to change cursor")
@@ -416,7 +416,7 @@ proc demo(ev: Event) =
 
     section("Dollar gesture")
     igText("(hold R to record 'circle', then draw)")
-    if keyboard.held("r") > 0:
+    if keyboard.held(R) > 0:
       discard gesture.record("circle")
     label(&("recognized('circle') = ",
       fmt2(gesture.recognized("circle"))))
@@ -446,7 +446,7 @@ proc demo(ev: Event) =
 
     section("Rebind demo")
     igText("Press 'J' to toggle jump->gamepad only")
-    if keyboard.tapped("j") > 0:
+    if keyboard.tapped(J) > 0:
       jumpKb = if jumpKb != 0: 0 else: 1
       # NOT PORTED (Lua): if(jump_kb) input.bind("jump","keyboard(space) || gamepad(0,south)");
       # NOT PORTED (Lua): else        input.bind("jump","gamepad(0,south)");
@@ -454,7 +454,7 @@ proc demo(ev: Event) =
 
     section("Unbind")
     igText("Press 'U' to unbind all")
-    if keyboard.tapped("u") > 0 and unbound == 0:
+    if keyboard.tapped(U) > 0 and unbound == 0:
       # NOT PORTED (Lua): input.unbind("*");
       unbound = 1
     if unbound != 0:

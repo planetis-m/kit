@@ -93,7 +93,7 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
 
 - Callers write services the KIT way, qualified by module:
   `render.open(640, 480, 0.75, 0)`, `color.hex("#102")`,
-  `keyboard.down("escape")`. A service member is a plain exported proc in the
+  `keyboard.down(Escape)`. A service member is a plain exported proc in the
   service's module. Do not add tag objects or singleton constants: a constant
   named like its module is shadowed by the module.
 - Qualify a name only where KIT itself qualifies it (its service structs:
@@ -113,6 +113,19 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   field `type` → `kind`; `imgui.end`/`fx.end` → `imgui.finish`/`fx.finish`
   (`end` is a keyword; `begin` stays).
 - Naming, number types and literals follow `docs/STYLE.md`.
+- Closed sets of names are enums, not strings. KIT names keys, mouse
+  buttons/axes and gamepad buttons/axes with `const char *vk` strings
+  (`keyboard.down("escape")`) because its Lua binding expressions reuse them;
+  that binding layer is not ported, so the port takes `Key`, `MouseInput`
+  and `GamepadInput` (see the `input` manifest). They are `{.pure.}` enums
+  with unprefixed PascalCase values (`docs/STYLE.md`), written unqualified:
+  `keyboard.down(Escape)`, `mouse.held(Left)`, `gamepad.get(0, LX)`; Nimony
+  picks `Key.Left` or `MouseInput.Left` from the parameter type, so qualify
+  only where nothing gives the type (`let k = Key.Left`). A misspelt name is
+  a compile error, not a key that never fires. Where a KIT caller passes a name SDL does
+  not know (`"enter"`, `"Alt"`), the port writes the key KIT meant and marks
+  it `# KIT bug: "<name>" is not an SDL key name; KIT never sees it`.
+  User-chosen names (gesture names, translation keys) stay strings.
 - Callers that also need `std/os`, `std/random` or `std/json` import them
   with `as` (`import std/os as stdos`).
 
@@ -458,15 +471,27 @@ proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: var in
 # kitapi, reached as kit.<x> through the façade  (kit.post is never assigned in KIT: not ported)
 proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
 
-# input (w1-input): state, event pumping, key/button name tables
+# input (w1-input, enums w6-input-enums): state, event pumping, input identifiers
 proc pumpEvent(e: ptr SDL_Event);  proc nextFrame()
+type
+  Key {.pure.} = enum          # ordinal == SDL_Scancode; one value per SDL_SCANCODE_*
+                               # except UNKNOWN, RESERVED and COUNT, named after the C
+                               # suffix in PascalCase: A, Digit1 (top-row `1`), Return,
+                               # Escape, Space, F11, LeftCtrl, RightAlt, LeftBracket,
+                               # CapsLock, Kp1, KpEnter
+  MouseInput {.pure.} = enum   # ordinal == slot in the mouse state table
+    Left = 0, Middle = 1, Right = 2, X1 = 3, X2 = 4, X = 8, Y = 9, Wheel = 10
+  GamepadInput {.pure.} = enum # ordinal == SDL_GamepadButton; axes GamepadAxisOfs + SDL_GamepadAxis
+    South = 0, East, West, North, Back, Guide, Start,
+    L3, R3, L1, R1, Up, Down, Left, Right,
+    LX = 32, LY, RX, RY, L2, R2
 # keyboard
-proc get(vk: string): float32;  proc up(vk: string): float32;  proc down(vk: string): float32
-proc idle(vk: string): float32;  proc held(vk: string): float32;  proc tapped(vk: string): float32
-proc repeat(vk: string; delayFrames: int): float32;  proc any(): float32
-# mouse: the keyboard set plus
-proc delta(vk: string): float32;  proc cursor(shape = -1): int
-# gamepad: the mouse set (without cursor) with a leading `gid: int`, plus
+proc get(k: Key): float32;  proc up(k: Key): float32;  proc down(k: Key): float32
+proc idle(k: Key): float32;  proc held(k: Key): float32;  proc tapped(k: Key): float32
+proc repeat(k: Key; delayFrames: int): float32;  proc any(): float32
+# mouse: the keyboard set over `MouseInput`, plus
+proc delta(m: MouseInput): float32;  proc cursor(shape = -1): int
+# gamepad: the mouse set (without cursor) as `(gid: int; b: GamepadInput)`, plus
 proc connected(gid: int): float32
 # rumble
 proc device(amount01: float32; ms: int): bool

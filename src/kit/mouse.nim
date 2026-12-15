@@ -27,61 +27,29 @@ var mouseCursors: array[SystemCursorCount, nil ptr SDL_Cursor] =
   default(array[SystemCursorCount, nil ptr SDL_Cursor])
 var mouseCursorsCreated = false
 
-proc get*(vk: string): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateRead(s[])
-  else:
-    result = 0
+proc get*(m: MouseInput): float32 =
+  result = stateRead(mouseState(m)[])
 
-proc delta*(vk: string): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateDelta(s[])
-  else:
-    result = 0
+proc delta*(m: MouseInput): float32 =
+  result = stateDelta(mouseState(m)[])
 
-proc up*(vk: string): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateUp(s[])
-  else:
-    result = 0
+proc up*(m: MouseInput): float32 =
+  result = stateUp(mouseState(m)[])
 
-proc down*(vk: string): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateDown(s[])
-  else:
-    result = 0
+proc down*(m: MouseInput): float32 =
+  result = stateDown(mouseState(m)[])
 
-proc idle*(vk: string): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateIdle(s[])
-  else:
-    result = 1
+proc idle*(m: MouseInput): float32 =
+  result = stateIdle(mouseState(m)[])
 
-proc held*(vk: string): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateHeld(s[])
-  else:
-    result = 0
+proc held*(m: MouseInput): float32 =
+  result = stateHeld(mouseState(m)[])
 
-proc tapped*(vk: string): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateTapped(s[])
-  else:
-    result = 0
+proc tapped*(m: MouseInput): float32 =
+  result = stateTapped(mouseState(m)[])
 
-proc repeat*(vk: string; delayFrames: int): float32 =
-  let s = mouseState(vk)
-  if s != nil:
-    result = stateRepeat(s[], delayFrames)
-  else:
-    result = 0
+proc repeat*(m: MouseInput; delayFrames: int): float32 =
+  result = stateRepeat(mouseState(m)[], delayFrames)
 
 proc any*(): float32 =
   result = mouseAny()

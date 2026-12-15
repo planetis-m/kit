@@ -274,7 +274,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
     scaleX: 0,
     scaleY: 0,
     scaleZ: 0,
-    hotAxis: ddGizmoAxisNone)
+    hotAxis: None)
   if gizmoMode == 0:
     gizmoTranslate(go)
   elif gizmoMode == 1:
@@ -311,7 +311,7 @@ var gw = GizmoDesc(
   scaleX: 1,
   scaleY: 1,
   scaleZ: 1,
-  hotAxis: ddGizmoAxisNone)
+  hotAxis: None)
 var gwAngle: float32 = 0 # accumulated rotation angle (radians)
 var gwScale: float32 = 1 # accumulated scale factor
 var physVisible = true
@@ -418,7 +418,7 @@ proc demo(ev: Event) =
       255)
     discard SDL_RenderClear(render.handle())
 
-    var delta = GizmoDelta(active: false, part: ddGizmoAxisNone,
+    var delta = GizmoDelta(active: false, part: None,
       translate: dd3(0, 0, 0), rotate: 0, scale: 1)
     delta.scale = 1
 
@@ -444,12 +444,12 @@ proc demo(ev: Event) =
 
       # Rotation: Rodrigues around the dragged axis
       if delta.rotate != 0:
-        # For VIEW part, rotate around camera-forward
+        # For View part, rotate around camera-forward
         let k =
-          if delta.part == ddGizmoAxisX: gw.axisX
-          elif delta.part == ddGizmoAxisY: gw.axisY
-          elif delta.part == ddGizmoAxisZ: gw.axisZ
-          else: norm3(sub3(gw.origin, cam.position)) # VIEW
+          if delta.part == X: gw.axisX
+          elif delta.part == Y: gw.axisY
+          elif delta.part == Z: gw.axisZ
+          else: norm3(sub3(gw.origin, cam.position)) # View
         let c = SDL_cosf(delta.rotate)
         let ss = SDL_sinf(delta.rotate)
         gw.axisX = rod(gw.axisX, k, c, ss)
@@ -457,28 +457,28 @@ proc demo(ev: Event) =
         gw.axisZ = rod(gw.axisZ, k, c, ss)
         gwAngle += delta.rotate
 
-      # Scale: apply to the dragged axis only, or all if ALL
+      # Scale: apply to the dragged axis only, or all if All
       if delta.scale != 1:
-        if delta.part == ddGizmoAxisAll:
+        if delta.part == All:
           gwScale *= delta.scale
           if gwScale < 0.05:
             gwScale = 0.05
           if gwScale > 20:
             gwScale = 20
           gw.scale = gwScale
-        elif delta.part == ddGizmoAxisX:
+        elif delta.part == X:
           gw.scaleX *= delta.scale
           if gw.scaleX < 0.05:
             gw.scaleX = 0.05
           if gw.scaleX > 20:
             gw.scaleX = 20
-        elif delta.part == ddGizmoAxisY:
+        elif delta.part == Y:
           gw.scaleY *= delta.scale
           if gw.scaleY < 0.05:
             gw.scaleY = 0.05
           if gw.scaleY > 20:
             gw.scaleY = 20
-        elif delta.part == ddGizmoAxisZ:
+        elif delta.part == Z:
           gw.scaleZ *= delta.scale
           if gw.scaleZ < 0.05:
             gw.scaleZ = 0.05

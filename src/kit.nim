@@ -1,7 +1,7 @@
 ## KIT for Nimony: the service façade.
 ##
 ## `import kit` gives a program every KIT service, reached the KIT way by
-## module name (`render.open(…)`, `keyboard.down("escape")`, `kit.loop(true)`),
+## module name (`render.open(…)`, `keyboard.down(Escape)`, `kit.loop(true)`),
 ## plus the raw SDL3, SDL_GPU, SDL3_ttf, OpenAL, SDL_net and cimgui bindings that KIT demos
 ## call directly.
 

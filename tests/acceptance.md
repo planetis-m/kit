@@ -477,43 +477,43 @@ through the façade module `kit` (owned by the lead).
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `keyboard.get` | w1-input | | | | proc get(vk: string): float32 |
-| `keyboard.up` | w1-input | | | | proc up(vk: string): float32 |
-| `keyboard.down` | w1-input | | | | proc down(vk: string): float32 |
-| `keyboard.idle` | w1-input | | | | proc idle(vk: string): float32 |
-| `keyboard.held` | w1-input | | | | proc held(vk: string): float32 |
-| `keyboard.tapped` | w1-input | | | | proc tapped(vk: string): float32 |
-| `keyboard.repeat` | w1-input | | | | proc repeat(vk: string; delayFrames: int): float32 |
+| `keyboard.get` | w1-input | | | | proc get(k: Key): float32 |
+| `keyboard.up` | w1-input | | | | proc up(k: Key): float32 |
+| `keyboard.down` | w1-input | | | | proc down(k: Key): float32 |
+| `keyboard.idle` | w1-input | | | | proc idle(k: Key): float32 |
+| `keyboard.held` | w1-input | | | | proc held(k: Key): float32 |
+| `keyboard.tapped` | w1-input | | | | proc tapped(k: Key): float32 |
+| `keyboard.repeat` | w1-input | | | | proc repeat(k: Key; delayFrames: int): float32 |
 | `keyboard.any` | w1-input | | | | proc any(): float32 |
 
 ## `mouse` (w1-input)
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `mouse.get` | w1-input | | | | proc get(vk: string): float32 |
-| `mouse.up` | w1-input | | | | proc up(vk: string): float32 |
-| `mouse.down` | w1-input | | | | proc down(vk: string): float32 |
-| `mouse.idle` | w1-input | | | | proc idle(vk: string): float32 |
-| `mouse.held` | w1-input | | | | proc held(vk: string): float32 |
-| `mouse.tapped` | w1-input | | | | proc tapped(vk: string): float32 |
-| `mouse.repeat` | w1-input | | | | proc repeat(vk: string; delayFrames: int): float32 |
+| `mouse.get` | w1-input | | | | proc get(m: MouseInput): float32 |
+| `mouse.up` | w1-input | | | | proc up(m: MouseInput): float32 |
+| `mouse.down` | w1-input | | | | proc down(m: MouseInput): float32 |
+| `mouse.idle` | w1-input | | | | proc idle(m: MouseInput): float32 |
+| `mouse.held` | w1-input | | | | proc held(m: MouseInput): float32 |
+| `mouse.tapped` | w1-input | | | | proc tapped(m: MouseInput): float32 |
+| `mouse.repeat` | w1-input | | | | proc repeat(m: MouseInput; delayFrames: int): float32 |
 | `mouse.any` | w1-input | | | | proc any(): float32 |
-| `mouse.delta` | w1-input | | | | proc delta(vk: string): float32 |
+| `mouse.delta` | w1-input | | | | proc delta(m: MouseInput): float32 |
 | `mouse.cursor` | w1-input | | | | proc cursor(shape = -1): int |
 
 ## `gamepad` (w1-input)
 
 | Item | Owner | Covering test | Debug | Release | Notes |
 |---|---|---|---|---|---|
-| `gamepad.get` | w1-input | | | | proc get(gid: int; vk: string): float32 |
-| `gamepad.up` | w1-input | | | | proc up(gid: int; vk: string): float32 |
-| `gamepad.down` | w1-input | | | | proc down(gid: int; vk: string): float32 |
-| `gamepad.idle` | w1-input | | | | proc idle(gid: int; vk: string): float32 |
-| `gamepad.held` | w1-input | | | | proc held(gid: int; vk: string): float32 |
-| `gamepad.tapped` | w1-input | | | | proc tapped(gid: int; vk: string): float32 |
-| `gamepad.repeat` | w1-input | | | | proc repeat(gid: int; vk: string; delayFrames: int): float32 |
+| `gamepad.get` | w1-input | | | | proc get(gid: int; b: GamepadInput): float32 |
+| `gamepad.up` | w1-input | | | | proc up(gid: int; b: GamepadInput): float32 |
+| `gamepad.down` | w1-input | | | | proc down(gid: int; b: GamepadInput): float32 |
+| `gamepad.idle` | w1-input | | | | proc idle(gid: int; b: GamepadInput): float32 |
+| `gamepad.held` | w1-input | | | | proc held(gid: int; b: GamepadInput): float32 |
+| `gamepad.tapped` | w1-input | | | | proc tapped(gid: int; b: GamepadInput): float32 |
+| `gamepad.repeat` | w1-input | | | | proc repeat(gid: int; b: GamepadInput; delayFrames: int): float32 |
 | `gamepad.any` | w1-input | | | | proc any(gid: int): float32 |
-| `gamepad.delta` | w1-input | | | | proc delta(gid: int; vk: string): float32 |
+| `gamepad.delta` | w1-input | | | | proc delta(gid: int; b: GamepadInput): float32 |
 | `gamepad.connected` | w1-input | | | | proc connected(gid: int): float32 |
 
 ## `rumble` (w1-input)

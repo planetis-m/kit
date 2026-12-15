@@ -16,8 +16,12 @@ apply on top of the `nim-style-guide` skill and the porting brief
   `swipeLeft`.
 - KIT's `kit` colour prefix is dropped: `Black`, `Gray1` … `Yellow`, not
   `kitBlack`. Other prefixes stay: `DdCyan`, `UiOpen`.
+- Enums are `{.pure.}` with unprefixed PascalCase values, written
+  unqualified unless nothing gives the type (`nim-style-guide`):
+  `Key {.pure.} = enum` … `Escape`, `Left`; `GizmoAxis.X` only in
+  `let a = GizmoAxis.X`, where no parameter, field or declared type says
+  which enum.
 - Keep these names as they are:
-  - enum values (`ddGizmoAxisX`, `pkNode`);
   - FFI names copied from C (`SDL_INIT_VIDEO`, `AL_LOOPING`, `SDL_Event`);
   - C macro names ported literally (`C_PI`).
 
