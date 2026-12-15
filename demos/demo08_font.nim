@@ -1,4 +1,4 @@
-import std/[syncio, strutils, parseutils, smartcli]
+import std/[syncio, strutils, smartcli]
 import kit
 
 {.feature: "assumeSync".}
@@ -238,16 +238,16 @@ Options:
   --quality=N   Bake quality 0..3 (default 2)
   --sdf         Use signed distance field rendering
 """)
-  # GAP: --size is scanned with parseutils and checked for full length,
-  # because Nimony's strutils has parseInt but no whole-string parseFloat.
-  if options.size.len > 0 and
-      parseutils.parseFloat(options.size, fontSize) != options.size.len:
-    syncio.quit("--size: not a number: " & options.size)
+  if options.size.len > 0:
+    try:
+      fontSize = float32(parseInt(options.size))
+    except ErrorCode:
+      syncio.quit("--size: not a whole number of points: " & options.size)
   if options.quality.len > 0:
     try:
-      quality = strutils.parseInt(options.quality)
-    except ErrorCode as e:
-      syncio.quit("--quality: " & $e)
+      quality = parseInt(options.quality)
+    except ErrorCode:
+      syncio.quit("--quality: not a number: " & options.quality)
   if options.font.len > 0:
     fontFiles = options.font
   sdf = options.sdf

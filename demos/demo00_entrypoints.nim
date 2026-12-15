@@ -82,8 +82,8 @@ Options:
   if options.main.len > 0:
     try:
       entry = parseInt(options.main)
-    except ErrorCode as e:
-      syncio.quit("--main: " & $e)
+    except ErrorCode:
+      syncio.quit("--main: not a number: " & options.main)
   app.main(entry1, "00_entrypoints.c")
   app.main(entry2, "00_entrypoints.c")
   app.main(entry3, "00_entrypoints.c")

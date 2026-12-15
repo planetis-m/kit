@@ -723,7 +723,6 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
 | `src/kit/random.nim` | seeded sequences and draws differ from KIT's SDL generator | the port uses `std/random` (`xoroshiro128+`) instead of `SDL_rand`/`SDL_randf`, per the FFI rule (SDL only for what the stdlib cannot do) |
 | `src/kit/os.nim` (`name`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
-| `demos/demo08_font.nim` (`--size`) | the option is scanned with `parseutils.parseFloat` and checked for full length | Nimony's `std/strutils` has `parseInt` but no whole-string `parseFloat` |
 
 ## C undefined behaviour
 
