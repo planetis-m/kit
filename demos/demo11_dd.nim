@@ -244,13 +244,14 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
 
   resetStyle()
   # Run update BEFORE draw so hot_axis is set for the draw call
-  if gizmoMode == Translate:
+  case gizmoMode
+  of Translate:
     result = updateTranslate(gw, inp)
     translate(gw)
-  elif gizmoMode == Rotate:
+  of Rotate:
     result = updateRotate(gw, inp)
     rotate(gw)
-  else:
+  of Translate2D, Rotate2D, Scale:
     result = updateScale(gw, inp)
     scale(gw)
 
@@ -267,12 +268,10 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
     scaleY: 0,
     scaleZ: 0,
     hotAxis: None)
-  if gizmoMode == Translate:
-    translate(go)
-  elif gizmoMode == Rotate:
-    rotate(go)
-  else:
-    scale(go)
+  case gizmoMode
+  of Translate: translate(go)
+  of Rotate: rotate(go)
+  of Translate2D, Rotate2D, Scale: scale(go)
 
 # -------------------------------------------------------------------------
 # Main
@@ -404,9 +403,10 @@ proc demo(ev: Event) {.raises.} =
       if delta.rotate != 0:
         # For View part, rotate around camera-forward
         let k =
-          if delta.part == X: gw.axisX
-          elif delta.part == Y: gw.axisY
-          elif delta.part == Z: gw.axisZ
+          case delta.part
+          of X: gw.axisX
+          of Y: gw.axisY
+          of Z: gw.axisZ
           else: safeNormalize(gw.origin - cam.position,
             vec3(0, 1, 0), 1e-8) # View
         let c = cos(delta.rotate)
@@ -418,31 +418,33 @@ proc demo(ev: Event) {.raises.} =
 
       # Scale: apply to the dragged axis only, or all if All
       if delta.scale != 1:
-        if delta.part == All:
+        case delta.part
+        of All:
           gwScale *= delta.scale
           if gwScale < 0.05:
             gwScale = 0.05
           if gwScale > 20:
             gwScale = 20
           gw.scale = gwScale
-        elif delta.part == X:
+        of X:
           gw.scaleX *= delta.scale
           if gw.scaleX < 0.05:
             gw.scaleX = 0.05
           if gw.scaleX > 20:
             gw.scaleX = 20
-        elif delta.part == Y:
+        of Y:
           gw.scaleY *= delta.scale
           if gw.scaleY < 0.05:
             gw.scaleY = 0.05
           if gw.scaleY > 20:
             gw.scaleY = 20
-        elif delta.part == Z:
+        of Z:
           gw.scaleZ *= delta.scale
           if gw.scaleZ < 0.05:
             gw.scaleZ = 0.05
           if gw.scaleZ > 20:
             gw.scaleZ = 20
+        else: discard
 
     # HUD
     let st = ctx.stats

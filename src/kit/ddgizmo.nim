@@ -391,7 +391,8 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
       result.part = pick.part
       g.hotAxis = pick.part
 
-      if pick.part == All:
+      case pick.part
+      of All:
         # 2D screen-plane drag: pixel delta -> world via camera right/up
         let cam = ctx.cam
         let fwd = safeNormalize(cam.target - cam.position, vec3(0, 1, 0), 1e-8)
@@ -403,13 +404,12 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
         pick.anchorMx = inp.mouseX
         pick.anchorMy = inp.mouseY
         result.translate = right * (dmx * wpp) + up * (-dmy * wpp)
-      elif pick.part == X or pick.part == Y or
-          pick.part == Z:
+      of X, Y, Z:
         let curT = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
         let curHit = g.origin + pick.dragAxis * curT
         result.translate = curHit - pick.dragHit
         pick.dragHit = curHit
-      else:
+      of None, Xy, Xz, Yz, View:
         # Plane drag
         let t = rayPlane(ro, rd, g.origin, pick.dragNormal)
         if t > 0.001:
@@ -458,23 +458,25 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
       pick.gizmoType = Translate
       pick.part = g.hotAxis
 
-      if g.hotAxis == All:
+      case g.hotAxis
+      of All:
         # 2D pan: anchor mouse position
         pick.anchorMx = inp.mouseX
         pick.anchorMy = inp.mouseY
-      elif g.hotAxis == X or g.hotAxis == Y or
-          g.hotAxis == Z:
+      of X, Y, Z:
         pick.dragAxis =
-          if g.hotAxis == X: g.axisX
-          elif g.hotAxis == Y: g.axisY
+          case g.hotAxis
+          of X: g.axisX
+          of Y: g.axisY
           else: g.axisZ
         let t0 = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
         pick.dragHit = g.origin + pick.dragAxis * t0
-      else:
+      of None, Xy, Xz, Yz, View:
         let cam = ctx.cam
         var planeN =
-          if g.hotAxis == Xy: g.axisZ
-          elif g.hotAxis == Xz: g.axisY
+          case g.hotAxis
+          of Xy: g.axisZ
+          of Xz: g.axisY
           else: g.axisX
         if dot(planeN, cam.position - g.origin) < 0:
           planeN = -planeN
@@ -648,8 +650,9 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
           inp.mouseX - cx)
       else:
         pick.rotAxis =
-          if g.hotAxis == X: g.axisX
-          elif g.hotAxis == Y: g.axisY
+          case g.hotAxis
+          of X: g.axisX
+          of Y: g.axisY
           else: g.axisZ
         let t0 = rayPlane(ro, rd, g.origin, pick.rotAxis)
         let refVec = if abs(pick.rotAxis.x) < 0.9:
@@ -795,8 +798,9 @@ proc updateScale*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
         pick.scaleStartMouse = inp.mouseY
       else:
         pick.dragAxis =
-          if g.hotAxis == X: g.axisX
-          elif g.hotAxis == Y: g.axisY
+          case g.hotAxis
+          of X: g.axisX
+          of Y: g.axisY
           else: g.axisZ
         pick.scaleStartMouse = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
 
@@ -842,8 +846,9 @@ proc translate*(g: GizmoDesc) =
   let h = g.hotAxis
   if h == X or h == Y or h == Z:
     let dir =
-      if h == X: g.axisX
-      elif h == Y: g.axisY
+      case h
+      of X: g.axisX
+      of Y: g.axisY
       else: g.axisZ
     let ch = gizmoCol(h, h, false)
     let endPos = g.origin + dir * (s * ShaftF)
@@ -913,12 +918,14 @@ proc scale*(g: GizmoDesc) =
   let h = g.hotAxis
   if h == X or h == Y or h == Z:
     let dir =
-      if h == X: g.axisX
-      elif h == Y: g.axisY
+      case h
+      of X: g.axisX
+      of Y: g.axisY
       else: g.axisZ
     let hsc =
-      if h == X: scx
-      elif h == Y: scy
+      case h
+      of X: scx
+      of Y: scy
       else: scz
     let endPos = g.origin + dir * (s * shaft * sc * hsc)
     color(gizmoCol(h, h, false))

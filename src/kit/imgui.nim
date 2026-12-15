@@ -144,9 +144,10 @@ proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
   style.WindowRounding = 4
   style.ChildRounding = 6
   style.FrameRounding =
-    if shape == Sharp: 0
-    elif shape == Rounded: 4
-    else: 12
+    case shape
+    of Sharp: 0
+    of Rounded: 4
+    of Pill, Diamond: 12
   style.PopupRounding = 4
   style.ScrollbarRounding = if rounded: 12 else: 4
   style.GrabRounding = style.FrameRounding

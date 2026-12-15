@@ -86,12 +86,10 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
   of SDLK_A:
     # A: Cycle alignment
     let wrap = f.align
-    if wrap == Left:
-      f.align = Center
-    elif wrap == Center:
-      f.align = Right
-    elif wrap == Right:
-      f.align = Left
+    case wrap
+    of Left: f.align = Center
+    of Center: f.align = Right
+    of Right: f.align = Left
   of SDLK_B:
     # B: Toggle bold style
     f.bold = not f.bold
@@ -117,25 +115,21 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
     # H: Toggle hinting & pixel grid
     let hint = f.hinting
     echo hint
-    if hint == None:
-      f.hinting = Normal
-    elif hint == Normal:
-      f.hinting = Light
-    elif hint == Light:
-      f.hinting = Mono
-    elif hint == Mono:
-      f.hinting = None
+    case hint
+    of None: f.hinting = Normal
+    of Normal: f.hinting = Light
+    of Light: f.hinting = Mono
+    of Mono: f.hinting = None
+    of Invalid, LightSubpixel: discard
   of SDLK_R:
     # R: Toggle layout direction
     let dir = f.direction
-    if dir == Ltr:
-      f.direction = Rtl
-    elif dir == Rtl:
-      f.direction = Ttb
-    elif dir == Ttb:
-      f.direction = Btt
-    elif dir == Btt:
-      f.direction = Ltr
+    case dir
+    of Ltr: f.direction = Rtl
+    of Rtl: f.direction = Ttb
+    of Ttb: f.direction = Btt
+    of Btt: f.direction = Ltr
+    of Invalid: discard
   of SDLK_COMMA:
     # ,: Decrease layout spacing
     f.spacing = float32(f.spacing - 1)
