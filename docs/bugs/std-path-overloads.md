@@ -1,5 +1,7 @@
 # Feature request: `Path` overloads and results for `std/syncio`, `std/os` and `std/dynlib`
 
+Filed: https://github.com/planetis-m/nimony-bugs-llms/issues/948
+
 Nimony 0.6.5, commit `2efa162f`, Linux amd64, C backend (`nimony c`).
 
 `std/paths`, `std/dirs`, `std/files`, `std/appdirs` and `std/tempfiles` use
