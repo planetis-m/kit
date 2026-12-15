@@ -64,7 +64,7 @@ proc demo(ev: Event) =
       imgui.begin()
 
       ui.tick()
-      discard ui.demo(1)
+      discard ui.demo(true)
 
       # 1. Show the big demo window (Most of the sample code is in igShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
       if showDemoWindow:

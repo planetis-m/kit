@@ -71,11 +71,10 @@ proc main() {.raises.} =
   slot.done = true
   assert slot.path == "some/path" and slot.done
 
-  # prompt rejects out-of-range button counts before showing anything
-  assert dialog.prompt("Alert", "body", 0) == 0
-  assert dialog.prompt("Alert", "body", 6) == 0
-  assert dialog.prompt("Alert", "body", -6) == 0
-  assert dialog.prompt("!Fatal", "!body", 0) == 0
+  # prompt rejects no labels or more than five before showing anything
+  assert dialog.prompt("Alert", "body", []) == 0
+  assert dialog.prompt("Alert", "body", ["1", "2", "3", "4", "5", "6"]) == 0
+  assert dialog.prompt("Fatal", "body", [], Error, callstack = true) == 0
 
   # sdlCheck accepts success in both build modes
   sdlCheck(true, "ok")

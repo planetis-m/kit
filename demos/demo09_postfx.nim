@@ -65,7 +65,7 @@ proc demo(ev: Event) =
       0]
     discard fx.uniform(vignettePass, 0, addr vignetteUniform)
 
-    discard fx.enable(fxaaPass, 0) # off by default; toggle with F
+    discard fx.enable(fxaaPass, false) # off by default; toggle with F
 
   # --- events
   let emitPtr = ev.emit
@@ -80,14 +80,11 @@ proc demo(ev: Event) =
         of SDLK_ESCAPE:
           app.quit(0)
         of SDLK_F:
-          discard fx.enable(fxaaPass,
-            if fx.enable(fxaaPass, -1): 0 else: 1)
+          discard fx.enable(fxaaPass, not fx.enable(fxaaPass))
         of SDLK_V:
-          discard fx.enable(vhsPass,
-            if fx.enable(vhsPass, -1): 0 else: 1)
+          discard fx.enable(vhsPass, not fx.enable(vhsPass))
         of SDLK_B:
-          discard fx.enable(vignettePass,
-            if fx.enable(vignettePass, -1): 0 else: 1)
+          discard fx.enable(vignettePass, not fx.enable(vignettePass))
         else:
           discard
 
@@ -128,17 +125,16 @@ proc demo(ev: Event) =
 
     # 4. draw any SDL_Renderer HUD / UI on top
     imgui.begin()
-    if ui.window("PostFX", postfxOpen) != 0:
-      var on = false
-      on = fx.enable(fxaaPass, -1)
-      if ui.boolean("FXAA", on) != 0:
-        discard fx.enable(fxaaPass, if on: 1 else: 0)
-      on = fx.enable(vhsPass, -1)
-      if ui.boolean("VHS", on) != 0:
-        discard fx.enable(vhsPass, if on: 1 else: 0)
-      on = fx.enable(vignettePass, -1)
-      if ui.boolean("Vignette", on) != 0:
-        discard fx.enable(vignettePass, if on: 1 else: 0)
+    if ui.window("PostFX", postfxOpen):
+      var on = fx.enable(fxaaPass)
+      if ui.boolean("FXAA", on):
+        discard fx.enable(fxaaPass, on)
+      on = fx.enable(vhsPass)
+      if ui.boolean("VHS", on):
+        discard fx.enable(vhsPass, on)
+      on = fx.enable(vignettePass)
+      if ui.boolean("Vignette", on):
+        discard fx.enable(vignettePass, on)
       discard ui.windowEnd()
     imgui.finish()
 

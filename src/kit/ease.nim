@@ -122,87 +122,63 @@ func easeInoutPerlin(t: float32): float32 =
   let t5 = t4 * t
   6 * t5 - 15 * t4 + 10 * t3
 
-# KIT's ease_ping table. Empty names are its NULL sentinels; the start index
-# shortcut skips directly to the out.*, in.* or inout.* group.
-const EaseNames: array[38, string] = [
-  "zero", "one", "linear", "",
-  "out.sine", "out.quad", "out.cubic", "out.quart", "out.quint",
-  "out.expo", "out.circ", "out.back", "out.elastic", "out.bounce", "",
-  "in.sine", "in.quad", "in.cubic", "in.quart", "in.quint",
-  "in.expo", "in.circ", "in.back", "in.elastic", "in.bounce", "",
-  "inout.sine", "inout.quad", "inout.cubic", "inout.quart", "inout.quint",
-  "inout.expo", "inout.circ", "inout.back", "inout.elastic", "inout.bounce",
-  "inout.perlin", ""
-]
+type
+  Ease* {.pure.} = enum
+    Zero, One, Linear,
+    OutSine, OutQuad, OutCubic, OutQuart, OutQuint,
+    OutExpo, OutCirc, OutBack, OutElastic, OutBounce,
+    InSine, InQuad, InCubic, InQuart, InQuint,
+    InExpo, InCirc, InBack, InElastic, InBounce,
+    InOutSine, InOutQuad, InOutCubic, InOutQuart, InOutQuint,
+    InOutExpo, InOutCirc, InOutBack, InOutElastic, InOutBounce,
+    InOutPerlin
 
-func evalEase(index: int; t: float32): float32 =
-  case index
-  of 0: easeZero(t)
-  of 1: easeOne(t)
-  of 2: easeLinear(t)
-  of 4: easeOutSine(t)
-  of 5: easeOutQuad(t)
-  of 6: easeOutCubic(t)
-  of 7: easeOutQuart(t)
-  of 8: easeOutQuint(t)
-  of 9: easeOutExpo(t)
-  of 10: easeOutCirc(t)
-  of 11: easeOutBack(t)
-  of 12: easeOutElastic(t)
-  of 13: easeOutBounce(t)
-  of 15: easeInSine(t)
-  of 16: easeInQuad(t)
-  of 17: easeInCubic(t)
-  of 18: easeInQuart(t)
-  of 19: easeInQuint(t)
-  of 20: easeInExpo(t)
-  of 21: easeInCirc(t)
-  of 22: easeInBack(t)
-  of 23: easeInElastic(t)
-  of 24: easeInBounce(t)
-  of 26: easeInoutSine(t)
-  of 27: easeInoutQuad(t)
-  of 28: easeInoutCubic(t)
-  of 29: easeInoutQuart(t)
-  of 30: easeInoutQuint(t)
-  of 31: easeInoutExpo(t)
-  of 32: easeInoutCirc(t)
-  of 33: easeInoutBack(t)
-  of 34: easeInoutElastic(t)
-  of 35: easeInoutBounce(t)
-  of 36: easeInoutPerlin(t)
-  else: t
-
-proc ping*(t01: float32; fn: string): float32 =
+proc ping*(t01: float32; fn: Ease): float32 =
   let t: float32 = if t01 < 0: 0 elif t01 > 1: 1 else: t01
-  # KIT reads fn[2] without a length check; treat a short name as not "inout".
-  var i = 0
-  if fn.len >= 2 and fn[0] == 'o' and fn[1] == 'u':
-    i = 4
-  elif fn.len >= 1 and fn[0] == 'i':
-    if fn.len >= 3 and fn[2] == 'o':
-      i = 26
-    else:
-      i = 15
-  result = t01
-  var searching = true
-  while i < EaseNames.len and searching:
-    if EaseNames[i].len == 0:
-      searching = false
-    elif EaseNames[i] == fn:
-      result = evalEase(i, t)
-      searching = false
-    else:
-      inc i
+  case fn
+  of Zero: result = easeZero(t)
+  of One: result = easeOne(t)
+  of Linear: result = easeLinear(t)
+  of OutSine: result = easeOutSine(t)
+  of OutQuad: result = easeOutQuad(t)
+  of OutCubic: result = easeOutCubic(t)
+  of OutQuart: result = easeOutQuart(t)
+  of OutQuint: result = easeOutQuint(t)
+  of OutExpo: result = easeOutExpo(t)
+  of OutCirc: result = easeOutCirc(t)
+  of OutBack: result = easeOutBack(t)
+  of OutElastic: result = easeOutElastic(t)
+  of OutBounce: result = easeOutBounce(t)
+  of InSine: result = easeInSine(t)
+  of InQuad: result = easeInQuad(t)
+  of InCubic: result = easeInCubic(t)
+  of InQuart: result = easeInQuart(t)
+  of InQuint: result = easeInQuint(t)
+  of InExpo: result = easeInExpo(t)
+  of InCirc: result = easeInCirc(t)
+  of InBack: result = easeInBack(t)
+  of InElastic: result = easeInElastic(t)
+  of InBounce: result = easeInBounce(t)
+  of InOutSine: result = easeInoutSine(t)
+  of InOutQuad: result = easeInoutQuad(t)
+  of InOutCubic: result = easeInoutCubic(t)
+  of InOutQuart: result = easeInoutQuart(t)
+  of InOutQuint: result = easeInoutQuint(t)
+  of InOutExpo: result = easeInoutExpo(t)
+  of InOutCirc: result = easeInoutCirc(t)
+  of InOutBack: result = easeInoutBack(t)
+  of InOutElastic: result = easeInoutElastic(t)
+  of InOutBounce: result = easeInoutBounce(t)
+  of InOutPerlin: result = easeInoutPerlin(t)
 
-proc pong*(t01: float32; fn: string): float32 =
+proc pong*(t01: float32; fn: Ease): float32 =
   1 - ping(t01, fn)
 
-proc pingpong*(t01: float32; fn1, fn2: string): float32 =
+proc pingpong*(t01: float32; fn1, fn2: Ease): float32 =
   if t01 < 0.5:
     ping(t01 * 2, fn1)
   else:
     ping(1 - (t01 - 0.5) * 2, fn2)
 
-proc pongping*(t01: float32; fn1, fn2: string): float32 =
+proc pongping*(t01: float32; fn1, fn2: Ease): float32 =
   1 - pingpong(t01, fn1, fn2)

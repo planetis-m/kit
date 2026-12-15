@@ -33,7 +33,7 @@ var stringValue = ""
 var textValue = ""
 var listSel = 0
 var radioSel = 0
-var alertState = 0
+var alertState = Closed
 var toggleFlags = ui.UiOpen
 let listItems = ["one", "two", "three"]
 
@@ -42,129 +42,127 @@ for frame in 0 ..< 7:
 
   ui.tick()
   if frame < 4:
-    assert ui.demo(1) == 0
+    assert ui.demo(true) == 0
   else:
-    assert ui.demo(0) == 0
+    assert ui.demo(false) == 0
 
   var openFlags = ui.UiOpen
-  assert ui.window("Open", openFlags) == 1
+  assert ui.window("Open", openFlags)
   assert (openFlags and ui.UiOpen) != 0
-  assert ui.boolean("Bool", boolValue) == 0
+  assert not ui.boolean("Bool", boolValue)
   assert not boolValue
-  assert ui.boolean("Bool@tip", boolValue) == 0
+  assert not ui.boolean("Bool@tip", boolValue)
   assert not boolValue
-  assert ui.button("Button") == 0
-  assert ui.button("Button@tip") == 0
+  assert not ui.button("Button")
+  assert not ui.button("Button@tip")
   assert ui.buttons() == 0
   assert ui.buttons("One") == 0
   assert ui.buttons("Yes", "No") == 0
   assert ui.buttons("More", "...") == 0
-  assert ui.windowEnd() == 1
+  assert ui.windowEnd()
 
   var closedFlags = 0
-  assert ui.window("Closed", closedFlags) == 0
+  assert not ui.window("Closed", closedFlags)
   assert closedFlags == 0
 
   var menuFlags = ui.UiOpen or ui.UiMenus or ui.UiTransparent
-  assert ui.window("Menu", menuFlags) == 1
+  assert ui.window("Menu", menuFlags)
   assert (menuFlags and ui.UiOpen) != 0
   assert (menuFlags and ui.UiMenus) != 0
   assert (menuFlags and ui.UiTransparent) != 0
-  assert ui.windowEnd() == 1
+  assert ui.windowEnd()
 
   var fullFlags = ui.UiOpen or ui.UiFullscreen
-  assert ui.window("Full", fullFlags) == 1
+  assert ui.window("Full", fullFlags)
   assert (fullFlags and ui.UiOpen) != 0
   assert (fullFlags and ui.UiFullscreen) != 0
-  assert ui.windowEnd() == 1
+  assert ui.windowEnd()
 
   if frame == 0:
-    assert ui.window("Toggle", toggleFlags) == 1
-    assert ui.windowShown("Toggle") == 1
-    assert ui.windowShow("Toggle", 0) == 0
-    assert ui.windowShown("Toggle") == 0
-    assert ui.windowShow("Toggle", 1) == 1
-    assert ui.windowShown("Toggle") == 1
-    assert ui.windowEnd() == 1
+    assert ui.window("Toggle", toggleFlags)
+    assert ui.windowShown("Toggle")
+    assert not ui.windowShow("Toggle", false)
+    assert not ui.windowShown("Toggle")
+    assert ui.windowShow("Toggle", true)
+    assert ui.windowShown("Toggle")
+    assert ui.windowEnd()
 
   if frame == 5:
     var widgetFlags = ui.UiOpen or ui.UiMenus
-    assert ui.window("Widgets", widgetFlags) == 1
+    assert ui.window("Widgets", widgetFlags)
     assert (widgetFlags and ui.UiOpen) != 0
 
-    assert ui.label("Label") == 1
-    assert ui.label2("Label2", "value") == 1
-    assert ui.link("Link", "https://example.com") == 0
-    assert ui.separator("Sep") == 0
-    assert ui.section("Section") == 0
-    assert ui.collapse("Collapse", "collapse-id") == 0
-    assert ui.collapseEnd() == 0
+    assert ui.label("Label")
+    assert ui.label2("Label2", "value")
+    assert not ui.link("Link", "https://example.com")
+    assert not ui.separator("Sep")
+    assert not ui.section("Section")
+    assert not ui.collapse("Collapse", "collapse-id")
+    assert not ui.collapseEnd()
 
-    assert ui.str("String", stringValue) == 0
-    assert ui.text("Text", 3, textValue) == 0
-    assert ui.buffer("Buffer", bufferValue, 64) == 0
+    assert not ui.str("String", stringValue)
+    assert not ui.text("Text", 3, textValue)
+    assert not ui.buffer("Buffer", bufferValue, 64)
 
-    assert ui.integer("Integer", intValue) == 0
-    assert ui.int2("Int2", int2Value) == 0
-    assert ui.int3("Int3", int3Value) == 0
-    assert ui.unsigned("Unsigned", uintValue) == 0
-    assert ui.unsigned2("Unsigned2", uint2Value) == 0
-    assert ui.unsigned3("Unsigned3", uint3Value) == 0
-    assert ui.percent("Percent", 0.5) == 0
-    assert ui.percent("Percent NAN", float32(NaN)) == 0
-    assert ui.floating("Floating", floatValue) == 0
-    assert ui.float2("Float2", float2Value) == 0
-    assert ui.float3("Float3", float3Value) == 0
-    assert ui.float4("Float4", float4Value) == 0
-    assert ui.ivec2("Ivec2", ivec2Value) == 0
-    assert ui.ivec3("Ivec3", ivec3Value) == 0
-    assert ui.vec2("Vec2", float2Value) == 0
-    assert ui.vec3("Vec3", float3Value) == 0
-    assert ui.vec4("Vec4", float4Value) == 0
-    assert ui.mat33("Mat33", mat33Value) == 0
-    assert ui.mat34("Mat34", mat34Value) == 0
-    assert ui.mat44("Mat44", mat44Value) == 0
-    assert ui.color3("Color3", colorValue) == 0
-    assert ui.color3f("Color3f", color3fValue) == 0
-    assert ui.color4("Color4", colorValue) == 0
-    assert ui.color4f("Color4f", color4fValue) == 0
+    assert not ui.integer("Integer", intValue)
+    assert not ui.int2("Int2", int2Value)
+    assert not ui.int3("Int3", int3Value)
+    assert not ui.unsigned("Unsigned", uintValue)
+    assert not ui.unsigned2("Unsigned2", uint2Value)
+    assert not ui.unsigned3("Unsigned3", uint3Value)
+    assert not ui.percent("Percent", 0.5)
+    assert not ui.percent("Percent NAN", float32(NaN))
+    assert not ui.floating("Floating", floatValue)
+    assert not ui.float2("Float2", float2Value)
+    assert not ui.float3("Float3", float3Value)
+    assert not ui.float4("Float4", float4Value)
+    assert not ui.ivec2("Ivec2", ivec2Value)
+    assert not ui.ivec3("Ivec3", ivec3Value)
+    assert not ui.vec2("Vec2", float2Value)
+    assert not ui.vec3("Vec3", float3Value)
+    assert not ui.vec4("Vec4", float4Value)
+    assert not ui.mat33("Mat33", mat33Value)
+    assert not ui.mat34("Mat34", mat34Value)
+    assert not ui.mat44("Mat44", mat44Value)
+    assert not ui.color3("Color3", colorValue)
+    assert not ui.color3f("Color3f", color3fValue)
+    assert not ui.color4("Color4", colorValue)
+    assert not ui.color4f("Color4f", color4fValue)
     assert ui.toolbar("Toolbar", "A", "B") == 0
     assert ui.radio("Radio", radioSel, "A", "B") == 0
     assert ui.dialog("Dialog", "text", 2) == 0
-    assert ui.alert("Alert", alertState) == 0
+    assert ui.alert("Alert", alertState) == Closed
     assert ui.bitmask("Bitmask", 8,
       cast[pointer](addr bitmaskValue)) == 0
-    assert ui.list("List", listSel, listItems) == 0
-    assert ui.slider("Slider", floatValue) == 0
-    assert ui.slider2("Slider2", floatValue, "50%") == 0
+    assert not ui.list("List", listSel, listItems)
+    assert not ui.slider("Slider", floatValue)
+    assert not ui.slider2("Slider2", floatValue, "50%")
 
-    assert ui.enable(false) == 1
-    assert ui.enabled() == 0
-    assert ui.enable(true) == 1
-    assert ui.enabled() == 1
-    assert ui.hide(true) == 1
-    assert ui.hidden() == 1
-    assert ui.hide(false) == 1
-    assert ui.hidden() == 0
-    let hov = ui.hovered()
-    assert hov == 0 or hov == 1
-    let act = ui.active()
-    assert act == 0 or act == 1
+    assert ui.enable(false)
+    assert not ui.enabled()
+    assert ui.enable(true)
+    assert ui.enabled()
+    assert ui.hide(true)
+    assert ui.hidden()
+    assert ui.hide(false)
+    assert not ui.hidden()
+    discard ui.hovered()
+    discard ui.active()
 
-    assert ui.tray() == 1
+    assert ui.tray()
     igOpenPopup_Str("File", 0)
     let menuOpen = ui.menu("File")
-    assert menuOpen == 1
-    assert ui.caseItem("Item", false) == 0
-    assert ui.menuEnd() == 1
-    assert ui.trayEnd() == 1
-    assert ui.notify("Info", "body") == 1
+    assert menuOpen
+    assert not ui.caseItem("Item", false)
+    assert ui.menuEnd()
+    assert ui.trayEnd()
+    assert ui.notify("Info", "body")
 
-    assert ui.windowEnd() == 1
+    assert ui.windowEnd()
 
   if frame == 6:
-    assert ui.panel("TestPanel", 0) == 1
-    assert ui.panelEnd() == 1
+    assert ui.panel("TestPanel", 0)
+    assert ui.panelEnd()
 
   imgui.finish()
   render.present()

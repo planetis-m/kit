@@ -29,7 +29,7 @@ var scripts: seq[string] = @[]
 var seen: seq[int] = @[]
 var used: seq[int] = @[]
 var initialized = false
-var lmbOld = 0
+var lmbOld = false
 
 proc ddText(x, y: float32; col: string; sc: float32; t: string) =
   let rgba = color.hex(col)
@@ -100,7 +100,7 @@ proc demo(ev: Event) =
   if emitPtr != nil:
     if emitPtr.`type` == SDL_EVENT_QUIT:
       if dialog.prompt("Exit Game",
-          "Are you sure that you want to quit?", 2, "No", "Yes") == 2:
+          "Are you sure that you want to quit?", ["No", "Yes"]) == 2:
         app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
       # KIT asks for "enter" and "Alt", which SDL does not know.
@@ -108,8 +108,8 @@ proc demo(ev: Event) =
           (keyboard.down(Return) > 0 and
            (keyboard.held(LeftAlt) > 0 or
             keyboard.held(RightAlt) > 0)):
-        let current = window.fullscreen(-1)
-        discard window.fullscreen(if current: 0 else: 1) # on()
+        let current = window.fullscreen()
+        discard window.fullscreen(not current) # on()
       echo &(int(emitPtr.key.key), " ", int(emitPtr.key.scancode))
     if emitPtr.`type` == SDL_EVENT_MOUSE_WHEEL:
       wheelX = emitPtr.wheel.x
@@ -164,7 +164,7 @@ proc demo(ev: Event) =
     var item = -1
     let mx = int(mouse.get(X))
     let my = int(mouse.get(Y))
-    let lmb = int(mouse.get(Left))
+    let lmb = mouse.get(Left) > 0
     var i = 0
     while i < rects.len:
       if float32(mx) > rects[i].x and float32(mx) < rects[i].z:
@@ -177,7 +177,7 @@ proc demo(ev: Event) =
     # @todo: LMB while close to object -> examine
     # @todo: RMB while close to object -> use
 
-    let down = if lmbOld < lmb: 1 else: 0
+    let down = lmb and not lmbOld
     lmbOld = lmb
 
     if item >= 0:
@@ -200,7 +200,7 @@ proc demo(ev: Event) =
               float32(8), "#ff0", 4, &(times, " ", s))
           inc counter
 
-        if down != 0:
+        if down:
           let cnt = count(scripts[item], '|')
           used[item] = used[item] + 1
           if used[item] > cnt:

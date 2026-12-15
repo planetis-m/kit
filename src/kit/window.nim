@@ -7,7 +7,7 @@ import kit/ffi/[sdl_core, sdl_input, sdl_video]
 import kit/types
 
 var windowHandle: nil ptr SDL_Window = nil
-var flashLast = 0
+var flashLast = false
 
 proc setHandle*(w: nil ptr SDL_Window) =
   ## Internal: `render.open` stores the window it creates with the renderer.
@@ -35,65 +35,84 @@ proc title*(s: string): string =
   discard SDL_SyncWindow(windowHandle)
   result = title()
 
-proc show*(on = -1): bool =
-  if on >= 0 and on <= 1:
-    if on != 0:
-      discard SDL_ShowWindow(windowHandle)
-    else:
-      discard SDL_HideWindow(windowHandle)
-    discard SDL_SyncWindow(windowHandle)
+proc show*(): bool =
   let flags = SDL_GetWindowFlags(windowHandle)
   result = (flags and SDL_WINDOW_HIDDEN) == 0
 
-proc ontop*(on = -1): bool =
-  if on >= 0 and on <= 1:
-    discard SDL_SetWindowAlwaysOnTop(windowHandle, on != 0)
-    discard SDL_SyncWindow(windowHandle)
+proc show*(on: bool): bool =
+  if on:
+    discard SDL_ShowWindow(windowHandle)
+  else:
+    discard SDL_HideWindow(windowHandle)
+  discard SDL_SyncWindow(windowHandle)
+  let flags = SDL_GetWindowFlags(windowHandle)
+  result = (flags and SDL_WINDOW_HIDDEN) == 0
+
+proc ontop*(): bool =
   let flags = SDL_GetWindowFlags(windowHandle)
   result = (flags and SDL_WINDOW_ALWAYS_ON_TOP) != 0
 
-proc flash*(on = -1): bool =
-  if on >= 0 and on <= 1:
-    # KIT ignores `on` and always starts a flash, even for on == 0.
-    if on != 0:
-      let flags = SDL_GetWindowFlags(windowHandle)
-      if (flags and SDL_WINDOW_MINIMIZED) != 0:
-        flashLast = int(SDL_FLASH_UNTIL_FOCUSED)
-      else:
-        flashLast = int(SDL_FLASH_BRIEFLY)
-      let operation = cast[SDL_FlashOperation](uint32(flashLast))
-      discard SDL_FlashWindow(windowHandle, operation)
-    else:
-      flashLast = 0
-      discard SDL_FlashWindow(windowHandle, SDL_FLASH_CANCEL)
-    discard SDL_SyncWindow(windowHandle)
-  result = flashLast != 0
+proc ontop*(on: bool): bool =
+  discard SDL_SetWindowAlwaysOnTop(windowHandle, on)
+  discard SDL_SyncWindow(windowHandle)
+  let flags = SDL_GetWindowFlags(windowHandle)
+  result = (flags and SDL_WINDOW_ALWAYS_ON_TOP) != 0
 
-proc confined*(on = -1): bool =
-  if on >= 0 and on <= 1:
-    discard SDL_SetWindowMouseGrab(windowHandle, on != 0)
-    discard SDL_SyncWindow(windowHandle)
+proc flash*(): bool =
+  result = flashLast
+
+proc flash*(on: bool): bool =
+  if on:
+    # KIT ignores `on` and always starts a flash, even for on == 0.
+    let flags = SDL_GetWindowFlags(windowHandle)
+    let operation: SDL_FlashOperation =
+      if (flags and SDL_WINDOW_MINIMIZED) != 0: SDL_FLASH_UNTIL_FOCUSED
+      else: SDL_FLASH_BRIEFLY
+    flashLast = true
+    discard SDL_FlashWindow(windowHandle, operation)
+  else:
+    flashLast = false
+    discard SDL_FlashWindow(windowHandle, SDL_FLASH_CANCEL)
+  discard SDL_SyncWindow(windowHandle)
+  result = flashLast
+
+proc confined*(): bool =
   let flags = SDL_GetWindowFlags(windowHandle)
   result = (flags and SDL_WINDOW_MOUSE_GRABBED) != 0
 
-proc decorated*(on = -1): bool =
-  if on >= 0 and on <= 1:
-    discard SDL_SetWindowBordered(windowHandle, on != 0)
-    discard SDL_SyncWindow(windowHandle)
+proc confined*(on: bool): bool =
+  discard SDL_SetWindowMouseGrab(windowHandle, on)
+  discard SDL_SyncWindow(windowHandle)
+  let flags = SDL_GetWindowFlags(windowHandle)
+  result = (flags and SDL_WINDOW_MOUSE_GRABBED) != 0
+
+proc decorated*(): bool =
   let flags = SDL_GetWindowFlags(windowHandle)
   result = (flags and SDL_WINDOW_BORDERLESS) == 0
 
-proc resizable*(on = -1): bool =
-  if on >= 0 and on <= 1:
-    discard SDL_SetWindowResizable(windowHandle, on != 0)
-    discard SDL_SyncWindow(windowHandle)
+proc decorated*(on: bool): bool =
+  discard SDL_SetWindowBordered(windowHandle, on)
+  discard SDL_SyncWindow(windowHandle)
+  let flags = SDL_GetWindowFlags(windowHandle)
+  result = (flags and SDL_WINDOW_BORDERLESS) == 0
+
+proc resizable*(): bool =
   let flags = SDL_GetWindowFlags(windowHandle)
   result = (flags and SDL_WINDOW_RESIZABLE) != 0
 
-proc fullscreen*(on = -1): bool =
-  if on >= 0 and on <= 1:
-    discard SDL_SetWindowFullscreen(windowHandle, on != 0)
-    discard SDL_SyncWindow(windowHandle)
+proc resizable*(on: bool): bool =
+  discard SDL_SetWindowResizable(windowHandle, on)
+  discard SDL_SyncWindow(windowHandle)
+  let flags = SDL_GetWindowFlags(windowHandle)
+  result = (flags and SDL_WINDOW_RESIZABLE) != 0
+
+proc fullscreen*(): bool =
+  let flags = SDL_GetWindowFlags(windowHandle)
+  result = (flags and SDL_WINDOW_FULLSCREEN) != 0
+
+proc fullscreen*(on: bool): bool =
+  discard SDL_SetWindowFullscreen(windowHandle, on)
+  discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
   result = (flags and SDL_WINDOW_FULLSCREEN) != 0
 

@@ -39,6 +39,13 @@ type
     All = 7   # uniform scale centre
     View = 8  # view-plane rotate (outer ring)
 
+  GizmoKind* {.pure.} = enum
+    Translate
+    Translate2D
+    Rotate
+    Rotate2D
+    Scale
+
   GizmoDesc* = object
     origin*: Vec3
     axisX*, axisY*, axisZ*: Vec3  # unit local axes
@@ -70,7 +77,7 @@ type
   GizmoPickState = object
     dragging: bool
     claimed: bool
-    gizmoType: int         # 0=translate, 1=translate2d, 2=rotate, 3=rotate2d, 4=scale
+    gizmoType: GizmoKind
     part: GizmoAxis
 
     # Axis/plane drag: store the constraint
@@ -383,7 +390,7 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
   gizmoMouseRay(inp, ro, rd)
   let s = gizmoWorldScale(g.origin, g.screenSize)
 
-  if pick.dragging and pick.gizmoType == 0:
+  if pick.dragging and pick.gizmoType == Translate:
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
@@ -458,7 +465,7 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
     if inp.mousePressed and g.hotAxis != None:
       pick.dragging = true
       pick.claimed = true
-      pick.gizmoType = 0
+      pick.gizmoType = Translate
       pick.part = g.hotAxis
 
       if g.hotAxis == All:
@@ -501,7 +508,7 @@ proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
   let visible = worldToScreen(g.origin, inp, sx, sy)
   let pickPx = g.screenSize * PlaneOffF * 1.4
 
-  if pick.dragging and pick.gizmoType == 1 and pick.part == Xy:
+  if pick.dragging and pick.gizmoType == Translate2D and pick.part == Xy:
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
@@ -537,7 +544,7 @@ proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
     if inp.mousePressed and g.hotAxis == Xy:
       pick.dragging = true
       pick.claimed = true
-      pick.gizmoType = 1
+      pick.gizmoType = Translate2D
       pick.part = Xy
       pick.anchorMx = inp.mouseX
       pick.anchorMy = inp.mouseY
@@ -554,7 +561,7 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
   let s = gizmoWorldScale(g.origin, g.screenSize)
   let ringR = s * RingRF
 
-  if pick.dragging and pick.gizmoType == 2:
+  if pick.dragging and pick.gizmoType == Rotate:
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
@@ -636,7 +643,7 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
     if inp.mousePressed and g.hotAxis != None:
       pick.dragging = true
       pick.claimed = true
-      pick.gizmoType = 2
+      pick.gizmoType = Rotate
       pick.part = g.hotAxis
 
       if g.hotAxis == View:
@@ -687,7 +694,7 @@ proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
     let dy = inp.mouseY - cy
     let distPx = sqrt(dx * dx + dy * dy)
 
-    if pick.dragging and pick.gizmoType == 3 and
+    if pick.dragging and pick.gizmoType == Rotate2D and
         pick.part == View:
       if inp.mouseReleased:
         pick.dragging = false
@@ -719,7 +726,7 @@ proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
       if inp.mousePressed and g.hotAxis == View:
         pick.dragging = true
         pick.claimed = true
-        pick.gizmoType = 3
+        pick.gizmoType = Rotate2D
         pick.part = View
         pick.projCx = cx
         pick.projCy = cy
@@ -737,7 +744,7 @@ proc updateScale*(g: var GizmoDesc; inp: GizmoInput;
   gizmoMouseRay(inp, ro, rd)
   let s = gizmoWorldScale(g.origin, g.screenSize)
 
-  if pick.dragging and pick.gizmoType == 4:
+  if pick.dragging and pick.gizmoType == Scale:
     if inp.mouseReleased:
       pick.dragging = false
       pick.claimed = false
@@ -793,7 +800,7 @@ proc updateScale*(g: var GizmoDesc; inp: GizmoInput;
     if inp.mousePressed and g.hotAxis != None:
       pick.dragging = true
       pick.claimed = true
-      pick.gizmoType = 4
+      pick.gizmoType = Scale
       pick.part = g.hotAxis
 
       if g.hotAxis == All:

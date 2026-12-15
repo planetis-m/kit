@@ -6,90 +6,42 @@ import kit/ffi/sdl_runtime
 import kit/trace
 
 type
+  Severity* {.pure.} = enum
+    Error = 0x10
+    Warning = 0x20
+    Info = 0x40
+
   FileSlot* = ref object
     path*: string
     done*: bool
 
-func lowerAscii(c: char): char =
-  if c >= 'A' and c <= 'Z':
-    result = char(ord(c) + 32)
-  else:
-    result = c
-
-func containsAsciiCI(text, sub: string): bool =
-  result = false
-  if sub.len == 0:
-    result = true
-  elif sub.len <= text.len:
-    var i = 0
-    var searching = true
-    while searching and i + sub.len <= text.len:
-      var j = 0
-      var matches = true
-      while matches and j < sub.len:
-        if lowerAscii(text[i + j]) != lowerAscii(sub[j]):
-          matches = false
-        else:
-          inc j
-      if matches:
-        result = true
-        searching = false
-      else:
-        inc i
-
-func stripBangPrefix(s: string): (string, bool) =
-  var i = 0
-  while i < s.len and s[i] == '!':
-    inc i
-  if i == 0:
-    result = (s, false)
-  else:
-    result = (substr(s, i, s.len - 1), true)
-
-proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
-  let severe = buttons < 0
-  let n = if buttons < 0: -buttons else: buttons
+proc prompt*(title, message: string; labels: openArray[string];
+    severity = Info; callstack = false): int =
+  ## Shows a message box with up to five buttons and returns the 1-based
+  ## index of the one pressed; 0 when there are no labels or more than five.
   result = 0
-  if n >= 1 and n <= 5:
-    var callstack = false
-    let (headText, headBang) = stripBangPrefix(head)
-    var title = headText
-    if headBang:
-      callstack = true
-    let (bodyText, bodyBang) = stripBangPrefix(body)
-    var message = bodyText
-    if bodyBang:
-      callstack = true
+  if labels.len >= 1 and labels.len <= 5:
+    var msg = message
     if callstack:
-      message = message & "\n\n" & trace(16)
+      msg = msg & "\n\n" & trace(16)
 
     var texts: array[5, string] = ["", "", "", "", ""]
     var btnData = default(array[5, SDL_MessageBoxButtonData])
-    for i in 0 ..< n:
-      if i < labels.len:
-        texts[i] = labels[i]
-      else:
-        # KIT reads a missing vararg; use "Button" for that undefined case.
-        texts[i] = "Button"
+    for i in 0 ..< labels.len:
+      texts[i] = labels[i]
       btnData[i].flags =
         if i == 0: SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT else: 0
       btnData[i].buttonID = cint(i + 1)
       btnData[i].text = toCString(texts[i])
 
-    var flags = SDL_MESSAGEBOX_INFORMATION
-    if severe or containsAsciiCI(title, "fail") or
-        containsAsciiCI(title, "err") or containsAsciiCI(title, "fatal"):
-      flags = SDL_MESSAGEBOX_ERROR
-    elif containsAsciiCI(title, "warn") or containsAsciiCI(title, "alert") or
-        containsAsciiCI(title, "cann") or containsAsciiCI(title, "couldn"):
-      flags = SDL_MESSAGEBOX_WARNING
-
     var data = default(SDL_MessageBoxData)
-    data.flags = flags
+    var titleC = title
+    var msgC = msg
+    data.flags = SDL_MessageBoxFlags(ord(severity))
     data.window = nil
-    data.title = toCString(title)
-    data.message = toCString(message)
-    data.numbuttons = cint(n)
+    data.title = toCString(titleC)
+    data.message = toCString(msgC)
+    data.numbuttons = cint(labels.len)
     data.buttons = addr btnData[0]
     data.colorScheme = nil
 
@@ -101,11 +53,11 @@ proc prompt*(head, body: string; buttons: int; labels: varargs[string]): int =
       result = int(buttonId)
 
 proc alert*(msg: string) =
-  discard prompt("Alert", msg, 1, "Ok")
+  discard prompt("Alert", msg, ["Ok"], Warning)
 
 proc fatal*(msg: string) {.noreturn.} =
   writeLine(stderr, msg)
-  discard prompt("Fatal", msg & "\n\n" & trace(16), -1, "Ok")
+  discard prompt("Fatal", msg, ["Ok"], Error, callstack = true)
   quit(1)
 
 proc dialogCallback(userdata: pointer; filelist: SDL_DialogFileList;

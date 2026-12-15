@@ -170,19 +170,28 @@ proc probeEndian() =
   putFloat("endian.swapBytes(-2.5)", endian.swapBytes(-2.5'f32))
 
 proc probeEase() =
-  let names = ["zero", "one", "linear",
-    "out.sine", "out.quad", "out.cubic", "out.quart", "out.quint",
-    "out.expo", "out.circ", "out.back", "out.elastic", "out.bounce",
-    "in.sine", "in.quad", "in.cubic", "in.quart", "in.quint",
-    "in.expo", "in.circ", "in.back", "in.elastic", "in.bounce",
-    "inout.sine", "inout.quad", "inout.cubic", "inout.quart", "inout.quint",
-    "inout.expo", "inout.circ", "inout.back", "inout.elastic", "inout.bounce",
-    "inout.perlin"]
-  for i in 0 ..< names.len:
+  let curves: array[34, tuple[name: string, fn: Ease]] = [
+    ("zero", Zero), ("one", One), ("linear", Linear),
+    ("out.sine", OutSine), ("out.quad", OutQuad), ("out.cubic", OutCubic),
+    ("out.quart", OutQuart), ("out.quint", OutQuint),
+    ("out.expo", OutExpo), ("out.circ", OutCirc), ("out.back", OutBack),
+    ("out.elastic", OutElastic), ("out.bounce", OutBounce),
+    ("in.sine", InSine), ("in.quad", InQuad), ("in.cubic", InCubic),
+    ("in.quart", InQuart), ("in.quint", InQuint),
+    ("in.expo", InExpo), ("in.circ", InCirc), ("in.back", InBack),
+    ("in.elastic", InElastic), ("in.bounce", InBounce),
+    ("inout.sine", InOutSine), ("inout.quad", InOutQuad),
+    ("inout.cubic", InOutCubic), ("inout.quart", InOutQuart),
+    ("inout.quint", InOutQuint),
+    ("inout.expo", InOutExpo), ("inout.circ", InOutCirc),
+    ("inout.back", InOutBack), ("inout.elastic", InOutElastic),
+    ("inout.bounce", InOutBounce), ("inout.perlin", InOutPerlin)
+  ]
+  for i in 0 ..< curves.len:
     for tenth in 0 .. 10:
       let t = float32(tenth) / 10
-      let line = &("ease.ping(", names[i], ",", tenth, ")")
-      putFloat(line, ease.ping(t, names[i]))
+      let line = &("ease.ping(", curves[i].name, ",", tenth, ")")
+      putFloat(line, ease.ping(t, curves[i].fn))
 
 probeColorQueries()
 probeColorGrid()

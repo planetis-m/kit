@@ -8,7 +8,7 @@ proc main() =
   assert color.hex("#fff") == 0xFFFFFFFF'u32
   assert strings.match("hello.c", "*.c")
   assert kit.version() == "0.0.0"
-  assert ease.ping(1, "linear") == 1
+  assert ease.ping(1, Linear) == 1
   assert keyboard.down(Escape) == 0
   assert render.open(320, 240, 0.5, 0)
   assert display.count() >= 1
@@ -23,8 +23,8 @@ proc main() =
   assert imgui.open()
   imgui.begin()
   var flags = UiOpen
-  if ui.window("tkit", flags) != 0:
-    assert ui.button("b") == 0
+  if ui.window("tkit", flags):
+    assert not ui.button("b")
     discard ui.windowEnd()
   imgui.finish()
   assert imgui.close()

@@ -21,8 +21,8 @@ proc demo(ev: Event) =
           (keyboard.down(Return) > 0 and
            (keyboard.held(LeftAlt) > 0 or
             keyboard.held(RightAlt) > 0)):
-        let current = window.fullscreen(-1)
-        discard window.fullscreen(if current: 0 else: 1) # on()
+        let current = window.fullscreen()
+        discard window.fullscreen(not current) # on()
   if ev.tick > 0:
     let size = float32(h480 div 3)
     let c = float2(w640 div 2, h480 div 2)

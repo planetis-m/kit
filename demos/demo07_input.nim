@@ -10,8 +10,8 @@ import kit/ffi/cimgui
 {.feature: "assumeSync".}
 
 var bindingsReady = false
-var jumpKb = 1
-var unbound = 0
+var jumpKb = true
+var unbound = false
 var bx: float32 = 400
 var by: float32 = 500
 
@@ -449,17 +449,17 @@ proc demo(ev: Event) =
     section("Rebind demo")
     igText("Press 'J' to toggle jump->gamepad only")
     if keyboard.tapped(J) > 0:
-      jumpKb = if jumpKb != 0: 0 else: 1
+      jumpKb = not jumpKb
       # NOT PORTED (Lua): if(jump_kb) input.bind("jump","keyboard(space) || gamepad(0,south)");
       # NOT PORTED (Lua): else        input.bind("jump","gamepad(0,south)");
-    label(&("jump binding: ", if jumpKb != 0: "kb+gp" else: "gp only"))
+    label(&("jump binding: ", if jumpKb: "kb+gp" else: "gp only"))
 
     section("Unbind")
     igText("Press 'U' to unbind all")
-    if keyboard.tapped(U) > 0 and unbound == 0:
+    if keyboard.tapped(U) > 0 and not unbound:
       # NOT PORTED (Lua): input.unbind("*");
-      unbound = 1
-    if unbound != 0:
+      unbound = true
+    if unbound:
       coloredLabel(1, 0.4, 0.4, "All bindings cleared!")
 
     igEnd()

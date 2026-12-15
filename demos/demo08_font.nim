@@ -34,7 +34,7 @@ jumped over the 学习某课程必读的
 var
   fontSize: float32 = 18
   fontFiles = DefaultFonts
-  quality = 2
+  quality = Blended
   sdf = false
 
 type
@@ -86,24 +86,24 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
   of SDLK_A:
     # A: Cycle alignment
     let wrap = font.align(f)
-    if wrap == 'l':
-      discard font.align(f, "c")
-    elif wrap == 'c':
-      discard font.align(f, "r")
-    elif wrap == 'r':
-      discard font.align(f, "l")
+    if wrap == Left:
+      font.align(f, Center)
+    elif wrap == Center:
+      font.align(f, Right)
+    elif wrap == Right:
+      font.align(f, Left)
   of SDLK_B:
     # B: Toggle bold style
-    discard font.bold(f, if font.bold(f): 0 else: 1)
+    discard font.bold(f, not font.bold(f))
   of SDLK_I:
     # I: Toggle italic style
-    discard font.italic(f, if font.italic(f): 0 else: 1)
+    discard font.italic(f, not font.italic(f))
   of SDLK_S:
     # S: Toggle strike-through style
-    discard font.strike(f, if font.strike(f): 0 else: 1)
+    discard font.strike(f, not font.strike(f))
   of SDLK_U:
     # U: Toggle underline style
-    discard font.underline(f, if font.underline(f): 0 else: 1)
+    discard font.underline(f, not font.underline(f))
   of SDLK_O:
     # O: Toggle outline
     discard font.outline(f, font.outline(f) xor 1)
@@ -117,25 +117,25 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
     # H: Toggle hinting & pixel grid
     let hint = font.hinting(f)
     echo hint
-    if hint == '0':
-      discard font.hinting(f, "n")
-    elif hint == 'n':
-      discard font.hinting(f, "l")
-    elif hint == 'l':
-      discard font.hinting(f, "m")
-    elif hint == 'm':
-      discard font.hinting(f, "0")
+    if hint == None:
+      font.hinting(f, Normal)
+    elif hint == Normal:
+      font.hinting(f, Light)
+    elif hint == Light:
+      font.hinting(f, Mono)
+    elif hint == Mono:
+      font.hinting(f, None)
   of SDLK_R:
     # R: Toggle layout direction
     let dir = font.direction(f)
-    if dir == 'l':
-      discard font.direction(f, "r")
-    elif dir == 'r':
-      discard font.direction(f, "t")
-    elif dir == 't':
-      discard font.direction(f, "b")
-    elif dir == 'b':
-      discard font.direction(f, "l")
+    if dir == Ltr:
+      font.direction(f, Rtl)
+    elif dir == Rtl:
+      font.direction(f, Ttb)
+    elif dir == Ttb:
+      font.direction(f, Btt)
+    elif dir == Btt:
+      font.direction(f, Ltr)
   of SDLK_COMMA:
     # ,: Decrease layout spacing
     discard font.spacing(f, float32(font.spacing(f, 0.5) - 1))
@@ -247,7 +247,10 @@ Options:
       syncio.quit("--size: not a whole number of points: " & options.size)
   if options.quality.len > 0:
     try:
-      quality = parseInt(options.quality)
+      let q = parseInt(options.quality)
+      if q < 0 or q > 3:
+        syncio.quit("--quality: not in 0..3: " & options.quality)
+      quality = Quality(q)
     except ErrorCode:
       syncio.quit("--quality: not a number: " & options.quality)
   if options.font.len > 0:

@@ -24,7 +24,7 @@ proc demo(ev: Event) =
 
     # bring the newly-cleared rendering on the screen.
     render.present()
-  if ev.kind == SDL_EVENT_QUIT:
+  if ev.kind == Quit:
     app.quit(0)
 
 app.main(demo, "01_loop.c")

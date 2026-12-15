@@ -7,6 +7,30 @@ from std/strutils import split
 import kit/ffi/[sdl_core, ttf]
 import kit/[color, dialog, types]
 
+type
+  Align* {.pure.} = enum
+    Left = 0
+    Center = 1
+    Right = 2
+
+  Direction* {.pure.} = enum
+    Invalid = 0
+    Ltr = 4
+    Rtl = 5
+    Ttb = 6
+    Btt = 7
+
+  Hinting* {.pure.} = enum
+    Invalid = -1
+    Normal = 0
+    Light = 1
+    Mono = 2
+    None = 3
+    LightSubpixel = 4
+
+  Quality* {.pure.} = enum
+    Solid, Shaded, Blended, Lcd
+
 var fonts: seq[seq[nil ptr TTF_Font]] = @[]
 
 func fontIndex(f: Font): int =
@@ -46,26 +70,40 @@ proc size*(f: Font; size = 0'f32): float32 =
     discard TTF_SetFontSize(font, size)
   result = TTF_GetFontSize(font)
 
-proc setStyle(f: Font; on: int; flag: uint32): bool =
+proc styleOn(f: Font; flag: uint32): bool =
+  result = (uint32(TTF_GetFontStyle(handle(f))) and flag) != 0
+
+proc setStyle(f: Font; on: bool; flag: uint32): bool =
   let font = handle(f)
-  if on >= 0 and on <= 1:
-    let current = uint32(TTF_GetFontStyle(font))
-    let next =
-      if on == 1: current or flag
-      else: current and not flag
-    TTF_SetFontStyle(font, TTF_FontStyleFlags(next))
+  let current = uint32(TTF_GetFontStyle(font))
+  let next =
+    if on: current or flag
+    else: current and not flag
+  TTF_SetFontStyle(font, TTF_FontStyleFlags(next))
   result = (uint32(TTF_GetFontStyle(font)) and flag) != 0
 
-proc bold*(f: Font; on = -1): bool =
+proc bold*(f: Font): bool =
+  result = styleOn(f, TTF_STYLE_BOLD)
+
+proc bold*(f: Font; on: bool): bool =
   result = setStyle(f, on, TTF_STYLE_BOLD)
 
-proc italic*(f: Font; on = -1): bool =
+proc italic*(f: Font): bool =
+  result = styleOn(f, TTF_STYLE_ITALIC)
+
+proc italic*(f: Font; on: bool): bool =
   result = setStyle(f, on, TTF_STYLE_ITALIC)
 
-proc strike*(f: Font; on = -1): bool =
+proc strike*(f: Font): bool =
+  result = styleOn(f, TTF_STYLE_STRIKETHROUGH)
+
+proc strike*(f: Font; on: bool): bool =
   result = setStyle(f, on, TTF_STYLE_STRIKETHROUGH)
 
-proc underline*(f: Font; on = -1): bool =
+proc underline*(f: Font): bool =
+  result = styleOn(f, TTF_STYLE_UNDERLINE)
+
+proc underline*(f: Font; on: bool): bool =
   result = setStyle(f, on, TTF_STYLE_UNDERLINE)
 
 proc outline*(f: Font; outline = -1): int =
@@ -82,75 +120,33 @@ proc spacing*(f: Font; spacing = 0.5'f32): int =
   discard spacing
   result = 0
 
-proc align*(f: Font; mode = ""): char =
-  let font = handle(f)
-  if mode.len > 0:
-    if mode[0] == 'l':
-      TTF_SetFontWrapAlignment(font, TTF_HORIZONTAL_ALIGN_LEFT)
-    elif mode[0] == 'c':
-      TTF_SetFontWrapAlignment(font, TTF_HORIZONTAL_ALIGN_CENTER)
-    elif mode[0] == 'r':
-      TTF_SetFontWrapAlignment(font, TTF_HORIZONTAL_ALIGN_RIGHT)
-  let current = TTF_GetFontWrapAlignment(font)
+proc align*(f: Font): Align =
+  let current = TTF_GetFontWrapAlignment(handle(f))
   if current == TTF_HORIZONTAL_ALIGN_LEFT:
-    result = 'l'
+    result = Left
   elif current == TTF_HORIZONTAL_ALIGN_CENTER:
-    result = 'c'
+    result = Center
   else:
-    result = 'r'
+    result = Right
 
-proc direction*(f: Font; mode = ""): char =
-  let font = handle(f)
-  if mode.len > 0:
-    if mode[0] == 'l':
-      discard TTF_SetFontDirection(font, TTF_DIRECTION_LTR)
-    elif mode[0] == 'r':
-      discard TTF_SetFontDirection(font, TTF_DIRECTION_RTL)
-    elif mode[0] == 't':
-      discard TTF_SetFontDirection(font, TTF_DIRECTION_TTB)
-    elif mode[0] == 'b':
-      discard TTF_SetFontDirection(font, TTF_DIRECTION_BTT)
-  let current = TTF_GetFontDirection(font)
-  if current == TTF_DIRECTION_LTR:
-    result = 'l'
-  elif current == TTF_DIRECTION_RTL:
-    result = 'r'
-  elif current == TTF_DIRECTION_TTB:
-    result = 't'
-  elif current == TTF_DIRECTION_BTT:
-    result = 'b'
-  else:
-    result = '\0'
+proc align*(f: Font; a: Align) =
+  TTF_SetFontWrapAlignment(handle(f), TTF_HorizontalAlignment(ord(a)))
 
-proc hinting*(f: Font; mode = ""): char =
-  let font = handle(f)
-  if mode.len > 0:
-    if mode[0] == '0':
-      TTF_SetFontHinting(font, TTF_HINTING_NONE)
-    elif mode[0] == 'l':
-      TTF_SetFontHinting(font, TTF_HINTING_LIGHT)
-    elif mode[0] == 'm':
-      TTF_SetFontHinting(font, TTF_HINTING_MONO)
-    elif mode[0] == 'n':
-      TTF_SetFontHinting(font, TTF_HINTING_NORMAL)
-    elif mode[0] == 's':
-      TTF_SetFontHinting(font, TTF_HINTING_LIGHT_SUBPIXEL)
-  let current = TTF_GetFontHinting(font)
-  if current == TTF_HINTING_NONE:
-    result = '0'
-  elif current == TTF_HINTING_LIGHT:
-    result = 'l'
-  elif current == TTF_HINTING_MONO:
-    result = 'm'
-  elif current == TTF_HINTING_NORMAL:
-    result = 'n'
-  elif current == TTF_HINTING_LIGHT_SUBPIXEL:
-    result = 's'
-  else:
-    # KIT indexes its mode table at TTF_HINTING_INVALID (-1), which is C UB.
-    result = '\0'
+proc direction*(f: Font): Direction =
+  result = Direction(int(TTF_GetFontDirection(handle(f))))
 
-proc bake*(f: Font; quality03: int; fg, bg: uint32; width: int;
+proc direction*(f: Font; a: Direction) =
+  if a != Invalid:
+    discard TTF_SetFontDirection(handle(f), TTF_Direction(ord(a)))
+
+proc hinting*(f: Font): Hinting =
+  result = Hinting(int(TTF_GetFontHinting(handle(f))))
+
+proc hinting*(f: Font; a: Hinting) =
+  if a != Invalid:
+    TTF_SetFontHinting(handle(f), TTF_HintingFlags(ord(a)))
+
+proc bake*(f: Font; quality: Quality; fg, bg: uint32; width: int;
     s: string): nil ptr SDL_Surface =
   let font = handle(f)
   let black = SDL_Color(r: color.r(fg), g: color.g(fg), b: color.b(fg),
@@ -160,15 +156,15 @@ proc bake*(f: Font; quality03: int; fg, bg: uint32; width: int;
   let wrap = if width < 0: high(cint) else: cint(width)
   var s = s
   let text = toCString(s)
-  result = nil
-  if quality03 == 0:
+  case quality
+  of Solid:
     result = TTF_RenderText_Solid_Wrapped(font, text, csize_t(0), black, wrap)
-  elif quality03 == 1:
+  of Shaded:
     result = TTF_RenderText_Shaded_Wrapped(font, text, csize_t(0), black,
       white, wrap)
-  elif quality03 == 2:
+  of Blended:
     result = TTF_RenderText_Blended_Wrapped(font, text, csize_t(0), black, wrap)
-  elif quality03 == 3:
+  of Lcd:
     result = TTF_RenderText_LCD_Wrapped(font, text, csize_t(0), black, white,
       wrap)
 

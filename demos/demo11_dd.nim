@@ -44,7 +44,7 @@ proc rod(v, k: Vec3; c, s: float32): Vec3 =
 # -------------------------------------------------------------------------
 # Scene drawing
 
-proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
+proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
     inp: GizmoInput; delta: var GizmoDelta) =
   # ---- Ground grid ----
   # Two-pass grid: major lines every 1 unit, 4 minor subdivisions.
@@ -252,10 +252,10 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
 
   resetStyle()
   # Run update BEFORE draw so hot_axis is set for the draw call
-  if gizmoMode == 0:
+  if gizmoMode == Translate:
     updateTranslate(gw, inp, delta)
     translate(gw)
-  elif gizmoMode == 1:
+  elif gizmoMode == Rotate:
     updateRotate(gw, inp, delta)
     rotate(gw)
   else:
@@ -275,9 +275,9 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
     scaleY: 0,
     scaleZ: 0,
     hotAxis: None)
-  if gizmoMode == 0:
+  if gizmoMode == Translate:
     translate(go)
-  elif gizmoMode == 1:
+  elif gizmoMode == Rotate:
     rotate(go)
   else:
     scale(go)
@@ -301,7 +301,7 @@ var mousePrevY: float32 = 0
 var orbitDxAccum: float32 = 0 # accumulated between ticks
 var orbitDyAccum: float32 = 0
 var t0: int64 = 0
-var gizmoMode = 0 # 0=translate 1=rotate 2=scale
+var gizmoMode = GizmoKind.Translate
 # Interactive gizmo state — caller owns the transform
 var gw = GizmoDesc(
   origin: dd3(-6, 0, -5),
@@ -317,7 +317,8 @@ var gw = GizmoDesc(
 var gwAngle: float32 = 0 # accumulated rotation angle (radians)
 var gwScale: float32 = 1 # accumulated scale factor
 var physVisible = true
-const ModeNames = ["TRANSLATE", "ROTATE", "SCALE"]
+const ModeNames: array[GizmoKind, string] = [
+  "TRANSLATE", "TRANSLATE2D", "ROTATE", "ROTATE2D", "SCALE"]
 
 proc demo(ev: Event) =
   # KIT declares W and H as non-static locals, so a window resize is lost
@@ -351,7 +352,10 @@ proc demo(ev: Event) =
         orbit.distance = 18
       # G cycles gizmo mode
       if event.key.key == SDLK_SPACE:
-        gizmoMode = (gizmoMode + 1) mod 3
+        case gizmoMode
+        of Translate: gizmoMode = Rotate
+        of Rotate: gizmoMode = Scale
+        else: gizmoMode = Translate
       # P toggles physics group (group 1)
       if event.key.key == SDLK_P:
         physVisible = not physVisible

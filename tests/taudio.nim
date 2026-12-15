@@ -116,14 +116,13 @@ proc main() {.raises.} =
     [0'f32, 1, 0])
   listener.doppler(1, 343.3)
   listener.doppler(-1, 343.3)
-  listener.model("inverse")
-  listener.model("inverse clamped")
-  listener.model("linear")
-  listener.model("linear clamped")
-  listener.model("exponent")
-  listener.model("exponent clamped")
-  listener.model("none")
-  listener.model("")
+  listener.model(Inverse)
+  listener.model(InverseClamped)
+  listener.model(Linear)
+  listener.model(LinearClamped)
+  listener.model(Exponent)
+  listener.model(ExponentClamped)
+  listener.model(None)
   assert logCount == 0
 
   # OpenAL version string

@@ -23,7 +23,7 @@ proc resetLog() =
 block closed_initial:
   assert fx.handle() == nil
   assert fx.begin() == nil
-  assert not fx.enable(0, 1)
+  assert not fx.enable(0, true)
   assert fx.uniform(0, 0, nil) == nil
   assert fx.uniform(-1, -1, nil) == nil
   fx.finish()
@@ -55,13 +55,13 @@ if opened:
   assert idx == 0
   assert logLast == "[kit.fx] pass[0] '" & passthrough & "' added"
 
-  assert fx.enable(idx, -1)
-  assert not fx.enable(idx, 0)
-  assert not fx.enable(idx, -1)
-  assert fx.enable(idx, 1)
-  assert fx.enable(idx, -1)
-  assert not fx.enable(-1, 1)
-  assert not fx.enable(1, 1)
+  assert fx.enable(idx)
+  assert not fx.enable(idx, false)
+  assert not fx.enable(idx)
+  assert fx.enable(idx, true)
+  assert fx.enable(idx)
+  assert not fx.enable(-1, true)
+  assert not fx.enable(1, true)
 
   var vals: array[4, float32] = [1, 2, 3, 4]
   let p0 = fx.uniform(idx, 0, addr vals)
@@ -86,10 +86,10 @@ if opened:
   let rt = fx.begin()
   assert rt != nil
   fx.finish()
-  assert not fx.enable(idx, 0)
+  assert not fx.enable(idx, false)
   assert fx.begin() == nil
   fx.finish()
-  assert fx.enable(idx, 1)
+  assert fx.enable(idx, true)
   let rt2 = fx.begin()
   assert rt2 != nil
   fx.finish()
@@ -97,7 +97,7 @@ if opened:
   fx.close()
   assert fx.handle() == nil
   assert fx.begin() == nil
-  assert not fx.enable(0, 1)
+  assert not fx.enable(0, true)
   assert fx.uniform(0, 0, nil) == nil
   resetLog()
   assert fx.add(passthrough) == -1
@@ -122,9 +122,9 @@ else:
   assert logLast.startsWith(
     "[kit.fx] SDL_CreateGPUShader failed (" & passthrough & "): ")
 
-  assert not fx.enable(0, 0)
-  assert not fx.enable(-1, 1)
-  assert not fx.enable(0, -1)
+  assert not fx.enable(0, false)
+  assert not fx.enable(-1, true)
+  assert not fx.enable(0)
   assert fx.uniform(0, 0, nil) == nil
   assert fx.uniform(0, 8, nil) == nil
   assert fx.uniform(0, -1, nil) == nil

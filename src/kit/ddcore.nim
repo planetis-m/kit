@@ -119,7 +119,7 @@ type
     a*, b*: Vec3
     color*: Rgba
     group*: uint8
-    noCull*: uint8
+    noCull*: bool
     thickness*: float32
     stipple*: uint8
     stipplePx*: uint8
@@ -720,7 +720,7 @@ proc push*(a, b: Vec3) =
     l.b = b
     l.color = ctx.ddColorInuse[]
     l.group = ctx.curGroup
-    l.noCull = 0
+    l.noCull = false
     l.thickness = ctx.curStyle.thickness
     l.stipple = ctx.curStyle.stipple
     l.stipplePx = ctx.curStyle.stipplePx
@@ -735,7 +735,7 @@ proc pushNc*(a, b: Vec3) =
     l.b = b
     l.color = ctx.ddColorInuse[]
     l.group = ctx.curGroup
-    l.noCull = 1
+    l.noCull = true
     l.thickness = ctx.curStyle.thickness
     l.stipple = ctx.curStyle.stipple
     l.stipplePx = ctx.curStyle.stipplePx
@@ -750,7 +750,7 @@ proc pushTimed*(a, b: Vec3; lifetimeSeconds: float32) =
     l.b = b
     l.color = ctx.ddColorInuse[]
     l.group = ctx.curGroup
-    l.noCull = 0
+    l.noCull = false
     l.thickness = ctx.curStyle.thickness
     l.stipple = ctx.curStyle.stipple
     l.stipplePx = ctx.curStyle.stipplePx

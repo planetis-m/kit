@@ -57,13 +57,6 @@ type
     rotate*: float32
     scale*: float32
 
-  UpdateKind {.pure.} = enum
-    Translate
-    Translate2D
-    Rotate
-    Rotate2D
-    Scale
-
   ScreenPos = object
     x*, y*: float32
 
@@ -204,7 +197,7 @@ proc comparePixels(label: string) =
       inc nonBg
   assert nonBg > 0
 
-proc drawCompare(kind: UpdateKind; cdesc: CGizmoDesc; ndesc: GizmoDesc;
+proc drawCompare(kind: GizmoKind; cdesc: CGizmoDesc; ndesc: GizmoDesc;
     label: string) =
   rendererClear(rendererC, 18, 18, 22, 255)
   rendererClear(rendererN, 18, 18, 22, 255)
@@ -224,7 +217,7 @@ proc drawCompare(kind: UpdateKind; cdesc: CGizmoDesc; ndesc: GizmoDesc;
   endFrame()
   comparePixels(label)
 
-proc step(kind: UpdateKind; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
+proc step(kind: GizmoKind; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
     inp: GizmoInput; doDraw: bool; label: string): GizmoDelta =
   var cinp = toC(inp)
   var cdelta = CGizmoDelta()
@@ -252,7 +245,7 @@ proc step(kind: UpdateKind; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
     drawCompare(kind, cdesc, ndesc, label)
   result = ndelta
 
-proc scriptPart(kind: UpdateKind; part: GizmoAxis; start, drag1, drag2,
+proc scriptPart(kind: GizmoKind; part: GizmoAxis; start, drag1, drag2,
     drag3: ScreenPos; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
     label: string) =
   let target = int32(ord(part))
@@ -297,7 +290,7 @@ proc scriptPart(kind: UpdateKind; part: GizmoAxis; start, drag1, drag2,
   assert cdesc.hot_axis == 0
   assert not cGizmoIsDragging()
 
-proc scriptEmpty(kind: UpdateKind; cdesc: var CGizmoDesc;
+proc scriptEmpty(kind: GizmoKind; cdesc: var CGizmoDesc;
     ndesc: var GizmoDesc; label: string) =
   let p = ScreenPos(x: 5, y: 5)
   let hoverDelta = step(kind, cdesc, ndesc,

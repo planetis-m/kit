@@ -406,8 +406,8 @@ drops differential cases whose names changed, with a comment.
 | `font.bake(quality03: int)` | `0..3` | a quality enum |
 | `listener.model(distanceModel: string)` | substring search for `lin`/`inv`/`exp`/`clamp` | `DistanceModel` enum (`None`, `Inverse`, `InverseClamped`, `Linear`, `LinearClamped`, `Exponent`, `ExponentClamped`) |
 | `imgui` theme `shape0123` | `0..3` | a shape enum |
+| `dialog.prompt(head, body; buttons: int; labels)` | `buttons` is the count (= `labels.len`) and, negative, the severity; a leading `!` in a text adds the call stack; the icon is guessed from words in the title (`err`, `fail`, `warn`, `alert`, …) | `prompt(title, message: string; labels: openArray[string]; severity = Info; callstack = false): int`; `severity` alone picks the icon (`alert` passes `Warning`, `fatal` `Error`); an array, not `varargs`, because defaulted parameters follow |
 | `ui` procs returning `if x: 1 else: 0`; `fx.enable(idx, on: int)` | `int` | `bool` (a proc returning which button stays `int`) |
-| `dialog.prompt(head, body; buttons: int; labels)` | `buttons` is the count (= `labels.len`) and, negative, the severity; a leading `!` in a text adds the call stack | `prompt(title, message: string; labels: varargs[string]; severity = Info; callstack = false): int`, severity an enum |
 
 ## API manifest (Waves 1–3)
 
@@ -471,11 +471,14 @@ proc every(intervalSs: float64; fn: proc () {.nimcall.})
 # trace
 proc trace(depth: int): string          # KIT trace(16); "" + GAP if unavailable
 # dialog
+type Severity {.pure.} = enum          # ordinals = SDL_MessageBoxFlags
+  Error = 0x10, Warning = 0x20, Info = 0x40
 type FileSlot = ref object
   path: string                          # "" when cancelled, as KIT
   done: bool                            # set when the callback has fired
 proc alert(msg: string);  proc fatal(msg: string) {.noreturn.}
-proc prompt(head, body: string; buttons: int; labels: varargs[string]): int
+proc prompt(title, message: string; labels: openArray[string];
+    severity = Info; callstack = false): int
 proc openFile(slot: FileSlot);  proc saveFile(slot: FileSlot);  proc openFolder(slot: FileSlot)
 # os  (KIT's arg/argc/argv are not ported: see *Command line*)
 proc memory(): int;  proc storage(): int;  proc name(): string
@@ -512,9 +515,16 @@ proc date(): string;  proc time(): string
 # language
 proc load(file: string): bool;  proc translate(key: string): string
 # ease
-proc ping(t01: float32; fn: string): float32;  proc pong(t01: float32; fn: string): float32
-proc pingpong(t01: float32; fn1, fn2: string): float32
-proc pongping(t01: float32; fn1, fn2: string): float32
+type Ease {.pure.} = enum
+  Zero, One, Linear, OutSine, OutQuad, OutCubic, OutQuart, OutQuint,
+  OutExpo, OutCirc, OutBack, OutElastic, OutBounce,
+  InSine, InQuad, InCubic, InQuart, InQuint,
+  InExpo, InCirc, InBack, InElastic, InBounce,
+  InOutSine, InOutQuad, InOutCubic, InOutQuart, InOutQuint,
+  InOutExpo, InOutCirc, InOutBack, InOutElastic, InOutBounce, InOutPerlin
+proc ping(t01: float32; fn: Ease): float32;  proc pong(t01: float32; fn: Ease): float32
+proc pingpong(t01: float32; fn1, fn2: Ease): float32
+proc pongping(t01: float32; fn1, fn2: Ease): float32
 
 # audio (w1-audio); `audio` opens OpenAL at import (kit.c:112) and dies on failure
 proc open(file: string): Sample;  proc duration(s: Sample): int;  proc close(s: var Sample)
@@ -531,9 +541,13 @@ proc pause(s: Speaker): Speaker;  proc resume(s: Speaker): Speaker;  proc stop(s
 proc playing(s: Speaker): Speaker;  proc stopped(s: Speaker): Speaker;  proc paused(s: Speaker): Speaker
 proc close(s: var Speaker)
 # listener
+type DistanceModel {.pure.} = enum    # ordinals = OpenAL AL_* distance models
+  None = 0, Inverse = 0xD001, InverseClamped = 0xD002,
+  Linear = 0xD003, LinearClamped = 0xD004,
+  Exponent = 0xD005, ExponentClamped = 0xD006
 proc volume(v: float32);  proc position(p: array[3, float32]);  proc velocity(v: array[3, float32])
 proc orientation(normDir, normUp: array[3, float32])
-proc doppler(factor, speedOfSound: float32);  proc model(distanceModel: string)
+proc doppler(factor, speedOfSound: float32);  proc model(distanceModel: DistanceModel)
 ```
 
 ### Layer 3 services
@@ -547,9 +561,13 @@ proc workarea(monitor: int): Float4
 # window
 proc icon(pngfile: string): string
 proc title(): string;  proc title(s: string): string
-proc show(on = -1): bool;  proc ontop(on = -1): bool;  proc flash(on = -1): bool
-proc confined(on = -1): bool;  proc decorated(on = -1): bool
-proc resizable(on = -1): bool;  proc fullscreen(on = -1): bool
+proc show(): bool;  proc show(on: bool): bool
+proc ontop(): bool;  proc ontop(on: bool): bool
+proc flash(): bool;  proc flash(on: bool): bool
+proc confined(): bool;  proc confined(on: bool): bool
+proc decorated(): bool;  proc decorated(on: bool): bool
+proc resizable(): bool;  proc resizable(on: bool): bool
+proc fullscreen(): bool;  proc fullscreen(on: bool): bool
 proc alpha(percent = -1'f32): float32;  proc progress(percent = -1'f32): float32
 proc aspect(minRatio = -1'f32; maxRatio = -1'f32): float32
 proc position(x = -1; y = -1): Float2;  proc size(w = 0; h = 0): Float2
@@ -568,15 +586,23 @@ proc close(t: var Texture)
 # image (w1-media)
 proc open(path: string; w, h, n: var int): nil pointer;  proc close(pixels: var nil pointer)
 # font
+type Align {.pure.} = enum Left = 0, Center = 1, Right = 2
+type Direction {.pure.} = enum Invalid = 0, Ltr = 4, Rtl = 5, Ttb = 6, Btt = 7
+type Hinting {.pure.} = enum
+  Invalid = -1, Normal = 0, Light = 1, Mono = 2, None = 3, LightSubpixel = 4
+type Quality {.pure.} = enum Solid, Shaded, Blended, Lcd
 proc open(ptsize: float32; files: string; sdf = false): Font   # sdf: KIT's --sdf switch
 proc size(f: Font; size = 0'f32): float32
-proc bold(f: Font; on = -1): bool;  proc italic(f: Font; on = -1): bool
-proc strike(f: Font; on = -1): bool;  proc underline(f: Font; on = -1): bool
+proc bold(f: Font): bool;  proc bold(f: Font; on: bool): bool
+proc italic(f: Font): bool;  proc italic(f: Font; on: bool): bool
+proc strike(f: Font): bool;  proc strike(f: Font; on: bool): bool
+proc underline(f: Font): bool;  proc underline(f: Font; on: bool): bool
 proc outline(f: Font; outline = -1): int
 proc spacing(f: Font; spacing = 0.5'f32): int    # sets only integral values, as KIT
-proc align(f: Font; mode = ""): char;  proc direction(f: Font; mode = ""): char
-proc hinting(f: Font; mode = ""): char
-proc bake(f: Font; quality03: int; fg, bg: uint32; width: int; s: string): nil ptr SDL_Surface
+proc align(f: Font): Align;  proc align(f: Font; a: Align)
+proc direction(f: Font): Direction;  proc direction(f: Font; a: Direction)
+proc hinting(f: Font): Hinting;  proc hinting(f: Font; a: Hinting)
+proc bake(f: Font; quality: Quality; fg, bg: uint32; width: int; s: string): nil ptr SDL_Surface
 proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
 # webcam
 proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: var int)
@@ -633,13 +659,15 @@ proc tap(fingers: int): float32;  proc doubleTap(fingers: int): float32
 
 ```nim
 type
+  EventKind {.pure.} = enum   # ordinal == SDL_EventType; one value per unique
+                              # SDL_EVENT_* in PascalCase (First = 0, Quit = 0x100, ...)
   Event = object
     frame: uint64
     init, quit: bool          # true on the init / quit event
     step: float32             # fixed-rate update: the fixed delta, else 0
     tick: float32             # variable-rate update: the delta, else 0
     emit: nil ptr SDL_Event   # the SDL event being dispatched, else nil
-    kind: uint32              # emit's type (KIT field `type`)
+    kind: EventKind           # emit's type (KIT field `type`)
   EntryPoint = proc (ev: Event) {.nimcall.}
 proc main(fn: EntryPoint; name: string)   # register; KIT sorts by file name, then by registration order
 proc run(hints = ""; entry = -1): int     # KIT's AUTORUN + SDL main callbacks; returns the exit code.
@@ -658,7 +686,7 @@ import kit
 proc demo(ev: Event) =
   if ev.init: discard render.open(640, 480, 0.75, 0)
   if ev.tick > 0: render.clear(0xFF4D2DD3'u32); render.present()
-  if ev.kind == SDL_EVENT_QUIT: app.quit(0)
+  if ev.kind == Quit: app.quit(0)
 app.main(demo, "01_empty.c")
 syncio.quit app.run()
 ```
@@ -673,6 +701,8 @@ as the service modules do.
 ```nim
 # imgui (w2-ui): kit.c 369–472. open() runs KIT's theme (igThemeKit) and
 # fonts (igLoadFonts), ported from kit.theme.h / kit.fonts.h.
+# The theme's internal shape choice is the private Shape enum: Sharp, Rounded,
+# Pill, Diamond (ordinals 0..3 as in KIT's shape0123).
 proc open(): bool
 proc event(ev: ptr SDL_Event): nil ptr SDL_Event   # nil when imgui consumed it
 proc begin()                                       # also igNotifyUpdate, as KIT
@@ -681,17 +711,22 @@ proc close(): bool
 
 # ui (w2-ui): only the members KIT assigns (kit.c 914–920, kit.ui2.h)
 const UiOpen* = 1; UiMenus* = 2; UiTransparent* = 8; UiFullscreen* = 16   # UI2_* flags
-proc window(label: string; flags: var int): int
-proc button(label: string): int
+type AlertState {.pure.} = enum Closed = 0, Pending = 1, Open = 2
+proc window(label: string; flags: var int): bool
+proc button(label: string): bool
 proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)
-proc boolean(label: string; b: var bool): int
-proc windowEnd(): int
+proc boolean(label: string; b: var bool): bool
+proc windowEnd(): bool
+proc alert(message: string; open: var AlertState): AlertState
+# all other ui2_* result flags are bool too; buttons, toolbar, radio, dialog,
+# bitmask still return the chosen index (1..N or 0), and demo returns int
 # ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
 
 # fx (w2-fx): kits/kit.fx/kit.fx.h. Paths are as KIT passes them.
 proc open(): bool                                  # after render.open()
 proc add(fragSpv: string; vertSpv = ""): int       # KIT vert NULL -> ""
-proc enable(idx, on: int): bool                    # on outside 0..1 queries
+proc enable(idx: int): bool
+proc enable(idx: int; on: bool): bool
 proc uniform(idx, slot: int;
     v: nil ptr array[4, float32] = nil): nil ptr array[4, float32]   # KIT's pointer into pass state
 proc begin(): nil ptr SDL_GPUTexture
@@ -703,11 +738,16 @@ proc handle(): nil ptr SDL_GPUDevice               # KIT field fx.handle
 KIT's `kit.ui2.h` functions are public C API that programs call directly
 (`06_ui.c` calls `ui2_tick()` and `ui2_demo(1)`). They are ported into
 `ui` too, `ui2_` dropped: `ui2_tick()` → `ui.tick()`, `ui2_demo(1)` →
-`ui.demo(1)`, `ui2_label(…)` → `ui.label(…)`, with the same parameter rules
-as the five struct members (`T*` written → `var T`, C `int` results stay
-`int`). Where a `ui2_*` name equals a struct member it is the same proc.
+`ui.demo(true)`, `ui2_label(…)` → `ui.label(…)`, with the same parameter
+rules as the five struct members (`T*` written → `var T`). Yes/no results
+are `bool`: `window`, `panel`, the widget "changed"/shown results, `windowShown`,
+`windowShow(name, visible: bool)`, `enabled`, `hidden`, `hovered`, `active`,
+`tray`, `menu`, `caseItem`, `enable`, `hide`, `notify`, and the `*End` calls.
+`list` returns `bool` while its `selected` is an index; `buttons`, `toolbar`,
+`radio`, `dialog` and `bitmask` return the chosen index. Where a `ui2_*` name equals a struct member
+it is the same proc.
 
-`ui` keeps KIT's call-site shape: `if ui.window("PostFX", open) != 0: …;
+`ui` keeps KIT's call-site shape: `if ui.window("PostFX", open): …;
 discard ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
 `igButton`, `igSliderFloat`, …) go through `ffi/cimgui`, exported by the
 façade like the SDL bindings.
@@ -739,7 +779,9 @@ Mapping rules for `dd3d.h` (both owners):
   `Camera`, `dd_style`, `dd_depthFade`, `dd_stats`, `dd_context`,
   `dd_gizmoDesc`, `dd_gizmoInput`, `dd_gizmoDelta` → `Style`, `DepthFade`,
   `Stats`, `Context`, `GizmoDesc`, `GizmoInput`, `GizmoDelta`. Fields as in
-  C, camelCase (`fov_y` → `fovY`).
+  C, camelCase (`fov_y` → `fovY`); `Line.noCull` is `bool`. The gizmo update
+  kind is `GizmoKind` (`{.pure.}` enum `Translate, Translate2D, Rotate,
+  Rotate2D, Scale`), used by the pick state and the demo mode.
 - Constants: `DD_RED` → `ddRed`, `DD_RGB(r,g,b)` → `proc rgb(r, g, b: uint8):
   Rgba`, other `DD_*` → `dd` + PascalCase rest.
 - Pointer parameters: `const T*` input → `T` (by value) or `var T` when the
@@ -817,12 +859,11 @@ KIT behaviour that relies on C undefined behaviour and is not reproduced.
 | `kit.c` `color_hsva`/`color_rgba`/`color_rgb` | implicit `float` to `uint8_t` conversion for values outside 0..255 or NaN | clamps to 0..255 and truncates toward zero; NaN becomes 0 |
 | `kit.c` `palette_set`/`palette_get` | `palette_set` resizes `palette_` to `index` then writes `palette_[index]` one past the end; `palette_get` reads `palette_[index]` without a bounds check | resizes to `index + 1` and writes `[index]`; `get` returns 0 when `index` is out of range |
 | `kit/kit.trace.h` `trace` | `strchr(symbols[i], ')')[1] = '\0'` dereferences NULL when a symbol has no `)`; `backtrace_symbols` returning NULL is dereferenced; a zero `backtrace` result with positive `traces` makes the pre-increment loop run forever | keeps the whole symbol when `)` is absent; returns `""` when `backtrace` or `backtrace_symbols` fails or returns 0 |
-| `kit.c` `dialog_prompt` | reads `buttons` `va_arg` labels even when fewer labels are supplied | uses `"Button"` for missing labels |
 | `kit.c` `language_import` | trusts the `.mo` header size and `keys_offset`/`values_offset`/offset-table/string offsets without bounds checks, and reads keys/values as NUL-terminated strings ignoring their length fields (can over-read a buffer whose last string lacks a NUL) | checks header/table/string bounds and the declared string lengths, skips out-of-range entries, and reads each string up to its NUL within the declared length |
 | `kit.c` `archive_dir` | `SDL_GlobStorageDirectory` returning NULL is dereferenced by the loop condition `for (int i = 0; results[i]; i++)` | returns an empty `seq` when the glob returns NULL |
 | `kit.c` `user_language`/`user_country` | after `SDL_GetPreferredLocales` returns NULL or an empty list, `list[0]->language` and `list[0]->country` dereference NULL | returns `""` when the locale list is NULL, its first entry is NULL, or the requested field is NULL |
 | `kit.c` `locale_datetime` | dereferences the result of `localtime(&mtime)` without checking for NULL, and uses `ticks` even when `SDL_GetCurrentTime` fails | initializes the SDL time to 0 and converts it with `std/times`, whose local-zone lookup falls back to UTC when the zone cannot be determined |
-| `kit.c` `font_hinting` | `modes[TTF_GetFontHinting(font)]` indexes `modes[-1]` when the hinting is `TTF_HINTING_INVALID` | returns `'\0'` when the hinting is invalid |
+| `kit.c` `font_hinting` | `modes[TTF_GetFontHinting(font)]` indexes `modes[-1]` when the hinting is `TTF_HINTING_INVALID` | returns `Invalid` when the hinting is invalid |
 | `kit.c` `font_close`/`font_handle`/other font accessors | index `fonts[idx]` without checking `idx` against the number of open handles; `font_handle(0)` dereferences the reserved NULL entry (`fonts[0][0]`) | `close` ignores out-of-range handles and still zeroes the caller's handle; the other accessors use Nimony seq indexing (bounds-checked abort) |
 | `kit.c` `image_open` | `va("%s%s", SDL_GetBasePath(), path)` passes a NULL base path to `%s` if `SDL_GetBasePath` fails, and the failure expression writes `*w = *h = *n = 0` even when callers pass NULL out-pointers | treats a nil base path as `""` and takes non-null `var int` out-params (`w`, `h`, `n`) as the manifest requires |
 | `kits/kit.al/kit.h` `al_audio_duration` | for an invalid buffer the `alGetBufferi` queries can leave `size`, `bits`, `channels` and `freq` uninitialized; zero channels or `bits < 8` divides by zero, and a negative frequency reaches an out-of-range double-to-unsigned conversion | initializes the fields to 0 and returns 0 unless `channels > 0`, `bits >= 8` and `freq >= 0` |

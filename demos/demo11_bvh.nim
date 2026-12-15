@@ -106,7 +106,7 @@ type
     px, py, pz: float32 # position (centre)
     vx, vy, vz: float32 # velocity
     w, h, d: float32 # half-extents
-    colliding: int
+    colliding: bool
 
 proc boxInit(b: var Box) =
   b.w = (MinBoxSize + frand() * (MaxBoxSize - MinBoxSize)) * 0.5
@@ -121,7 +121,7 @@ proc boxInit(b: var Box) =
   b.vy = (frand() - 0.5) * MaxSpeed * 2
   b.vz = (frand() - 0.5) * MaxSpeed * 2
 
-  b.colliding = 0
+  b.colliding = false
 
 func boxAabb(b: Box): AABB =
   result = AABB(
@@ -156,7 +156,7 @@ proc boxUpdate(b: var Box) =
     b.vz = abs(b.vz)
     b.pz = -lim
 
-  b.colliding = 0
+  b.colliding = false
 
 # -------------------------------------------------------------
 # BVH  (flat array, 2*N-1 nodes for N leaves)
@@ -223,7 +223,7 @@ var gCheckCount: int64 = 0
 proc findCollisions(queryId: int; queryAabb: AABB;
     nodeIdx: int; pool: seq[BVHNode];
     boxes: seq[Box];
-    collidingFlags: var seq[int]) =
+    collidingFlags: var seq[bool]) =
   let node = pool[nodeIdx]
 
   if aabbIntersect(queryAabb, node.aabb):
@@ -233,8 +233,8 @@ proc findCollisions(queryId: int; queryAabb: AABB;
       if node.boxId != queryId:
         let other = boxAabb(boxes[node.boxId])
         if aabbIntersect(queryAabb, other):
-          collidingFlags[queryId] = 1
-          collidingFlags[node.boxId] = 1
+          collidingFlags[queryId] = true
+          collidingFlags[node.boxId] = true
     else:
       findCollisions(queryId, queryAabb, node.left, pool, boxes,
         collidingFlags)
@@ -259,7 +259,7 @@ var ctx: nil ptr Context = nil
 var bvhPoolSize = 0
 var bvhPool: seq[BVHNode] = @[]
 var scratch: seq[SortItem] = @[]
-var collidingFlags: seq[int] = @[]
+var collidingFlags: seq[bool] = @[]
 
 # Stats
 var frameCount: int64 = 0
@@ -293,7 +293,7 @@ proc demo(ev: Event) =
     bvhPoolSize = 2 * BoxCount
     bvhPool = newSeq[BVHNode](bvhPoolSize)
     scratch = newSeq[SortItem](BoxCount)
-    collidingFlags = newSeq[int](BoxCount)
+    collidingFlags = newSeq[bool](BoxCount)
 
     fpsTick = getMonoTime().ticks div 1_000_000
 
@@ -306,7 +306,8 @@ proc demo(ev: Event) =
     # ---- Update boxes ----
     for i in 0..<BoxCount:
       boxUpdate(boxes[i])
-    zeroMem(addr collidingFlags[0], BoxCount * sizeof(int))
+    for i in 0..<BoxCount:
+      collidingFlags[i] = false
 
     # ---- Build BVH ----
     let t0 = getMonoTime().ticks
@@ -328,7 +329,7 @@ proc demo(ev: Event) =
     collisionCount = 0
     for i in 0..<BoxCount:
       boxes[i].colliding = collidingFlags[i]
-      if collidingFlags[i] != 0:
+      if collidingFlags[i]:
         inc collisionCount
 
     # ---- FPS ----
@@ -346,7 +347,8 @@ proc demo(ev: Event) =
 
     # Draw boxes
     let t4 = getMonoTime().ticks
-    var last = -1
+    var last = false
+    var haveLast = false
     beginFrame(float64(now) / 1e6, WindowW, WindowH)
     for i in 0..<BoxCount:
       let sx = boxes[i].px - boxes[i].w
@@ -356,9 +358,10 @@ proc demo(ev: Event) =
       let sz = boxes[i].pz - boxes[i].d
       let ez = boxes[i].pz + boxes[i].d
 
-      if boxes[i].colliding != last:
+      if not haveLast or boxes[i].colliding != last:
+        haveLast = true
         last = boxes[i].colliding
-        color(if last != 0: DdRed else: DdGreen)
+        color(if last: DdRed else: DdGreen)
       aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
     endFrame()
     let t5 = getMonoTime().ticks

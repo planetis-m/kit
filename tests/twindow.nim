@@ -26,15 +26,14 @@ block window_setters_and_queries:
 
   # show/hide/resizable/size/position/alpha round trips
   assert window.show()
-  assert not window.show(0)
+  assert not window.show(false)
   assert not window.show()
-  assert window.show(1)
+  assert window.show(true)
   assert window.show()
 
   assert window.resizable()
-  discard window.resizable(1)
+  discard window.resizable(true)
   assert window.resizable()
-  assert window.resizable(2) == window.resizable()
 
   let sz0 = window.size()
   assert sz0.x > 0 and sz0.y > 0
@@ -62,15 +61,15 @@ block window_setters_and_queries:
 
   # fullscreen, decorated, ontop, confined, maximize, progress, aspect
   discard window.decorated()
-  discard window.decorated(1)
+  discard window.decorated(true)
   discard window.ontop()
-  discard window.ontop(1)
-  discard window.ontop(0)
-  assert window.confined(0) == false
-  assert window.confined(1)
-  assert window.confined(0) == false
-  assert window.fullscreen(1)
-  assert not window.fullscreen(0)
+  discard window.ontop(true)
+  discard window.ontop(false)
+  assert window.confined(false) == false
+  assert window.confined(true)
+  assert window.confined(false) == false
+  assert window.fullscreen(true)
+  assert not window.fullscreen(false)
   let maxState = window.maximize()
   assert maxState >= 0 and maxState <= 1
   discard window.maximize(1)
@@ -85,11 +84,11 @@ block window_setters_and_queries:
 
   # KIT ignores `on` and always starts a flash, even for on == 0.
   assert not window.flash()
-  assert not window.flash(0)
+  assert not window.flash(false)
   assert not window.flash()
-  assert window.flash(1)
+  assert window.flash(true)
   assert window.flash()
-  assert not window.flash(0)
+  assert not window.flash(false)
   assert not window.flash()
 
   # icon returns the file name; missing files are ignored, valid ones load

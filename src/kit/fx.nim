@@ -475,21 +475,23 @@ proc add*(fragSpv: string; vertSpv = ""): int =
         sdlLog(&("[kit.fx] pass[", idx, "] '", fragSpv, "' added"))
         result = idx
 
-proc enable*(idx, on: int): bool =
+proc enable*(idx: int): bool =
+  if idx < 0 or idx >= state.passCount:
+    result = false
+  else:
+    result = state.passes[idx].enabled
+
+proc enable*(idx: int; on: bool): bool =
   if idx < 0 or idx >= state.passCount:
     result = false
   else:
     let was = state.passes[idx].enabled
-    if on < 0 or on > 1:
-      result = was
-    else:
-      let now = on != 0
-      state.passes[idx].enabled = now
-      if was and not now:
-        dec state.enabledCount
-      if not was and now:
-        inc state.enabledCount
-      result = now
+    state.passes[idx].enabled = on
+    if was and not on:
+      dec state.enabledCount
+    if not was and on:
+      inc state.enabledCount
+    result = on
 
 proc uniform*(idx, slot: int;
     v: nil ptr array[4, float32] = nil): nil ptr array[4, float32] =

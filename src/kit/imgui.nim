@@ -8,11 +8,19 @@ import std/syncio
 import kit/ffi/[cimgui, sdl_core, sdl_video]
 import kit/[app, clock, dialog, file, render, window]
 
+type
+  Shape {.pure.} = enum
+    Sharp = 0
+    Rounded = 1
+    Pill = 2
+    Diamond = 3
+
 var ui2Fonts = default(array[4, nil ptr ImFont])
 var fontBuffers: seq[string] = @[]
 var iconRunes: array[3, ImWchar] = [0xe003, 0xf8ff, 0]
 
-var themeHue, themeAlt, themeNav, themeShape: cint = 0
+var themeHue, themeAlt, themeNav: cint = 0
+var themeShape: Shape = Rounded
 var themeLight, themeBorders, themeCompact: bool = false
 var themeOnce = false
 
@@ -42,7 +50,7 @@ func addInc(base: float64; inc: float32): float32 =
 func tint(c: ImVec4; a: float32): ImVec4 =
   result = ImVec4(x: c.x, y: c.y, z: c.z, w: a)
 
-proc themeKitDim(hi: ImVec4; lit01: cint): ImVec4 =
+proc themeKitDim(hi: ImVec4): ImVec4 =
   var h, s, v: float32 = 0
   igColorConvertRGBtoHSV(hi.x, hi.y, hi.z, addr h, addr s, addr v)
   # KIT's ternary uses v * 0.65 in both branches.
@@ -65,52 +73,52 @@ func pick07(v: cint; colors: array[8, ImVec4]; dflt: ImVec4): ImVec4 =
         result = colors[i]
       inc i
 
-proc themeKit(hue07, alt07, nav07, lit01, border01, compact01, shape0123,
-    showdemo: cint): cint =
+proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
+    shape: Shape; showDemo: bool): bool =
   if not themeOnce:
     themeOnce = true
     themeHue = hue07
     themeAlt = alt07
     themeNav = nav07
-    themeShape = shape0123
-    themeLight = lit01 != 0
-    themeBorders = border01 != 0
-    themeCompact = compact01 != 0
+    themeShape = shape
+    themeLight = light
+    themeBorders = borders
+    themeCompact = compact
 
-  if showdemo != 0:
+  if showDemo:
     if igBegin("THEME", nil, 0):
-      var theme: cint = 0
+      var changed = false
       if igSliderInt("Hue", addr themeHue, 0, 7, "%d", 0):
-        theme = theme or 1
+        changed = true
       if igSliderInt("Alt", addr themeAlt, 0, 7, "%d", 0):
-        theme = theme or 1
+        changed = true
       if igSliderInt("Nav", addr themeNav, 0, 7, "%d", 0):
-        theme = theme or 1
-      if igSliderInt("Shape", addr themeShape, 0, 3, "%d", 0):
-        theme = theme or 1
+        changed = true
+      var shapeValue = cint(ord(themeShape))
+      if igSliderInt("Shape", addr shapeValue, 0, 3, "%d", 0):
+        themeShape = Shape(int(shapeValue))
+        changed = true
       if igCheckbox("Light", addr themeLight):
-        theme = theme or 1
+        changed = true
       if igCheckbox("Compact", addr themeCompact):
-        theme = theme or 1
+        changed = true
       if igCheckbox("Borders", addr themeBorders):
-        theme = theme or 1
-      if theme != 0:
+        changed = true
+      if changed:
         let letters = "CRYOLAMP"
         let hue = cint(ord(letters[int(themeHue)]))
         let alt = cint(ord(letters[int(themeAlt)]))
         let nav = cint(ord(letters[int(themeNav)]))
-        let light: cint = if themeLight: 1 else: 0
-        let borders: cint = if themeBorders: 1 else: 0
-        let compact: cint = if themeCompact: 1 else: 0
-        discard themeKit(hue, alt, nav, light, borders, compact, themeShape, 0)
+        discard themeKit(hue, alt, nav, themeLight, themeBorders, themeCompact,
+          themeShape, false)
     igEnd()
-    return 0
+    return false
 
-  let rounded = shape0123 == 2
+  let rounded = shape == Pill
 
-  let s8: float32 = if compact01 != 0: 4 else: 8
-  let s4: float32 = if compact01 != 0: 1 else: 4
-  let s2: float32 = if compact01 != 0: 0.5 else: 1
+  let s8: float32 = if compact: 4 else: 8
+  let s4: float32 = if compact: 1 else: 4
+  let s2: float32 = if compact: 0.5 else: 1
 
   let style = igGetStyle()
   let io = igGetIO_Nil()
@@ -123,10 +131,10 @@ proc themeKit(hue07, alt07, nav07, lit01, border01, compact01, shape0123,
   style.ItemSpacing = ImVec2(x: s8, y: s2 + s2)
   style.ItemInnerSpacing = ImVec2(x: 4, y: 4)
   style.IndentSpacing = 16
-  style.ScrollbarSize = if compact01 != 0: 12 else: 18
-  style.GrabMinSize = if compact01 != 0: 16 else: 20
+  style.ScrollbarSize = if compact: 12 else: 18
+  style.GrabMinSize = if compact: 16 else: 20
 
-  let borderSize: float32 = if border01 != 0: 1 else: 0
+  let borderSize: float32 = if borders: 1 else: 0
   style.WindowBorderSize = borderSize
   style.ChildBorderSize = borderSize
   style.PopupBorderSize = borderSize
@@ -135,8 +143,8 @@ proc themeKit(hue07, alt07, nav07, lit01, border01, compact01, shape0123,
   style.WindowRounding = 4
   style.ChildRounding = 6
   style.FrameRounding =
-    if shape0123 == 0: 0
-    elif shape0123 == 1: 4
+    if shape == Sharp: 0
+    elif shape == Rounded: 4
     else: 12
   style.PopupRounding = 4
   style.ScrollbarRounding = if rounded: 12 else: 4
@@ -159,14 +167,14 @@ proc themeKit(hue07, alt07, nav07, lit01, border01, compact01, shape0123,
   style.SelectableTextAlign = ImVec2(x: 0.5, y: 0.5)
   style.SeparatorTextAlign.x = 1
   style.SeparatorTextBorderSize =
-    if compact01 != 0: 2 else: 3
+    if compact: 2 else: 3
   style.SeparatorTextPadding = ImVec2(x: 0, y: 0)
 
   style.WindowMinSize = ImVec2(x: 32, y: 16)
   style.ColumnsMinSpacing = 6
 
   style.CircleTessellationMaxError =
-    if shape0123 == 3: 4 else: 0.30
+    if shape == Diamond: 4 else: 0.30
 
   let cyan = div255(0, 192, 255)
   let red = div255(240, 0, 16)
@@ -179,17 +187,17 @@ proc themeKit(hue07, alt07, nav07, lit01, border01, compact01, shape0123,
   let colors = [cyan, red, yellow, orange, lime, aqua, magenta, purple]
 
   var alt = pick07(alt07, colors, cyan)
-  if lit01 != 0:
-    alt = themeKitDim(alt, lit01)
+  if light:
+    alt = themeKitDim(alt)
 
   let hi = cyan
-  var lo = themeKitDim(pick07(hue07, colors, cyan), lit01)
+  var lo = themeKitDim(pick07(hue07, colors, cyan))
 
   var nav = pick07(nav07, colors, orange)
-  if lit01 != 0:
-    nav = themeKitDim(nav, lit01)
+  if light:
+    nav = themeKitDim(nav)
 
-  let inc = float32(float64(lit01) * 0.15)
+  let inc: float32 = if light: 0.15 else: 0
   let link = vec4(0.26, 0.59, 0.98, 1)
   let grey0 = vec4(addInc(0.03, inc), addInc(0.03, inc),
     addInc(0.05, inc), 1)
@@ -272,7 +280,7 @@ proc themeKit(hue07, alt07, nav07, lit01, border01, compact01, shape0123,
   style.Colors[ImGuiCol_NavWindowingDimBg] = luma(0, 63)
   style.Colors[ImGuiCol_ModalWindowDimBg] = luma(0, 63)
 
-  if lit01 != 0:
+  if light:
     for i in 0 ..< 62:
       var h, s, v: float32 = 0
       igColorConvertRGBtoHSV(style.Colors[i].x, style.Colors[i].y,
@@ -285,12 +293,12 @@ proc themeKit(hue07, alt07, nav07, lit01, border01, compact01, shape0123,
       let oldW = style.Colors[i].w
       style.Colors[i] = ImVec4(x: r, y: g, z: b, w: oldW)
 
-  result = 1
+  result = true
 
 proc loadFont(slot: int; pt, brightness: float32; resource: string;
-    runes: nil pointer): int =
+    runes: nil pointer): bool =
   let cfg = ImFontConfig_ImFontConfig()
-  result = 0
+  result = false
   if slot >= 0 and slot < 4 and pt != 0 and brightness != 0 and
       resource.len > 0:
     cfg.FontDataOwnedByAtlas = false
@@ -305,25 +313,25 @@ proc loadFont(slot: int; pt, brightness: float32; resource: string;
         pt, cfg, cast[nil ptr ImWchar](runes))
       ui2Fonts[slot] = f
       if f != nil:
-        result = 1
+        result = true
   else:
     let io = igGetIO_Nil()
     let f = ImFontAtlas_AddFontDefault(io.Fonts, cfg)
     ui2Fonts[slot] = f
     if f != nil:
-      result = 1
+      result = true
   ImFontConfig_destroy(cfg)
 
 proc loadFonts(): int =
   var loaded = loadFont(0, 14, 1,
     "demos/res/mplus-1p-medium.ttf", nil)
   when not defined(macosx):
-    if loaded == 0:
+    if not loaded:
       let fallback =
         when defined(windows): "C:/Windows/Fonts/Arial.ttf"
         else: "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"
       loaded = loadFont(0, 15, 1, fallback, nil)
-  if loaded == 0:
+  if not loaded:
     discard loadFont(0, 0, 0, "", nil)
 
   let iconSize: float32 = 23.5
@@ -344,7 +352,7 @@ proc loadFonts(): int =
       iconSize, cfg, cast[nil ptr ImWchar](addr iconRunes[0]))
     ImFontConfig_destroy(cfg)
 
-  if loadFont(1, 16, 1.5, "demos/res/B612BoldItalic.ttf", nil) == 0:
+  if not loadFont(1, 16, 1.5, "demos/res/B612BoldItalic.ttf", nil):
     ui2Fonts[1] = ui2Fonts[0]
 
   result = 0
@@ -383,7 +391,7 @@ proc open*(): bool =
 
   io.ConfigFlags = io.ConfigFlags or ImGuiConfigFlags_DockingEnable
 
-  discard themeKit(6, 4, 0, 0, 0, 1, 1, 0)
+  discard themeKit(6, 4, 0, false, false, true, Rounded, false)
   discard loadFonts()
 
   result = true

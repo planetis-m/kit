@@ -8,7 +8,7 @@ proc demo(ev: Event) =
   if ev.tick > 0:
     render.clear(0xFF4D2DD3'u32)
     render.present()
-  if ev.kind == SDL_EVENT_QUIT:
+  if ev.kind == Quit:
     app.quit(0)
 
 app.main(demo, "01_empty.c")

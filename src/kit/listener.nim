@@ -3,32 +3,15 @@
 
 import kit/ffi/al
 
-func lowerAscii(c: char): char =
-  if c >= 'A' and c <= 'Z':
-    result = char(ord(c) + 32)
-  else:
-    result = c
-
-func containsAsciiCI(text, sub: string): bool =
-  result = false
-  if sub.len == 0:
-    result = true
-  elif sub.len <= text.len:
-    var i = 0
-    var searching = true
-    while searching and i + sub.len <= text.len:
-      var j = 0
-      var matches = true
-      while matches and j < sub.len:
-        if lowerAscii(text[i + j]) != lowerAscii(sub[j]):
-          matches = false
-        else:
-          inc j
-      if matches:
-        result = true
-        searching = false
-      else:
-        inc i
+type
+  DistanceModel* {.pure.} = enum
+    None = 0
+    Inverse = 0xD001
+    InverseClamped = 0xD002
+    Linear = 0xD003
+    LinearClamped = 0xD004
+    Exponent = 0xD005
+    ExponentClamped = 0xD006
 
 proc volume*(v: float32) =
   let value: float32 =
@@ -66,17 +49,6 @@ proc doppler*(factor, speedOfSound: float32) =
   alCheck("al_listener_doppler", "alDopplerFactor(factor < 0 ? 1e-5f : factor )",
     alDopplerFactor(clamped))
 
-proc model*(distanceModel: string) =
-  let m = if distanceModel.len == 0: "none" else: distanceModel
-  var value: ALenum = AL_NONE
-  if containsAsciiCI(m, "lin"):
-    value = if containsAsciiCI(m, "clamp"):
-      AL_LINEAR_DISTANCE_CLAMPED else: AL_LINEAR_DISTANCE
-  elif containsAsciiCI(m, "inv"):
-    value = if containsAsciiCI(m, "clamp"):
-      AL_INVERSE_DISTANCE_CLAMPED else: AL_INVERSE_DISTANCE
-  elif containsAsciiCI(m, "exp"):
-    value = if containsAsciiCI(m, "clamp"):
-      AL_EXPONENT_DISTANCE_CLAMPED else: AL_EXPONENT_DISTANCE
+proc model*(distanceModel: DistanceModel) =
   alCheck("al_listener_model", "alDistanceModel( value )",
-    alDistanceModel(value))
+    alDistanceModel(ALenum(ord(distanceModel))))

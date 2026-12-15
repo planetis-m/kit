@@ -5,12 +5,12 @@ import kit/sdl
 {.feature: "assumeSync".}
 
 # checkbox toggle callback
-var checkboxState = 0
+var checkboxState = false
 
 proc onTrayToggle(userdata: nil pointer; entry: ptr SDL_TrayEntry) {.cdecl.} =
   discard userdata
-  checkboxState = if checkboxState == 0: 1 else: 0
-  SDL_SetTrayEntryChecked(entry, checkboxState != 0)
+  checkboxState = not checkboxState
+  SDL_SetTrayEntryChecked(entry, checkboxState)
 
 # quit callback
 proc onTrayQuit(userdata: nil pointer; entry: ptr SDL_TrayEntry) {.cdecl.} =
@@ -53,7 +53,7 @@ proc demo(ev: Event) =
       SDL_TRAYENTRY_BUTTON)
 
     # state
-    SDL_SetTrayEntryChecked(checkEntry, checkboxState != 0)
+    SDL_SetTrayEntryChecked(checkEntry, checkboxState)
     SDL_SetTrayEntryCallback(checkEntry, onTrayToggle, nil)
 
     # mandatory callback

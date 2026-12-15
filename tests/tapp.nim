@@ -45,7 +45,7 @@ proc handleEvent(id: int; ev: Event) =
     assert ev.step == 0
     assert ev.tick == 0
     assert ev.emit == nil
-    assert ev.kind == 0
+    assert ev.kind == First
     let meta = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING)
     assert meta != nil
     assert $meta == "TappMeta"
@@ -65,7 +65,7 @@ proc handleEvent(id: int; ev: Event) =
     assert ev.step == 0
     assert ev.tick == 0
     assert ev.emit == nil
-    assert ev.kind == 0
+    assert ev.kind == First
     sawQuit = true
     inc quitCount
   else:
@@ -75,8 +75,8 @@ proc handleEvent(id: int; ev: Event) =
       assert sawInit
       assert not ev.init and not ev.quit
       assert ev.step == 0 and ev.tick == 0
-      assert ev.kind == emitPtr[].`type`
-      if ev.kind == SDL_EVENT_USER:
+      assert ev.kind == EventKind(emitPtr[].`type`)
+      if ev.kind == User:
         assert emitPtr[].user.code == 77
         sawUserEmit = true
     elif ev.step != 0:
@@ -84,7 +84,7 @@ proc handleEvent(id: int; ev: Event) =
       assert not ev.init and not ev.quit
       assert ev.emit == nil
       assert ev.tick == 0
-      assert ev.kind == 0
+      assert ev.kind == First
       assert ev.frame == lastTickFrame
       assert ev.step > 0 and ev.step < 1000
       inc stepCount
@@ -94,7 +94,7 @@ proc handleEvent(id: int; ev: Event) =
       assert ev.emit == nil
       assert ev.step == 0
       assert ev.tick >= 0 and ev.tick <= 1
-      assert ev.kind == 0
+      assert ev.kind == First
       if tickCount == 0:
         assert ev.frame == 1
       else:

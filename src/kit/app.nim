@@ -16,13 +16,135 @@ import kit/private/inputstate
 import kit/private/sdlcheck
 
 type
+  EventKind* {.pure.} = enum
+    First = 0x0
+    Quit = 0x100
+    Terminating = 0x101
+    LowMemory = 0x102
+    WillEnterBackground = 0x103
+    DidEnterBackground = 0x104
+    WillEnterForeground = 0x105
+    DidEnterForeground = 0x106
+    LocaleChanged = 0x107
+    SystemThemeChanged = 0x108
+    DisplayOrientation = 0x151
+    DisplayAdded = 0x152
+    DisplayRemoved = 0x153
+    DisplayMoved = 0x154
+    DisplayDesktopModeChanged = 0x155
+    DisplayCurrentModeChanged = 0x156
+    DisplayContentScaleChanged = 0x157
+    DisplayUsableBoundsChanged = 0x158
+    WindowShown = 0x202
+    WindowHidden = 0x203
+    WindowExposed = 0x204
+    WindowMoved = 0x205
+    WindowResized = 0x206
+    WindowPixelSizeChanged = 0x207
+    WindowMetalViewResized = 0x208
+    WindowMinimized = 0x209
+    WindowMaximized = 0x20a
+    WindowRestored = 0x20b
+    WindowMouseEnter = 0x20c
+    WindowMouseLeave = 0x20d
+    WindowFocusGained = 0x20e
+    WindowFocusLost = 0x20f
+    WindowCloseRequested = 0x210
+    WindowHitTest = 0x211
+    WindowIccProfChanged = 0x212
+    WindowDisplayChanged = 0x213
+    WindowDisplayScaleChanged = 0x214
+    WindowSafeAreaChanged = 0x215
+    WindowOccluded = 0x216
+    WindowEnterFullscreen = 0x217
+    WindowLeaveFullscreen = 0x218
+    WindowDestroyed = 0x219
+    WindowHdrStateChanged = 0x21a
+    KeyDown = 0x300
+    KeyUp = 0x301
+    TextEditing = 0x302
+    TextInput = 0x303
+    KeymapChanged = 0x304
+    KeyboardAdded = 0x305
+    KeyboardRemoved = 0x306
+    TextEditingCandidates = 0x307
+    ScreenKeyboardShown = 0x308
+    ScreenKeyboardHidden = 0x309
+    MouseMotion = 0x400
+    MouseButtonDown = 0x401
+    MouseButtonUp = 0x402
+    MouseWheel = 0x403
+    MouseAdded = 0x404
+    MouseRemoved = 0x405
+    JoystickAxisMotion = 0x600
+    JoystickBallMotion = 0x601
+    JoystickHatMotion = 0x602
+    JoystickButtonDown = 0x603
+    JoystickButtonUp = 0x604
+    JoystickAdded = 0x605
+    JoystickRemoved = 0x606
+    JoystickBatteryUpdated = 0x607
+    JoystickUpdateComplete = 0x608
+    GamepadAxisMotion = 0x650
+    GamepadButtonDown = 0x651
+    GamepadButtonUp = 0x652
+    GamepadAdded = 0x653
+    GamepadRemoved = 0x654
+    GamepadRemapped = 0x655
+    GamepadTouchpadDown = 0x656
+    GamepadTouchpadMotion = 0x657
+    GamepadTouchpadUp = 0x658
+    GamepadSensorUpdate = 0x659
+    GamepadUpdateComplete = 0x65a
+    GamepadSteamHandleUpdated = 0x65b
+    FingerDown = 0x700
+    FingerUp = 0x701
+    FingerMotion = 0x702
+    FingerCanceled = 0x703
+    PinchBegin = 0x710
+    PinchUpdate = 0x711
+    PinchEnd = 0x712
+    ClipboardUpdate = 0x900
+    DropFile = 0x1000
+    DropText = 0x1001
+    DropBegin = 0x1002
+    DropComplete = 0x1003
+    DropPosition = 0x1004
+    AudioDeviceAdded = 0x1100
+    AudioDeviceRemoved = 0x1101
+    AudioDeviceFormatChanged = 0x1102
+    SensorUpdate = 0x1200
+    PenProximityIn = 0x1300
+    PenProximityOut = 0x1301
+    PenDown = 0x1302
+    PenUp = 0x1303
+    PenButtonDown = 0x1304
+    PenButtonUp = 0x1305
+    PenMotion = 0x1306
+    PenAxis = 0x1307
+    CameraDeviceAdded = 0x1400
+    CameraDeviceRemoved = 0x1401
+    CameraDeviceApproved = 0x1402
+    CameraDeviceDenied = 0x1403
+    RenderTargetsReset = 0x2000
+    RenderDeviceReset = 0x2001
+    RenderDeviceLost = 0x2002
+    Private0 = 0x4000
+    Private1 = 0x4001
+    Private2 = 0x4002
+    Private3 = 0x4003
+    PollSentinel = 0x7f00
+    User = 0x8000
+    Last = 0xffff
+    EnumPadding = 0x7fffffff
+
   Event* = object
     frame*: uint64
     init*, quit*: bool
     step*: float32
     tick*: float32
     emit*: nil ptr SDL_Event
-    kind*: uint32
+    kind*: EventKind
 
   EntryPoint* = proc (ev: Event) {.nimcall.}
 
@@ -159,7 +281,7 @@ proc appEventCallback(appstate: nil pointer;
     var emitEvent = default(Event)
     emitEvent.frame = appEvent.frame
     emitEvent.emit = ev
-    emitEvent.kind = ev.`type`
+    emitEvent.kind = EventKind(ev.`type`)
     appEvent = emitEvent
     if entryActive:
       dispatchEvent()
@@ -231,7 +353,7 @@ proc quit*(rc: int) =
   io.flushFile(io.stdout)
   io.flushFile(io.stderr)
   if window.handle() != nil:
-    discard window.show(0)
+    discard window.show(false)
   if appEvent.init or appEvent.quit:
     io.quit(rc)
   # KIT drops rc when quit is called from a callback; app.run returns it.
