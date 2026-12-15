@@ -1045,7 +1045,7 @@ proc demo*(doWindows: bool) =
       const kinds = [NotifyKind.Warning, Error, Info, Success]
       # GAP: this index keeps a runtime bounds check and keeps ui out of
       # staticContracts, because std/random's rand states no ensures for its
-      # range (docs/bugs/std-random-sample-static-contracts.md).
+      # range (https://github.com/planetis-m/nimony-bugs-llms/issues/946).
       notify(toastTitle, toastBody, kinds[rand(3)])
     if buttons("yes", "no") != 0:
       writeLine(stdout, "button2 clicked")

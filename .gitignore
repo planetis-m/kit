@@ -8,3 +8,17 @@ imgui.ini
 .claude/
 .pi/
 screenshots/
+
+# Porting-era records, kept locally only
+COORDINATOR.md
+docs/PORTING.md
+docs/agents.md
+docs/cards/
+docs/feedback/
+docs/bugs/
+tests/acceptance.md
+
+# Demo assets without a known license, kept locally only
+demos/art/Rusted Music Studio - Assets/
+demos/art/tada.wav
+demos/art/spacelifeNo14.ogg

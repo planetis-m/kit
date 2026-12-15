@@ -1,23 +1,17 @@
-## Differential test for ddgizmo against KIT's C implementation in dd3d.h.
+## Golden test for ddgizmo.
 ##
-## C and Nim are driven in lockstep with the same GizmoDesc and scripted
-## GizmoInput sequences. After every frame we compare the returned GizmoDelta,
-## the written-back hot axis and gizmoDragging() exactly; the gizmo draws are
-## rendered into separate software renderers and their pixels are compared.
+## Expected GizmoDelta fields, hot axis, dragging state and pixel hashes for
+## every scripted step were recorded from the reference C implementation on
+## 2026-12-15. Pixel hashes depend on SDL's software renderer under the same
+## driver settings as tests/run.sh: SDL_VIDEO_DRIVER=dummy and
+## SDL_AUDIO_DRIVER=dummy.
 
-import std/[assertions, math, syncio]
+import std/[assertions, math, parseutils, strutils, syncio]
 import kit/sdl
-import kit/ffi/vendor
 import kit/[ddcore, ddgizmo]
+import dd_render
 
 {.feature: "assumeSync".}
-
-const
-  GlueHeader = KitDir & "/../kit-nimony/tests/c/tddgizmo_glue.h"
-
-{.passC: "-I" & KitDir & "/kits/kit.dd".}
-{.compile: "c/tddgizmo_glue.c".}
-{.passL: "-lm".}
 
 const
   W = 320
@@ -25,129 +19,56 @@ const
   ScreenSize = 120'f32
   VpX = 12'f32
   VpY = 7'f32
+  GoldenPath = "tests/data/tddgizmo_golden.txt"
 
 type
-  TddRenderer {.importc: "TddgizmoRenderer", header: GlueHeader,
-      incompleteStruct.} = object
-  CCtx {.importc: "dd_context", header: GlueHeader, incompleteStruct.} = object
-
-  CVec3 {.bycopy, importc: "dd_vec3", header: GlueHeader.} = object
-    x*, y*, z*: float32
-
-  CCamera {.bycopy, importc: "dd_camera_t", header: GlueHeader.} = object
-    position*, target*, up*: CVec3
-    fov_y*, near_z*, far_z*: float32
-
-  CGizmoDesc {.bycopy, importc: "dd_gizmoDesc", header: GlueHeader.} = object
-    origin*: CVec3
-    axis_x*, axis_y*, axis_z*: CVec3
-    screen_size*: float32
-    scale*, scale_x*, scale_y*, scale_z*: float32
-    hot_axis*: int32
-
-  CGizmoInput {.bycopy, importc: "dd_gizmoInput", header: GlueHeader.} = object
-    mouse_x*, mouse_y*: float32
-    mouse_down*, mouse_pressed*, mouse_released*: bool
-    vp_x*, vp_y*: float32
-
-  CGizmoDelta {.bycopy, importc: "dd_gizmoDelta", header: GlueHeader.} = object
-    active*: bool
-    part*: int32
-    translate*: CVec3
-    rotate*: float32
-    scale*: float32
-
   ScreenPos = object
     x*, y*: float32
 
-# Renderer helpers from the C glue (also compiles dd3d.h for the C reference).
-proc rendererNew(width, height: cint): nil ptr TddRenderer
-  {.importc: "tddgizmo_renderer_new", cdecl.}
-proc rendererFree(r: nil ptr TddRenderer)
-  {.importc: "tddgizmo_renderer_free", cdecl.}
-proc rendererHandle(r: nil ptr TddRenderer): nil ptr SDL_Renderer
-  {.importc: "tddgizmo_renderer_handle", cdecl.}
-proc rendererClear(r: nil ptr TddRenderer; cr, cg, cb, ca: uint8)
-  {.importc: "tddgizmo_renderer_clear", cdecl.}
-proc rendererRead(r: nil ptr TddRenderer; pixels: ptr uint8; capacity: cint): cint
-  {.importc: "tddgizmo_renderer_read", cdecl.}
+var
+  gRenderer: DdRenderer = DdRenderer()
+  expectedLines: seq[string] = @[]
+  expectedIndex = 0
 
-# C reference API (dd3d.h).
-proc cCreateContext(renderer: nil ptr SDL_Renderer): nil ptr CCtx
-  {.importc: "dd_createContext", header: GlueHeader, cdecl.}
-proc cDestroyContext(ctx: nil ptr CCtx)
-  {.importc: "dd_destroyContext", header: GlueHeader, cdecl.}
-proc cSetCamera(cam: ptr CCamera)
-  {.importc: "dd_setCamera", header: GlueHeader, cdecl.}
-proc cSetViewport(w, h: cint)
-  {.importc: "dd_setViewport", header: GlueHeader, cdecl.}
-proc cBeginFrame(now: cdouble; width, height: cint)
-  {.importc: "dd_beginFrame", header: GlueHeader, cdecl.}
-proc cEndFrame()
-  {.importc: "dd_endFrame", header: GlueHeader, cdecl.}
-proc cGizmoUpdateTranslate(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
-    delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateTranslate", header: GlueHeader, cdecl.}
-proc cGizmoUpdateTranslate2D(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
-    delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateTranslate2D", header: GlueHeader, cdecl.}
-proc cGizmoUpdateRotate(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
-    delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateRotate", header: GlueHeader, cdecl.}
-proc cGizmoUpdateRotate2D(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
-    delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateRotate2D", header: GlueHeader, cdecl.}
-proc cGizmoUpdateScale(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
-    delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateScale", header: GlueHeader, cdecl.}
-proc cGizmoTranslate(g: ptr CGizmoDesc)
-  {.importc: "dd_gizmoTranslate", header: GlueHeader, cdecl.}
-proc cGizmoRotate(g: ptr CGizmoDesc)
-  {.importc: "dd_gizmoRotate", header: GlueHeader, cdecl.}
-proc cGizmoScale(g: ptr CGizmoDesc)
-  {.importc: "dd_gizmoScale", header: GlueHeader, cdecl.}
-proc cGizmoIsDragging(): bool
-  {.importc: "dd_gizmoIsDragging", header: GlueHeader, cdecl.}
+proc loadGoldens() {.raises.} =
+  expectedLines = @[]
+  expectedIndex = 0
+  let content = readFile(GoldenPath)
+  for line in splitLines(content):
+    if line.len == 0 or line[0] == '#':
+      continue
+    expectedLines.add line
 
-var rendererC: nil ptr TddRenderer = nil
-var rendererN: nil ptr TddRenderer = nil
-var ctxC: nil ptr CCtx = nil
-var ctxN: nil ptr Context = nil
+proc parseHexU32(s: string): uint32 =
+  var v: uint32 = 0
+  discard parseutils.parseHex(s, v)
+  result = v
 
-proc toC(v: Vec3): CVec3 =
-  result = CVec3(x: v.x, y: v.y, z: v.z)
+proc parseHexU64(s: string): uint64 =
+  var v: uint64 = 0
+  discard parseutils.parseHex(s, v)
+  result = v
 
-proc toC(cam: Camera): CCamera =
-  result = CCamera(
-    position: toC(cam.position),
-    target: toC(cam.target),
-    up: toC(cam.up),
-    fov_y: cam.fovY,
-    near_z: cam.nearZ,
-    far_z: cam.farZ)
+proc parseU32Bits(s: string): float32 =
+  result = cast[float32](parseHexU32(s))
 
-proc toC(g: GizmoDesc): CGizmoDesc =
-  result = CGizmoDesc(
-    origin: toC(g.origin),
-    axis_x: toC(g.axisX),
-    axis_y: toC(g.axisY),
-    axis_z: toC(g.axisZ),
-    screen_size: g.screenSize,
-    scale: g.scale,
-    scale_x: g.scaleX,
-    scale_y: g.scaleY,
-    scale_z: g.scaleZ,
-    hot_axis: int32(ord(g.hotAxis)))
+proc parseIntField(s: string): int =
+  var v = 0
+  discard parseutils.parseInt(s, v)
+  result = v
 
-proc toC(inp: GizmoInput): CGizmoInput =
-  result = CGizmoInput(
-    mouse_x: inp.mouseX,
-    mouse_y: inp.mouseY,
-    mouse_down: inp.mouseDown,
-    mouse_pressed: inp.mousePressed,
-    mouse_released: inp.mouseReleased,
-    vp_x: inp.vpX,
-    vp_y: inp.vpY)
+proc nextFields(kind, label: string): seq[string] =
+  assert expectedIndex < expectedLines.len,
+    &("missing golden entry for ", kind, " ", label)
+  let fields = split(expectedLines[expectedIndex], '\t')
+  inc expectedIndex
+  assert fields.len >= 2,
+    &("malformed golden entry for ", kind, " ", label)
+  assert fields[0] == kind,
+    &("golden entry kind ", fields[0], " expected ", kind)
+  assert fields[1] == label,
+    &("golden entry label ", fields[1], " expected ", label)
+  result = fields
 
 proc closeEnough(a, b: float32): bool =
   let diff = abs(a - b)
@@ -158,118 +79,107 @@ proc makeInput(x, y: float32; down, pressed, released: bool): GizmoInput =
   result = GizmoInput(mouseX: x, mouseY: y, mouseDown: down,
     mousePressed: pressed, mouseReleased: released, vpX: VpX, vpY: VpY)
 
-proc compareDelta(cdelta: CGizmoDelta; ndelta: GizmoDelta) =
-  assert cdelta.active == ndelta.active
-  assert cdelta.part == int32(ord(ndelta.part))
-  assert closeEnough(cdelta.translate.x, ndelta.translate.x)
-  assert closeEnough(cdelta.translate.y, ndelta.translate.y)
-  assert closeEnough(cdelta.translate.z, ndelta.translate.z)
-  assert closeEnough(cdelta.rotate, ndelta.rotate)
-  assert closeEnough(cdelta.scale, ndelta.scale)
+proc checkStepGolden(label: string; desc: GizmoDesc; delta: GizmoDelta) =
+  let fields = nextFields("step", label)
+  assert fields.len == 11
+  let expectedActive = parseIntField(fields[2]) != 0
+  let expectedPart = parseIntField(fields[3])
+  let expectedTx = parseU32Bits(fields[4])
+  let expectedTy = parseU32Bits(fields[5])
+  let expectedTz = parseU32Bits(fields[6])
+  let expectedRotate = parseU32Bits(fields[7])
+  let expectedScale = parseU32Bits(fields[8])
+  let expectedHot = parseIntField(fields[9])
+  let expectedDragging = parseIntField(fields[10]) != 0
+  assert delta.active == expectedActive,
+    &(label, " active=", delta.active, " expected=", expectedActive)
+  assert int32(ord(delta.part)) == int32(expectedPart),
+    &(label, " part=", int32(ord(delta.part)), " expected=", expectedPart)
+  assert closeEnough(expectedTx, delta.translate.x),
+    &(label, " translate.x mismatch")
+  assert closeEnough(expectedTy, delta.translate.y),
+    &(label, " translate.y mismatch")
+  assert closeEnough(expectedTz, delta.translate.z),
+    &(label, " translate.z mismatch")
+  assert closeEnough(expectedRotate, delta.rotate),
+    &(label, " rotate mismatch")
+  assert closeEnough(expectedScale, delta.scale),
+    &(label, " scale mismatch")
+  assert int32(ord(desc.hotAxis)) == int32(expectedHot),
+    &(label, " hotAxis=", int32(ord(desc.hotAxis)),
+      " expected=", expectedHot)
+  assert gizmoDragging() == expectedDragging,
+    &(label, " dragging=", gizmoDragging(),
+      " expected=", expectedDragging)
 
-proc comparePixels(label: string) =
-  let total = W * H * 4
-  var pixC = newSeq[uint8](total)
-  var pixN = newSeq[uint8](total)
-  let gotC = rendererRead(rendererC, addr pixC[0], cint(total))
-  let gotN = rendererRead(rendererN, addr pixN[0], cint(total))
-  assert gotC == cint(total)
-  assert gotN == cint(total)
-  var diffCount = 0
-  var maxDiff = 0
-  for i in 0 ..< total:
-    let a = int(pixC[i])
-    let b = int(pixN[i])
-    if a != b:
-      inc diffCount
-      let d = abs(a - b)
-      if d > maxDiff:
-        maxDiff = d
-  if diffCount != 0:
-    echo &(label, ": differing bytes=", diffCount, " max difference=", maxDiff)
-  assert diffCount == 0
-  # Both renders must contain actual gizmo pixels, not just the clear color.
+proc drawCompare(kind: GizmoKind; ndesc: GizmoDesc; label: string) =
+  clearDdRenderer(gRenderer, 18, 18, 22, 255)
+  beginFrame(0, W, H)
+  case kind
+  of Translate, Translate2D:
+    translate(ndesc)
+  of Rotate, Rotate2D:
+    rotate(ndesc)
+  of Scale:
+    scale(ndesc)
+  endFrame()
+  let pixels = readDdPixels(gRenderer)
+  assert pixels.len == W * H * 4
+  let fields = nextFields("draw", label)
+  assert fields.len == 3
+  let expectedHash = parseHexU64(fields[2])
+  let hash = pixelHash(pixels)
+  assert hash == expectedHash,
+    &(label, " pixel hash=", toHex(hash), " expected=", toHex(expectedHash))
   var nonBg = 0
-  for i in 0 ..< total:
+  for i in 0 ..< pixels.len:
     let channel = i mod 4
     let bg = if channel == 0 or channel == 1: 18'u8
       elif channel == 2: 22'u8
       else: 255'u8
-    if pixC[i] != bg:
+    if pixels[i] != bg:
       inc nonBg
-  assert nonBg > 0
+  assert nonBg > 0, &(label, " drew only background pixels")
 
-proc drawCompare(kind: GizmoKind; cdesc: CGizmoDesc; ndesc: GizmoDesc;
-    label: string) =
-  rendererClear(rendererC, 18, 18, 22, 255)
-  rendererClear(rendererN, 18, 18, 22, 255)
-  cBeginFrame(0, cint(W), cint(H))
-  beginFrame(0, W, H)
-  case kind
-  of Translate, Translate2D:
-    cGizmoTranslate(addr cdesc)
-    translate(ndesc)
-  of Rotate, Rotate2D:
-    cGizmoRotate(addr cdesc)
-    rotate(ndesc)
-  of Scale:
-    cGizmoScale(addr cdesc)
-    scale(ndesc)
-  cEndFrame()
-  endFrame()
-  comparePixels(label)
-
-proc step(kind: GizmoKind; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
-    inp: GizmoInput; doDraw: bool; label: string): GizmoDelta =
-  var cinp = toC(inp)
-  var cdelta = CGizmoDelta()
+proc step(kind: GizmoKind; ndesc: var GizmoDesc; inp: GizmoInput;
+    doDraw: bool; label: string): GizmoDelta =
   var ndelta = GizmoDelta()
   case kind
   of Translate:
-    cGizmoUpdateTranslate(addr cdesc, addr cinp, addr cdelta)
     ndelta = updateTranslate(ndesc, inp)
   of Translate2D:
-    cGizmoUpdateTranslate2D(addr cdesc, addr cinp, addr cdelta)
     ndelta = updateTranslate2D(ndesc, inp)
   of Rotate:
-    cGizmoUpdateRotate(addr cdesc, addr cinp, addr cdelta)
     ndelta = updateRotate(ndesc, inp)
   of Rotate2D:
-    cGizmoUpdateRotate2D(addr cdesc, addr cinp, addr cdelta)
     ndelta = updateRotate2D(ndesc, inp)
   of Scale:
-    cGizmoUpdateScale(addr cdesc, addr cinp, addr cdelta)
     ndelta = updateScale(ndesc, inp)
-  compareDelta(cdelta, ndelta)
-  assert cdesc.hot_axis == int32(ord(ndesc.hotAxis))
-  assert cGizmoIsDragging() == gizmoDragging()
+  checkStepGolden(label, ndesc, ndelta)
   if doDraw:
-    drawCompare(kind, cdesc, ndesc, label)
+    drawCompare(kind, ndesc, label)
   result = ndelta
 
 proc scriptPart(kind: GizmoKind; part: GizmoAxis; start, drag1, drag2,
-    drag3: ScreenPos; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
-    label: string) =
+    drag3: ScreenPos; ndesc: var GizmoDesc; label: string) =
   let target = int32(ord(part))
-  let hoverDelta = step(kind, cdesc, ndesc,
+  let hoverDelta = step(kind, ndesc,
     makeInput(start.x, start.y, false, false, false), true,
     &(label, " hover"))
   assert not hoverDelta.active
   assert hoverDelta.part == None
-  assert cdesc.hot_axis == target
   assert int32(ord(ndesc.hotAxis)) == target
-  let pressDelta = step(kind, cdesc, ndesc,
+  let pressDelta = step(kind, ndesc,
     makeInput(start.x, start.y, true, true, false), false, &(label, " press"))
   assert not pressDelta.active
   assert pressDelta.part == None
   assert pressDelta.scale == 1
-  assert cGizmoIsDragging()
   assert gizmoDragging()
-  let drag1Delta = step(kind, cdesc, ndesc,
+  let drag1Delta = step(kind, ndesc,
     makeInput(drag1.x, drag1.y, true, false, false), true, &(label, " drag1"))
   assert drag1Delta.active
   assert drag1Delta.part == part
-  assert cdesc.hot_axis == target
+  assert int32(ord(ndesc.hotAxis)) == target
   case kind
   of Translate, Translate2D:
     assert drag1Delta.translate.x != 0 or
@@ -278,34 +188,31 @@ proc scriptPart(kind: GizmoKind; part: GizmoAxis; start, drag1, drag2,
     assert drag1Delta.rotate != 0
   of Scale:
     assert drag1Delta.scale != 1
-  let drag2Delta = step(kind, cdesc, ndesc,
+  let drag2Delta = step(kind, ndesc,
     makeInput(drag2.x, drag2.y, true, false, false), false, &(label, " drag2"))
   assert drag2Delta.active
-  let drag3Delta = step(kind, cdesc, ndesc,
+  let drag3Delta = step(kind, ndesc,
     makeInput(drag3.x, drag3.y, true, false, false), true, &(label, " drag3"))
   assert drag3Delta.active
-  let releaseDelta = step(kind, cdesc, ndesc,
+  let releaseDelta = step(kind, ndesc,
     makeInput(drag3.x, drag3.y, false, false, true), true, &(label, " release"))
   assert not releaseDelta.active
   assert releaseDelta.part == None
   assert releaseDelta.scale == 1
-  assert cdesc.hot_axis == 0
-  assert not cGizmoIsDragging()
+  assert int32(ord(ndesc.hotAxis)) == 0
+  assert not gizmoDragging()
 
-proc scriptEmpty(kind: GizmoKind; cdesc: var CGizmoDesc;
-    ndesc: var GizmoDesc; label: string) =
+proc scriptEmpty(kind: GizmoKind; ndesc: var GizmoDesc; label: string) =
   let p = ScreenPos(x: 5, y: 5)
-  let hoverDelta = step(kind, cdesc, ndesc,
+  let hoverDelta = step(kind, ndesc,
     makeInput(p.x, p.y, false, false, false), true, &(label, " empty hover"))
   assert not hoverDelta.active
-  assert cdesc.hot_axis == 0
   assert int32(ord(ndesc.hotAxis)) == 0
-  assert not cGizmoIsDragging()
-  let pressDelta = step(kind, cdesc, ndesc,
+  assert not gizmoDragging()
+  let pressDelta = step(kind, ndesc,
     makeInput(p.x, p.y, true, true, false), false, &(label, " empty press"))
   assert not pressDelta.active
-  assert cdesc.hot_axis == 0
-  assert not cGizmoIsDragging()
+  assert int32(ord(ndesc.hotAxis)) == 0
   assert not gizmoDragging()
 
 proc testWorldScale(origin: Vec3; size: float32): float32 =
@@ -350,25 +257,19 @@ proc circlePoint(center: ScreenPos; radius, theta: float32): ScreenPos =
     x: center.x + radius * cos(theta),
     y: center.y - radius * sin(theta))
 
-proc main() =
+proc main() {.raises.} =
   assert SDL_Init(SDL_INIT_VIDEO)
-  rendererC = rendererNew(cint(W), cint(H))
-  rendererN = rendererNew(cint(W), cint(H))
-  assert rendererC != nil
-  assert rendererN != nil
+  gRenderer = newDdRenderer(W, H)
+  assert gRenderer.renderer != nil
+  loadGoldens()
 
   let cam = Camera(
     position: Vec3(x: 4, y: 3, z: 5),
     target: Vec3(x: 0, y: 0, z: 0),
     up: Vec3(x: 0, y: 1, z: 0),
     fovY: 60, nearZ: 0.1, farZ: 1000)
-  var cCam = toC(cam)
-  ctxC = cCreateContext(rendererHandle(rendererC))
-  ctxN = createContext(rendererHandle(rendererN))
-  assert ctxC != nil
-  assert ctxN != nil
-  cSetViewport(cint(W), cint(H))
-  cSetCamera(addr cCam)
+  let createdCtx = createContext(gRenderer.renderer)
+  assert createdCtx != nil
   viewportSize(W, H)
   cameraState(cam)
 
@@ -390,14 +291,13 @@ proc main() =
 
   # --- translate 3D: arrows, planes and centre pan ---
   block translate_3d:
-    var cdesc = toC(baseDesc)
     var ndesc = baseDesc
     let axes = [GizmoAxis.X, Y, Z]
     for axis in axes:
       let p = projectPoint(origin + axisOf(axis) * (s * 0.45))
       scriptPart(Translate, axis, p, offset(p, 14, -9),
         offset(p, 28, -17), offset(p, 43, -26),
-        cdesc, ndesc, &("translate ", axis))
+        ndesc, &("translate ", axis))
     let planePts = [
       origin + (axisOf(X) + axisOf(Y)) * (s * 0.32),
       origin + (axisOf(X) + axisOf(Z)) * (s * 0.32),
@@ -407,27 +307,25 @@ proc main() =
       let p = projectPoint(planePts[i])
       scriptPart(Translate, planeIds[i], p,
         offset(p, -15, 11), offset(p, -31, 22),
-        offset(p, -46, 34), cdesc, ndesc,
+        offset(p, -46, 34), ndesc,
         &("translate plane ", planeIds[i]))
     scriptPart(Translate, All, center,
       offset(center, 17, -12),
       offset(center, 35, -25),
-      offset(center, 52, -38), cdesc, ndesc, "translate all")
-    scriptEmpty(Translate, cdesc, ndesc, "translate")
+      offset(center, 52, -38), ndesc, "translate all")
+    scriptEmpty(Translate, ndesc, "translate")
 
   # --- translate 2D: centre handle ---
   block translate_2d:
-    var cdesc = toC(baseDesc)
     var ndesc = baseDesc
     scriptPart(Translate2D, Xy, center,
       offset(center, 18, -13),
       offset(center, 37, -27),
-      offset(center, 55, -40), cdesc, ndesc, "translate2d")
-    scriptEmpty(Translate2D, cdesc, ndesc, "translate2d")
+      offset(center, 55, -40), ndesc, "translate2d")
+    scriptEmpty(Translate2D, ndesc, "translate2d")
 
   # --- rotate 3D: axis rings and outer view ring ---
   block rotate_3d:
-    var cdesc = toC(baseDesc)
     var ndesc = baseDesc
     let camNow = ctx.cam
     let camVec = camNow.position - origin
@@ -439,7 +337,7 @@ proc main() =
       let p = projectPoint(ringPt)
       scriptPart(Rotate, axis, p, offset(p, 13, -10),
         offset(p, 27, -21), offset(p, 41, -32),
-        cdesc, ndesc, &("rotate ", axis))
+        ndesc, &("rotate ", axis))
 
     let viewN = normalize(origin - camNow.position)
     let ref2 = if abs(viewN.x) < 0.9:
@@ -455,12 +353,11 @@ proc main() =
       circlePoint(center, radius, 0.35),
       circlePoint(center, radius, 0.80),
       circlePoint(center, radius, 1.25),
-      cdesc, ndesc, "rotate view")
-    scriptEmpty(Rotate, cdesc, ndesc, "rotate")
+      ndesc, "rotate view")
+    scriptEmpty(Rotate, ndesc, "rotate")
 
   # --- rotate 2D: outer view ring ---
   block rotate_2d:
-    var cdesc = toC(baseDesc)
     var ndesc = baseDesc
     let radius = ScreenSize * 0.54
     scriptPart(Rotate2D, View,
@@ -468,34 +365,32 @@ proc main() =
       circlePoint(center, radius, 0.4),
       circlePoint(center, radius, 0.9),
       circlePoint(center, radius, 1.4),
-      cdesc, ndesc, "rotate2d")
-    scriptEmpty(Rotate2D, cdesc, ndesc, "rotate2d")
+      ndesc, "rotate2d")
+    scriptEmpty(Rotate2D, ndesc, "rotate2d")
 
   # --- scale 3D: shafts and uniform centre ---
   block scale_3d:
-    var cdesc = toC(baseDesc)
     var ndesc = baseDesc
     let axes = [GizmoAxis.X, Y, Z]
     for axis in axes:
       let p = projectPoint(origin + axisOf(axis) * (s * 0.45))
       scriptPart(Scale, axis, p, offset(p, 15, -11),
         offset(p, 31, -23), offset(p, 47, -35),
-        cdesc, ndesc, &("scale ", axis))
+        ndesc, &("scale ", axis))
     scriptPart(Scale, All, center,
       offset(center, 0, -14),
       offset(center, 0, -29),
-      offset(center, 0, -44), cdesc, ndesc, "scale all")
-    scriptEmpty(Scale, cdesc, ndesc, "scale")
+      offset(center, 0, -44), ndesc, "scale all")
+    scriptEmpty(Scale, ndesc, "scale")
 
-  cDestroyContext(ctxC)
-  ctxC = nil
-  destroyContext(ctxN)
-  ctxN = nil
-  rendererFree(rendererC)
-  rendererFree(rendererN)
-  rendererC = nil
-  rendererN = nil
+  destroyContext(createdCtx)
+  assert expectedIndex == expectedLines.len,
+    &("unused golden entries: ", expectedLines.len - expectedIndex)
+  freeDdRenderer(gRenderer)
   SDL_Quit()
   echo "ok"
 
-main()
+try:
+  main()
+except:
+  quit "FAILURE: tddgizmo"

@@ -1,5 +1,5 @@
 import std/[assertions, colors, dirs, os, strutils, syncio, times]
-import kit/ffi/[sdl_core, sdl_video, vendor]
+import kit/ffi/[sdl_core, sdl_video]
 import kit/[kitapi, render, types, window]
 
 try:
@@ -101,7 +101,7 @@ block window_setters_and_queries:
   # missing files are ignored, valid ones load
   let missingIcon = path("missing-icon.png")
   windowIcon(missingIcon)
-  let fixture = path(KitDir) / path("demos/art/tray.png")
+  let fixture = path("tests/data/tray.png")
   windowIcon(fixture)
 
 block frame_loop:

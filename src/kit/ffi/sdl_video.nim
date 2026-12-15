@@ -26,8 +26,8 @@ type
 
 # GAP: the hit-test callback's `const SDL_Point *` parameter uses
 # SDL_ConstPoint rather than ptr SDL_Point, because Nimony emits a non-const
-# pointer in function-pointer parameter types; see
-# docs/bugs/const-pointer-callback-param.md.
+# pointer in function-pointer parameter types;
+# https://github.com/planetis-m/nimony-bugs-llms/issues/932
   SDL_ConstPoint* {.importc: "const SDL_Point*", header: SdlHeader.} = ptr object
   SDL_HitTest* = proc (win: ptr SDL_Window; area: SDL_ConstPoint;
     data: nil pointer): SDL_HitTestResult {.cdecl.}

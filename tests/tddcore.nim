@@ -1,545 +1,234 @@
-## Differential test for ddcore and the dd re-export against KIT's C
-## implementation in kits/kit.dd/dd3d.h.
+## Golden test for ddcore and the dd re-export.
 ##
-## Every scene is drawn with the C reference and with the Nim port on one
-## software renderer. Stats are compared field by field and rendered pixels
-## are compared byte for byte. Math helpers and point projection are compared
-## bit for bit.
+## Expected pixel hashes, stats, math values and glyph stroke counts were
+## recorded from the reference C implementation on 2026-12-15. Pixel hashes
+## depend on SDL's software renderer under the same driver settings as
+## tests/run.sh: SDL_VIDEO_DRIVER=dummy and SDL_AUDIO_DRIVER=dummy.
 
-import std/[assertions, colors, math, syncio]
+import std/[assertions, colors, math, strutils, syncio]
 import kit/sdl
-import kit/ffi/vendor
 import kit/[dd, ddcore]
+import dd_render
 
 {.feature: "assumeSync".}
-
-const
-  GlueHeader = KitDir & "/../kit-nimony/tests/c/tddcore_glue.h"
-
-{.passC: "-I" & KitDir & "/kits/kit.dd".}
-{.compile: "c/tddcore_glue.c".}
-{.passL: "-lm".}
 
 const
   W = 256
   H = 256
 
 type
-  TddRenderer {.importc: "TddcoreRenderer", header: GlueHeader,
-      incompleteStruct.} = object
-  CCtx {.importc: "dd_context", header: GlueHeader, incompleteStruct.} = object
-
-  CVec2 {.bycopy, importc: "dd_vec2", header: GlueHeader.} = object
-    x*, y*: float32
-  CVec3 {.bycopy, importc: "dd_vec3", header: GlueHeader.} = object
-    x*, y*, z*: float32
-  CVec4 {.bycopy, importc: "dd_vec4", header: GlueHeader.} = object
-    x*, y*, z*, w*: float32
-  CCamera {.bycopy, importc: "dd_camera_t", header: GlueHeader.} = object
-    position*, target*, up*: CVec3
-    fov_y*, near_z*, far_z*: float32
-  CDepthFade {.bycopy, importc: "dd_depthFade", header: GlueHeader.} = object
-    enabled*: bool
-    fade_near*, fade_far*: float32
-    min_alpha*: uint8
-  CStyle {.bycopy, importc: "dd_style", header: GlueHeader.} = object
-    thickness*: float32
-    stipple*: uint8
-    stipple_px*: uint8
-    stipple_speed*: float32
-  CRgba {.bycopy, importc: "dd_rgba", header: GlueHeader.} = object
-    r*, g*, b*, a*: uint8
-  CStats {.bycopy, importc: "dd_stats", header: GlueHeader.} = object
-    lines_submitted*, lines_drawn*, lines_clipped*, lines_culled*: cint
-    timed_lines_active*, labels_drawn*: cint
-
-# Renderer helpers from the C glue (also compiles dd3d.h for the C reference).
-proc rendererNew(width, height: cint): nil ptr TddRenderer
-  {.importc: "tddcore_renderer_new", header: GlueHeader, cdecl.}
-proc rendererFree(r: nil ptr TddRenderer)
-  {.importc: "tddcore_renderer_free", header: GlueHeader, cdecl.}
-proc rendererHandle(r: nil ptr TddRenderer): nil ptr SDL_Renderer
-  {.importc: "tddcore_renderer_handle", header: GlueHeader, cdecl.}
-proc rendererClear(r: nil ptr TddRenderer; cr, cg, cb, ca: uint8)
-  {.importc: "tddcore_renderer_clear", header: GlueHeader, cdecl.}
-proc rendererRead(r: nil ptr TddRenderer; pixels: ptr uint8; capacity: cint): cint
-  {.importc: "tddcore_renderer_read", header: GlueHeader, cdecl.}
-
-# C reference API (dd3d.h).
-proc cCreateContext(renderer: nil ptr SDL_Renderer): nil ptr CCtx
-  {.importc: "dd_createContext", header: GlueHeader, cdecl.}
-proc cDestroyContext(ctx: nil ptr CCtx)
-  {.importc: "dd_destroyContext", header: GlueHeader, cdecl.}
-proc cSetCamera(cam: ptr CCamera)
-  {.importc: "dd_setCamera", header: GlueHeader, cdecl.}
-proc cGetCamera(): ptr CCamera
-  {.importc: "dd_getCamera", header: GlueHeader, cdecl.}
-proc cSetViewport(w, h: cint)
-  {.importc: "dd_setViewport", header: GlueHeader, cdecl.}
-proc cGetViewport(w, h: ptr cint)
-  {.importc: "dd_getViewport", header: GlueHeader, cdecl.}
-proc cSetGroup(id: cint)
-  {.importc: "dd_setGroup", header: GlueHeader, cdecl.}
-proc cSetGroupVisible(id: cint; visible: bool)
-  {.importc: "dd_setGroupVisible", header: GlueHeader, cdecl.}
-proc cSetAllGroupsVisible(visible: bool)
-  {.importc: "dd_setAllGroupsVisible", header: GlueHeader, cdecl.}
-proc cSetDepthFade(settings: CDepthFade)
-  {.importc: "dd_setDepthFade", header: GlueHeader, cdecl.}
-proc cEnableDepthFade(enable: bool)
-  {.importc: "dd_enableDepthFade", header: GlueHeader, cdecl.}
-proc cSetStyle(style: CStyle)
-  {.importc: "dd_setStyle", header: GlueHeader, cdecl.}
-proc cResetStyle()
-  {.importc: "dd_resetStyle", header: GlueHeader, cdecl.}
-proc cBeginFrame(now: float64; width, height: cint)
-  {.importc: "dd_beginFrame", header: GlueHeader, cdecl.}
-proc cEndFrame()
-  {.importc: "dd_endFrame", header: GlueHeader, cdecl.}
-proc cColor(c: CRgba)
-  {.importc: "dd_color", header: GlueHeader, cdecl.}
-proc cPushColor(c: CRgba)
-  {.importc: "dd_pushColor", header: GlueHeader, cdecl.}
-proc cPopColors(num: cint)
-  {.importc: "dd_popColors", header: GlueHeader, cdecl.}
-proc cLine(a, b: CVec3)
-  {.importc: "dd_line", header: GlueHeader, cdecl.}
-proc cLineDashed(a, b: CVec3)
-  {.importc: "dd_lineDashed", header: GlueHeader, cdecl.}
-proc cPoint(p: CVec3; size: float32)
-  {.importc: "dd_point", header: GlueHeader, cdecl.}
-proc cAabb(mn, mx: CVec3)
-  {.importc: "dd_aabb", header: GlueHeader, cdecl.}
-proc cBox(center, half: CVec3)
-  {.importc: "dd_box", header: GlueHeader, cdecl.}
-proc cObb(center, axisX, axisY, axisZ: CVec3)
-  {.importc: "dd_obb", header: GlueHeader, cdecl.}
-proc cSphere(center: CVec3; radius: float32)
-  {.importc: "dd_sphere", header: GlueHeader, cdecl.}
-proc cSphereEx(center: CVec3; radius: float32; segments: cint)
-  {.importc: "dd_sphereEx", header: GlueHeader, cdecl.}
-proc cCapsule(base, tip: CVec3; radius: float32)
-  {.importc: "dd_capsule", header: GlueHeader, cdecl.}
-proc cCone(apex, baseCenter: CVec3; radius: float32; segments: cint)
-  {.importc: "dd_cone", header: GlueHeader, cdecl.}
-proc cCircle(center, normal: CVec3; radius: float32; segments: cint)
-  {.importc: "dd_circle", header: GlueHeader, cdecl.}
-proc cRay(origin, direction: CVec3; length: float32)
-  {.importc: "dd_ray", header: GlueHeader, cdecl.}
-proc cTriangle(a, b, c: CVec3)
-  {.importc: "dd_triangle", header: GlueHeader, cdecl.}
-proc cNormal(pos, normal: CVec3)
-  {.importc: "dd_normal", header: GlueHeader, cdecl.}
-proc cAxes(origin, axisX, axisY, axisZ: CVec3; length: float32)
-  {.importc: "dd_axes", header: GlueHeader, cdecl.}
-proc cGrid(center: CVec3; cellSize: float32; cells: cint;
-    majorColor, minorColor: CRgba; subdivisions: cint)
-  {.importc: "dd_grid", header: GlueHeader, cdecl.}
-proc cPrism(center: CVec3; radius, height: float32; normal: CVec3;
-    segments: cint)
-  {.importc: "dd_prism", header: GlueHeader, cdecl.}
-proc cAabbCorners(mn, mx: CVec3)
-  {.importc: "dd_aabbCorners", header: GlueHeader, cdecl.}
-proc cCamera(position, forward, up: CVec3)
-  {.importc: "dd_camera", header: GlueHeader, cdecl.}
-proc cPosition(pos: CVec3; radius: float32)
-  {.importc: "dd_position", header: GlueHeader, cdecl.}
-proc cPositionDir(pos, dir: CVec3; radius: float32)
-  {.importc: "dd_positionDir", header: GlueHeader, cdecl.}
-proc cBoid(position, dir: CVec3)
-  {.importc: "dd_boid", header: GlueHeader, cdecl.}
-proc cDiamond(center, up: CVec3; size: float32)
-  {.importc: "dd_diamond", header: GlueHeader, cdecl.}
-proc cLineTimed(a, b: CVec3; lifetimeSeconds: float32)
-  {.importc: "dd_lineTimed", header: GlueHeader, cdecl.}
-proc cPointTimed(p: CVec3; size, lifetimeSeconds: float32)
-  {.importc: "dd_pointTimed", header: GlueHeader, cdecl.}
-proc cSphereTimed(center: CVec3; radius, lifetimeSeconds: float32)
-  {.importc: "dd_sphereTimed", header: GlueHeader, cdecl.}
-proc cBoxTimed(center, half: CVec3; lifetimeSeconds: float32)
-  {.importc: "dd_boxTimed", header: GlueHeader, cdecl.}
-proc cRayTimed(origin, dir: CVec3; length, lifetimeSeconds: float32)
-  {.importc: "dd_rayTimed", header: GlueHeader, cdecl.}
-proc cClearTimed()
-  {.importc: "dd_clearTimed", header: GlueHeader, cdecl.}
-proc cGetStats(): ptr CStats
-  {.importc: "dd_getStats", header: GlueHeader, cdecl.}
-
-# Variadic text wrappers and static inline math helpers.
-proc cLabel(pos: CVec3; text: cstring)
-  {.importc: "ddc_label", header: GlueHeader, cdecl.}
-proc cLabelTimed(pos: CVec3; lifetimeSeconds: float32; text: cstring)
-  {.importc: "ddc_labelTimed", header: GlueHeader, cdecl.}
-proc cLabel3d(pos: CVec3; scale: float32; text: cstring)
-  {.importc: "ddc_label3d", header: GlueHeader, cdecl.}
-proc cLabel3dTimed(pos: CVec3; scale, lifetimeSeconds: float32; text: cstring)
-  {.importc: "ddc_label3dTimed", header: GlueHeader, cdecl.}
-proc cM4Identity(outMat: ptr float32)
-  {.importc: "ddc_m4_identity", header: GlueHeader, cdecl.}
-proc cM4MulVec4(m: ptr float32; v: CVec4; out4: ptr CVec4)
-  {.importc: "ddc_m4_mul_vec4", header: GlueHeader, cdecl.}
-proc cM4Mul(a, b: ptr float32; outMat: ptr float32)
-  {.importc: "ddc_m4_mul", header: GlueHeader, cdecl.}
-proc cM4Lookat(eye, target, up: CVec3; outMat: ptr float32)
-  {.importc: "ddc_m4_lookat", header: GlueHeader, cdecl.}
-proc cM4Perspective(fovYDeg, aspect, nearZ, farZ: float32; outMat: ptr float32)
-  {.importc: "ddc_m4_perspective", header: GlueHeader, cdecl.}
-proc cFrustum(inv: ptr float32)
-  {.importc: "ddc_frustum", header: GlueHeader, cdecl.}
-proc cProject(p: CVec3; out4: ptr CVec4)
-  {.importc: "ddc_project", header: GlueHeader, cdecl.}
-proc cNdcToScreen(nx, ny: float32; out2: ptr CVec2)
-  {.importc: "ddc_ndc_to_screen", header: GlueHeader, cdecl.}
-
-proc toC(v: Vec3): CVec3 =
-  result = CVec3(x: v.x, y: v.y, z: v.z)
-
-proc toC(c: Color): CRgba =
-  result = CRgba(r: c.r, g: c.g, b: c.b, a: c.a)
-
-proc matToFlat(m: Mat4): array[16, float32] =
-  var r = default(array[16, float32])
-  for c in 0 ..< 4:
-    for row in 0 ..< 4:
-      r[c * 4 + row] = m.m[c][row]
-  result = r
-
-proc flatToMat(a: array[16, float32]): Mat4 =
-  var r = Mat4(m: default(array[4, array[4, float32]]))
-  for c in 0 ..< 4:
-    for row in 0 ..< 4:
-      r.m[c][row] = a[c * 4 + row]
-  result = r
-
-proc toC(cam: Camera): CCamera =
-  result = CCamera(position: toC(cam.position), target: toC(cam.target),
-    up: toC(cam.up), fov_y: cam.fovY, near_z: cam.nearZ, far_z: cam.farZ)
-
-proc toC(d: DepthFade): CDepthFade =
-  result = CDepthFade(enabled: d.enabled, fade_near: d.fadeNear,
-    fade_far: d.fadeFar, min_alpha: d.minAlpha)
-
-proc toC(s: Style): CStyle =
-  result = CStyle(thickness: s.thickness, stipple: s.stipple,
-    stipple_px: s.stipplePx, stipple_speed: s.stippleSpeed)
-
-type
   Backend {.pure.} = enum
-    C
     Nim
     Debug
   SceneProc = proc(b: Backend; now: float64) {.nimcall.}
 
 var
-  gRenderer: nil ptr TddRenderer = nil
-  gCCtx: nil ptr CCtx = nil
+  gRenderer: DdRenderer = DdRenderer()
   gNCtx: nil ptr Context = nil
-  gLastCStats = Stats()
-
-proc cStatsNow(): Stats =
-  let p = cGetStats()
-  assert p != nil
-  result = Stats(
-    linesSubmitted: int(p.lines_submitted),
-    linesDrawn: int(p.lines_drawn),
-    linesClipped: int(p.lines_clipped),
-    linesCulled: int(p.lines_culled),
-    timedLinesActive: int(p.timed_lines_active),
-    labelsDrawn: int(p.labels_drawn))
+  gLastStats = Stats()
 
 # -----------------------------------------------------------------------------
 # Backend-dispatching helpers
 
 proc bSetCamera(b: Backend; cam: Camera) =
   case b
-  of C:
-    var c = toC(cam)
-    cSetCamera(addr c)
-  else:
-    cameraState(cam)
+  of Nim, Debug: cameraState(cam)
 
 proc bSetViewport(b: Backend; w, h: int) =
   case b
-  of C: cSetViewport(cint(w), cint(h))
-  else: viewportSize(w, h)
+  of Nim, Debug: viewportSize(w, h)
 
 proc bSetGroup(b: Backend; id: GroupId) =
   case b
-  of C: cSetGroup(cint(id))
-  else: selectGroup(id)
+  of Nim, Debug: selectGroup(id)
 
 proc bSetGroupVisible(b: Backend; id: GroupId; visible: bool) =
   case b
-  of C: cSetGroupVisible(cint(id), visible)
-  else: groupVisible(id, visible)
+  of Nim, Debug: groupVisible(id, visible)
 
 proc bSetAllGroupsVisible(b: Backend; visible: bool) =
   case b
-  of C: cSetAllGroupsVisible(visible)
-  else: groupsVisible(visible)
+  of Nim, Debug: groupsVisible(visible)
 
 proc bSetDepthFade(b: Backend; settings: DepthFade) =
   case b
-  of C: cSetDepthFade(toC(settings))
-  else: depthFade(settings)
+  of Nim, Debug: depthFade(settings)
 
 proc bEnableDepthFade(b: Backend; enable: bool) =
   case b
-  of C: cEnableDepthFade(enable)
-  else: enableDepthFade(enable)
+  of Nim, Debug: enableDepthFade(enable)
 
 proc bSetStyle(b: Backend; style: Style) =
   case b
-  of C: cSetStyle(toC(style))
-  else: lineStyle(style)
+  of Nim, Debug: lineStyle(style)
 
 proc bResetStyle(b: Backend) =
   case b
-  of C: cResetStyle()
-  else: resetStyle()
+  of Nim, Debug: resetStyle()
 
 proc bBeginFrame(b: Backend; now: float64; width, height: int) =
   case b
-  of C: cBeginFrame(now, cint(width), cint(height))
-  else: beginFrame(now, width, height)
+  of Nim, Debug: beginFrame(now, width, height)
 
 proc bEndFrame(b: Backend) =
   case b
-  of C: cEndFrame()
-  else: endFrame()
+  of Nim, Debug: endFrame()
 
 proc bColor(b: Backend; c: Color) =
   case b
-  of C: cColor(toC(c))
-  else: color(c)
+  of Nim, Debug: color(c)
 
 proc bPushColor(b: Backend; c: Color) =
   case b
-  of C: cPushColor(toC(c))
-  else: pushColor(c)
+  of Nim, Debug: pushColor(c)
 
 proc bPopColors(b: Backend; num: int) =
   case b
-  of C: cPopColors(cint(num))
-  else: popColors(num)
+  of Nim, Debug: popColors(num)
 
 proc bClearTimed(b: Backend) =
   case b
-  of C: cClearTimed()
-  else: clearTimed()
+  of Nim, Debug: clearTimed()
 
 proc bLine(b: Backend; a, c: Vec3) =
   case b
-  of C: cLine(toC(a), toC(c))
-  of Nim: line(a, c)
-  of Debug: line(a, c)
+  of Nim, Debug: line(a, c)
 
 proc bLineDashed(b: Backend; a, c: Vec3) =
   case b
-  of C: cLineDashed(toC(a), toC(c))
-  of Nim: lineDashed(a, c)
-  of Debug: lineDashed(a, c)
+  of Nim, Debug: lineDashed(a, c)
 
 proc bPoint(b: Backend; p: Vec3; size: float32) =
   case b
-  of C: cPoint(toC(p), size)
-  of Nim: point(p, size)
-  of Debug: point(p, size)
+  of Nim, Debug: point(p, size)
 
 proc bAabb(b: Backend; mn, mx: Vec3) =
   case b
-  of C: cAabb(toC(mn), toC(mx))
-  of Nim: aabb(mn, mx)
-  of Debug: aabb(mn, mx)
+  of Nim, Debug: aabb(mn, mx)
 
 proc bAabbCorners(b: Backend; mn, mx: Vec3) =
   case b
-  of C: cAabbCorners(toC(mn), toC(mx))
-  of Nim: aabbCorners(mn, mx)
-  of Debug: aabbCorners(mn, mx)
+  of Nim, Debug: aabbCorners(mn, mx)
 
 proc bBox(b: Backend; center, half: Vec3) =
   case b
-  of C: cBox(toC(center), toC(half))
-  of Nim: box(center, half)
-  of Debug: box(center, half)
+  of Nim, Debug: box(center, half)
 
 proc bObb(b: Backend; center, axisX, axisY, axisZ: Vec3) =
   case b
-  of C: cObb(toC(center), toC(axisX), toC(axisY), toC(axisZ))
-  of Nim: obb(center, axisX, axisY, axisZ)
-  of Debug: obb(center, axisX, axisY, axisZ)
+  of Nim, Debug: obb(center, axisX, axisY, axisZ)
 
 proc bSphere(b: Backend; center: Vec3; radius: float32) =
   case b
-  of C: cSphere(toC(center), radius)
-  of Nim: sphere(center, radius)
-  of Debug: sphere(center, radius)
+  of Nim, Debug: sphere(center, radius)
 
 proc bSphereEx(b: Backend; center: Vec3; radius: float32; segments: int) =
   case b
-  of C: cSphereEx(toC(center), radius, cint(segments))
-  of Nim: sphereEx(center, radius, segments)
-  of Debug: sphereEx(center, radius, segments)
+  of Nim, Debug: sphereEx(center, radius, segments)
 
 proc bCapsule(b: Backend; base, tip: Vec3; radius: float32) =
   case b
-  of C: cCapsule(toC(base), toC(tip), radius)
-  of Nim: capsule(base, tip, radius)
-  of Debug: capsule(base, tip, radius)
+  of Nim, Debug: capsule(base, tip, radius)
 
 proc bCone(b: Backend; apex, baseCenter: Vec3; radius: float32;
     segments: int) =
   case b
-  of C: cCone(toC(apex), toC(baseCenter), radius, cint(segments))
-  of Nim: cone(apex, baseCenter, radius, segments)
-  of Debug: cone(apex, baseCenter, radius, segments)
+  of Nim, Debug: cone(apex, baseCenter, radius, segments)
 
 proc bCircle(b: Backend; center, normal: Vec3; radius: float32;
     segments: int) =
   case b
-  of C: cCircle(toC(center), toC(normal), radius, cint(segments))
-  of Nim: circle(center, normal, radius, segments)
-  of Debug: circle(center, normal, radius, segments)
+  of Nim, Debug: circle(center, normal, radius, segments)
 
 proc bRay(b: Backend; origin, direction: Vec3; length: float32) =
   case b
-  of C: cRay(toC(origin), toC(direction), length)
-  of Nim: ray(origin, direction, length)
-  of Debug: ray(origin, direction, length)
+  of Nim, Debug: ray(origin, direction, length)
 
 proc bFrustum(b: Backend; invViewProj: Mat4) =
   case b
-  of C:
-    var flat = matToFlat(invViewProj)
-    cFrustum(addr flat[0])
-  of Nim: frustum(invViewProj)
-  of Debug: frustum(invViewProj)
+  of Nim, Debug: frustum(invViewProj)
 
 proc bTriangle(b: Backend; a, c, d: Vec3) =
   case b
-  of C: cTriangle(toC(a), toC(c), toC(d))
-  of Nim: triangle(a, c, d)
-  of Debug: triangle(a, c, d)
+  of Nim, Debug: triangle(a, c, d)
 
 proc bNormal(b: Backend; pos, dir: Vec3) =
   case b
-  of C: cNormal(toC(pos), toC(dir))
-  of Nim: normal(pos, dir)
-  of Debug: normal(pos, dir)
+  of Nim, Debug: normal(pos, dir)
 
 proc bAxes(b: Backend; origin, axisX, axisY, axisZ: Vec3; length: float32) =
   case b
-  of C: cAxes(toC(origin), toC(axisX), toC(axisY), toC(axisZ), length)
-  of Nim: axes(origin, axisX, axisY, axisZ, length)
-  of Debug: axes(origin, axisX, axisY, axisZ, length)
+  of Nim, Debug: axes(origin, axisX, axisY, axisZ, length)
 
 proc bGrid(b: Backend; center: Vec3; cellSize: float32; cells: int;
     majorColor, minorColor: Color; subdivisions: int) =
   case b
-  of C: cGrid(toC(center), cellSize, cint(cells), toC(majorColor),
-      toC(minorColor), cint(subdivisions))
-  of Nim: grid(center, cellSize, cells, majorColor, minorColor,
-      subdivisions)
-  of Debug: grid(center, cellSize, cells, majorColor, minorColor,
+  of Nim, Debug: grid(center, cellSize, cells, majorColor, minorColor,
       subdivisions)
 
 proc bPrism(b: Backend; center: Vec3; radius, height: float32;
     normal: Vec3; segments: int) =
   case b
-  of C: cPrism(toC(center), radius, height, toC(normal), cint(segments))
-  of Nim: prism(center, radius, height, normal, segments)
-  of Debug: prism(center, radius, height, normal, segments)
+  of Nim, Debug: prism(center, radius, height, normal, segments)
 
 proc bCamera(b: Backend; position, forward, up: Vec3) =
   case b
-  of C: cCamera(toC(position), toC(forward), toC(up))
-  of Nim: camera(position, forward, up)
-  of Debug: camera(position, forward, up)
+  of Nim, Debug: camera(position, forward, up)
 
 proc bPosition(b: Backend; pos: Vec3; radius: float32) =
   case b
-  of C: cPosition(toC(pos), radius)
-  of Nim: position(pos, radius)
-  of Debug: position(pos, radius)
+  of Nim, Debug: position(pos, radius)
 
 proc bPositionDir(b: Backend; pos, dir: Vec3; radius: float32) =
   case b
-  of C: cPositionDir(toC(pos), toC(dir), radius)
-  of Nim: positionDir(pos, dir, radius)
-  of Debug: positionDir(pos, dir, radius)
+  of Nim, Debug: positionDir(pos, dir, radius)
 
 proc bBoid(b: Backend; pos, dir: Vec3) =
   case b
-  of C: cBoid(toC(pos), toC(dir))
-  of Nim: boid(pos, dir)
-  of Debug: boid(pos, dir)
+  of Nim, Debug: boid(pos, dir)
 
 proc bDiamond(b: Backend; center, up: Vec3; size: float32) =
   case b
-  of C: cDiamond(toC(center), toC(up), size)
-  of Nim: diamond(center, up, size)
-  of Debug: diamond(center, up, size)
+  of Nim, Debug: diamond(center, up, size)
 
 proc bLineTimed(b: Backend; a, c: Vec3; lifetimeSeconds: float32) =
   case b
-  of C: cLineTimed(toC(a), toC(c), lifetimeSeconds)
-  else: lineTimed(a, c, lifetimeSeconds)
+  of Nim, Debug: lineTimed(a, c, lifetimeSeconds)
 
 proc bPointTimed(b: Backend; p: Vec3; size, lifetimeSeconds: float32) =
   case b
-  of C: cPointTimed(toC(p), size, lifetimeSeconds)
-  else: pointTimed(p, size, lifetimeSeconds)
+  of Nim, Debug: pointTimed(p, size, lifetimeSeconds)
 
 proc bSphereTimed(b: Backend; center: Vec3; radius,
     lifetimeSeconds: float32) =
   case b
-  of C: cSphereTimed(toC(center), radius, lifetimeSeconds)
-  else: sphereTimed(center, radius, lifetimeSeconds)
+  of Nim, Debug: sphereTimed(center, radius, lifetimeSeconds)
 
 proc bBoxTimed(b: Backend; center, half: Vec3; lifetimeSeconds: float32) =
   case b
-  of C: cBoxTimed(toC(center), toC(half), lifetimeSeconds)
-  else: boxTimed(center, half, lifetimeSeconds)
+  of Nim, Debug: boxTimed(center, half, lifetimeSeconds)
 
 proc bRayTimed(b: Backend; origin, dir: Vec3; length,
     lifetimeSeconds: float32) =
   case b
-  of C: cRayTimed(toC(origin), toC(dir), length, lifetimeSeconds)
-  else: rayTimed(origin, dir, length, lifetimeSeconds)
+  of Nim, Debug: rayTimed(origin, dir, length, lifetimeSeconds)
 
 proc bLabel(b: Backend; pos: Vec3; s: string) =
   case b
-  of C:
-    var s = s
-    cLabel(toC(pos), toCString(s))
-  else:
-    label(pos, s)
+  of Nim, Debug: label(pos, s)
 
 proc bLabelTimed(b: Backend; pos: Vec3; lifetimeSeconds: float32; s: string) =
   case b
-  of C:
-    var s = s
-    cLabelTimed(toC(pos), lifetimeSeconds, toCString(s))
-  else:
-    labelTimed(pos, lifetimeSeconds, s)
+  of Nim, Debug: labelTimed(pos, lifetimeSeconds, s)
 
 proc bLabel3d(b: Backend; pos: Vec3; scale: float32; s: string) =
   case b
-  of C:
-    var s = s
-    cLabel3d(toC(pos), scale, toCString(s))
-  else:
-    label3d(pos, scale, s)
+  of Nim, Debug: label3d(pos, scale, s)
 
 proc bLabel3dTimed(b: Backend; pos: Vec3; scale, lifetimeSeconds: float32;
     s: string) =
   case b
-  of C:
-    var s = s
-    cLabel3dTimed(toC(pos), scale, lifetimeSeconds, toCString(s))
-  else:
-    label3dTimed(pos, scale, lifetimeSeconds, s)
+  of Nim, Debug: label3dTimed(pos, scale, lifetimeSeconds, s)
 
 # -----------------------------------------------------------------------------
 # Scenes
@@ -967,107 +656,181 @@ proc sceneCapTimedLabels(b: Backend; now: float64) =
     inc i
   bEndFrame(b)
 
+
 # -----------------------------------------------------------------------------
-# Frame runner and comparison
+# Frame runner and golden comparison
+
+type
+  SceneGolden = object
+    name: string
+    linesSubmitted: int
+    linesDrawn: int
+    linesClipped: int
+    linesCulled: int
+    timedLinesActive: int
+    labelsDrawn: int
+    hash: uint64
+
+const
+  SceneGoldens: array[22, SceneGolden] = [
+    SceneGolden(name: "primitives", linesSubmitted: 922, linesDrawn: 642, linesClipped: 0, linesCulled: 280, timedLinesActive: 0, labelsDrawn: 0, hash: 0x9ADC6610FB401487'u64),
+    SceneGolden(name: "dd", linesSubmitted: 922, linesDrawn: 642, linesClipped: 0, linesCulled: 280, timedLinesActive: 0, labelsDrawn: 0, hash: 0x9ADC6610FB401487'u64),
+    SceneGolden(name: "timed/draw", linesSubmitted: 1, linesDrawn: 155, linesClipped: 0, linesCulled: 0, timedLinesActive: 154, labelsDrawn: 2, hash: 0x607EDD2696B5365F'u64),
+    SceneGolden(name: "timed/mid", linesSubmitted: 1, linesDrawn: 154, linesClipped: 0, linesCulled: 0, timedLinesActive: 153, labelsDrawn: 1, hash: 0xFFAB3D3E4E3E7BB5'u64),
+    SceneGolden(name: "timed/expire", linesSubmitted: 0, linesDrawn: 0, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x53EB0CBE294A2325'u64),
+    SceneGolden(name: "timed/clear", linesSubmitted: 0, linesDrawn: 0, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x53EB0CBE294A2325'u64),
+    SceneGolden(name: "groups/a", linesSubmitted: 5, linesDrawn: 2, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x8155412C81B9B1A5'u64),
+    SceneGolden(name: "groups/all-off", linesSubmitted: 2, linesDrawn: 0, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x53EB0CBE294A2325'u64),
+    SceneGolden(name: "groups/restore", linesSubmitted: 3, linesDrawn: 2, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0xEBBFD14E15B20C00'u64),
+    SceneGolden(name: "depthFade/on", linesSubmitted: 98, linesDrawn: 98, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 2, hash: 0x9F1548E7842AE59D'u64),
+    SceneGolden(name: "depthFade/zero", linesSubmitted: 1, linesDrawn: 0, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x53EB0CBE294A2325'u64),
+    SceneGolden(name: "depthFade/off", linesSubmitted: 1, linesDrawn: 1, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x98EE09154EC872F2'u64),
+    SceneGolden(name: "style/0", linesSubmitted: 46, linesDrawn: 46, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x81FC7FD2A88B8D77'u64),
+    SceneGolden(name: "style/1", linesSubmitted: 46, linesDrawn: 46, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0xB10ED59D0B94E3BB'u64),
+    SceneGolden(name: "style/2", linesSubmitted: 46, linesDrawn: 46, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 0, hash: 0x822CA6278B78B18E'u64),
+    SceneGolden(name: "text", linesSubmitted: 1027, linesDrawn: 1108, linesClipped: 0, linesCulled: 0, timedLinesActive: 81, labelsDrawn: 3, hash: 0x76F8749A0782724A'u64),
+    SceneGolden(name: "boundaries", linesSubmitted: 36, linesDrawn: 35, linesClipped: 0, linesCulled: 1, timedLinesActive: 0, labelsDrawn: 5, hash: 0x4A479A2A3E5C5D85'u64),
+    SceneGolden(name: "clipping", linesSubmitted: 10, linesDrawn: 6, linesClipped: 0, linesCulled: 4, timedLinesActive: 0, labelsDrawn: 0, hash: 0x8CAE386ABDC086AA'u64),
+    SceneGolden(name: "capacity/lines", linesSubmitted: 65536, linesDrawn: 0, linesClipped: 0, linesCulled: 65536, timedLinesActive: 0, labelsDrawn: 0, hash: 0x53EB0CBE294A2325'u64),
+    SceneGolden(name: "capacity/timed", linesSubmitted: 0, linesDrawn: 0, linesClipped: 0, linesCulled: 16384, timedLinesActive: 16384, labelsDrawn: 0, hash: 0x53EB0CBE294A2325'u64),
+    SceneGolden(name: "capacity/labels", linesSubmitted: 0, linesDrawn: 0, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 1024, hash: 0xF8A5A1F0D1F65756'u64),
+    SceneGolden(name: "capacity/timed-labels", linesSubmitted: 0, linesDrawn: 0, linesClipped: 0, linesCulled: 0, timedLinesActive: 0, labelsDrawn: 512, hash: 0x7A155537B93418E5'u64)
+  ]
+
+  Mat4IdentityBits: array[16, uint32] = [
+    0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000
+  ]
+  LookAtBits: array[4, array[16, uint32]] = [
+    [0x3F3504F4, 0xBEB2416A'u32, 0x3F1D8E9E, 0x00000000, 0x00000000, 0x3F5ED1C4, 0x3EFC1764, 0x00000000, 0xBF3504F4'u32, 0xBEB2416A'u32, 0x3F1D8E9E, 0x00000000, 0x80000000'u32, 0x80000000'u32, 0xC101FC10'u32, 0x3F800000],
+    [0xBEE4F92E'u32, 0xBEDF7482'u32, 0x3F47DD45, 0x00000000, 0x00000000, 0x3F5F7483, 0x3EF9D496, 0x00000000, 0xBF64F92E'u32, 0x3E5F7482, 0xBEC7DD45'u32, 0x00000000, 0x80000000'u32, 0xB4C00000'u32, 0xC123F383'u32, 0x3F800000],
+    [0x3F800000, 0x00000000, 0x80000000'u32, 0x00000000, 0x80000000'u32, 0x3F800000, 0x80000000'u32, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x80000000'u32, 0x80000000'u32, 0xC0A00000'u32, 0x3F800000],
+    [0x3EF9FF08, 0x3F39412B, 0xBEF9BCCE'u32, 0x00000000, 0xBDCC1EFF'u32, 0x3F19FC82, 0x3F4AE967, 0x00000000, 0x3F5DF26B, 0xBEAD4314'u32, 0x3EBB4D9A, 0x00000000, 0xC004FA1E'u32, 0x3F6A9F00, 0xC072E8A4'u32, 0x3F800000]
+  ]
+  PerspectiveBits: array[4, array[16, uint32]] = [
+    [0x3FDDB3D8, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3FDDB3D8, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xBF80068D'u32, 0xBF800000'u32, 0x00000000, 0x00000000, 0xBE4CD20B'u32, 0x00000000],
+    [0x3FADE642, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x401A8279, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xBF88D3DD'u32, 0xBF800000'u32, 0x00000000, 0x00000000, 0xBF8469EE'u32, 0x00000000],
+    [0x40000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xBF8295FB'u32, 0xBF800000'u32, 0x00000000, 0x00000000, 0xC0014AFD'u32, 0x00000000],
+    [0x40332371, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x406ED9EC, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xBF800150'u32, 0xBF800000'u32, 0x00000000, 0x00000000, 0xBCA3D7E1'u32, 0x00000000]
+  ]
+  MulBits: array[16, uint32] = [
+    0xBEDF2E76'u32, 0xBF41848F'u32, 0xBF47E780'u32, 0xBF47DD45'u32, 0x00000000, 0x3FC18490, 0xBEF9E15F'u32, 0xBEF9D496'u32, 0xBF5F2E76'u32, 0x3EC1848F, 0x3EC7E780, 0x3EC7DD45, 0x00000000, 0xB52646E2'u32, 0x4120C89F, 0x4123F383
+  ]
+  MulVecBits: array[4, array[4, uint32]] = [
+    [0x00000000, 0xB52646E2'u32, 0x4120C89F, 0x4123F383],
+    [0x400B7D09, 0x3F912368, 0x40E3DCBA, 0x40EA374E],
+    [0xC08B7D0A'u32, 0x3FF1E5AE, 0x414004CB, 0x41432E16],
+    [0xC0A762D8'u32, 0x41050B22, 0x417905CE, 0x417C2C2E]
+  ]
+  ProjectBits: array[5, array[4, uint32]] = [
+    [0x00000000, 0x00000000, 0x40FD9EDE, 0x4101FC10],
+    [0x409CC472, 0x408713BC, 0x4102C000, 0x4105EC6E],
+    [0xC16B26AB'u32, 0xBE1A5FC0'u32, 0x40973020, 0x409D8EA0],
+    [0x3DFAD3C0, 0x3D76FF00, 0xBE0DC8C0'u32, 0x3D7C1800],
+    [0xBDFAD400'u32, 0xBD770000'u32, 0xBE85ED60'u32, 0xBD7C1700'u32]
+  ]
+  NdcBits: array[4, array[2, uint32]] = [
+    [0x43000000, 0x43000000],
+    [0x00000000, 0x43800000],
+    [0x43800000, 0x00000000],
+    [0x43200000, 0x43600000]
+  ]
+
+  GlyphStrokes: array[95, int] = [0, 5, 2, 4, 21, 26, 33, 6, 9, 9, 3, 2, 7, 1, 4, 1, 16, 3, 13, 14, 3, 16, 22, 2, 28, 22, 8, 11, 2, 2, 2, 17, 48, 3, 18, 17, 12, 4, 3, 19, 3, 1, 9, 3, 2, 4, 3, 20, 10, 21, 11, 19, 2, 9, 2, 4, 2, 3, 3, 4, 1, 4, 5, 1, 6, 14, 14, 13, 14, 16, 5, 19, 7, 5, 8, 3, 1, 13, 7, 16, 14, 14, 5, 16, 5, 7, 2, 4, 2, 6, 3, 34, 1, 34, 20]
 
 proc pairBegin() =
-  gCCtx = cCreateContext(rendererHandle(gRenderer))
-  gNCtx = createContext(rendererHandle(gRenderer))
-  assert gCCtx != nil
+  gNCtx = createContext(gRenderer.renderer)
   assert gNCtx != nil
-  cSetViewport(cint(W), cint(H))
   viewportSize(W, H)
 
 proc pairEnd() =
-  cDestroyContext(gCCtx)
-  gCCtx = nil
   destroyContext(gNCtx)
   gNCtx = nil
+
+proc goldenFor(name: string): SceneGolden =
+  result = SceneGoldens[0]
+  var found = false
+  for entry in SceneGoldens:
+    if entry.name == name:
+      result = entry
+      found = true
+      break
+  assert found, &("missing golden data for ", name)
 
 proc pairStep(scene: SceneProc; name: string; now: float64;
     nimBackend = Nim) =
   let total = W * H * 4
-  rendererClear(gRenderer, 0, 0, 0, 255)
-  scene(C, now)
-  let cStats = cStatsNow()
-  gLastCStats = cStats
-  var cpix = newSeq[uint8](total)
-  var gotC = rendererRead(gRenderer, addr cpix[0], cint(total))
-  assert gotC == cint(total)
-
-  rendererClear(gRenderer, 0, 0, 0, 255)
+  clearDdRenderer(gRenderer, 0, 0, 0, 255)
   scene(nimBackend, now)
-  let nStats = ctx.stats
-  var npix = newSeq[uint8](total)
-  let gotN = rendererRead(gRenderer, addr npix[0], cint(total))
-  assert gotN == cint(total)
-
-  assert cStats.linesSubmitted == nStats.linesSubmitted,
-    &(name, " lines_submitted C=", cStats.linesSubmitted,
-      " Nim=", nStats.linesSubmitted)
-  assert cStats.linesDrawn == nStats.linesDrawn,
-    &(name, " lines_drawn C=", cStats.linesDrawn,
-      " Nim=", nStats.linesDrawn)
-  assert cStats.linesClipped == nStats.linesClipped,
-    &(name, " lines_clipped C=", cStats.linesClipped,
-      " Nim=", nStats.linesClipped)
-  assert cStats.linesCulled == nStats.linesCulled,
-    &(name, " lines_culled C=", cStats.linesCulled,
-      " Nim=", nStats.linesCulled)
-  assert cStats.timedLinesActive == nStats.timedLinesActive,
-    &(name, " timed_lines_active C=", cStats.timedLinesActive,
-      " Nim=", nStats.timedLinesActive)
-  assert cStats.labelsDrawn == nStats.labelsDrawn,
-    &(name, " labels_drawn C=", cStats.labelsDrawn,
-      " Nim=", nStats.labelsDrawn)
-
-  var diffCount = 0
-  var maxDiff = 0
-  for i in 0 ..< total:
-    let a = int(cpix[i])
-    let b = int(npix[i])
-    if a != b:
-      inc diffCount
-      let d = abs(a - b)
-      if d > maxDiff:
-        maxDiff = d
-  if diffCount != 0:
-    echo &(name, ": differing bytes=", diffCount,
-      " max difference=", maxDiff)
-  assert diffCount == 0, &(name, " pixel mismatch")
-  if cStats.linesDrawn > 0 or cStats.labelsDrawn > 0:
+  let stats = ctx.stats
+  gLastStats = stats
+  let pixels = readDdPixels(gRenderer)
+  assert pixels.len == total
+  let hash = pixelHash(pixels)
+  let expected = goldenFor(name)
+  assert stats.linesSubmitted == expected.linesSubmitted,
+    &(name, " linesSubmitted=", stats.linesSubmitted,
+      " expected=", expected.linesSubmitted)
+  assert stats.linesDrawn == expected.linesDrawn,
+    &(name, " linesDrawn=", stats.linesDrawn,
+      " expected=", expected.linesDrawn)
+  assert stats.linesClipped == expected.linesClipped,
+    &(name, " linesClipped=", stats.linesClipped,
+      " expected=", expected.linesClipped)
+  assert stats.linesCulled == expected.linesCulled,
+    &(name, " linesCulled=", stats.linesCulled,
+      " expected=", expected.linesCulled)
+  assert stats.timedLinesActive == expected.timedLinesActive,
+    &(name, " timedLinesActive=", stats.timedLinesActive,
+      " expected=", expected.timedLinesActive)
+  assert stats.labelsDrawn == expected.labelsDrawn,
+    &(name, " labelsDrawn=", stats.labelsDrawn,
+      " expected=", expected.labelsDrawn)
+  assert hash == expected.hash,
+    &(name, " pixel hash=", toHex(hash), " expected=", toHex(expected.hash))
+  if stats.linesDrawn > 0 or stats.labelsDrawn > 0:
     var nonBlack = 0
-    for i in 0 ..< total:
-      if cpix[i] != 0:
+    for b in pixels:
+      if b != 0:
         inc nonBlack
     assert nonBlack > 0, &(name, " drew no pixels")
 
 # -----------------------------------------------------------------------------
 # Math bit checks
 
-proc sameBits(a, b: float32): bool =
-  result = cast[uint32](a) == cast[uint32](b)
-
 proc closeEnough(a, b: float32): bool =
   let diff = abs(a - b)
   let scale = if abs(a) > abs(b): abs(a) else: abs(b)
   result = diff <= 1e-5 * scale or diff <= 1e-6
 
-proc checkMat(name: string; c, n: Mat4) =
+proc checkMatBits(name: string; expected: array[16, uint32];
+    actual: Mat4) =
   for col in 0 ..< 4:
     for row in 0 ..< 4:
-      assert closeEnough(c.m[col][row], n.m[col][row]),
-        &(name, " m[", col, "][", row, "] C=", c.m[col][row],
-          " Nim=", n.m[col][row])
+      let index = col * 4 + row
+      let e = cast[float32](expected[index])
+      let a = actual.m[col][row]
+      assert closeEnough(e, a),
+        &(name, " m[", col, "][", row, "] expected bits=",
+          toHex(expected[index]), " actual bits=", toHex(cast[uint32](a)))
 
-proc checkVec4(name: string; c: Vec4; n: Vec4) =
-  assert closeEnough(c.x, n.x), &(name, " x C=", c.x, " Nim=", n.x)
-  assert closeEnough(c.y, n.y), &(name, " y C=", c.y, " Nim=", n.y)
-  assert closeEnough(c.z, n.z), &(name, " z C=", c.z, " Nim=", n.z)
-  assert closeEnough(c.w, n.w), &(name, " w C=", c.w, " Nim=", n.w)
-
-proc checkMatFlat(name: string; c: array[16, float32]; n: Mat4) =
-  checkMat(name, flatToMat(c), n)
+proc checkVecBits(name: string; expected: array[4, uint32];
+    actual: Vec4) =
+  let e = Vec4(x: cast[float32](expected[0]),
+    y: cast[float32](expected[1]),
+    z: cast[float32](expected[2]),
+    w: cast[float32](expected[3]))
+  assert closeEnough(e.x, actual.x),
+    &(name, " x expected bits=", toHex(expected[0]),
+      " actual bits=", toHex(cast[uint32](actual.x)))
+  assert closeEnough(e.y, actual.y),
+    &(name, " y expected bits=", toHex(expected[1]),
+      " actual bits=", toHex(cast[uint32](actual.y)))
+  assert closeEnough(e.z, actual.z),
+    &(name, " z expected bits=", toHex(expected[2]),
+      " actual bits=", toHex(cast[uint32](actual.z)))
+  assert closeEnough(e.w, actual.w),
+    &(name, " w expected bits=", toHex(expected[3]),
+      " actual bits=", toHex(cast[uint32](actual.w)))
 
 proc checkMath() =
   # w19: normalize divides by length; safeNormalize handles near-zero input
@@ -1081,12 +844,8 @@ proc checkMath() =
   assert closeEnough(sn.x, 0) and closeEnough(sn.y, 0.6) and
     closeEnough(sn.z, 0.8)
 
-  # identity
-  var cF = default(array[16, float32])
-  cM4Identity(addr cF[0])
-  checkMatFlat("Mat4Identity", cF, Mat4Identity)
+  checkMatBits("Mat4Identity", Mat4IdentityBits, Mat4Identity)
 
-  # lookat
   let eyes = [
     vec3(5, 4, 5),
     vec3(8, 5, -4),
@@ -1103,31 +862,21 @@ proc checkMath() =
     vec3(0, 1, 0),
     vec3(0.20000000298023224, 0.9797959, 0)]
   for i in 0 ..< eyes.len:
-    var cLook = default(array[16, float32])
-    cM4Lookat(toC(eyes[i]), toC(targets[i]), toC(ups[i]), addr cLook[0])
-    checkMatFlat(&("lookAt/", i), cLook,
+    checkMatBits(&("lookAt/", i), LookAtBits[i],
       lookAt(eyes[i], targets[i], ups[i]))
 
-  # perspective
   let fovs = [60'f32, 45, 90, 30]
   let aspects = [1'f32, 1.7770001, 0.5, 1.3333334]
   let nears = [0.1'f32, 0.5, 1, 0.01]
   let fars = [1000'f32, 15, 100, 500]
   for i in 0 ..< fovs.len:
-    var cP = default(array[16, float32])
-    cM4Perspective(fovs[i], aspects[i], nears[i], fars[i], addr cP[0])
-    checkMatFlat(&("perspective/", i), cP,
+    checkMatBits(&("perspective/", i), PerspectiveBits[i],
       perspective(fovs[i], aspects[i], nears[i], fars[i]))
 
-  # multiply and transform
   let la = lookAt(eyes[1], targets[1], ups[1])
   let pa = perspective(60, 1.7770001, 0.1, 1000)
-  let laF = matToFlat(la)
-  let paF = matToFlat(pa)
-  var cMul = default(array[16, float32])
-  cM4Mul(addr paF[0], addr laF[0], addr cMul[0])
   let nMul = pa * la
-  checkMatFlat("Mat4 * Mat4", cMul, nMul)
+  checkMatBits("Mat4 * Mat4", MulBits, nMul)
 
   let vecs = [
     Vec4(x: 0, y: 0, z: 0, w: 1),
@@ -1135,20 +884,13 @@ proc checkMath() =
     Vec4(x: 0, y: 0, z: 5, w: 1),
     Vec4(x: -4, y: 1.5, z: 8, w: 1)]
   for i in 0 ..< vecs.len:
-    let v = vecs[i]
-    var cv = CVec4(x: v.x, y: v.y, z: v.z, w: v.w)
-    var co = CVec4(x: 0, y: 0, z: 0, w: 0)
-    cM4MulVec4(addr cMul[0], cv, addr co)
-    let nv = flatToMat(cMul) * v
-    checkVec4(&("Mat4 * Vec4/", i), Vec4(x: co.x, y: co.y, z: co.z, w: co.w),
-      nv)
+    let nv = nMul * vecs[i]
+    checkVecBits(&("Mat4 * Vec4/", i), MulVecBits[i], nv)
 
 proc checkProjection(now: float64) =
   pairBegin()
-  setupCommon(C)
   setupCommon(Nim)
-  bBeginFrame(C, now, W, H)
-  bBeginFrame(Nim, now, W, H)
+  beginFrame(now, W, H)
   let points = [
     vec3(0, 0, 0),
     vec3(1, 2, -3),
@@ -1156,29 +898,25 @@ proc checkProjection(now: float64) =
     vec3(5, 4, 4.9),
     vec3(5, 4, 5.1)]
   for i in 0 ..< points.len:
-    var co = CVec4(x: 0, y: 0, z: 0, w: 0)
-    cProject(toC(points[i]), addr co)
     let nv = projectPoint(points[i])
-    checkVec4(&("project/", i), Vec4(x: co.x, y: co.y, z: co.z, w: co.w), nv)
+    checkVecBits(&("project/", i), ProjectBits[i], nv)
   let ndc = [
     [0'f32, 0],
     [-1, -1],
     [1, 1],
     [0.25, -0.75]]
   for i in 0 ..< ndc.len:
-    var co = CVec2(x: 0, y: 0)
-    cNdcToScreen(ndc[i][0], ndc[i][1], addr co)
     let nv = ndcToScreen(ndc[i][0], ndc[i][1])
-    assert sameBits(co.x, nv.x), &("ndcToScreen/", i, " x")
-    assert sameBits(co.y, nv.y), &("ndcToScreen/", i, " y")
+    assert cast[uint32](nv.x) == NdcBits[i][0],
+      &("ndcToScreen/", i, " x expected bits=", toHex(NdcBits[i][0]),
+        " actual bits=", toHex(cast[uint32](nv.x)))
+    assert cast[uint32](nv.y) == NdcBits[i][1],
+      &("ndcToScreen/", i, " y expected bits=", toHex(NdcBits[i][1]),
+        " actual bits=", toHex(cast[uint32](nv.y)))
   pairEnd()
 
 proc checkViewport() =
-  var cw = 0'i32
-  var ch = 0'i32
-  cGetViewport(addr cw, addr ch)
   let vp = viewportSize()
-  assert int(cw) == vp.w and int(ch) == vp.h
   assert vp.w == W and vp.h == H
 
 proc checkTimedLabelFade() =
@@ -1342,34 +1080,31 @@ proc checkColorStackEnds() =
   pairEnd()
 
 proc checkGlyphStrokes() =
-  # The port walks each glyph's (x, y) pairs to the string's end; KIT counts
-  # them from the glyph's first char. Both must push the same strokes.
+  # Every glyph must push the number of strokes recorded for it.
   pairBegin()
   for c in 32 .. 126:
     let s = $char(c)
-    for b in [Backend.C, Backend.Nim]:
-      setupCommon(b)
-      bBeginFrame(b, 0, W, H)
-      bLabel3d(b, vec3(0, 0, 0), 0.01, s)
-      bEndFrame(b)
-    assert cStatsNow().linesSubmitted == ctx.stats.linesSubmitted,
-      &("glyph ", s, " C=", cStatsNow().linesSubmitted,
-        " Nim=", ctx.stats.linesSubmitted)
+    setupCommon(Nim)
+    beginFrame(0, W, H)
+    label3d(vec3(0, 0, 0), 0.01, s)
+    endFrame()
+    assert ctx.stats.linesSubmitted == GlyphStrokes[c - 32],
+      &("glyph ", s, " lines=", ctx.stats.linesSubmitted,
+        " expected=", GlyphStrokes[c - 32])
   pairEnd()
 
 proc main() =
   assert sizeof(Color) == 4
-  assert sizeof(CVec3) == 12
+  assert sizeof(Vec3) == 12
   assert sizeof(Mat4) == 64
 
   checkMath()
 
   assert SDL_Init(SDL_INIT_VIDEO)
-  gRenderer = rendererNew(cint(W), cint(H))
-  assert gRenderer != nil
+  gRenderer = newDdRenderer(W, H)
+  assert gRenderer.renderer != nil
 
-  # Primitives (C vs Nim core, then C vs the dd re-export; KIT's
-  # debugdraw service was deleted in w11).
+  # Primitives through the core module, then the dd re-export.
   pairBegin()
   pairStep(scenePrimitives, "primitives", 1)
   checkViewport()
@@ -1426,45 +1161,39 @@ proc main() =
 
   # Clipping and culling counters.
   pairBegin()
-  rendererClear(gRenderer, 0, 0, 0, 255)
-  sceneClipping(C, 60)
-  let clipStats = cStatsNow()
-  assert clipStats.linesCulled > 0
-  assert clipStats.linesDrawn > 0
-  pairEnd()
-  pairBegin()
   pairStep(sceneClipping, "clipping", 60)
+  assert gLastStats.linesCulled > 0
+  assert gLastStats.linesDrawn > 0
   pairEnd()
 
   # Capacities.
   pairBegin()
   pairStep(sceneCapLines, "capacity/lines", 65)
-  assert gLastCStats.linesSubmitted == DdLineCapacity
-  assert gLastCStats.linesCulled == DdLineCapacity
+  assert gLastStats.linesSubmitted == DdLineCapacity
+  assert gLastStats.linesCulled == DdLineCapacity
   pairEnd()
 
   pairBegin()
   pairStep(sceneCapTimed, "capacity/timed", 66)
-  assert gLastCStats.linesSubmitted == 0
-  assert gLastCStats.timedLinesActive == DdTimedCapacity
-  assert gLastCStats.linesCulled == DdTimedCapacity
+  assert gLastStats.linesSubmitted == 0
+  assert gLastStats.timedLinesActive == DdTimedCapacity
+  assert gLastStats.linesCulled == DdTimedCapacity
   pairEnd()
 
   pairBegin()
   pairStep(sceneCapLabels, "capacity/labels", 67)
-  assert gLastCStats.labelsDrawn == DdLabelCapacity
+  assert gLastStats.labelsDrawn == DdLabelCapacity
   pairEnd()
 
   pairBegin()
   pairStep(sceneCapTimedLabels, "capacity/timed-labels", 68)
-  assert gLastCStats.labelsDrawn == DdTLabelCapacity
+  assert gLastStats.labelsDrawn == DdTLabelCapacity
   pairEnd()
 
   # Point projection bit checks need an active context pair.
   checkProjection(70)
 
-  rendererFree(gRenderer)
-  gRenderer = nil
+  freeDdRenderer(gRenderer)
   SDL_Quit()
   echo "ok"
 

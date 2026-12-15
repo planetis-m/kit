@@ -170,7 +170,7 @@ var entrySelected = false
 var exitCode = 0
 
 proc dispatchEvent() =
-  # GAP: see docs/bugs/byvalue-param-aliases-global.md
+  # GAP: see https://github.com/planetis-m/nimony-bugs-llms/issues/930
   let e = event
   currentEntry(e)
 

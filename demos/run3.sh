@@ -1,28 +1,15 @@
 #!/bin/sh
-# Smoke runner for the Wave 3 KIT demo ports.
+# Smoke runner for the demos.
 # Usage: sh demos/run3.sh [name ...]
 #
 # Builds each selected demo in debug and release with nimony, runs the binary
-# from the KIT root with the dummy SDL video and audio drivers and a 3 second
+# from this repository root with the dummy SDL video and audio drivers and a 3 second
 # timeout, and reports pass when the demo exits 0 or is still running at the
 # timeout (exit 124).
 
 set -u
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 2
-
-if [ -n "${KIT_ROOT:-}" ]; then
-  kit=$KIT_ROOT
-elif [ -d "$root/../kit" ]; then
-  kit=$(CDPATH= cd -- "$root/../kit" && pwd) || exit 2
-else
-  kit=/home/ageralis/Projects/kit
-fi
-
-if [ ! -d "$kit" ]; then
-  echo "error: KIT root not found: $kit" >&2
-  exit 2
-fi
 
 all_demos="11_dd 11_bvh"
 
@@ -58,7 +45,7 @@ run_one() {
   binpath=$1
   name=$2
   shift 2
-  (cd "$kit" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
+  (cd "$root" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
     timeout 3 "$binpath" "$@")
 }
 

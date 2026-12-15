@@ -4,13 +4,14 @@
 ## file-static `GestureProcessEvent` that KIT's input pump calls.
 
 import kit/ffi/sdl_core
-import kit/ffi/vendor
 
-const SdlHeader = "<SDL3/SDL.h>"
+const
+  VendorDir = "${path}/../../../vendor"
+  SdlHeader = "<SDL3/SDL.h>"
 
-# -idirafter keeps the system SDL3 headers first; KIT's 3rd/ also carries a
-# vendored SDL3 copy and is only needed for headers the system lacks.
-{.compile("c/sdl_gesture.c", "-idirafter " & KitDir & "/3rd").}
+# -idirafter keeps the system SDL3 headers first; vendor/3rd only carries
+# the KIT headers the glue needs.
+{.compile("c/sdl_gesture.c", "-idirafter " & VendorDir & "/3rd").}
 
 type
   SDL_IOStream* {.importc: "SDL_IOStream", header: SdlHeader,

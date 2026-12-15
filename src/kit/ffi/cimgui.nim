@@ -2,13 +2,15 @@
 ## Wave 2 demos, plus the SDL3 / SDLRenderer3 backend entry points. The C++
 ## implementation is compiled from the glue in `c/imgui_glue.cc`.
 
-import kit/ffi/[sdl_core, vendor]
+import kit/ffi/sdl_core
+
+const VendorDir = "${path}/../../../vendor"
 
 {.passL: "-lstdc++ -lm".}
-{.compile("c/imgui_glue.cc", "-idirafter " & KitDir & " -idirafter " & KitDir & "/3rd").}
-{.compile("c/imgui_notify.c", "-idirafter " & KitDir & " -idirafter " & KitDir & "/3rd").}
+{.compile("c/imgui_glue.cc", "-idirafter " & VendorDir & " -idirafter " & VendorDir & "/3rd").}
+{.compile("c/imgui_notify.c", "-idirafter " & VendorDir & " -idirafter " & VendorDir & "/3rd").}
 
-const CimguiHeader = "<" & KitDir & "/3rd/hey_imgui.h>"
+const CimguiHeader = VendorDir & "/3rd/hey_imgui.h"
 
 type
   ImVec2* {.bycopy, importc: "ImVec2_c", header: CimguiHeader.} = object

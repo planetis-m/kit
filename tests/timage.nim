@@ -1,12 +1,12 @@
 import std/[assertions, paths, syncio]
 from std/os import getAppDir
-import kit/ffi/[sdl_core, sdl_video, vendor]
+import kit/ffi/[sdl_core, sdl_video]
 import kit/[files, image, render, types]
 
 proc main() {.raises.} =
   # image.openImage prefixes paths with installFolder(), so pass the fixture
   # path relative to the running executable's directory.
-  let fixture = path(KitDir) / path("demos/art/tray.png")
+  let fixture = absolutePath(path("tests/data/tray.png"))
   let rel = relativePath(fixture, installFolder())
 
   var img = openImage(rel)
@@ -106,7 +106,7 @@ proc main() {.raises.} =
     assert closed == Texture(0)
 
   block open_image_texture:
-    let fixture = path(KitDir) / path("demos/art/tray.png")
+    let fixture = absolutePath(path("tests/data/tray.png"))
     var rel = path("")
     try:
       rel = relativePath(fixture, path(getAppDir()))

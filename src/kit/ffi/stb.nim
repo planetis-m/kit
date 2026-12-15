@@ -4,10 +4,11 @@
 ## KIT's `kits.c`, so decoded buffers can be freed with `SDL_free`.
 
 import kit/ffi/sdl_core
-import kit/ffi/vendor
+
+const VendorDir = "${path}/../../../vendor"
 
 {.passL: "-lm".}
-{.compile("c/image_codecs.c", "-idirafter " & KitDir & "/3rd").}
+{.compile("c/image_codecs.c", "-idirafter " & VendorDir & "/3rd").}
 
 type
   twp_format* = cint

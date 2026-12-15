@@ -6,7 +6,7 @@ import kit
 
 let startMono = getMonoTime()
 
-var audioFile = path("demos/art/tada.wav")
+var audioFile = path("demos/art/Dreaming-of-Cyberpunk.ogg")
 
 proc demo(ev: Event) =
   discard ev
@@ -43,7 +43,7 @@ proc main() =
   let options = cliapp("""Audio demo
 Usage: 03_audio [options]
 Options:
-  --audio=FILE  Audio file to play (default demos/art/tada.wav)
+  --audio=FILE  Audio file to play (default demos/art/Dreaming-of-Cyberpunk.ogg)
 """)
   if options.audio.len > 0:
     audioFile = path(options.audio)

@@ -1,15 +1,15 @@
 import std/[assertions, paths, syncio]
-import kit/ffi/[sdl_core, ttf, vendor]
+import kit/ffi/[sdl_core, ttf]
 import kit/[font, types]
 
-let regular = path(KitDir) / path("demos/res/B612Regular.ttf")
-let boldItalic = path(KitDir) / path("demos/res/B612BoldItalic.ttf")
+let regular = path("tests/data/B612Regular.ttf")
+let boldItalic = path("tests/data/B612BoldItalic.ttf")
 
 assert TTF_Version() > 0
 
 let f = openFont([regular], 24)
 assert f != Font(0)
-assert $f == "1"
+assert uint32(f) == 1
 assert handle(f) != nil
 
 # size get/set

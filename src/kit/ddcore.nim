@@ -945,7 +945,7 @@ proc frustum*(invViewProj: Mat4) =
   for i in 0..<8:
     # GAP: ndc[i] keeps a runtime bounds check, because the prover skips
     # indexing inside object-constructor fields
-    # (docs/bugs/contracts-skip-object-constructor-fields.md).
+    # (https://github.com/planetis-m/nimony-bugs-llms/issues/944).
     let v = Vec4(x: ndc[i][0], y: ndc[i][1], z: ndc[i][2], w: ndc[i][3])
     let r = invViewProj * v
     let iw = if abs(r.w) > 1e-8: 1 / r.w else: 0

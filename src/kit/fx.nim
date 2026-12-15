@@ -44,7 +44,7 @@ proc readBytes(path: Path; data: var string): bool =
   result = false
   var f: File
   # GAP: std/syncio open takes a string path, because it has no Path
-  # overload yet; see docs/bugs/std-path-overloads.md.
+  # overload yet; see https://github.com/planetis-m/nimony-bugs-llms/issues/948.
   var fileName = $path
   if open(f, fileName, fmRead):
     try:
@@ -360,7 +360,8 @@ proc `enabled=`*(p: Pass; on: bool) =
     let was = state.passes[idx].enabled
     # GAP: this store keeps a runtime bounds check, because the prover loses
     # `idx < state.passCount` (a range-typed sibling field) at a store into an
-    # array element's field (docs/bugs/contracts-element-field-store.md).
+    # array element's field;
+    # https://github.com/planetis-m/nimony-bugs-llms/issues/945.
     state.passes[idx].enabled = on
     if was and not on:
       dec state.enabledCount
@@ -379,7 +380,7 @@ proc setUniform*(p: Pass; v: Vec4; slot = 0) =
   if idx >= 0 and idx < state.passCount and slot >= 0 and slot < MaxUniforms:
     state.passes[idx].u[slot] = v
     # GAP: checked at run time, as in `enabled=`
-    # (docs/bugs/contracts-element-field-store.md).
+    # (https://github.com/planetis-m/nimony-bugs-llms/issues/945).
     if slot >= state.passes[idx].ucount:
       state.passes[idx].ucount = slot + 1
 

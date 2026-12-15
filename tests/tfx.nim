@@ -1,5 +1,5 @@
 import std/[assertions, paths, strutils, syncio]
-import kit/ffi/[sdl_core, sdl_gpu, sdl_video, vendor]
+import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
 import kit/[fx, render, types]
 
 {.feature: "assumeSync".}
@@ -40,7 +40,7 @@ block closed_initial:
 
 assert openRender(64, 64, area = 0.5)
 SDL_SetLogOutputFunction(captureLog, nil)
-let passthrough = path(KitDir) / path("demos/art/fx/passthrough.frag.spv")
+let passthrough = path("tests/data/passthrough.frag.spv")
 let missingPath = path("nimcache/w2-fx/tmp/no_such_shader.spv")
 
 resetLog()

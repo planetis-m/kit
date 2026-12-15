@@ -48,7 +48,7 @@ proc videosFolder*(): Path =
 
 proc installFolder*(): Path =
   # GAP: std/os getAppDir returns a string path, because it has no Path
-  # result yet; see docs/bugs/std-path-overloads.md.
+  # result yet; see https://github.com/planetis-m/nimony-bugs-llms/issues/948.
   result = path(stdos.getAppDir())
 
 proc storageFolder*(company, appname: string): Path =

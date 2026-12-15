@@ -1,22 +1,24 @@
 ## Raw OpenAL (MojoAL) and audio decoder bindings. MojoAL and the four
-## decoders are compiled from the glue in `c/` against the KIT tree.
+## decoders are compiled from the glue in `c/` against the vendored headers
+## in `vendor/kits/kit.al`.
 
 import kit/ffi/sdl_core
-import kit/ffi/vendor
 
-{.passC: "-DAL_LIBTYPE_STATIC -DSTB_VORBIS_HEADER_ONLY -I" & KitDir & "/kits/kit.al".}
+const VendorDir = "${path}/../../../vendor"
+
+{.passC: "-DAL_LIBTYPE_STATIC -DSTB_VORBIS_HEADER_ONLY".}
 {.passL: "-lm".}
-{.compile("c/mojoal.c", "-I" & KitDir & "/kits/kit.al").}
-{.compile("c/decoders.c", "-I" & KitDir & "/kits/kit.al").}
+{.compile("c/mojoal.c", "-I" & VendorDir & "/kits/kit.al").}
+{.compile("c/decoders.c", "-I" & VendorDir & "/kits/kit.al").}
 
 const
   SdlHeader = "<SDL3/SDL.h>"
-  AlHeader = "<AL/al.h>"
-  AlcHeader = "<AL/alc.h>"
-  DrWavHeader = "<3rd_dr_wav.h>"
-  DrMp3Header = "<3rd_dr_mp3.h>"
-  DrFlacHeader = "<3rd_dr_flac.h>"
-  StbVorbisHeader = "<3rd_stb_vorbis.c>"
+  AlHeader = VendorDir & "/kits/kit.al/AL/al.h"
+  AlcHeader = VendorDir & "/kits/kit.al/AL/alc.h"
+  DrWavHeader = VendorDir & "/kits/kit.al/3rd_dr_wav.h"
+  DrMp3Header = VendorDir & "/kits/kit.al/3rd_dr_mp3.h"
+  DrFlacHeader = VendorDir & "/kits/kit.al/3rd_dr_flac.h"
+  StbVorbisHeader = VendorDir & "/kits/kit.al/3rd_stb_vorbis.c"
 
 proc SDL_malloc*(size: csize_t): nil pointer
   {.importc, header: SdlHeader, cdecl.}
