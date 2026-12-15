@@ -398,6 +398,7 @@ drops differential cases whose names changed, with a comment.
 | `kit.timingDt/setTimingDt`, `timingFps/setTimingFps`, `timingFrequency/setTimingFrequency` | not public: plain variables `dt`, `fps`, `frequency` in `src/kit/private/timing.nim`, written by `kit.loop` and `render.vsync`; programs read `render.delta()`/`render.fps()` |
 | `random.boolean/integer/floating/range` | `random.seed(n)`, `rand(max: int): int`, `rand(max: float64): float64`, `rand(x: Slice[float64]): float64`, `coin(): bool` |
 | `endian.swap16/swap32/swap64/swapf` | overloaded `endian.swapBytes(x)` for `uint16`, `uint32`, `uint64`, `float32`; `big()`/`little()` stay (Nimony has no `cpuEndian`) |
+| `thread.create/join/name/self`, `ThreadFn` | `std/rawthreads` (`RawThread`, `create`, `join`, `getThreadId`), re-exported by `kit/thread`; names and exit codes not ported, `yieldCpu` → `cpuRelax` |
 | `thread.cores` | `std/cpuinfo` `countProcessors`; `thread.cores` deleted (`yieldCpu` stays: `yield` is a keyword) |
 | `asserts` (`enabled`, `debug`, `release`, `breakpoint`) | deleted: `defined(release)`, `std/assertions` |
 | `types.uint24`, `uint53` | deleted |
@@ -522,11 +523,12 @@ proc rand(x: Slice[float64]): float64
 # count deleted in w11: use std/strutils.count)
 proc match(s, pattern: string; ignoreCase = false): bool
 proc fnv1a(s: string): uint64           # kit.hash.h fnv1a, same values
-# thread  (cores: use std/cpuinfo countProcessors)
-type ThreadFn = proc (userdata: pointer): cint {.cdecl.}
-proc yieldCpu();  proc primary(): bool;  proc self(): uint64
-proc create(name: string; fn: ThreadFn; userdata: pointer): uint64
-proc name(tid: uint64): string;  proc join(tid: uint64): int
+# thread  (std/rawthreads; cores: std/cpuinfo countProcessors;
+#          yield: std/atomics cpuRelax)
+export RawThread, create, join, getThreadId   # from std/rawthreads
+proc primary(): bool                          # SDL_IsMainThread
+# KIT's thread names and int exit codes are not ported: results go
+# through the thread's arg pointer.
 # timer  (fn runs on SDL's timer thread, as in KIT)
 proc once(intervalSs: float64; fn: proc () {.nimcall.})
 proc every(intervalSs: float64; fn: proc () {.nimcall.})

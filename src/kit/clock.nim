@@ -2,9 +2,8 @@
 
 {.feature: "assumeSync".}
 
-import std/[monotimes, times]
+import std/[atomics, monotimes, times]
 import kit/ffi/sdl_core
-import kit/thread
 
 let start = getMonoTime()
 
@@ -23,4 +22,4 @@ proc sleep*(d: Duration) =
   if ns > 0:
     SDL_DelayPrecise(uint64(ns))
   else:
-    yieldCpu()
+    cpuRelax()

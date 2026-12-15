@@ -3,17 +3,13 @@ import kit/[thread, timer, clock]
 
 {.feature: "assumeSync".}
 
-var workerArg = 41
-var workerSaw = 0
+type
+  Job = object
+    input, output: int
 
-proc workerFn(ud: pointer): cint {.cdecl.} =
-  let p = cast[ptr int](ud)
-  workerSaw = p[]
-  result = 7
-
-proc workerFive(ud: pointer): cint {.cdecl.} =
-  discard ud
-  result = 5
+proc worker(arg: pointer) {.nimcall.} =
+  let job = cast[ptr Job](arg)
+  job.output = job.input + 1
 
 var onceCount: int32 = 0
 var everyCount: int32 = 0
@@ -27,20 +23,19 @@ proc onEvery() {.nimcall.} =
 # threads
 assert countProcessors() > 0
 assert thread.primary()
-assert thread.self() != 0
-thread.yieldCpu()
+assert getThreadId() != 0
 
-let tid = thread.create("worker-name", workerFn, addr workerArg)
-assert tid != 0
-assert thread.name(tid) == "worker-name"
-assert thread.join(tid) == 7
-assert workerSaw == 41
-
-let tid2 = thread.create("second", workerFive, addr workerArg)
-assert tid2 != 0
-assert thread.name(tid2) == "second"
-assert thread.join(tid2) == 5
-assert thread.name(0) == ""
+var jobs = [Job(input: 41), Job(input: 4)]
+var threads: array[2, RawThread]
+try:
+  for i in 0 ..< threads.len:
+    create(threads[i], worker, addr jobs[i])
+except:
+  assert false, "thread creation failed"
+for i in 0 ..< threads.len:
+  join(threads[i])
+assert jobs[0].output == 42
+assert jobs[1].output == 5
 
 # timer.once
 timer.once(0.005, onOnce)

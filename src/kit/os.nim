@@ -8,7 +8,7 @@ import std/os as stdos
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/clock
-import kit/thread
+import std/rawthreads
 import kit/trace as stacktrace
 import kit/private/sdlcheck
 
@@ -95,7 +95,7 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
     else:
       LogLevel.Info
   var line = ansiEscape(LevelColors[level])
-  line.add hex4(thread.self() and 0xFFFF)
+  line.add hex4(uint64(getThreadId() and 0xFFFF))
   line.add ' '
   line.add formatTimestamp(clock.seconds())
   line.add ' '
