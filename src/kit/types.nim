@@ -194,7 +194,3 @@ func `==`*(a, b: Font): bool {.borrow.}
 func `==`*(a, b: Sound): bool {.borrow.}
 func `==`*(a, b: Speaker): bool {.borrow.}
 
-func `$`*(x: Texture): string = $uint32(x)
-func `$`*(x: Font): string = $uint32(x)
-func `$`*(x: Sound): string = $uint32(x)
-func `$`*(x: Speaker): string = $uint32(x)

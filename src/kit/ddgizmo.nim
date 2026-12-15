@@ -283,7 +283,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32;
   let colBack = gizmoCol(which, hot, true)
   let isHot = hot != None and which == hot
   var prev = origin + right * radius
-  let bak = ctx.ddColorInuse[]
+  let bak = color()
   for i in 1..RingSegs:
     let t = float32(i) / float32(RingSegs) * DdTau
     let cur = origin + (right * (cos(t) * radius) + up * (sin(t) * radius))
@@ -299,7 +299,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32;
       let ci = origin + (right * (cos(t) * ri) + up * (sin(t) * ri))
       line(pi, ci)
     prev = cur
-  ctx.ddColorInuse[] = bak
+  color(bak)
 
 # -----------------------------------------------------------------------------
 # HOVER TESTS (no drag yet: just "is the cursor near this part?")
@@ -805,7 +805,7 @@ proc updateScale*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
 
 proc translate*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
-  let bak = ctx.ddColorInuse[]
+  let bak = color()
   let cx = gizmoCol(X, g.hotAxis, false)
   let cy = gizmoCol(Y, g.hotAxis, false)
   let cz = gizmoCol(Z, g.hotAxis, false)
@@ -850,7 +850,7 @@ proc translate*(g: GizmoDesc) =
     color(ch)
     gizmoThickLine(g.origin, endPos, dir, s)
 
-  ctx.ddColorInuse[] = bak
+  color(bak)
 
 proc rotate*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)

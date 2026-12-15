@@ -65,13 +65,12 @@ let t1 = Texture(1)
 let t2 = Texture(2)
 assert t1 == Texture(1)
 assert t1 != t2
-assert $t1 == "1"
 let fh = Font(3)
-assert fh == Font(3) and fh != Font(4) and $fh == "3"
+assert fh == Font(3) and fh != Font(4)
 let s = Sound(4)
-assert s == Sound(4) and s != Sound(5) and $s == "4"
+assert s == Sound(4) and s != Sound(5)
 let sp = Speaker(5)
-assert sp == Speaker(5) and sp != Speaker(6) and $sp == "5"
+assert sp == Speaker(5) and sp != Speaker(6)
 assert int(Pass(7)) == 7
 assert int(Pass(-1)) == -1
 

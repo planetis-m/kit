@@ -131,8 +131,8 @@ type
     labelsDrawn*: int
 
   Context* = object
-    ddColors*: array[DdColorCapacity, Color]
-    ddColorInuse*: ptr Color
+    colors: array[DdColorCapacity, Color]
+    colorTop: range[0..DdColorCapacity - 1]
     renderer*: nil ptr SDL_Renderer
     vpW*, vpH*: int
     cam*: Camera
@@ -282,8 +282,8 @@ proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
       c.view = lookAt(c.cam.position, c.cam.target, c.cam.up)
       c.proj = perspective(c.cam.fovY, 1, c.cam.nearZ, c.cam.farZ)
       c.vp = c.proj * c.view
-      c.ddColors[0] = DdWhite
-      c.ddColorInuse = addr c.ddColors[0]
+      c.colors[0] = DdWhite
+      c.colorTop = 0
       ctx = c
       result = c
 
@@ -357,32 +357,26 @@ proc lineStyle*(style: Style) =
 proc resetStyle*() =
   ctx.curStyle = Style()
 
-proc color*(c: Color) =
-  ctx.ddColorInuse[] = c
+proc color*(): Color =
+  ## The current draw colour (top of the colour stack).
+  result = ctx.colors[ctx.colorTop]
 
-proc colorIndex(): int {.ensures: 0 <= result and result < DdColorCapacity.} =
-  ## Slot of `ddColorInuse` in `ddColors`.
-  let base = cast[uint](addr ctx.ddColors[0])
-  let cur = cast[uint](ctx.ddColorInuse)
-  result = int((cur - base) div uint(sizeof(Color)))
-  # createContext, pushColor and popColors only ever point it into ddColors.
-  {.assume: result < DdColorCapacity.}
+proc color*(c: Color) =
+  ctx.colors[ctx.colorTop] = c
 
 proc pushColor*(c: Color) =
-  let idx = colorIndex()
-  if idx < DdColorCapacity - 1:
-    ctx.ddColorInuse = addr ctx.ddColors[idx + 1]
-    ctx.ddColorInuse[] = c
-  else:
-    # KIT advances past the end of the stack at capacity; the port keeps the
-    # last slot.
-    ctx.ddColorInuse[] = c
+  let top = ctx.colorTop
+  if top < DdColorCapacity - 1:
+    ctx.colorTop = top + 1
+  # KIT advances past the end of the stack at capacity; the port keeps the
+  # last slot.
+  ctx.colors[ctx.colorTop] = c
 
 proc popColors*(num: int) =
   for _ in 0 ..< num:
-    let idx = colorIndex()
-    if idx > 0:
-      ctx.ddColorInuse = addr ctx.ddColors[idx - 1]
+    let top = ctx.colorTop
+    if top > 0:
+      ctx.colorTop = top - 1
 
 # -----------------------------------------------------------------------------
 # Depth fade
@@ -673,7 +667,7 @@ proc pushLine*(a, b: Vec3) =
     inc ctx.lineCount
     l.a = a
     l.b = b
-    l.color = ctx.ddColorInuse[]
+    l.color = ctx.colors[ctx.colorTop]
     l.group = ctx.curGroup
     l.noCull = false
     l.thickness = ctx.curStyle.thickness
@@ -688,7 +682,7 @@ proc pushLineNc*(a, b: Vec3) =
     inc ctx.lineCount
     l.a = a
     l.b = b
-    l.color = ctx.ddColorInuse[]
+    l.color = ctx.colors[ctx.colorTop]
     l.group = ctx.curGroup
     l.noCull = true
     l.thickness = ctx.curStyle.thickness
@@ -703,7 +697,7 @@ proc pushLineTimed*(a, b: Vec3; lifetimeSeconds: float32) =
     inc ctx.timedCount
     l.a = a
     l.b = b
-    l.color = ctx.ddColorInuse[]
+    l.color = ctx.colors[ctx.colorTop]
     l.group = ctx.curGroup
     l.noCull = false
     l.thickness = ctx.curStyle.thickness
@@ -726,7 +720,7 @@ proc pushLabel*(pos: Vec3; expire: float64; text: string) =
       let lb = addr ctx.tlabels[ctx.tlabelCount]
       inc ctx.tlabelCount
       lb.pos = pos
-      lb.color = ctx.ddColorInuse[]
+      lb.color = ctx.colors[ctx.colorTop]
       lb.group = ctx.curGroup
       lb.expire = expire
       setLabelText(lb, text)
@@ -735,7 +729,7 @@ proc pushLabel*(pos: Vec3; expire: float64; text: string) =
       let lb = addr ctx.labels[ctx.labelCount]
       inc ctx.labelCount
       lb.pos = pos
-      lb.color = ctx.ddColorInuse[]
+      lb.color = ctx.colors[ctx.colorTop]
       lb.group = ctx.curGroup
       lb.expire = 0
       setLabelText(lb, text)
@@ -1169,15 +1163,15 @@ proc lineDashed*(a, b: Vec3) =
 proc axes*(origin, axisX, axisY, axisZ: Vec3; length: float32) =
   pushColor(DdMagenta)
   ray(origin, axisX, length)
-  ctx.ddColorInuse[].a = 128
+  ctx.colors[ctx.colorTop].a = 128
   lineDashed(origin, origin + axisX * (-length))
   color(DdGreen)
   ray(origin, axisY, length)
-  ctx.ddColorInuse[].a = 128
+  ctx.colors[ctx.colorTop].a = 128
   lineDashed(origin, origin + axisY * (-length))
   color(DdBlue)
   ray(origin, axisZ, length)
-  ctx.ddColorInuse[].a = 128
+  ctx.colors[ctx.colorTop].a = 128
   lineDashed(origin, origin + axisZ * (-length))
   popColors(1)
 
@@ -1185,8 +1179,8 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
     majorColor, minorColor: Color; subdivisions: int) =
   let half = cellSize * float32(cells) * 0.5
   if subdivisions > 1:
-    let bak = ctx.ddColorInuse[]
-    ctx.ddColorInuse[] = minorColor
+    let bak = ctx.colors[ctx.colorTop]
+    ctx.colors[ctx.colorTop] = minorColor
     let sub = cellSize / float32(subdivisions)
     var t = -half
     while t <= half + 1e-4:
@@ -1198,9 +1192,9 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
         pushLineNc(vec3(center.x + t, center.y, center.z - half),
           vec3(center.x + t, center.y, center.z + half))
       t += sub
-    ctx.ddColorInuse[] = bak
-  let bak = ctx.ddColorInuse[]
-  ctx.ddColorInuse[] = majorColor
+    ctx.colors[ctx.colorTop] = bak
+  let bak = ctx.colors[ctx.colorTop]
+  ctx.colors[ctx.colorTop] = majorColor
   var i = 0
   while i <= cells:
     let t = -half + float32(i) * cellSize
@@ -1209,7 +1203,7 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
     pushLineNc(vec3(center.x + t, center.y, center.z - half),
       vec3(center.x + t, center.y, center.z + half))
     inc i
-  ctx.ddColorInuse[] = bak
+  ctx.colors[ctx.colorTop] = bak
   normal(center + vec3(-half, 0, 0),
     vec3(0, 0.5, 0))
   normal(center + vec3(half, 0, 0),

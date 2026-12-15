@@ -1113,7 +1113,7 @@ KIT call can be looked up directly:
 | `==` (Font) | unchanged |
 | `==` (Sound) | unchanged |
 | `==` (Speaker) | unchanged |
-| `$` (Texture) | unchanged |
+| `$` (Texture, Font, Sound, Speaker) | deleted (no caller) |
 | `$` (Font) | unchanged |
 | `$` (Sound) | unchanged |
 | `$` (Speaker) | unchanged |
@@ -1470,7 +1470,7 @@ KIT call can be looked up directly:
 | `dd_createContext` | `createContext` |
 | `dd_destroyContext` | `destroyContext` |
 | `dd_resetStyle` | `resetStyle` |
-| `dd_color` | `color` |
+| `dd_color` | `color(c)`; `color()` reads it (replaces the exported `ddColorInuse` pointer; `Context.colors`/`colorTop` are private) |
 | `dd_pushColor` | `pushColor` |
 | `dd_popColors` | `popColors` |
 | `dd_enableDepthFade` | `enableDepthFade` |
@@ -1590,7 +1590,7 @@ proc `/`(a: Vec2; s: float32): Vec2
 # Vec3 has the same operator set (with Vec3 and float32), and Vec4 the same
 # plus vector `/` and `/=`
 proc `/=`(a: var Vec4; b: Vec4);  proc `/`(a, b: Vec4): Vec4
-# `==` and `$` exist for Texture, Font, Sound, Speaker.
+# `==` exists for Texture, Font, Sound, Speaker.
 ```
 
 ### Layer 1 services (`w1-runtime`)

@@ -1329,12 +1329,16 @@ proc checkColorStackEnds() =
   # KIT walks past the last slot; the port keeps it (see pushColor).
   pairBegin()
   for i in 0 ..< DdColorCapacity + 2:
-    pushColor(DdRed)
-  assert ctx.ddColorInuse == addr ctx.ddColors[DdColorCapacity - 1]
-  popColors(DdColorCapacity + 5)
-  assert ctx.ddColorInuse == addr ctx.ddColors[0]
+    pushColor(rgb(uint8(i), 0, 0))
+  # At capacity the top slot is overwritten, so the last push is current;
+  # one pop then shows the colour pushed into the slot below it.
+  assert color() == rgb(uint8(DdColorCapacity + 1), 0, 0)
   popColors(1)
-  assert ctx.ddColorInuse == addr ctx.ddColors[0]
+  assert color() == rgb(uint8(DdColorCapacity - 3), 0, 0)
+  popColors(DdColorCapacity + 5)
+  assert color() == DdWhite
+  popColors(1)
+  assert color() == DdWhite
   pairEnd()
 
 proc checkGlyphStrokes() =

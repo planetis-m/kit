@@ -65,6 +65,10 @@ proc luma(light: string): float32 =
   let digits = parseInt(light, speed)
   let text = if digits < light.len: substr(light, digits, light.len - 1)
     else: ""
+  if text.len == 0:
+    # KIT divides by the empty style's length here; a style with no letters
+    # is dark.
+    return 0
   let repeatRate = speed + (if speed == 0: 1 else: 0)
   let secs = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9
   let index = (int(secs * float64(repeatRate))) mod text.len
