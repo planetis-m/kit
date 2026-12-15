@@ -140,6 +140,11 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   `1`/`0`. An integer stays an integer only when it counts, sizes or
   indexes something. Where the value crosses into C, the enum's ordinals
   equal the C constants. *Enums and bools (w12)* lists the known sites.
+- Several independent on/off choices packed into one integer (bit flags
+  combined with `or`, tested with `and`) are a `set` of a `{.pure.}` enum,
+  or of a range for numbered bits (`set[0..63]`). Where the set crosses into
+  C, it is converted to the C flags at the call (`cast` when the enum's
+  ordinals are the C bit positions).
 - A proc with more than three or four optional parameters, or several of
   the same type in a row, takes an options object with defaults
   (`proc open(…; options = WindowOptions())`), so calls name what they set.
