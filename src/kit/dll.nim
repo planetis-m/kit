@@ -2,28 +2,28 @@
 
 {.feature: "assumeSync".}
 
+import std/dynlib
 import std/tables
-import kit/ffi/sdl_system
 
-var dlls = initTable[string, SharedObjectPtr]()
+var dlls = initTable[string, LibHandle]()
 
 proc load*(file, name: string): nil pointer =
   result = nil
-  var lib: SharedObjectPtr = nil
+  var lib: LibHandle
   if dlls.hasKey(file):
     lib = dlls.getOrDefault(file)
   else:
-    var fileC = file
-    lib = SDL_LoadObject(toCString(fileC))
+    lib = loadLib(file)
     dlls[file] = lib
   if lib != nil:
-    var nameC = name
-    result = SDL_LoadFunction(lib, toCString(nameC))
+    var nameBuf = name
+    result = symAddr(lib, toCString(nameBuf))
 
 proc unload*(file: string) =
   if dlls.hasKey(file):
     let lib = dlls.getOrDefault(file)
-    SDL_UnloadObject(lib)
+    if lib != nil:
+      unloadLib(lib)
     # KIT bug: unload keeps the cache entry with a nil handle, so a later
     # load of the same file finds the entry and never reloads the library.
-    dlls[file] = nil
+    dlls[file] = LibHandle(nil)

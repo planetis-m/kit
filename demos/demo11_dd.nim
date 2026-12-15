@@ -6,7 +6,7 @@
 #   R                 - reset camera
 #   ESC / Q           - quit
 
-import std/[math, syncio, strutils]
+import std/[math, syncio, strutils, monotimes]
 import kit
 import kit/dd  # GAP: see docs/bugs/qualified-access-through-reexported-module.md
 
@@ -298,7 +298,7 @@ var mousePrevX: float32 = 0
 var mousePrevY: float32 = 0
 var orbitDxAccum: float32 = 0 # accumulated between ticks
 var orbitDyAccum: float32 = 0
-var t0: uint64 = 0
+var t0: int64 = 0
 var gizmoMode = 0 # 0=translate 1=rotate 2=scale
 # Interactive gizmo state — caller owns the transform
 var gw = GizmoDesc(
@@ -335,7 +335,7 @@ proc demo(ev: Event) =
       fadeFar: 60, minAlpha: 25)
     setDepthFade(fade)
 
-    t0 = SDL_GetTicks()
+    t0 = getMonoTime().ticks
 
   let emitPtr = ev.emit
   if emitPtr != nil:
@@ -392,7 +392,7 @@ proc demo(ev: Event) =
       discard
 
   if ev.tick > 0:
-    let t = float32(SDL_GetTicks() - t0) / 1000
+    let t = float32(getMonoTime().ticks - t0) / 1_000_000_000
 
     # Update camera
     var cam = Camera()

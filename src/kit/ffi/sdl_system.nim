@@ -1,6 +1,6 @@
 ## Raw SDL3 bindings for the platform services: title storage and path
-## globbing, power, clipboard, shared objects, user folders, base path,
-## current directory, preferred locales and date/time locale preferences.
+## globbing, power, clipboard, user folders, preferred locales and date/time
+## locale preferences.
 
 import kit/ffi/sdl_core
 
@@ -47,20 +47,7 @@ proc SDL_GetClipboardText*(): nil cstring
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_HasClipboardText*(): bool {.importc, header: SdlHeader, cdecl.}
 
-# Shared objects
-type
-  SDL_SharedObject* {.importc: "SDL_SharedObject", header: SdlHeader,
-    incompleteStruct.} = object
-  SharedObjectPtr* = nil ptr SDL_SharedObject
-
-proc SDL_LoadObject*(sofile: cstring): SharedObjectPtr
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_LoadFunction*(handle: SharedObjectPtr; name: cstring): nil pointer
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_UnloadObject*(handle: SharedObjectPtr)
-  {.importc, header: SdlHeader, cdecl.}
-
-# User folders, base path and current directory
+# User folders
 type
   SDL_Folder* {.importc: "SDL_Folder", header: SdlHeader.} = uint32
 
@@ -78,9 +65,6 @@ const
   SDL_FOLDER_VIDEOS* = 10'u32
 
 proc SDL_GetUserFolder*(folder: SDL_Folder): nil cstring
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetBasePath*(): nil cstring {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetCurrentDirectory*(): nil cstring
   {.importc, header: SdlHeader, cdecl.}
 
 # Preferred locales

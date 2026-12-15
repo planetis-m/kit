@@ -1,14 +1,13 @@
 # Demonstrates enabling/disabling renderer vsync correctly.
 
-import std/syncio
+import std/[syncio, monotimes]
 import kit
 
 {.feature: "assumeSync".}
 
 var vsync: int32 = -999
 var running = true
-var lastCounter: uint64 = 0
-var frequency: uint64 = 0
+var lastCounter: int64 = 0
 var frames = 0
 var timerSec: float64 = 0
 var x: float32 = 0
@@ -32,8 +31,7 @@ proc demo(ev: Event) =
     else:
       SDL_Log("SDL_GetRenderVSync failed: %s", SDL_GetError())
 
-    lastCounter = SDL_GetPerformanceCounter()
-    frequency = SDL_GetPerformanceFrequency()
+    lastCounter = getMonoTime().ticks
 
   # --------------------------------------------------------
   # EVENTS
@@ -77,9 +75,9 @@ proc demo(ev: Event) =
   # TIMING
   # --------------------------------------------------------
   if ev.tick > 0:
-    let now = SDL_GetPerformanceCounter()
+    let now = getMonoTime().ticks
 
-    let dt = float64(now - lastCounter) / float64(frequency)
+    let dt = float64(now - lastCounter) / 1e9
 
     lastCounter = now
 

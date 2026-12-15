@@ -529,7 +529,6 @@ proc SDL_SetAppMetadataProperty*(name, value: cstring): bool
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetAppMetadataProperty*(name: cstring): nil cstring
   {.importc, header: SdlHeader, cdecl.}
-proc SDL_getenv*(name: cstring): nil cstring {.importc, header: SdlHeader, cdecl.}
 
 # Events
 proc SDL_PumpEvents*() {.importc, header: SdlHeader, cdecl.}
@@ -546,7 +545,6 @@ proc SDL_EnterAppMainCallbacks*(argc: cint; argv: SDL_Argv;
   {.importc, header: SdlMainHeader, cdecl.}
 
 # Time
-proc SDL_GetTicks*(): uint64 {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetTicksNS*(): uint64 {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetPerformanceCounter*(): uint64 {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetPerformanceFrequency*(): uint64 {.importc, header: SdlHeader, cdecl.}

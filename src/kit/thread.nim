@@ -1,6 +1,10 @@
-## KIT's thread service on SDL threads.
+## KIT's thread service: CPU info and spin hint on the stdlib, thread
+## creation/join/identity/names on SDL.
+##
+## std/rawthreads has no thread names and its thread function returns void, so
+## join cannot return KIT's integer exit code; the thread calls stay on SDL.
 
-import kit/ffi/sdl_core
+import std/[atomics, cpuinfo]
 import kit/ffi/sdl_runtime
 import kit/dialog
 
@@ -8,10 +12,10 @@ type
   ThreadFn* = proc (userdata: pointer): cint {.cdecl.}
 
 proc cores*(): int =
-  result = int(SDL_GetNumLogicalCPUCores())
+  result = countProcessors()
 
 proc yieldCpu*() =
-  SDL_CPUPauseInstruction()
+  cpuRelax()
 
 proc primary*(): bool =
   result = SDL_IsMainThread()

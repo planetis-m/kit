@@ -36,6 +36,9 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w6-input-demos` | demos to the input enums | 6 | `demos/*.nim` | 2026-12-15 |
 | `w6-pure-enums` | prefixed enums to pure enums | 6 | `GizmoAxis`, xml `PathKind`, test enums in `tddcore`/`tddgizmo`; `demo11_dd` | 2026-12-15 |
 | `w7-std-math` | SDL math to std/math | 7 | `ddcore`, `ddgizmo`, `ffi/sdl_runtime`, `demo11_dd`, `demo01_loop`, `ttypes` | 2026-12-15 |
+| `w8-owned` | destructors for C memory (stopped and reverted: the originals stay) | 8 | `owned.nim`, SDL_free/DestroySurface sites | 2026-12-15 |
+| `w9-stdlib-fs` | SDL → stdlib: files, folders, env, dll, platform | 9 | `folder`, `image`, `file`, `app`, `dll`, `os` | 2026-12-15 |
+| `w9-stdlib-rt` | SDL → stdlib: time, random, threads, byte swaps, helpers | 9 | `random`, `elapsed`, `locale`, `input`, `endian`, `thread`, `font`, `json`; 3 demos | 2026-12-15 |
 
 ## Cost by session (pi workers, deepseek-flash)
 
@@ -71,4 +74,7 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w6-pure-enums` | 12 | 87,085 | 9,064 | 801,152 | 0.04 |
 | `w6-input-demos` | 9 | 49,304 | 8,007 | 306,816 | 0.03 |
 | `w7-std-math` | 14 | 62,360 | 14,571 | 699,904 | 0.04 |
-| **total** | 1,849 | 5,169,791 | 2,920,057 | 436,354,560 | **7.68** |
+| `w8-owned` (reverted) | 78 | 242,144 | 98,643 | 17,783,936 | 0.30 |
+| `w9-stdlib-fs` | 27 | 153,451 | 43,650 | 3,576,704 | 0.12 |
+| `w9-stdlib-rt` | 36 | 147,111 | 49,956 | 5,007,872 | 0.13 |
+| **total** | 1,990 | 5,712,497 | 3,112,306 | 462,723,072 | **8.23** |

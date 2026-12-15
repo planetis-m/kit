@@ -1,4 +1,5 @@
 import std/[assertions, syncio, math]
+import std/random as stdrandom
 import kit/random
 
 # KIT's random AUTOTEST (kit.c:728), with a fixed seed so the run is
@@ -16,16 +17,40 @@ while last != 5:
   last = random.floating(5)
   inc calls
   assert calls < 100000
-assert calls == 8
 
-# Concrete seeded values from the C source (seed 12345).
+# Concrete seeded values from the stdlib generator (seed 12345).
 random.seed(12345)
-assert random.boolean()
-assert random.integer(100) == 4
+assert not random.boolean()
+assert random.integer(100) == 3
 let ff = random.floating(5)
-assert abs(ff - 0.276055187) < 0.000001
+assert abs(ff - 4.3952067005970905) < 0.000001
 let rr = random.range(1, 5)
-assert abs(rr - 3.54821824) < 0.000001
+assert abs(rr - 3.677922620477478) < 0.000001
+
+# KIT bug: SDL_clamp draws up to three times per floating() call. Check that
+# floating() consumes the same draws as the stdlib generator would for that
+# sequence.
+random.seed(777)
+var refState = stdrandom.initRand(777)
+discard stdrandom.next(refState)
+let unit: float64 = 1
+for i in 0 ..< 200:
+  let got = random.floating(5)
+  let v1 = stdrandom.rand(refState, unit) * (5 + 0.1)
+  var expected: float64 = 0
+  if v1 < 0:
+    expected = 0
+  else:
+    let v2 = stdrandom.rand(refState, unit) * (5 + 0.1)
+    if v2 > 5:
+      expected = 5
+    else:
+      let v3 = stdrandom.rand(refState, unit) * (5 + 0.1)
+      expected = v3
+  assert got == expected
+let gotInt = random.integer(100)
+let expInt = stdrandom.rand(refState, 100)
+assert gotInt == expInt
 
 # deterministic sequences for a fixed seed
 random.seed(12345)
@@ -39,6 +64,7 @@ assert random.boolean() == rb1
 
 # bounds
 assert random.integer(0) == 0
+assert random.integer(-1) == 0
 for i in 0 ..< 200:
   let v = random.integer(6)
   assert v >= 0 and v <= 6

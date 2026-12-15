@@ -128,5 +128,3 @@ proc TTF_GetTextPosition*(text: nil ptr TTF_Text; x, y: ptr cint): bool
   {.importc, header: TtfHeader, cdecl.}
 proc TTF_SetTextColor*(text: nil ptr TTF_Text; r, g, b, a: uint8): bool
   {.importc, header: TtfHeader, cdecl.}
-
-proc SDL_atoi*(x: cstring): cint {.importc, header: SdlHeader, cdecl.}

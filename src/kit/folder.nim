@@ -1,6 +1,7 @@
 ## KIT's folder service: user folders, base path, working directory and
 ## per-application storage.
 
+import std/os as stdos
 import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/ffi/sdl_system
@@ -43,15 +44,17 @@ proc videos*(): string =
   result = userFolder(SDL_FOLDER_VIDEOS)
 
 proc working*(): string =
-  let path = SDL_GetCurrentDirectory()
   result = ""
-  if path != nil:
-    result = $path
-    SDL_free(cast[nil pointer](path))
+  try:
+    result = stdos.getCurrentDir()
+    stdos.normalizePathEnd(result, trailingSep = true)
+  except ErrorCode as e:
+    discard e
+    result = ""
 
 proc install*(): string =
-  let path = SDL_GetBasePath()
-  result = if path == nil: "" else: $path
+  result = stdos.getAppDir()
+  stdos.normalizePathEnd(result, trailingSep = true)
 
 proc storage*(company, appname: string): string =
   var org = company

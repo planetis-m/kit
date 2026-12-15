@@ -1,13 +1,12 @@
 import std/[assertions, syncio, paths]
-from std/os import getAppDir
 import kit/ffi/vendor
-import kit/image
+import kit/[folder, image]
 
 proc main() {.raises.} =
-  # image.open prefixes paths with SDL_GetBasePath(), so pass the fixture
+  # image.open prefixes paths with folder.install(), so pass the fixture
   # path relative to the running executable's directory.
   let fixture = KitDir & "/demos/art/tray.png"
-  let rel = $relativePath(path(fixture), path(getAppDir()))
+  let rel = $relativePath(path(fixture), path(folder.install()))
 
   var w = 0
   var h = 0

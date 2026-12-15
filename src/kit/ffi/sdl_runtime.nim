@@ -1,6 +1,6 @@
 ## Raw SDL3 and libc bindings for the layer-1 runtime services: asserts,
-## random, byte swapping, threads, timers, message boxes, file dialogs,
-## platform queries, backtrace and statvfs.
+## threads, timers, message boxes, file dialogs, platform queries, backtrace
+## and statvfs.
 
 {.passL: "-lSDL3".}
 
@@ -17,23 +17,6 @@ const SdlHeader = "<SDL3/SDL.h>"
 proc SDL_assert*(condition: bool) {.importc, header: SdlHeader, cdecl.}
 proc SDL_assert_release*(condition: bool) {.importc, header: SdlHeader, cdecl.}
 
-# Random
-proc SDL_srand*(seed: uint64) {.importc, header: SdlHeader, cdecl.}
-proc SDL_rand*(n: int32): int32 {.importc, header: SdlHeader, cdecl.}
-proc SDL_randf*(): float32 {.importc, header: SdlHeader, cdecl.}
-proc SDL_rand_bits*(): uint32 {.importc, header: SdlHeader, cdecl.}
-
-# Byte order and swaps
-when defined(bigEndian):
-  const SDL_BYTEORDER_BIG* = true
-else:
-  const SDL_BYTEORDER_BIG* = false
-
-proc SDL_Swap16*(x: uint16): uint16 {.importc, header: SdlHeader, cdecl.}
-proc SDL_Swap32*(x: uint32): uint32 {.importc, header: SdlHeader, cdecl.}
-proc SDL_Swap64*(x: uint64): uint64 {.importc, header: SdlHeader, cdecl.}
-proc SDL_SwapFloat*(x: float32): float32 {.importc, header: SdlHeader, cdecl.}
-
 # Threads and CPU info
 type
   SDL_Thread* {.importc: "SDL_Thread", header: SdlHeader, incompleteStruct.} = object
@@ -48,8 +31,6 @@ proc SDL_GetThreadName*(thread: nil ptr SDL_Thread): nil cstring
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetCurrentThreadID*(): SDL_ThreadID {.importc, header: SdlHeader, cdecl.}
 proc SDL_IsMainThread*(): bool {.importc, header: SdlHeader, cdecl.}
-proc SDL_CPUPauseInstruction*() {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetNumLogicalCPUCores*(): cint {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetSystemRAM*(): cint {.importc, header: SdlHeader, cdecl.}
 
 # Timers

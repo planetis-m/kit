@@ -3,7 +3,7 @@
 #
 # Top-down 2D wireframe view. Green boxes = no collision, Red = colliding.
 
-import std/[syncio, strutils, algorithm]
+import std/[syncio, strutils, algorithm, monotimes]
 import std/random as stdrandom
 import kit
 import kit/dd  # GAP: see docs/bugs/qualified-access-through-reexported-module.md
@@ -268,8 +268,8 @@ var buildMs: float64 = 0
 var checkMs: float64 = 0
 var renderMs: float64 = 0
 var bvhChecks: int64 = 0
-var fpsTick: uint64 = 0
-var fpsFrames: uint64 = 0
+var fpsTick: int64 = 0
+var fpsFrames: int64 = 0
 
 proc demo(ev: Event) =
   if ev.init:
@@ -295,7 +295,7 @@ proc demo(ev: Event) =
     scratch = newSeq[SortItem](BoxCount)
     collidingFlags = newSeq[int](BoxCount)
 
-    fpsTick = SDL_GetTicks()
+    fpsTick = getMonoTime().ticks div 1_000_000
 
   let emitPtr = ev.emit
   if emitPtr != nil:
@@ -309,18 +309,18 @@ proc demo(ev: Event) =
     zeroMem(addr collidingFlags[0], BoxCount * sizeof(int))
 
     # ---- Build BVH ----
-    let t0 = SDL_GetTicksNS()
+    let t0 = getMonoTime().ticks
     let root = bvhBuild(bvhPool, scratch, boxes, BoxCount)
-    let t1 = SDL_GetTicksNS()
+    let t1 = getMonoTime().ticks
     buildMs = float64(t1 - t0) * 1e-6
 
     # ---- Collision detection ----
     gCheckCount = 0
-    let t2 = SDL_GetTicksNS()
+    let t2 = getMonoTime().ticks
     for i in 0..<BoxCount:
       let qa = boxAabb(boxes[i])
       findCollisions(i, qa, root, bvhPool, boxes, collidingFlags)
-    let t3 = SDL_GetTicksNS()
+    let t3 = getMonoTime().ticks
     checkMs = float64(t3 - t2) * 1e-6
     bvhChecks = gCheckCount
 
@@ -333,7 +333,7 @@ proc demo(ev: Event) =
 
     # ---- FPS ----
     inc fpsFrames
-    let now = SDL_GetTicks()
+    let now = getMonoTime().ticks div 1_000_000
     if now - fpsTick >= 1000:
       fps = int((fpsFrames * 1000) div (now - fpsTick))
       fpsFrames = 0
@@ -345,7 +345,7 @@ proc demo(ev: Event) =
     discard SDL_RenderClear(render.handle())
 
     # Draw boxes
-    let t4 = SDL_GetTicksNS()
+    let t4 = getMonoTime().ticks
     var last = -1
     beginFrame(float64(now) / 1e6, WindowW, WindowH)
     for i in 0..<BoxCount:
@@ -361,7 +361,7 @@ proc demo(ev: Event) =
         color(if last != 0: DdRed else: DdGreen)
       dd.aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
     endFrame()
-    let t5 = SDL_GetTicksNS()
+    let t5 = getMonoTime().ticks
     renderMs = float64(t5 - t4) * 1e-6
 
     # ---- HUD ----

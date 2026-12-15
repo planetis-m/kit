@@ -1,21 +1,24 @@
 ## KIT's byte-order queries and swaps.
 
-import kit/ffi/sdl_runtime
+import std/bitops
 
 proc big*(): bool =
-  result = SDL_BYTEORDER_BIG
+  when defined(bigEndian):
+    result = true
+  else:
+    result = false
 
 proc little*(): bool =
-  result = not SDL_BYTEORDER_BIG
+  result = not big()
 
 proc swapf*(x: float32): float32 =
-  result = SDL_SwapFloat(x)
+  result = cast[float32](byteSwap(cast[uint32](x)))
 
 proc swap16*(x: uint16): uint16 =
-  result = SDL_Swap16(x)
+  result = byteSwap(x)
 
 proc swap32*(x: uint32): uint32 =
-  result = SDL_Swap32(x)
+  result = byteSwap(x)
 
 proc swap64*(x: uint64): uint64 =
-  result = SDL_Swap64(x)
+  result = byteSwap(x)

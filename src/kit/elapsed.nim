@@ -1,23 +1,25 @@
 ## KIT's elapsed-time service, with the first call returning the absolute
-## SDL_GetCurrentTime value and a module-init call to seed the clock.
+## wall-clock value and a module-init call to seed the clock.
 
 {.feature: "assumeSync".}
 
-import kit/ffi/sdl_core
-import kit/dialog
+import std/times
 
-var clockStart: SDL_Time = 0
-var clockNow: SDL_Time = 0
+var clockStart: int64 = 0
+var clockNow: int64 = 0
+
+proc nowNs(): int64 =
+  let t = getTime()
+  result = seconds(t) * 1_000_000_000 + int64(nanosecond(t))
 
 proc elapsedDt(): uint64 =
-  # KIT bug: the first call returns the absolute SDL_GetCurrentTime value
-  # instead of a delta.
+  # KIT bug: the first call returns the absolute clock value instead of a
+  # delta.
   if clockStart != 0:
-    discard SDL_GetCurrentTime(addr clockNow)
+    clockNow = nowNs()
     result = cast[uint64](clockNow - clockStart)
   else:
-    let ok = SDL_GetCurrentTime(addr clockStart)
-    sdlCheck(ok, "SDL_GetCurrentTime(t+0)")
+    clockStart = nowNs()
     result = cast[uint64](clockStart)
 
 proc ns*(): uint64 =

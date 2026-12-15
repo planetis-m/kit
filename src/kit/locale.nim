@@ -4,7 +4,6 @@
 {.feature: "assumeSync".}
 
 import std/times
-import kit/ffi/sdl_core
 import kit/ffi/sdl_system
 import kit/dialog
 
@@ -34,10 +33,7 @@ proc datetime(): string =
       addr timeFormat)
     sdlCheck(ok, "ok")
     formatLoaded = true
-  var ticks: SDL_Time = 0
-  let ok = SDL_GetCurrentTime(addr ticks)
-  sdlCheck(ok, "ok")
-  let dt = local(fromUnix(ticks div 1_000_000_000))
+  let dt = local(getTime())
   let year = dt.year
   let month = int(dt.month)
   let day = int(dt.monthday)

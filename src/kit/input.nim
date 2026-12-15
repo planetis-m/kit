@@ -3,7 +3,7 @@
 ## sibling service modules (`keyboard`, `mouse`, `gamepad`, `rumble`, `touch`,
 ## `gesture`) read this state through the exported helpers below.
 
-import std/[strutils]
+import std/[strutils, monotimes]
 import kit/ffi/[sdl_core, sdl_input, sdl_gesture]
 
 {.feature: "assumeSync".}
@@ -138,6 +138,7 @@ var dollarRecording = false
 var dollarRecName = ""
 
 var inputInitialized = false
+let inputStartNs = getMonoTime().ticks
 
 # ---------------------------------------------------------------------------
 # generic state accessors
@@ -445,7 +446,8 @@ proc pumpEvent*(e: ptr SDL_Event) =
           inputGest.tap1 = true
         else:
           inputGest.tap2 = true
-        let nowMs = float32(SDL_GetTicks())
+        let nowMs = float32((getMonoTime().ticks - inputStartNs) div
+          1_000_000)
         # KIT bug: last_tap_ms starts at 0, so the first tap within 300 ms of
         # startup counts as a double tap.
         if nowMs - inputGest.lastTapMs < float32(InputDtapMs):

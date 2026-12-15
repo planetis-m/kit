@@ -91,6 +91,7 @@ proc storage*(): int =
   result = int((bytes div 1024) div 1024)
 
 proc name*(): string =
+  # GAP: Nimony does not expose `hostOS`, so the platform name stays on SDL.
   let p = SDL_GetPlatform()
   result = if p == nil: "" else: $p
 

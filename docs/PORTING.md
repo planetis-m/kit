@@ -186,6 +186,18 @@ undefined behaviour* below.
 
 ## FFI rules
 
+- SDL only for what the Nimony stdlib cannot do. Where KIT calls SDL for
+  something the stdlib provides (files and folders, environment, dynamic
+  libraries, time, random numbers, threads, byte swaps, string helpers), the
+  port calls the stdlib: `getCurrentDir`, `readFile`, `getEnv`, `std/dynlib`,
+  `std/times`/`std/monotimes`, `std/random`, … A stdlib proc that raises is
+  caught at the public proc and turned into KIT's failure value (`""`,
+  `false`, `0`), since public procs do not raise. SDL stays where the stdlib
+  lacks the feature (nanosecond delays, SDL's per-app folders, locales,
+  title storage) or where SDL needs its own object back (`SDL_IOStream` for
+  the gesture code, `SDL_malloc` memory SDL frees). A visible behaviour
+  difference from KIT (another random sequence, coarser precision) is a Gaps
+  row.
 - C math is `std/math`, not FFI. Where KIT calls `SDL_sinf`, `SDL_cosf`,
   `SDL_sqrtf`, `SDL_PI_F`, `sinf`, `floorf` and the like, the port calls
   `sin`, `cos`, `sqrt`, `PI`, `floor` from `std/math` (float32 overloads
@@ -685,6 +697,8 @@ has a `# GAP:` comment in the code, and every comment has a row.
 | `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md`, planetis-m/nimony-bugs-llms#930 |
 | `tests/tkit.nim`, Wave 3 demos (`dd.*` callers) | programs import `kit/dd` next to `kit` | Nimony does not resolve `dd.line` when `dd` (which re-exports `ddcore`/`ddgizmo`) is itself reached through the re-exporting façade `kit`; Nim 2 does; see `docs/bugs/qualified-access-through-reexported-module.md`, planetis-m/nimony-bugs-llms#929 |
 | `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
+| `src/kit/random.nim` | seeded sequences and draws differ from KIT's SDL generator | the port uses `std/random` (`xoroshiro128+`) instead of `SDL_rand`/`SDL_randf`, per the FFI rule (SDL only for what the stdlib cannot do) |
+| `src/kit/os.nim` (`name`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
 
 ## C undefined behaviour
 

@@ -4,6 +4,7 @@
 {.feature: "assumeSync".}
 
 import std/algorithm
+import std/envvars
 import std/exitprocs
 import std/math
 import std/strutils
@@ -203,8 +204,7 @@ proc appEventCallback(appstate: nil pointer;
 proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
   discard appstate
   discard result
-  let env = SDL_getenv("USERDOMAIN")
-  let domain = if env == nil: "" else: $env
+  let domain = getEnv("USERDOMAIN")
   # KIT dev-only screenshot branch.
   if domain == "DESKTOP-GPTNFKB":
     if render.handle() != nil:
