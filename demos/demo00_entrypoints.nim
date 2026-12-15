@@ -47,14 +47,13 @@ proc entry3(ev: Event) {.raises.} =
     quitApp(QuitSuccess)
 
 proc entry4(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     echo "4th entrypoint in this file. this one is event based and thus:"
     echo "- can run on emscripten"
     echo "- rendering and audio will work even while window is being dragged or resized"
     openRender(640, 480, area = 0.75)
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
-  if ev.tick > 0:
+  of Tick:
     if keyDown(F5):
       reloadApp()
     # KIT's "alt" key name is not known to SDL; the port checks both Alt keys.
@@ -66,8 +65,10 @@ proc entry4(ev: Event) {.raises.} =
 
     clearRender(rgb(17, 0, 34))
     presentRender()
-  if ev.quit:
+  of Quit:
     echo "bye!\n"
+  else:
+    discard
 
 proc main() =
   let options = cliapp("""Entry points demo

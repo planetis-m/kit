@@ -205,8 +205,9 @@ proc drawTouchVis() =
 # main demo
 
 proc demo(ev: Event) {.raises.} =
-  # named action bindings (set up once)
-  if ev.init:
+  case ev
+  of Init:
+    # named action bindings (set up once)
     openRender(0, 0, area = 0.85)
     windowTitle("kit.input demo")
     openImGui()
@@ -223,13 +224,10 @@ proc demo(ev: Event) {.raises.} =
     # NOT PORTED (Lua): input.bind("dash",       "keyboard(left shift) || gamepad(0,L1)");
     bindingsReady = true
 
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    let e = imguiEvent(emitPtr)
-    if e != nil and ev.kind == Quit:
-      quitApp(QuitSuccess)
+  of Sdl(emit):
+    discard imguiEvent(emit)
 
-  if ev.tick > 0:
+  of Tick:
     # high-level actions
     # NOT PORTED (Lua): if(input.action("quit"))       quitApp(QuitSuccess);
     # NOT PORTED (Lua): if(input.action("fullscreen")) window_fullscreen(window_fullscreen(-1)^1);
@@ -489,8 +487,9 @@ proc demo(ev: Event) {.raises.} =
     finishImGui()
     presentRender()
 
-  if ev.quit:
+  of Quit:
     # NOT PORTED (Lua): input.unbind("*");
     closeImGui()
+  of Step: discard
 
 syncio.quit runApp(demo, "07_input.c")

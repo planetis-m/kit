@@ -15,7 +15,8 @@ var counter = 0
 
 # Main code
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     # Create window with SDL_Renderer graphics context
     let mainScale = displays()[0].scale
     discard mainScale
@@ -34,18 +35,11 @@ proc demo(ev: Event) {.raises.} =
     openImGui()
 
   # Events
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    let event = imguiEvent(emitPtr)
-    if event != nil: # if event consumed
-      # process remaining event
-      # if (event->type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event->window.windowID == SDL_GetWindowID(hwnd))
-      if ev.kind == Quit:
-        # if( dialog.prompt("Exit app", "Are you sure?", 2, "No", "Yes") == 2 )
-        quitApp(QuitSuccess)
+  of Sdl(emit):
+    discard imguiEvent(emit)
 
   # Main loop
-  if ev.tick > 0:
+  of Tick:
     if windowMaximize() == Minimized:
       SDL_Delay(10)
     else:
@@ -93,8 +87,9 @@ proc demo(ev: Event) {.raises.} =
 
       presentRender()
 
-  if ev.quit:
+  of Quit:
     closeImGui()
     quitApp(QuitSuccess)
+  of Step: discard
 
 syncio.quit runApp(demo, "06_imgui2.c")

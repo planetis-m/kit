@@ -8,22 +8,34 @@ import kit/app
 var selected = ""
 
 proc entryA(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     selected = "a"
-  elif ev.tick > 0:
-    quitApp(QuitFailure)
+  of Tick(dt):
+    if dt > 0:
+      quitApp(QuitFailure)
+  else:
+    discard
 
 proc entryB(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     selected = "b"
-  elif ev.tick > 0:
-    quitApp(QuitFailure)
+  of Tick(dt):
+    if dt > 0:
+      quitApp(QuitFailure)
+  else:
+    discard
 
 proc entryC(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     selected = "c"
-  elif ev.tick > 0:
-    quitApp(QuitFailure)
+  of Tick(dt):
+    if dt > 0:
+      quitApp(QuitFailure)
+  else:
+    discard
 
 proc main() {.raises.} =
   # Sorted order is a.c, b.c, c.c; entry = -2 selects the middle one.

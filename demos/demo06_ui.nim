@@ -3,7 +3,8 @@ import kit
 import kit/sdl
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     const Scale: float32 = 0.85
     let screen = displays()[0]
     let w1280 = screen.width
@@ -13,18 +14,11 @@ proc demo(ev: Event) {.raises.} =
     openImGui()
 
   # events
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    # consume imgui event
-    let event = imguiEvent(emitPtr)
-    if event != nil:
-      # process remaining event
-      if ev.kind == Quit:
-        # if( dialog.prompt("Exit app", "Are you sure?", 2, "No", "Yes") == 2 )
-        quitApp(QuitSuccess)
+  of Sdl(emit):
+    discard imguiEvent(emit)
 
   # main loop
-  if ev.tick > 0:
+  of Tick:
     clearRender(rgb(0, 0, 17))
 
     beginImGui()
@@ -40,8 +34,9 @@ proc demo(ev: Event) {.raises.} =
     presentRender()
 
   # bye
-  if ev.quit:
+  of Quit:
     closeImGui()
     quitApp(QuitSuccess)
+  of Step: discard
 
 syncio.quit runApp(demo, "06_ui.c")

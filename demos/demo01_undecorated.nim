@@ -135,7 +135,8 @@ proc visualize() =
 # main
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     let screen = displays()[0]
     let w = int(float64(screen.width) * 0.85)
     let h = int(float64(screen.height) * 0.85)
@@ -150,17 +151,16 @@ proc demo(ev: Event) {.raises.} =
     renderHandle(ren)
     discard SDL_SetWindowHitTest(windowHandle(), hitTestCallback, nil)
 
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
+  of Sdl(emit, kind):
+    if kind == MouseButtonDown and
+        uint32(emit.button.button) == SDL_BUTTON_LEFT:
+      handleTitlebarClick(int(emit.button.x),
+                          int(emit.button.y),
+                          int(emit.button.clicks))
 
-  let emitPtr = ev.emit
-  if ev.kind == MouseButtonDown and emitPtr != nil and
-      uint32(emitPtr.button.button) == SDL_BUTTON_LEFT:
-    handleTitlebarClick(int(emitPtr.button.x),
-                        int(emitPtr.button.y),
-                        int(emitPtr.button.clicks))
-
-  if ev.tick > 0:
+  of Tick:
     visualize()
+  else:
+    discard
 
 syncio.quit runApp(demo, "01_undecorated.c")

@@ -16,8 +16,12 @@ proc main() {.raises.} =
   assert kitLoop(true)
   assert SDL_EVENT_QUIT == 0x100
   assert kitBackends().startsWith("SDL3-")
-  var e = default(Event)
-  assert not e.init
+  let e = default(Event)
+  case e
+  of Init:
+    assert e.frame == 0
+  else:
+    assert false, "an Event defaults to Init"
   assert fxHandle() == nil
   openImGui()
   beginImGui()

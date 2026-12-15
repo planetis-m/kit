@@ -6,21 +6,20 @@ import mesh
 proc demo(ev: Event) {.raises.} =
   const W640 = 640
   const H480 = 480
-  if ev.init:
+  case ev
+  of Init:
     openRender(W640, H480, area = 0.85)
     windowTitle("mesh triangle + transparent bacgrkound")
-  if ev.kind == Quit:
-    # if( dialog.prompt("Exit Game","Are you sure that you want to quit?", 2, "No", "Yes") == 2 )
-    quitApp(QuitSuccess) # end the program, reporting success to the OS.
-  if ev.kind == KeyDown:
-    # KIT asks for "enter" and "Alt", which SDL does not know.
-    if keyDown(F11) or
-        (keyDown(Return) and
-         (keyHeld(LeftAlt) or
-          keyHeld(RightAlt))):
-      let current = windowFullscreen()
-      windowFullscreen(not current) # on()
-  if ev.tick > 0:
+  of Sdl(_, kind):
+    if kind == KeyDown:
+      # KIT asks for "enter" and "Alt", which SDL does not know.
+      if keyDown(F11) or
+          (keyDown(Return) and
+           (keyHeld(LeftAlt) or
+            keyHeld(RightAlt))):
+        let current = windowFullscreen()
+        windowFullscreen(not current) # on()
+  of Tick:
     let size = float32(H480 div 3)
     let c = vec2(float32(W640 div 2), float32(H480 div 2))
 
@@ -39,5 +38,7 @@ proc demo(ev: Event) {.raises.} =
     mesh.push(0)
 
     presentRender()
+  else:
+    discard
 
 syncio.quit runApp(demo, "01_triangle.c")

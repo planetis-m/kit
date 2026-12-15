@@ -38,14 +38,10 @@ proc maybeQuit() =
 proc handleEvent(id: int; ev: Event) =
   assert SortedIds[SortedIds.len - 1] == id,
     "registerApp default selection mismatch"
-  if ev.init:
+  case ev
+  of Init:
     assert not sawInit
     assert ev.frame == 0
-    assert not ev.quit
-    assert ev.step == 0
-    assert ev.tick == 0
-    assert ev.emit == nil
-    assert ev.kind == First
     let meta = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING)
     assert meta != nil
     assert $meta == "TappMeta"
@@ -58,55 +54,38 @@ proc handleEvent(id: int; ev: Event) =
     userEv.user.`type` = SDL_EVENT_USER
     userEv.user.code = 77
     assert SDL_PushEvent(addr userEv)
-  elif ev.quit:
+  of Quit:
     assert not sawQuit
     assert ev.frame == 0
-    assert not ev.init
-    assert ev.step == 0
-    assert ev.tick == 0
-    assert ev.emit == nil
-    assert ev.kind == First
     sawQuit = true
     inc quitCount
-  else:
-    var isTickEvent = false
-    let emitPtr = ev.emit
-    if emitPtr != nil:
-      assert sawInit
-      assert not ev.init and not ev.quit
-      assert ev.step == 0 and ev.tick == 0
-      assert ev.kind == EventKind(emitPtr[].`type`)
-      if ev.kind == User:
-        assert emitPtr[].user.code == 77
-        sawUserEmit = true
-    elif ev.step != 0:
-      assert sawInit
-      assert not ev.init and not ev.quit
-      assert ev.emit == nil
-      assert ev.tick == 0
-      assert ev.kind == First
-      assert ev.frame == lastTickFrame
-      assert ev.step > 0 and ev.step < 1000
-      inc stepCount
+  of Sdl(emit, kind):
+    assert sawInit
+    assert kind == EventKind(emit[].`type`)
+    if kind == User:
+      assert emit[].user.code == 77
+      sawUserEmit = true
+  of Step(dt):
+    assert sawInit
+    assert ev.frame == lastTickFrame
+    assert dt > 0 and dt < 1000
+    inc stepCount
+  of Tick(dt):
+    assert sawInit
+    assert dt >= 0 and dt <= 1
+    if tickCount == 0:
+      assert ev.frame == 1
     else:
-      assert sawInit
-      assert not ev.init and not ev.quit
-      assert ev.emit == nil
-      assert ev.step == 0
-      assert ev.tick >= 0 and ev.tick <= 1
-      assert ev.kind == First
-      if tickCount == 0:
-        assert ev.frame == 1
-      else:
-        assert ev.frame == lastTickFrame + 1
-      lastTickFrame = ev.frame
-      inc tickCount
-      isTickEvent = true
-    if isTickEvent:
-      maybeQuit()
-      if quitting:
-        assert not ev.quit, "quitApp must not overwrite the dispatched event"
+      assert ev.frame == lastTickFrame + 1
+    lastTickFrame = ev.frame
+    inc tickCount
+    maybeQuit()
+    if quitting:
+      case ev
+      of Tick:
         quitCalledFromTick = true
+      else:
+        assert false, "quitApp must not overwrite the dispatched event"
 
 proc entry0(ev: Event) {.raises.} = handleEvent(0, ev)
 proc entry1(ev: Event) {.raises.} = handleEvent(1, ev)
@@ -142,8 +121,11 @@ proc main() {.raises.} =
   assert quitCalledFromTick
   assert quitCount == 1
   let lastEvent = event
-  assert lastEvent.quit and not lastEvent.init
-  assert lastEvent.emit == nil
+  case lastEvent
+  of Quit:
+    discard
+  else:
+    assert false, "the last event is Quit"
 
   # runApp registered the ANSI reset exit handler. Run the exit handlers once
   # here while capturing stdout so the reset is asserted and the test's final

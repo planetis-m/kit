@@ -38,7 +38,8 @@ var postfxOpen: set[UiFlag] = {Open}
 
 proc demo(ev: Event) {.raises.} =
   # --- init
-  if ev.init:
+  case ev
+  of Init:
     openRender(1280, 720, area = 0.85)
     windowTitle("kit.fx demo")
 
@@ -62,16 +63,12 @@ proc demo(ev: Event) {.raises.} =
     fxaaPass.enabled = false # off by default; toggle with F
 
   # --- events
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    # discard SDL_ConvertEventToRenderCoordinates(renderHandle(), ev.emit)
-    let event = imguiEvent(emitPtr)
-    if event != nil:
-      if ev.kind == Quit:
-        quitApp(QuitSuccess)
+  of Sdl(emit):
+    # discard SDL_ConvertEventToRenderCoordinates(renderHandle(), emit)
+    discard imguiEvent(emit)
 
   # --- tick (variable dt)
-  if ev.tick > 0:
+  of Tick(dt):
     if keyDown(Escape):
       quitApp(QuitSuccess)
       return
@@ -83,7 +80,7 @@ proc demo(ev: Event) {.raises.} =
       vignettePass.enabled = not vignettePass.enabled
 
     let sz = renderSize()
-    elapsedSec += ev.tick
+    elapsedSec += dt
 
     # update time for VHS (u[0].x)
     var vhsU = vhsPass.uniform()
@@ -128,8 +125,9 @@ proc demo(ev: Event) {.raises.} =
     presentRender()
 
   # --- quit
-  if ev.quit:
+  of Quit:
     closeImGui()
     closeFx()
+  of Step: discard
 
 syncio.quit runApp(demo, "09_postfx.c")

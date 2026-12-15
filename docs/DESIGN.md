@@ -78,6 +78,12 @@ Names use KIT's words, said in full, at most two words:
   when it counts, sizes or indexes. Where the value crosses into C, the
   enum's ordinals equal the C constants (or bit positions) and the
   conversion happens at that call.
+- **One of several shapes is a sum object.** A value whose fields depend on
+  which case it is uses a Nimony sum object (`case` without a discriminator
+  field), not flags plus fields left zero: `Event` is `Init`, `Tick(dt)`,
+  `Step(dt)`, `Sdl(emit, kind)` or `Quit`, with `frame` in every case.
+  Callers `case ev` and bind fields by position, in declaration order:
+  `of Sdl(emit, kind):`, `of Sdl(_, kind):`, `of Tick(dt):`.
 - **Named parameters** only where a real call would read badly: bare numbers
   whose meaning the reader can't see, or same-typed parameters a caller can
   swap (`openRender(640, 480, area = 0.75)`, `bake(f, s, fg = …, bg = …)`).
@@ -108,7 +114,7 @@ Names use KIT's words, said in full, at most two words:
   `string`. Join with `/`; folder results have no trailing separator. Where a
   stdlib proc still takes a string, pass `$p` at that call.
 - **Time** is `std/times` `Duration` (`types` adds `milliseconds(n)` and
-  `seconds(n)`). Per-frame deltas (`Event.tick`, `renderDelta()`) stay
+  `seconds(n)`). Per-frame deltas (`Tick(dt)`, `renderDelta()`) stay
   `float32` seconds.
 - **Text** is `string` in and out. Convert at the C boundary only: shadow the
   parameter and pass `toCString` (`var file = file; TTF_OpenFont(toCString(file),
@@ -187,6 +193,12 @@ options use `std/smartcli`'s `cliapp`.
   obvious: an out-of-range handle is ignored by `close` and reads as 0 or
   nil elsewhere; a colour component outside 0..255 is clamped; a colour push
   past the stack capacity replaces the top slot.
+- Closing the app quits by default. When SDL's quit request
+  (`EventKind.Quit`: last window closed, Cmd+Q, SIGTERM) reaches the entry
+  point and the callback does not end the app itself, `runApp` calls
+  `quitApp(QuitSuccess)` after it. A program that asks before closing sets
+  SDL's `SDL_QUIT_ON_LAST_WINDOW_CLOSE` hint to `"0"` and handles
+  `WindowCloseRequested` instead.
 
 ## State and threads
 

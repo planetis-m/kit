@@ -9,10 +9,14 @@ import kit/sdl
 var ticks = 0
 
 proc failing(ev: Event) {.raises.} =
-  if ev.tick > 0:
-    inc ticks
-    discard SDL_SetError("%s", cstring"openSound: missing.ogg")
-    raise IOError
+  case ev
+  of Tick(dt):
+    if dt > 0:
+      inc ticks
+      discard SDL_SetError("%s", cstring"openSound: missing.ogg")
+      raise IOError
+  else:
+    discard
 
 proc main() {.raises.} =
   # Capture stdout, where kit's logger writes, so the test's only output is

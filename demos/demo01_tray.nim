@@ -24,7 +24,8 @@ var tray: nil ptr SDL_Tray = nil
 
 proc demo(ev: Event) {.raises.} =
   # initialize
-  if ev.init:
+  case ev
+  of Init:
     # load an icon image
     let icon = SDL_LoadPNG("demos/art/tray.png") # simple PNG for portability
     if icon == nil:
@@ -64,12 +65,10 @@ proc demo(ev: Event) {.raises.} =
 
     alertDialog("A tray icon was placed in the system taskbar")
 
-  # event handler
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
-
   # cleanup
-  if ev.quit:
+  of Quit:
     SDL_DestroyTray(tray)
+  else:
+    discard
 
 syncio.quit runApp(demo, "01_tray.c")

@@ -14,7 +14,8 @@ var value: float32 = 0
 var counter = 0
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     const Scale: float32 = 0.80
     let screen = displays()[0]
     openRender(int(float32(screen.width) * Scale),
@@ -23,16 +24,11 @@ proc demo(ev: Event) {.raises.} =
     openImGui()
 
   # Events
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    let event = imguiEvent(emitPtr)
-    if event != nil: # if event consumed
-      if ev.kind == Quit:
-        # if( dialog.prompt("Exit app", "Are you sure?", 2, "No", "Yes") == 2 )
-        quitApp(QuitSuccess)
+  of Sdl(emit):
+    discard imguiEvent(emit)
 
   # Main loop
-  if ev.tick > 0:
+  of Tick:
     clearRender(rgb(0, 0, 17))
     beginImGui()
 
@@ -72,8 +68,9 @@ proc demo(ev: Event) {.raises.} =
 
     presentRender()
 
-  if ev.quit:
+  of Quit:
     closeImGui()
     quitApp(QuitSuccess)
+  of Step: discard
 
 syncio.quit runApp(demo, "06_imgui1.c")

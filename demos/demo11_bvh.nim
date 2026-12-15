@@ -273,7 +273,8 @@ var fpsTick: int64 = 0
 var fpsFrames: int64 = 0
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     # srand((unsigned)time(NULL)); (commented out in KIT)
 
     openRender(WindowW, WindowH, area = 0.85)
@@ -296,10 +297,7 @@ proc demo(ev: Event) {.raises.} =
 
     fpsTick = getMonoTime().ticks div 1_000_000
 
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
-
-  if ev.tick > 0:
+  of Tick:
     # ---- Update boxes ----
     for b in boxes.mitems:
       boxUpdate(b)
@@ -402,12 +400,14 @@ proc demo(ev: Event) {.raises.} =
     discard SDL_RenderPresent(renderHandle())
     inc frameCount
 
-  if ev.quit:
+  of Quit:
     boxes = @[]
     bvhPool = @[]
     scratch = @[]
     collidingFlags = @[]
     destroyContext(ctx)
     ctx = nil
+  else:
+    discard
 
 syncio.quit runApp(demo, "11_bvh.c")

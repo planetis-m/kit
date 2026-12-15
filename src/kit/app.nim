@@ -135,12 +135,22 @@ type
     EnumPadding = 0x7fffffff
 
   Event* = object
+    ## What `runApp` passes to the entry point. `Init` comes once before the
+    ## first frame, `Tick` every frame with the frame's delta in seconds,
+    ## `Step` every tenth frame with the time those frames covered, `Sdl`
+    ## for each SDL event (`kind` is `emit.type`; SDL's close request is
+    ## `EventKind.Quit`), and `Quit` once when `quitApp` ends the app.
+    ## After an `EventKind.Quit`, `runApp` calls `quitApp(QuitSuccess)`
+    ## unless the callback ended the app itself.
+    ## Branch fields are bound by position: `of Sdl(emit, kind):`,
+    ## `of Sdl(_, kind):`.
     frame*: uint64
-    init*, quit*: bool
-    step*: float32
-    tick*: float32
-    emit*: nil ptr SDL_Event
-    kind*: EventKind
+    case
+    of Init, Quit: discard
+    of Tick, Step: dt*: float32
+    of Sdl:
+      emit*: ptr SDL_Event
+      kind*: EventKind
 
   EntryPoint* = proc (ev: Event) {.nimcall, raises.}
     ## A program's event callback. An error it lets escape ends the app:
@@ -237,6 +247,28 @@ proc screenshotUrl(i: int): Path =
   name.add ".png"
   result = path(name)
 
+proc quitApp*(code: int) =
+  if code != 0:
+    info(SDL_GetError())
+  exitCode = code
+  # GAP: KIT's fflush(0) flushes every open C stdio stream; Nimony's std/syncio
+  # has no process-wide flush, so only the standard streams are flushed.
+  io.flushFile(io.stdout)
+  io.flushFile(io.stderr)
+  if windowHandle() != nil:
+    windowShow(false)
+  if entrySelected:
+    case event
+    of Init, Quit:
+      io.quit(code)
+    else:
+      discard
+  # KIT drops code when quitApp is called from a callback; runApp returns it.
+  if entryActive:
+    event = Quit(frame: 0)
+    dispatchEvent()
+  entryActive = false
+
 proc appInit(appstate: ptr pointer; argc: cint;
     argv: SDL_Argv): SDL_AppResult {.cdecl.} =
   discard appstate
@@ -244,7 +276,7 @@ proc appInit(appstate: ptr pointer; argc: cint;
   discard argv
   if entrySelected:
     entryActive = true
-    event = Event(frame: 0, init: true)
+    event = Init(frame: 0)
     if entryActive:
       dispatchEvent()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
@@ -254,7 +286,7 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
   discard kitLoop(false)
   iterateCounter = (iterateCounter + 1) mod 10
   if entryActive:
-    event = Event(frame: event.frame + 1, tick: renderDelta())
+    event = Tick(frame: event.frame + 1, dt: renderDelta())
     if entryActive:
       dispatchEvent()
   if iterateCounter == 0 and entryActive:
@@ -263,7 +295,7 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
     let screens = displays()
     let hz = if screens.len > 0: screens[0].hz else: 0
     let stepTime: float32 = if hz > 0: 10 / hz else: 1 / 6
-    event = Event(frame: event.frame, step: stepTime)
+    event = Step(frame: event.frame, dt: stepTime)
     if entryActive:
       dispatchEvent()
   nextFrame()
@@ -275,9 +307,12 @@ proc appEventCallback(appstate: nil pointer;
   discard SDL_ConvertEventToRenderCoordinates(renderHandle(), ev)
   pumpEvent(ev)
   if entryActive:
-    event = Event(frame: event.frame, emit: ev, kind: EventKind(ev.`type`))
+    event = Sdl(frame: event.frame, emit: ev, kind: EventKind(ev.`type`))
     if entryActive:
       dispatchEvent()
+    # SDL's quit request ends the app unless the callback already did.
+    if entryActive and ev.`type` == SDL_EVENT_QUIT:
+      quitApp(QuitSuccess)
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
 
 proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
@@ -341,24 +376,6 @@ proc runApp*(hints = ""; entry = -1): int =
         appInit, appIterate, appEventCallback, appQuitCallback))
       if exitCode != 0:
         result = exitCode
-
-proc quitApp*(code: int) =
-  if code != 0:
-    info(SDL_GetError())
-  exitCode = code
-  # GAP: KIT's fflush(0) flushes every open C stdio stream; Nimony's std/syncio
-  # has no process-wide flush, so only the standard streams are flushed.
-  io.flushFile(io.stdout)
-  io.flushFile(io.stderr)
-  if windowHandle() != nil:
-    windowShow(false)
-  if event.init or event.quit:
-    io.quit(code)
-  # KIT drops code when quitApp is called from a callback; runApp returns it.
-  if entryActive:
-    event = Event(quit: true)
-    dispatchEvent()
-  entryActive = false
 
 proc runApp*(entry: EntryPoint; name: string): int =
   ## Registers one entry point and runs it (KIT's `app.main` + `app.run`).

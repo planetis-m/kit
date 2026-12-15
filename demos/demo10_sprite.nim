@@ -76,7 +76,9 @@ proc luma(light: string): float32 =
     float32(ord('M') - ord('A'))
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
+    discard SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0")
     discard SDL_SetAppMetadata("Example Renderer Geometry", "1.0",
       "com.example.renderer-geometry")
 
@@ -98,22 +100,13 @@ proc demo(ev: Event) {.raises.} =
     spk.looping = true
     spk.play(bgm)
 
-  if ev.quit:
-    # KIT only closes `tex`; the port closes all resources.
-    close(spk)
-    close(bgm)
-    close(mus)
-    close(tex)
-    close(mou)
-
-  if ev.kind == Quit:
-    if promptDialog("Exit Game",
-        "Are you sure that you want to quit?", ["No", "Yes"]) == 2:
-      quitApp(QuitSuccess) # end the program, reporting success to the OS.
-
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    if ev.kind == KeyDown:
+  of Sdl(emit, kind):
+    case kind
+    of WindowCloseRequested:
+      if promptDialog("Exit Game",
+          "Are you sure that you want to quit?", ["No", "Yes"]) == 2:
+        quitApp(QuitSuccess) # end the program, reporting success to the OS.
+    of KeyDown:
       # KIT asks for "enter" and "Alt", which SDL does not know.
       if keyDown(F11) or
           (keyDown(Return) and
@@ -121,14 +114,15 @@ proc demo(ev: Event) {.raises.} =
             keyHeld(RightAlt))):
         let current = windowFullscreen()
         windowFullscreen(not current) # on()
-      echo &(int(emitPtr.key.key), " ", int(emitPtr.key.scancode))
-    if ev.kind == MouseWheel:
-      wheelX = emitPtr.wheel.x
-      wheelY = emitPtr.wheel.y
-    if ev.kind == TextInput:
-      textStr = $emitPtr.text.text
+      echo &(int(emit.key.key), " ", int(emit.key.scancode))
+    of MouseWheel:
+      wheelX = emit.wheel.x
+      wheelY = emit.wheel.y
+    of TextInput:
+      textStr = $emit.text.text
+    else: discard
 
-  if ev.tick > 0:
+  of Tick:
     # we'll have the triangle grow and shrink over a few seconds.
     let now = inMilliseconds(getMonoTime() - startMono)
     let direction: float32 = if (now mod 2000) >= 1000: 1 else: -1
@@ -221,5 +215,14 @@ proc demo(ev: Event) {.raises.} =
             spk.play(mus)
 
     presentRender()
+
+  of Quit:
+    # KIT only closes `tex`; the port closes all resources.
+    close(spk)
+    close(bgm)
+    close(mus)
+    close(tex)
+    close(mou)
+  of Step: discard
 
 syncio.quit runApp(demo, "10_sprite.c")

@@ -11,9 +11,10 @@ import kit/sdl
 let startMono = getMonoTime()
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     openRender(640, 480, area = 0.75) # 640x480 logical coords in a 75% window
-  if ev.tick > 0:
+  of Tick:
     # choose the color for the frame we will draw, colors fade smoothly via sin() wave.
     let now = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9 # time in seconds
     let red = float32(0.5 + 0.5 * sin(now))
@@ -25,7 +26,7 @@ proc demo(ev: Event) {.raises.} =
 
     # bring the newly-cleared rendering on the screen.
     presentRender()
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
+  else:
+    discard
 
 syncio.quit runApp(demo, "01_loop.c")

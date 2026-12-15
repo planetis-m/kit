@@ -14,7 +14,8 @@ var x: float32 = 0
 var speed: float32 = 800
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     openRender(1280, 720, area = 0.85)
 
     info("Renderer backend: ", SDL_GetRendererName(renderHandle()))
@@ -29,15 +30,9 @@ proc demo(ev: Event) {.raises.} =
     lastCounter = getMonoTime().ticks
 
   # --------------------------------------------------------
-  # EVENTS
-  # --------------------------------------------------------
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
-
-  # --------------------------------------------------------
   # TIMING
   # --------------------------------------------------------
-  if ev.tick > 0:
+  of Tick:
     # ESC quits
     if keyDown(Escape):
       quitApp(QuitSuccess)
@@ -98,5 +93,7 @@ proc demo(ev: Event) {.raises.} =
     discard SDL_RenderFillRect(renderHandle(), addr rect)
 
     presentRender()
+  else:
+    discard
 
 syncio.quit runApp(demo, "01_vsync.c")

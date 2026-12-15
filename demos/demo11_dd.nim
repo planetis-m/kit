@@ -305,7 +305,8 @@ const ModeNames: array[GizmoKind, string] = [
 proc demo(ev: Event) {.raises.} =
   # KIT declares W and H as non-static locals, so a window resize is lost
   # before the next call; the port keeps them across frames.
-  if ev.init:
+  case ev
+  of Init:
     openRender(W, H, area = 0.85)
 
     discard SDL_SetRenderDrawBlendMode(renderHandle(), SDL_BLENDMODE_BLEND)
@@ -319,16 +320,13 @@ proc demo(ev: Event) {.raises.} =
 
     t0 = getMonoTime().ticks
 
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    if ev.kind == WindowResized:
-      W = int(emitPtr.window.data1)
-      H = int(emitPtr.window.data2)
+  of Sdl(emit, kind):
+    if kind == WindowResized:
+      W = int(emit.window.data1)
+      H = int(emit.window.data2)
       viewportSize(W, H)
 
-  if ev.tick > 0:
+  of Tick:
     if keyDown(Escape) or keyDown(Q):
       quitApp(QuitSuccess)
       return
@@ -457,7 +455,8 @@ proc demo(ev: Event) {.raises.} =
     presentRender()
     SDL_Delay(8) # ~120 fps cap
 
-  if ev.quit:
+  of Quit:
     destroyContext(renderCtx)
+  of Step: discard
 
 syncio.quit runApp(demo, "11_dd.c")

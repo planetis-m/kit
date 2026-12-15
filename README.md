@@ -54,18 +54,21 @@ var music: Sound
 var speaker: Speaker
 
 proc game(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     openRender(640, 480, area = 0.75)
     music = openSound(path("music.ogg"))
     speaker = openSpeaker()
-  if ev.tick > 0:
+  of Tick:
     let hue = mousePosition().x / 640 * 255
     clearRender(hsvColor(hue, 160, 230))
     presentRender()
     if mouseDown(Left):
       speaker.play(music)
-  if ev.kind == Quit or keyDown(Escape):
-    quitApp(QuitSuccess)
+    if keyDown(Escape):
+      quitApp(QuitSuccess)
+  else:
+    discard
 
 syncio.quit runApp(game, "hello")
 ```

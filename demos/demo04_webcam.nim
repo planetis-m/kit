@@ -4,11 +4,10 @@ import kit/sdl
 import mesh
 
 proc demo(ev: Event) {.raises.} =
-  if ev.init:
+  case ev
+  of Init:
     openRender(640, 480, area = 0.85)
-  if ev.kind == Quit:
-    quitApp(QuitSuccess)
-  if ev.tick > 0:
+  of Tick:
     let tex = captureWebcam(1) # capture texture from webcam #1
 
     clearRender(rgb(0, 0, 17))
@@ -22,5 +21,7 @@ proc demo(ev: Event) {.raises.} =
     mesh.push(uint32(tex)) # use texture from webcam capture
 
     presentRender()
+  else:
+    discard
 
 syncio.quit runApp(demo, "04_webcam.c")
