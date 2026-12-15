@@ -104,10 +104,10 @@ proc demo(ev: Event) =
         app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
       # KIT asks for "enter" and "Alt", which SDL does not know.
-      if keyboard.down(F11) > 0 or
-          (keyboard.down(Return) > 0 and
-           (keyboard.held(LeftAlt) > 0 or
-            keyboard.held(RightAlt) > 0)):
+      if keyboard.down(F11) or
+          (keyboard.down(Return) and
+           (keyboard.held(LeftAlt) or
+            keyboard.held(RightAlt))):
         let current = window.fullscreen()
         discard window.fullscreen(not current) # on()
       echo &(int(emitPtr.key.key), " ", int(emitPtr.key.scancode))
@@ -140,7 +140,7 @@ proc demo(ev: Event) =
     # Dead code in KIT skipped: if(0) sprite_blit(mou, ...)
     discard counter
 
-    discard mouse.cursor(2)
+    discard mouse.cursor(Crosshair)
 
     if not initialized:
       initialized = true

@@ -54,52 +54,40 @@ proc load*(file: string): bool =
 proc recognized*(name: string): float32 =
   result = takeDollarScore(name)
 
-proc swipeUp*(): float32 =
+proc swipeUp*(): bool =
   let g = inputGestureState()
   let v = g[].swipeUp
   g[].swipeUp = false
-  if v:
-    result = 1
-  else:
-    result = 0
+  result = v
 
-proc swipeDown*(): float32 =
+proc swipeDown*(): bool =
   let g = inputGestureState()
   let v = g[].swipeDown
   g[].swipeDown = false
-  if v:
-    result = 1
-  else:
-    result = 0
+  result = v
 
-proc swipeLeft*(): float32 =
+proc swipeLeft*(): bool =
   let g = inputGestureState()
   let v = g[].swipeLeft
   g[].swipeLeft = false
-  if v:
-    result = 1
-  else:
-    result = 0
+  result = v
 
-proc swipeRight*(): float32 =
+proc swipeRight*(): bool =
   let g = inputGestureState()
   let v = g[].swipeRight
   g[].swipeRight = false
-  if v:
-    result = 1
-  else:
-    result = 0
+  result = v
 
-proc tap*(fingers: int): float32 =
+proc tap*(fingers: int): bool =
   let g = inputGestureState()
   if (fingers == 1 and g[].tap1) or (fingers == 2 and g[].tap2):
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-proc doubleTap*(fingers: int): float32 =
+proc doubleTap*(fingers: int): bool =
   let g = inputGestureState()
   if (fingers == 1 and g[].dtap1) or (fingers == 2 and g[].dtap2):
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false

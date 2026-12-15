@@ -458,10 +458,18 @@ drops down to C on purpose (`handle()`, `dll.load`).
 | `mouse.cursor(shape = -1)` | `int` shape, wrapped with `mod` | `Cursor` enum (SDL's system cursors), read and write overloads, no wraparound |
 | `keyboard`/`mouse`/`gamepad`/`touch` `down`, `up`, `held`, `idle`, `tapped`, `repeat`, `any` | `float32` compared with `> 0` | `bool`; analog values (`gamepad.get` on sticks and triggers, mouse/touch deltas and positions, pressure) stay `float32` |
 | `ui.windowEnd`, `panelEnd`, `trayEnd`, `menuEnd`, `collapseEnd` | always `true` | no result |
-| `image.open(path; w, h, n: var int): nil pointer` | out-parameters | returns an `Image` object (width, height, channels, pixels); `image.close` stays manual |
+| `image.open(path; w, h, n: var int): nil pointer` | out-parameters | `open(path; channels = 0): Image` (width, height, channels, pixels); `close(img: var Image)` frees manually |
 | `ddcore.getViewport(w, h: var int)` | out-parameters | returns `tuple[w, h: int]` |
 | `webcam.close(camid: var int)` | writes `-1` into the caller's variable | takes the id by value |
 | `fx.uniform(idx; v: nil ptr array[4, float32]; slot)` | pointer into the pass state, `nil` = read | `uniform(idx; slot = 0): array[4, float32]` and `setUniform(idx; v: array[4, float32]; slot = 0)` |
+| `window.size(w = 0; h = 0)`, `font.size(f; size = 0)`, `font.spacing(f; spacing = 0.5)` | `0`/`0.5` means "only read" | read overload (no extra argument) and write overload |
+| `keyboard.get`, `gamepad.connected`, `gesture.swipeUp/Down/Left/Right`, `gesture.tap`, `gesture.doubleTap` | `float32` 0/1 | `bool`; `gesture.recognized` stays the analog match score `float32` |
+| `ui.notify`, `ui.enable`, `ui.hide` | always `true` | no result |
+| `ui.separator`, `ui.percent`, `ui.link`, `ui.demo` | always `false` / `0` | no result |
+| `imgui.open`, `imgui.close` | always `true` | no result |
+| `app.event()` | getter over a private variable | public variable `app.event` |
+| `ddcore.getCamera()`, `ddcore.getStats()` | getters over public `Context` fields | dropped; read `ctx.cam` / `ctx.stats` |
+| `ddgizmo.updateTranslate/...` | `delta: var GizmoDelta` out-parameter | returns `GizmoDelta` |
 
 ## API manifest (Waves 1–3)
 
@@ -615,6 +623,7 @@ proc width(monitor: int): int;  proc height(monitor: int): int;  proc bpp(monito
 proc hz(monitor: int): float32;  proc scale(monitor: int): float32;  proc dpi(monitor: int): float32
 proc workarea(monitor: int): Float4
 # window
+type WindowState {.pure.} = enum Restored, Minimized, Maximized
 proc icon(pngfile: string): string
 proc title(): string;  proc title(s: string): string
 proc show(): bool;  proc show(on: bool): bool
@@ -624,12 +633,15 @@ proc confined(): bool;  proc confined(on: bool): bool
 proc decorated(): bool;  proc decorated(on: bool): bool
 proc resizable(): bool;  proc resizable(on: bool): bool
 proc fullscreen(): bool;  proc fullscreen(on: bool): bool
-proc alpha(percent = -1'f32): float32;  proc progress(percent = -1'f32): float32
-proc aspect(minRatio = -1'f32; maxRatio = -1'f32): float32
-proc position(x = -1; y = -1): Float2;  proc size(w = 0; h = 0): Float2
-proc maximize(sz = -1'f32): float32
+proc alpha(): float32;  proc alpha(percent: float32): float32
+proc progress(): float32;  proc progress(percent: float32): float32
+proc aspect(): float32;  proc aspect(minRatio, maxRatio: float32)
+proc position(): Float2;  proc position(x, y: int): Float2
+proc size(): Float2;  proc size(w, h: int): Float2
+proc maximize(): WindowState;  proc maximize(state: WindowState)
 proc handle(): nil ptr SDL_Window;  proc setHandle(w: nil ptr SDL_Window)
 # render
+type VsyncMode {.pure.} = enum Adaptive = -1, Off = 0, On = 1  # ordinals = SDL values
 type WindowFlag {.pure.} = enum   # ordinals = SDL_WINDOW_* bit positions
   Fullscreen = 0, OpenGl = 1, Occluded = 2, Hidden = 3, Borderless = 4,
   Resizable = 5, Minimized = 6, Maximized = 7, MouseGrabbed = 8,
@@ -639,7 +651,9 @@ type WindowFlag {.pure.} = enum   # ordinals = SDL_WINDOW_* bit positions
   KeyboardGrabbed = 20, FillDocument = 21, Vulkan = 28, Metal = 29,
   Transparent = 30, NotFocusable = 31
 proc open(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool   # callers name area: render.open(640, 480, area = 0.75)
-proc clear(color: uint32);  proc vsync(mode = -2): int   # mode < -1 only queries
+proc clear(color: uint32)
+proc vsync(): int;  proc vsync(mode: VsyncMode): int   # returns SDL's current interval
+proc vsync(n: int): int   # every Nth frame through the limiter, as KIT allows
 proc fps(): int;  proc delta(): float32;  proc size(): Float2
 proc save(filePng: string): bool;  proc present()
 proc handle(): nil ptr SDL_Renderer;  proc setHandle(r: nil ptr SDL_Renderer)
@@ -650,7 +664,11 @@ proc copy(pixels: nil pointer; width, height: int;
 proc handle(t: Texture): nil pointer;  proc width(t: Texture): int;  proc height(t: Texture): int
 proc close(t: var Texture)
 # image (w1-media)
-proc open(path: string; w, h, n: var int): nil pointer;  proc close(pixels: var nil pointer)
+type Image = object
+  width, height, channels: int
+  pixels: nil pointer
+proc open(path: string; channels = 0): Image   # channels = 0 decodes the file count
+proc close(img: var Image)                      # frees pixels, sets pixels to nil
 # font
 type Align {.pure.} = enum Left = 0, Center = 1, Right = 2
 type Direction {.pure.} = enum Invalid = 0, Ltr = 4, Rtl = 5, Ttb = 6, Btt = 7
@@ -658,13 +676,13 @@ type Hinting {.pure.} = enum
   Invalid = -1, Normal = 0, Light = 1, Mono = 2, None = 3, LightSubpixel = 4
 type Quality {.pure.} = enum Solid, Shaded, Blended, Lcd
 proc open(ptsize: float32; files: string; sdf = false): Font   # sdf: KIT's --sdf switch
-proc size(f: Font; size = 0'f32): float32
+proc size(f: Font): float32;  proc size(f: Font; size: float32): float32
 proc bold(f: Font): bool;  proc bold(f: Font; on: bool): bool
 proc italic(f: Font): bool;  proc italic(f: Font; on: bool): bool
 proc strike(f: Font): bool;  proc strike(f: Font; on: bool): bool
 proc underline(f: Font): bool;  proc underline(f: Font; on: bool): bool
-proc outline(f: Font; outline = -1): int
-proc spacing(f: Font; spacing = 0.5'f32): int    # sets only integral values, as KIT
+proc outline(f: Font): int;  proc outline(f: Font; outline: int): int
+proc spacing(f: Font): int;  proc spacing(f: Font; spacing: float32): int    # sets only integral values, as KIT
 proc align(f: Font): Align;  proc align(f: Font; a: Align)
 proc direction(f: Font): Direction;  proc direction(f: Font; a: Direction)
 proc hinting(f: Font): Hinting;  proc hinting(f: Font; a: Hinting)
@@ -672,7 +690,7 @@ proc bake(f: Font; s: string; quality = Quality.Blended; fg = 0xFFFFFFFF'u32;
     bg = 0xFF000000'u32; width = 0): nil ptr SDL_Surface
 proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
 # webcam
-proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: var int)
+proc count(): int;  proc capture(camid: int): Texture;  proc close(camid: int)
 # kitapi, reached as kit.<x> through the façade  (kit.post is never assigned in KIT: not ported)
 proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
 # kit façade and kit/sdl (w11): `import kit` exports every service module and
@@ -696,30 +714,45 @@ type
     South = 0, East, West, North, Back, Guide, Start,
     L3, R3, L1, R1, Up, Down, Left, Right,
     LX = 32, LY, RX, RY, L2, R2
-# keyboard
-proc get(k: Key): float32;  proc up(k: Key): float32;  proc down(k: Key): float32
-proc idle(k: Key): float32;  proc held(k: Key): float32;  proc tapped(k: Key): float32
-proc repeat(k: Key; delayFrames: int): float32;  proc any(): float32
-# mouse: the keyboard set over `MouseInput`, plus
-proc delta(m: MouseInput): float32;  proc cursor(shape = -1): int
-# gamepad: the mouse set (without cursor) as `(gid: int; b: GamepadInput)`, plus
-proc connected(gid: int): float32
+# keyboard: every query is yes/no
+proc get(k: Key): bool;  proc up(k: Key): bool;  proc down(k: Key): bool
+proc idle(k: Key): bool;  proc held(k: Key): bool;  proc tapped(k: Key): bool
+proc repeat(k: Key; delayFrames: int): bool;  proc any(): bool
+# mouse: `get` and `delta` stay float32 because X/Y/wheel are analog
+type Cursor {.pure.} = enum   # ordinals = SDL_SystemCursor; Hidden = -1 hides the cursor
+  Hidden = -1, Default = 0, Text = 1, Wait = 2, Crosshair = 3, Progress = 4,
+  NwseResize = 5, NeswResize = 6, EwResize = 7, NsResize = 8, Move = 9,
+  NotAllowed = 10, Pointer = 11, NwResize = 12, NResize = 13, NeResize = 14,
+  EResize = 15, SeResize = 16, SResize = 17, SwResize = 18, WResize = 19
+proc get(m: MouseInput): float32;  proc delta(m: MouseInput): float32
+proc up(m: MouseInput): bool;  proc down(m: MouseInput): bool
+proc idle(m: MouseInput): bool;  proc held(m: MouseInput): bool
+proc tapped(m: MouseInput): bool;  proc repeat(m: MouseInput; delayFrames: int): bool
+proc any(): bool;  proc cursor(): Cursor;  proc cursor(shape: Cursor): Cursor
+# gamepad: `get` and `delta` stay float32 (sticks and triggers are analog)
+proc connected(gid: int): bool
+proc get(gid: int; b: GamepadInput): float32;  proc delta(gid: int; b: GamepadInput): float32
+proc up(gid: int; b: GamepadInput): bool;  proc down(gid: int; b: GamepadInput): bool
+proc idle(gid: int; b: GamepadInput): bool;  proc held(gid: int; b: GamepadInput): bool
+proc tapped(gid: int; b: GamepadInput): bool
+proc repeat(gid: int; b: GamepadInput; delayFrames: int): bool
+proc any(gid: int): bool
 # rumble
 proc device(amount01: float32; ms: int): bool
 proc motors(gid: int; lo01, hi01: float32; ms: int): bool
 proc triggers(gid: int; left01, right01: float32; ms: int): bool
-# touch
+# touch: positions, deltas, pressure, pinch and rotate stay float32
 proc count(): int;  proc x(id: int): float32;  proc y(id: int): float32
 proc pressure(id: int): float32;  proc deltaX(id: int): float32;  proc deltaY(id: int): float32
-proc down(id: int): float32;  proc up(id: int): float32;  proc held(id: int): float32
-proc tapped(id: int): float32;  proc any(): float32
+proc down(id: int): bool;  proc up(id: int): bool;  proc held(id: int): bool
+proc tapped(id: int): bool;  proc any(): bool
 proc swipeX(id: int): float32;  proc swipeY(id: int): float32
 proc pinch(): float32;  proc rotate(): float32
-# gesture
+# gesture: `recognized` stays the analog 0..1 match score
 proc record(name: string): bool;  proc save(file: string): bool;  proc load(file: string): bool
 proc recognized(name: string): float32
-proc swipeUp(): float32;  proc swipeDown(): float32;  proc swipeLeft(): float32;  proc swipeRight(): float32
-proc tap(fingers: int): float32;  proc doubleTap(fingers: int): float32
+proc swipeUp(): bool;  proc swipeDown(): bool;  proc swipeLeft(): bool;  proc swipeRight(): bool
+proc tap(fingers: int): bool;  proc doubleTap(fingers: int): bool
 ```
 
 ### Layer 4: `app` (`kit.c` 13–66, 1048–1089)
@@ -742,7 +775,8 @@ proc run(hints = ""; entry = -1): int     # KIT's AUTORUN + SDL main callbacks; 
                                           # an index after the sort; negative counts from the end, so
                                           # the default -1 is the last one, as KIT. Out of range: SDL_Log
                                           # and return 1. No entry points registered: return 0.
-proc quit(rc: int);  proc reload();  proc event(): Event
+var event*: Event               # KIT's app.event field
+proc quit(rc: int);  proc reload()
 ```
 
 A program is:
@@ -770,11 +804,11 @@ as the service modules do.
 # fonts (igLoadFonts), ported from kit.theme.h / kit.fonts.h.
 # The theme's internal shape choice is the private Shape enum: Sharp, Rounded,
 # Pill, Diamond (ordinals 0..3 as in KIT's shape0123).
-proc open(): bool
+proc open()
 proc event(ev: ptr SDL_Event): nil ptr SDL_Event   # nil when imgui consumed it
 proc begin()                                       # also igNotifyUpdate, as KIT
 proc finish()                                      # KIT imgui.end
-proc close(): bool
+proc close()
 
 # ui (w2-ui): only the members KIT assigns (kit.c 914–920, kit.ui2.h)
 type
@@ -786,11 +820,12 @@ proc panel(label: string; flags: set[UiFlag]): bool
 proc button(label: string): bool
 proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)
 proc boolean(label: string; b: var bool): bool
-proc windowEnd(): bool
+proc windowEnd()
 proc alert(message: string; open: var AlertState): AlertState
 proc bitmask[T: SomeUnsignedInt](label: string; bits: var T): bool   # width from T
 # all other ui2_* result flags are bool too; buttons, toolbar, radio, dialog,
-# bitmask still return the chosen index (1..N or 0), and demo returns int
+# bitmask still return the chosen index (1..N or 0); notify, enable, hide,
+# separator, percent, link, demo and the *End calls return nothing
 # ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
 
 # fx (w2-fx): kits/kit.fx/kit.fx.h. Paths are as KIT passes them.
@@ -798,8 +833,8 @@ proc open(): bool                                  # after render.open()
 proc add(fragSpv: string; vertSpv = ""): int       # KIT vert NULL -> ""
 proc enable(idx: int): bool
 proc enable(idx: int; on: bool): bool
-proc uniform(idx: int; v: nil ptr array[4, float32] = nil;
-    slot = 0): nil ptr array[4, float32]   # KIT's pointer into pass state
+proc uniform(idx: int; slot = 0): array[4, float32]   # copy, zeros if invalid
+proc setUniform(idx: int; v: array[4, float32]; slot = 0)
 proc begin(): nil ptr SDL_GPUTexture
 proc finish()                                      # KIT fx.end
 proc close()
@@ -812,13 +847,14 @@ KIT's `kit.ui2.h` functions are public C API that programs call directly
 `ui.demo(true)`, `ui2_label(…)` → `ui.label(…)`, with the same parameter
 rules as the five struct members (`T*` written → `var T`). Yes/no results
 are `bool`: `window`, `panel`, the widget "changed"/shown results, `enabled`, `hidden`, `hovered`, `active`,
-`tray`, `menu`, `caseItem`, `enable`, `hide`, `notify`, and the `*End` calls.
+`tray`, `menu`, `caseItem`. `notify`, `enable`, `hide`, `separator`,
+`percent`, `link`, `demo` and the `*End` calls return nothing.
 `list` returns `bool` while its `selected` is an index; `buttons`, `toolbar`,
 `radio`, `dialog` and `bitmask` return the chosen index. Where a `ui2_*` name equals a struct member
 it is the same proc.
 
 `ui` keeps KIT's call-site shape: `if ui.window("PostFX", open): …;
-discard ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
+ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
 `igButton`, `igSliderFloat`, …) go through `ffi/cimgui`, exported by the
 façade like the SDL bindings.
 
@@ -841,7 +877,7 @@ Mapping rules for `dd3d.h` (both owners):
 - Gizmo procs drop the `gizmo` prefix; overloads pick by `GizmoDesc`:
   `translate(g: GizmoDesc)`, `rotate(g: GizmoDesc)`, `scale(g: GizmoDesc)`,
   `isDragging(): bool`, and
-  `updateTranslate(g: var GizmoDesc; inp: GizmoInput; delta: var GizmoDelta)`
+  `updateTranslate(g: var GizmoDesc; inp: GizmoInput): GizmoDelta`
   (also `updateTranslate2D`, `updateRotate`, `updateRotate2D`,
   `updateScale`).
 - Types drop `dd_` and `_t`, PascalCase: `dd_vec3` → `Vec3`, `dd_mat4` →
@@ -857,7 +893,9 @@ Mapping rules for `dd3d.h` (both owners):
 - Pointer parameters: `const T*` input → `T` (by value) or `var T` when the
   callee writes; `T*` written by the callee → `var T`; nullable → `nil ptr
   T`. `dd_createContext` returns `nil ptr Context` (KIT returns NULL on
-  failure), `dd_getStats` returns `Stats`.
+  failure). `dd_getCamera`/`dd_getStats` are dropped: the public
+  `Context.cam` and `Context.stats` fields are read through `ctx`;
+  `dd_getViewport(w, h)` → `getViewport(): tuple[w, h: int]`.
 - Group visibility: `GroupId* = range[0..63]`, `Context.groupMask` and
   `DdGroupAll` are `set[GroupId]`; `setGroupVisible` uses `incl`/`excl` and
   culling uses `in`.

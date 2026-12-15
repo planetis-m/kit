@@ -20,7 +20,7 @@ proc demo(ev: Event) =
         int(float32(display.height(0)) * scale), area = scale):
       app.quit(-1)
 
-    discard imgui.open()
+    imgui.open()
 
   # Events
   let emitPtr = ev.emit
@@ -73,7 +73,7 @@ proc demo(ev: Event) =
     render.present()
 
   if ev.quit:
-    discard imgui.close()
+    imgui.close()
     app.quit(0)
 
 app.main(demo, "06_imgui1.c")

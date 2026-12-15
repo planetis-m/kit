@@ -337,9 +337,6 @@ proc setCamera*(cam: Camera) =
   ctx.proj = m4Perspective(cam.fovY, ratio, cam.nearZ, cam.farZ)
   ctx.vp = m4Mul(ctx.proj, ctx.view)
 
-proc getCamera*(): Camera =
-  result = ctx.cam
-
 proc setViewport*(w, h: int) =
   let ratio = float32(w) / float32(h + (if h == 0: 1 else: 0))
   ctx.vpW = w
@@ -347,15 +344,8 @@ proc setViewport*(w, h: int) =
   ctx.proj = m4Perspective(ctx.cam.fovY, ratio, ctx.cam.nearZ, ctx.cam.farZ)
   ctx.vp = m4Mul(ctx.proj, ctx.view)
 
-proc getViewport*(w, h: nil ptr int) =
-  if w != nil:
-    w[] = ctx.vpW
-  if h != nil:
-    h[] = ctx.vpH
-
-proc getViewport*(w, h: var int) =
-  w = ctx.vpW
-  h = ctx.vpH
+proc getViewport*(): tuple[w, h: int] =
+  result = (ctx.vpW, ctx.vpH)
 
 # -----------------------------------------------------------------------------
 # Groups
@@ -707,9 +697,6 @@ proc endFrame*() =
 
 # -----------------------------------------------------------------------------
 # Stats
-
-proc getStats*(): Stats =
-  result = ctx.stats
 
 # -----------------------------------------------------------------------------
 # Internal push helpers

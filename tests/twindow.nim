@@ -41,15 +41,11 @@ block window_setters_and_queries:
   assert sz1.x == 200 and sz1.y == 150
   let sz2 = window.size()
   assert sz2.x == 200 and sz2.y == 150
-  let sz3 = window.size(0, 0)
-  assert sz3.x == sz2.x and sz3.y == sz2.y
 
   let pos1 = window.position(10, 20)
   assert pos1.x == 10 and pos1.y == 20
   let pos2 = window.position()
   assert pos2.x == 10 and pos2.y == 20
-  let pos3 = window.position(-1, -1)
-  assert pos3.x == pos2.x and pos3.y == pos2.y
 
   let a0 = window.alpha()
   assert a0 >= 0 and a0 <= 1
@@ -57,7 +53,6 @@ block window_setters_and_queries:
   assert a1 >= 0 and a1 <= 1
   let aq = window.alpha()
   assert aq == a1
-  assert window.alpha(-1) == a1
 
   # fullscreen, decorated, ontop, confined, maximize, progress, aspect
   discard window.decorated()
@@ -71,15 +66,17 @@ block window_setters_and_queries:
   assert window.fullscreen(true)
   assert not window.fullscreen(false)
   let maxState = window.maximize()
-  assert maxState >= 0 and maxState <= 1
-  discard window.maximize(1)
-  discard window.maximize(0)
-  discard window.maximize(0.5)
+  assert maxState == Restored or maxState == Minimized or
+    maxState == Maximized
+  window.maximize(Maximized)
+  window.maximize(Minimized)
+  window.maximize(Restored)
   let prog = window.progress(0.5)
   assert prog >= 0 and prog <= 1
   assert window.progress(0) == 0
   assert window.progress(1) == 1
-  discard window.aspect(1, 2)
+  assert window.progress() == 1
+  window.aspect(1, 2)
   assert window.aspect() > 0
 
   # KIT ignores `on` and always starts a flash, even for on == 0.
@@ -138,15 +135,18 @@ block frame_loop:
   assert pipedAgain.find(" fps") == pipedAgain.rfind(" fps")
 
 block vsync_modes:
+  assert ord(VsyncMode.Adaptive) == -1
+  assert ord(VsyncMode.Off) == 0
+  assert ord(VsyncMode.On) == 1
   let initial = render.vsync()
   assert initial >= -1
-  assert render.vsync(0) == 0
-  assert render.vsync(-2) == 0
+  assert render.vsync(Off) == 0
+  assert render.vsync() == 0
   assert render.vsync(1) == 1
   assert render.vsync() == 1
   assert render.vsync(2) == 0
   assert render.vsync() == 0
-  discard render.vsync(-1)
+  discard render.vsync(Adaptive)
   assert render.vsync() >= -1
   assert render.vsync(1) == 1
 

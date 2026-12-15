@@ -43,7 +43,7 @@ proc demo(ev: Event) =
       app.quit(-1)
     discard window.title("kit.fx demo")
 
-    discard imgui.open()
+    imgui.open()
 
     discard fx.open()
 
@@ -58,12 +58,12 @@ proc demo(ev: Event) =
     # vhs:      u[0] = { time, noise_str, jitter, color_bleed }
     # vignette: u[0] = { radius, softness, strength, _ }
     # fxaa:     u[0] = { 1/w, 1/h, _, _ }  (updated per frame)
-    var vhsUniform: array[4, float32] = [0, 0.05, 0.005,
+    let vhsUniform: array[4, float32] = [0, 0.05, 0.005,
       0.003]
-    discard fx.uniform(vhsPass, addr vhsUniform)
-    var vignetteUniform: array[4, float32] = [0.75, 0.45, 0.8,
+    fx.setUniform(vhsPass, vhsUniform)
+    let vignetteUniform: array[4, float32] = [0.75, 0.45, 0.8,
       0]
-    discard fx.uniform(vignettePass, addr vignetteUniform)
+    fx.setUniform(vignettePass, vignetteUniform)
 
     discard fx.enable(fxaaPass, false) # off by default; toggle with F
 
@@ -94,16 +94,14 @@ proc demo(ev: Event) =
     elapsedSec += ev.tick
 
     # update time for VHS (u[0].x)
-    # Init quits when any pass failed, so vhsPass is valid here; cast away the
-    # nilability of fx.uniform's result for the unguarded KIT dereference.
-    let vhsU = cast[ptr array[4, float32]](fx.uniform(vhsPass))
-    vhsU[][0] = elapsedSec
-    discard fx.uniform(vhsPass, vhsU)
+    var vhsU = fx.uniform(vhsPass)
+    vhsU[0] = elapsedSec
+    fx.setUniform(vhsPass, vhsU)
 
     # update inv_resolution for FXAA (u[0].xy)
-    var fxaaUniform: array[4, float32] = [1 / sz.w, 1 / sz.h,
+    let fxaaUniform: array[4, float32] = [1 / sz.w, 1 / sz.h,
       0, 0]
-    discard fx.uniform(fxaaPass, addr fxaaUniform)
+    fx.setUniform(fxaaPass, fxaaUniform)
 
     # --- render
     render.clear(Black)
@@ -135,14 +133,14 @@ proc demo(ev: Event) =
       on = fx.enable(vignettePass)
       if ui.boolean("Vignette", on):
         discard fx.enable(vignettePass, on)
-      discard ui.windowEnd()
+      ui.windowEnd()
     imgui.finish()
 
     render.present()
 
   # --- quit
   if ev.quit:
-    discard imgui.close()
+    imgui.close()
     fx.close()
 
 app.main(demo, "09_postfx.c")

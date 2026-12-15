@@ -43,40 +43,37 @@ proc deltaY*(id: int): float32 =
   else:
     result = 0
 
-proc down*(id: int): float32 =
+proc down*(id: int): bool =
   let f = fingerAt(id)
   if f != nil and f[].active and not f[].wasActive:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-proc up*(id: int): float32 =
+proc up*(id: int): bool =
   let f = fingerAt(id)
   if f != nil and not f[].active and f[].wasActive:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-proc held*(id: int): float32 =
+proc held*(id: int): bool =
   let f = fingerAt(id)
   if f != nil and f[].active and f[].wasActive:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-proc tapped*(id: int): float32 =
+proc tapped*(id: int): bool =
   let f = fingerAt(id)
   if f != nil and not f[].active and f[].wasActive and
       f[].upFrame == inputFrameNumber() and f[].downFrame >= 0:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-proc any*(): float32 =
-  if fingerCount() > 0:
-    result = 1
-  else:
-    result = 0
+proc any*(): bool =
+  result = fingerCount() > 0
 
 proc swipeX*(id: int): float32 =
   result = deltaX(id)

@@ -109,10 +109,10 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
     discard font.outline(f, font.outline(f) xor 1)
   of SDLK_DOWN:
     # DOWN: Increase font size
-    discard font.size(f, font.size(f, -1) + 1)
+    discard font.size(f, font.size(f) + 1)
   of SDLK_UP:
     # UP: Decrease font size
-    discard font.size(f, font.size(f, -1) - 1)
+    discard font.size(f, font.size(f) - 1)
   of SDLK_H:
     # H: Toggle hinting & pixel grid
     let hint = font.hinting(f)
@@ -138,10 +138,10 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
       font.direction(f, Ltr)
   of SDLK_COMMA:
     # ,: Decrease layout spacing
-    discard font.spacing(f, float32(font.spacing(f, 0.5) - 1))
+    discard font.spacing(f, float32(font.spacing(f) - 1))
   of SDLK_PERIOD:
     # .: Increase layout spacing
-    discard font.spacing(f, float32(font.spacing(f, 0.5) + 1))
+    discard font.spacing(f, float32(font.spacing(f) + 1))
   else:
     discard
 

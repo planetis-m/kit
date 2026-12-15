@@ -64,16 +64,16 @@ block event_layouts:
 
 block touch_empty:
   assert touch.count() == 0
-  assert touch.any() == 0
+  assert not touch.any()
   assert touch.x(-1) == 0
   assert touch.y(-1) == 0
   assert touch.pressure(-1) == 0
   assert touch.deltaX(-1) == 0
   assert touch.deltaY(-1) == 0
-  assert touch.down(-1) == 0
-  assert touch.up(-1) == 0
-  assert touch.held(-1) == 0
-  assert touch.tapped(-1) == 0
+  assert not touch.down(-1)
+  assert not touch.up(-1)
+  assert not touch.held(-1)
+  assert not touch.tapped(-1)
   assert touch.swipeX(-1) == 0
   assert touch.swipeY(-1) == 0
   assert touch.x(10) == 0
@@ -87,11 +87,11 @@ block touch_lifecycle:
   pumpDown(100, 0.2, 0.3, 0.5)
   # before nextFrame: fingers_count is still the previous frame's count
   assert touch.count() == 0
-  assert touch.any() == 0
-  assert touch.down(0) == 1
-  assert touch.held(0) == 0
-  assert touch.up(0) == 0
-  assert touch.tapped(0) == 0
+  assert not touch.any()
+  assert touch.down(0)
+  assert not touch.held(0)
+  assert not touch.up(0)
+  assert not touch.tapped(0)
   assert near(touch.x(0), 0.2)
   assert near(touch.y(0), 0.3)
   assert near(touch.pressure(0), 0.5)
@@ -100,11 +100,11 @@ block touch_lifecycle:
 
   inputstate.nextFrame()
   assert touch.count() == 1
-  assert touch.any() == 1
-  assert touch.down(0) == 0
-  assert touch.held(0) == 1
-  assert touch.up(0) == 0
-  assert touch.tapped(0) == 0
+  assert touch.any()
+  assert not touch.down(0)
+  assert touch.held(0)
+  assert not touch.up(0)
+  assert not touch.tapped(0)
 
   pumpMotion(100, 0.5, 0.35, 0.3, 0.05, 0.6)
   assert near(touch.x(0), 0.5)
@@ -114,11 +114,11 @@ block touch_lifecycle:
   assert near(touch.deltaY(0), 0.05)
   assert near(touch.swipeX(0), 0.3)
   assert near(touch.swipeY(0), 0.05)
-  assert touch.held(0) == 1
+  assert touch.held(0)
 
   inputstate.nextFrame()
   assert touch.count() == 1
-  assert touch.held(0) == 1
+  assert touch.held(0)
   assert touch.deltaX(0) == 0
   assert touch.deltaY(0) == 0
 
@@ -134,29 +134,29 @@ block touch_lifecycle:
 
   pumpUp(100, 0.6, 0.4)
   # immediately after the up event, before nextFrame: up and tapped fire
-  assert touch.up(0) == 1
-  assert touch.tapped(0) == 1
-  assert touch.down(0) == 0
-  assert touch.held(0) == 0
+  assert touch.up(0)
+  assert touch.tapped(0)
+  assert not touch.down(0)
+  assert not touch.held(0)
   assert touch.count() == 1
-  assert touch.any() == 1
+  assert touch.any()
   assert near(touch.x(0), 0.6)
   assert near(touch.y(0), 0.4)
   assert touch.pressure(0) == 0
   assert near(touch.deltaX(0), 0.05)
   assert near(touch.deltaY(0), 0.0)
-  assert gesture.tap(1) == 1
-  assert gesture.tap(1) == 1  # tap flags are not consumed on read
-  assert gesture.doubleTap(1) == 0
+  assert gesture.tap(1)
+  assert gesture.tap(1)  # tap flags are not consumed on read
+  assert not gesture.doubleTap(1)
 
   inputstate.nextFrame()
   assert touch.count() == 0
-  assert touch.any() == 0
-  assert touch.up(0) == 0
-  assert touch.tapped(0) == 0
-  assert touch.held(0) == 0
-  assert touch.down(0) == 0
-  assert gesture.tap(1) == 0
+  assert not touch.any()
+  assert not touch.up(0)
+  assert not touch.tapped(0)
+  assert not touch.held(0)
+  assert not touch.down(0)
+  assert not gesture.tap(1)
   assert near(touch.x(0), 0.6)  # KIT leaves finger fields in the slot
 
 # ---------------------------------------------------------------------------
@@ -187,10 +187,10 @@ block touch_long_press:
   for i in 0 ..< 19:
     inputstate.nextFrame()
   pumpUp(200, 0.4, 0.4)
-  assert touch.up(0) == 1
-  assert touch.tapped(0) == 1
-  assert gesture.tap(1) == 0
-  assert gesture.doubleTap(1) == 0
+  assert touch.up(0)
+  assert touch.tapped(0)
+  assert not gesture.tap(1)
+  assert not gesture.doubleTap(1)
   inputstate.nextFrame()
   assert touch.count() == 0
 
@@ -201,33 +201,33 @@ block touch_two_fingers:
   pumpDown(300, 0.1, 0.1, 1)
   pumpDown(301, 0.2, 0.2, 1)
   assert touch.count() == 0
-  assert touch.down(0) == 1
-  assert touch.down(1) == 1
+  assert touch.down(0)
+  assert touch.down(1)
   inputstate.nextFrame()
   assert touch.count() == 2
-  assert touch.any() == 1
-  assert touch.held(0) == 1
-  assert touch.held(1) == 1
+  assert touch.any()
+  assert touch.held(0)
+  assert touch.held(1)
   pumpUp(300, 0.1, 0.1)
-  assert touch.up(0) == 1
-  assert touch.tapped(0) == 1
-  assert touch.held(1) == 1
-  assert gesture.tap(2) == 1
+  assert touch.up(0)
+  assert touch.tapped(0)
+  assert touch.held(1)
+  assert gesture.tap(2)
   pumpUp(301, 0.2, 0.2)
-  assert touch.up(1) == 1
-  assert touch.tapped(1) == 1
-  assert gesture.tap(2) == 1
-  assert gesture.doubleTap(2) == 1
+  assert touch.up(1)
+  assert touch.tapped(1)
+  assert gesture.tap(2)
+  assert gesture.doubleTap(2)
   inputstate.nextFrame()
   assert touch.count() == 0
-  assert touch.any() == 0
-  assert gesture.tap(2) == 0
-  assert gesture.doubleTap(2) == 0
+  assert not touch.any()
+  assert not gesture.tap(2)
+  assert not gesture.doubleTap(2)
 
   # freed slot 0 is reused by the next finger
   pumpDown(302, 0.3, 0.3, 1)
-  assert touch.down(0) == 1
-  assert touch.down(1) == 0
+  assert touch.down(0)
+  assert not touch.down(1)
   inputstate.nextFrame()
   assert touch.count() == 1
   pumpUp(302, 0.3, 0.3)
@@ -243,14 +243,14 @@ block touch_tap_before_frame:
   pumpDown(311, 0.2, 0.2, 1)
   assert touch.count() == 0
   pumpUp(310, 0.1, 0.1)
-  assert gesture.tap(2) == 1
-  assert gesture.tap(1) == 0
+  assert gesture.tap(2)
+  assert not gesture.tap(1)
   pumpUp(311, 0.2, 0.2)
-  assert gesture.tap(2) == 1
-  assert gesture.tap(1) == 0
+  assert gesture.tap(2)
+  assert not gesture.tap(1)
   inputstate.nextFrame()
-  assert gesture.tap(2) == 0
-  assert gesture.tap(1) == 0
+  assert not gesture.tap(2)
+  assert not gesture.tap(1)
 
 # ---------------------------------------------------------------------------
 # directional swipes (fire once, consume on read) and threshold
@@ -260,48 +260,48 @@ block touch_swipes:
   pumpDown(400, 0.2, 0.2, 1)
   inputstate.nextFrame()
   pumpUp(400, 0.5, 0.2)
-  assert gesture.swipeRight() == 1
-  assert gesture.swipeRight() == 0
-  assert gesture.swipeLeft() == 0
-  assert gesture.swipeUp() == 0
-  assert gesture.swipeDown() == 0
+  assert gesture.swipeRight()
+  assert not gesture.swipeRight()
+  assert not gesture.swipeLeft()
+  assert not gesture.swipeUp()
+  assert not gesture.swipeDown()
   inputstate.nextFrame()
 
   # left
   pumpDown(401, 0.6, 0.5, 1)
   inputstate.nextFrame()
   pumpUp(401, 0.2, 0.5)
-  assert gesture.swipeLeft() == 1
-  assert gesture.swipeLeft() == 0
-  assert gesture.swipeRight() == 0
+  assert gesture.swipeLeft()
+  assert not gesture.swipeLeft()
+  assert not gesture.swipeRight()
   inputstate.nextFrame()
 
   # down (y grows downwards)
   pumpDown(402, 0.5, 0.2, 1)
   inputstate.nextFrame()
   pumpUp(402, 0.5, 0.5)
-  assert gesture.swipeDown() == 1
-  assert gesture.swipeDown() == 0
-  assert gesture.swipeUp() == 0
+  assert gesture.swipeDown()
+  assert not gesture.swipeDown()
+  assert not gesture.swipeUp()
   inputstate.nextFrame()
 
   # up
   pumpDown(403, 0.5, 0.6, 1)
   inputstate.nextFrame()
   pumpUp(403, 0.5, 0.2)
-  assert gesture.swipeUp() == 1
-  assert gesture.swipeUp() == 0
-  assert gesture.swipeDown() == 0
+  assert gesture.swipeUp()
+  assert not gesture.swipeUp()
+  assert not gesture.swipeDown()
   inputstate.nextFrame()
 
   # exact threshold (0.15) does not count
   pumpDown(404, 0.2, 0.5, 1)
   inputstate.nextFrame()
   pumpUp(404, 0.35, 0.5)
-  assert gesture.swipeRight() == 0
-  assert gesture.swipeLeft() == 0
-  assert gesture.swipeUp() == 0
-  assert gesture.swipeDown() == 0
+  assert not gesture.swipeRight()
+  assert not gesture.swipeLeft()
+  assert not gesture.swipeUp()
+  assert not gesture.swipeDown()
   inputstate.nextFrame()
 
 # ---------------------------------------------------------------------------
@@ -326,20 +326,20 @@ block gesture_double_tap:
   pumpDown(500, 0.3, 0.3, 1)
   inputstate.nextFrame()
   pumpUp(500, 0.3, 0.3)
-  assert gesture.tap(1) == 1
-  assert gesture.doubleTap(1) == 0
+  assert gesture.tap(1)
+  assert not gesture.doubleTap(1)
   inputstate.nextFrame()
-  assert gesture.tap(1) == 0
-  assert gesture.doubleTap(1) == 0
+  assert not gesture.tap(1)
+  assert not gesture.doubleTap(1)
 
   pumpDown(501, 0.3, 0.3, 1)
   inputstate.nextFrame()
   pumpUp(501, 0.3, 0.3)
-  assert gesture.tap(1) == 1
-  assert gesture.doubleTap(1) == 1
+  assert gesture.tap(1)
+  assert gesture.doubleTap(1)
   inputstate.nextFrame()
-  assert gesture.tap(1) == 0
-  assert gesture.doubleTap(1) == 0
+  assert not gesture.tap(1)
+  assert not gesture.doubleTap(1)
 
 # ---------------------------------------------------------------------------
 # dollar gestures: record/inject events, score and consume, save/load files

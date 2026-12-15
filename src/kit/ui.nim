@@ -276,10 +276,9 @@ proc panel*(label: string; flags: set[UiFlag]): bool =
     igPushItemWidth(NegFltMin)
     result = true
 
-proc panelEnd*(): bool =
+proc panelEnd*() =
   igEnd()
   igPopID()
-  result = true
 
 proc filterBar() =
   var windowFlags: cint = ImGuiWindowFlags_NoDecoration or
@@ -311,12 +310,12 @@ proc tick*() =
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
   if uiDebug:
     if panel("Debug##Default", {}):
-      discard panelEnd()
+      panelEnd()
   # KIT's key_down/key_held macros are stubbed to 0, so the filter toolbar
   # can never be opened.
-  if keyboard.down(F) != 0 and keyboard.held(LeftCtrl) != 0:
+  if keyboard.down(F) and keyboard.held(LeftCtrl):
     uiFilterOpen = not uiFilterOpen
-  if keyboard.down(Escape) != 0:
+  if keyboard.down(Escape):
     uiFilterOpen = false
   if uiFilterOpen:
     filterBar()
@@ -370,39 +369,35 @@ proc window*(label: string; flags: var set[UiFlag]): bool =
   else:
     result = false
 
-proc windowEnd*(): bool =
+proc windowEnd*() =
   igEnd()
   igPopID()
-  result = true
 
-proc notify*(label, body: string; kind = NotifyKind.Info): bool =
+proc notify*(label, body: string; kind = NotifyKind.Info) =
   ## A toast; info and success toasts close after 3 seconds.
   let timeout: float64 = if kind == Success or kind == Info: 3 else: -1
   var label = label
   var body = body
   igNotify(cchar(ord(kind)), timeout, toCString(label), toCString(body))
-  result = true
 
 proc tray*(): bool =
   uiTrayGlobal = currentWindowStackSize() <= 1
   let shown = if uiTrayGlobal: igBeginMainMenuBar() else: igBeginMenuBar()
   result = shown
 
-proc trayEnd*(): bool =
+proc trayEnd*() =
   if uiTrayGlobal:
     igEndMainMenuBar()
   else:
     igEndMenuBar()
-  result = true
 
 proc menu*(label: string): bool =
   var label = label
   let shown = igBeginMenu(toCString(label), true)
   result = shown
 
-proc menuEnd*(): bool =
+proc menuEnd*() =
   igEndMenu()
-  result = true
 
 proc caseItem*(label: string; disabled: bool): bool =
   var label = label
@@ -556,24 +551,20 @@ proc boolean*(label: string; b: var bool): bool =
   else:
     result = false
 
-proc percent*(label: string; pct: float32): bool =
+proc percent*(label: string; pct: float32) =
   if pct != pct:
     if label1Of2(label):
       igProgressBar(float32(-igGetTime()), ImVec2(x: -1, y: 0),
         nil)
-      result = label2Of2(false)
-    else:
-      result = false
+      discard label2Of2(false)
   elif pct > 100:
-    result = percent(label, pct / 1000)
+    percent(label, pct / 1000)
   elif pct > 1:
-    result = percent(label, pct / 100)
+    percent(label, pct / 100)
   else:
     if label1Of2(label):
       igProgressBar(pct, ImVec2(x: -1, y: 0), nil)
-      result = label2Of2(false)
-    else:
-      result = false
+      discard label2Of2(false)
 
 proc floating*(label: string; value: var float32): bool =
   if label1Of2(label):
@@ -881,14 +872,13 @@ proc list*(label: string; selected: var int; items: openArray[string]): bool =
   igPopStyleColor(1)
   result = resultVal
 
-proc separator*(label: string): bool =
+proc separator*(label: string) =
   uiHue = (uiHue + 1) mod 7
   let color = ImColor_HSV(float32(uiHue) / 7, 0.7, 0.7,
     1)
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
-  if label.len > 0 and ui2Filter.len > 0 and not strstri(label, ui2Filter):
-    result = false
-  else:
+  if not (label.len > 0 and ui2Filter.len > 0 and
+      not strstri(label, ui2Filter)):
     let font = uiFontHandle(1)
     if font != nil:
       igPushFont(font, 0)
@@ -896,7 +886,6 @@ proc separator*(label: string): bool =
     igSeparatorText(toCString(label))
     if font != nil:
       igPopFont()
-    result = false
 
 proc section*(label: string): bool =
   uiHue = (uiHue + 1) mod 7
@@ -910,21 +899,19 @@ proc section*(label: string): bool =
   igPopID()
   result = ret
 
-proc enable*(on: bool): bool =
+proc enable*(on: bool) =
   if on != uiIsEnabled:
     if on:
       igEndDisabled()
     else:
       igBeginDisabled(true)
   uiIsEnabled = on
-  result = true
 
 proc enabled*(): bool =
   result = uiIsEnabled
 
-proc hide*(hidden: bool): bool =
+proc hide*(hidden: bool) =
   uiIsHidden = hidden
-  result = true
 
 proc hidden*(): bool =
   result = uiIsHidden
@@ -952,7 +939,7 @@ proc slider2*(label: string; pct: var float32; caption: string): bool =
     var ret = false
     var caption = caption
     igProgressBar(pct, ImVec2(x: -1, y: 0), toCString(caption))
-    if igIsItemHovered(0) and mouse.held(Left) != 0:
+    if igIsItemHovered(0) and mouse.held(Left):
       let click = igGetMousePos()
       let src = igGetItemRectMin()
       pct = (click.x - src.x) / (area.x - 2)
@@ -963,15 +950,13 @@ proc slider2*(label: string; pct: var float32; caption: string): bool =
       ret = true
     result = label2Of2(ret)
 
-proc link*(label: string; url: string): bool =
+proc link*(label: string; url: string) =
   var label = label
   var url = url
   if label1Of2(label):
     # KIT passes url as both the link label and the target, ignoring label.
     discard igTextLinkOpenURL(toCString(label), toCString(url))
-    result = label2Of2(false)
-  else:
-    result = false
+    discard label2Of2(false)
 
 proc collapse*(label, id: string): bool =
   if not label1Of2(""):
@@ -987,40 +972,38 @@ proc collapse*(label, id: string): bool =
       igIndent(4)
     result = label2Of2(ret)
 
-proc collapseEnd*(): bool =
+proc collapseEnd*() =
   igIndent(-4)
-  result = false
 
-proc demo*(doWindows: bool): int =
-  result = 0
+proc demo*(doWindows: bool) =
   if panel("UI", {Menus}):
     if tray():
       if menu("File"):
         discard caseItem("Some menu item", false)
-        discard menuEnd()
-      discard trayEnd()
-    discard separator("Labels")
+        menuEnd()
+      trayEnd()
+    separator("Labels")
     discard label("my label")
     let buildDate = $KitNotify_BuildDate()
     let buildTime = $KitNotify_BuildTime()
     discard label("my label with tooltip@built on " & buildDate & " " &
       buildTime)
-    discard link("my link", "https://google.com")
-    discard separator("Types")
+    link("my link", "https://google.com")
+    separator("Types")
     if boolean("my bool", demoBoolean):
       writeLine(stdout, "bool changed")
     if integer("my int", demoInteger):
       writeLine(stdout, "int changed")
     if floating("my float", demoFloating):
       writeLine(stdout, "float changed")
-    discard separator("Strings")
+    separator("Strings")
     if buffer("my buffer", demoBuffer, 64):
       writeLine(stdout, "buffer changed")
     if str("my string", demoString):
       writeLine(stdout, "string changed")
     if text("my text", 3, demoText):
       writeLine(stdout, "text changed")
-    discard separator("Lists")
+    separator("Lists")
     if toolbar("my toolbar", "STAR", "STAR_HALF", "BOOKMARK",
         "BOOKMARK_STAR") != 0:
       writeLine(stdout, "toolbar changed")
@@ -1029,16 +1012,16 @@ proc demo*(doWindows: bool): int =
     let itemList = ["one", "two", "three"]
     if list("my list", demoItem, itemList):
       writeLine(stdout, "list changed")
-    discard separator("Sliders")
+    separator("Sliders")
     if slider("my slider", demoSlider):
       writeLine(stdout, "slider changed")
     if slider2("my slider 2", demoSlider2,
         formatFloat(float64(demoSlider2), ffDecimal, 2)):
       writeLine(stdout, "slider2 changed")
-    discard percent("my bar %", demoSlider2)
-    discard percent("my bar INF", float32(NaN))
+    percent("my bar %", demoSlider2)
+    percent("my bar INF", float32(NaN))
     if doWindows:
-      discard separator("Windows")
+      separator("Windows")
       let show = buttons("Container", "SubPanel", "SubRender")
       if show == 1:
         demoWindow1 = {Open}
@@ -1046,14 +1029,14 @@ proc demo*(doWindows: bool): int =
         demoWindow2 = {Open}
       if show == 3:
         demoWindow3 = {Open}
-    discard separator("Vectors")
+    separator("Vectors")
     if float2("my float2", demoFloat2):
       writeLine(stdout, "float2 changed")
     if float3("my float3", demoFloat3):
       writeLine(stdout, "float3 changed")
     if float4("my float4", demoFloat4):
       writeLine(stdout, "float4 changed")
-    discard separator("Colors")
+    separator("Colors")
     if color3("my color3", demoRgb):
       writeLine(stdout, "color3 changed")
     if color4("my color4@this is a tooltip", demoRgba):
@@ -1062,11 +1045,11 @@ proc demo*(doWindows: bool): int =
       writeLine(stdout, "color3f changed")
     if color4f("my color4f@this is a tooltip", demoRgbaF):
       writeLine(stdout, "color4f changed")
-    discard separator("Others")
+    separator("Others")
     if bitmask("my bitmask", demoBitmask):
       writeLine(stdout, &("bitmask changed ",
         toLowerAscii(toHex(BiggestInt(demoBitmask), 2))))
-    discard separator("Buttons")
+    separator("Buttons")
     let selected = dialog("my dialog",
       "kits/kit.ui/kit.ui2.h\n" & buildDate &
         "\nPublic Domain.\nPress YES to display an alert.", 2)
@@ -1075,20 +1058,20 @@ proc demo*(doWindows: bool): int =
     if button("my toggle"):
       demoDisableAll = not demoDisableAll
     if demoDisableAll:
-      discard enable(false)
+      enable(false)
     if button("my toast"):
       let toastTitle = &("My random toast (", rand(2147483647), ")")
       inc demoHits
       let toastBody = &("This is notification #", demoHits)
       const kinds = [NotifyKind.Warning, Error, Info, Success]
-      discard notify(toastTitle, toastBody, kinds[rand(3)])
+      notify(toastTitle, toastBody, kinds[rand(3)])
     if buttons("yes", "no") != 0:
       writeLine(stdout, "button2 clicked")
     if buttons("yes", "no", "maybe") != 0:
       writeLine(stdout, "button3 clicked")
     if demoDisableAll:
-      discard enable(true)
-    discard panelEnd()
+      enable(true)
+    panelEnd()
 
   if doWindows:
     # KIT passes ui2_string's strlen+1 allocation as a 64-byte buffer to
@@ -1099,7 +1082,7 @@ proc demo*(doWindows: bool): int =
       discard integer("my int", demoInteger)
       discard floating("my float", demoFloating)
       discard buffer("my string", demoString, 64)
-      discard windowEnd()
+      windowEnd()
 
     if window("SubPanel demo", demoWindow2):
       if panel("panel #2", {}):
@@ -1108,8 +1091,8 @@ proc demo*(doWindows: bool): int =
         discard integer("my int", demoInteger)
         discard floating("my float", demoFloating)
         discard buffer("my string", demoString, 64)
-        discard panelEnd()
-      discard windowEnd()
+        panelEnd()
+      windowEnd()
 
     if window("SubRender demo", demoWindow3):
       if panel("panel #3A", {}):
@@ -1117,23 +1100,23 @@ proc demo*(doWindows: bool): int =
         discard integer("my int", demoInteger)
         discard floating("my float", demoFloating)
         discard buffer("my string", demoString, 64)
-        discard separator("")
+        separator("")
         if slider("my slider", demoSlider):
           writeLine(stdout, "slider changed")
         if slider2("my slider 2", demoSlider2,
             formatFloat(float64(demoSlider2), ffDecimal, 2)):
           writeLine(stdout, "slider2 changed")
-        discard panelEnd()
+        panelEnd()
       if panel("panel #3B", {}):
         discard boolean("my bool", demoBoolean)
         discard integer("my int", demoInteger)
         discard floating("my float", demoFloating)
         discard buffer("my string", demoString, 64)
-        discard separator("")
+        separator("")
         if slider("my slider", demoSlider):
           writeLine(stdout, "slider changed")
         if slider2("my slider 2", demoSlider2,
             formatFloat(float64(demoSlider2), ffDecimal, 2)):
           writeLine(stdout, "slider2 changed")
-        discard panelEnd()
-      discard windowEnd()
+        panelEnd()
+      windowEnd()

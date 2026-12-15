@@ -225,19 +225,19 @@ proc step(kind: GizmoKind; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
   case kind
   of Translate:
     cGizmoUpdateTranslate(addr cdesc, addr cinp, addr cdelta)
-    updateTranslate(ndesc, inp, ndelta)
+    ndelta = updateTranslate(ndesc, inp)
   of Translate2D:
     cGizmoUpdateTranslate2D(addr cdesc, addr cinp, addr cdelta)
-    updateTranslate2D(ndesc, inp, ndelta)
+    ndelta = updateTranslate2D(ndesc, inp)
   of Rotate:
     cGizmoUpdateRotate(addr cdesc, addr cinp, addr cdelta)
-    updateRotate(ndesc, inp, ndelta)
+    ndelta = updateRotate(ndesc, inp)
   of Rotate2D:
     cGizmoUpdateRotate2D(addr cdesc, addr cinp, addr cdelta)
-    updateRotate2D(ndesc, inp, ndelta)
+    ndelta = updateRotate2D(ndesc, inp)
   of Scale:
     cGizmoUpdateScale(addr cdesc, addr cinp, addr cdelta)
-    updateScale(ndesc, inp, ndelta)
+    ndelta = updateScale(ndesc, inp)
   compareDelta(cdelta, ndelta)
   assert cdesc.hot_axis == int32(ord(ndesc.hotAxis))
   assert cGizmoIsDragging() == isDragging()
@@ -307,23 +307,19 @@ proc scriptEmpty(kind: GizmoKind; cdesc: var CGizmoDesc;
   assert not isDragging()
 
 proc testWorldScale(origin: Vec3; size: float32): float32 =
-  let cam = getCamera()
-  var vpW = 0
-  var vpH = 0
-  getViewport(vpW, vpH)
+  let cam = ctx.cam
+  let vp = getViewport()
   let to = sub3(origin, cam.position)
   var d = len3(to)
   if d < 0.001:
     d = 0.001
   let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
-  let ppu = float32(vpH) / (2 * d * tanHalf)
+  let ppu = float32(vp.h) / (2 * d * tanHalf)
   result = size / ppu
 
 proc projectPoint(p: Vec3): ScreenPos =
-  let cam = getCamera()
-  var vpW = 0
-  var vpH = 0
-  getViewport(vpW, vpH)
+  let cam = ctx.cam
+  let (vpW, vpH) = getViewport()
   let fwd = norm3(sub3(cam.target, cam.position))
   let right = norm3(cross3(fwd, cam.up))
   let up = cross3(right, fwd)
@@ -434,7 +430,7 @@ proc main() =
   block rotate_3d:
     var cdesc = toC(baseDesc)
     var ndesc = baseDesc
-    let camNow = getCamera()
+    let camNow = ctx.cam
     let camVec = sub3(camNow.position, origin)
     let axes = [GizmoAxis.X, Y, Z]
     for axis in axes:

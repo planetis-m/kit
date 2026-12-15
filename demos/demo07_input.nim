@@ -62,8 +62,8 @@ proc section(title: string) =
 # ---------------------------------------------------------------------------
 # key indicator: a small colored pill per key
 
-proc keyPill(labelStr: string; val: float32) =
-  let col = if val > 0: color.hex("#4f8") else: color.hex("#444")
+proc keyPill(labelStr: string; val: bool) =
+  let col = if val: color.hex("#4f8") else: color.hex("#444")
   let cr = float32(color.r(col)) / 255
   let cg = float32(color.g(col)) / 255
   let cb = float32(color.b(col)) / 255
@@ -87,8 +87,8 @@ proc drawMouseVis(ox, oy: float32) =
   let mx = mouse.get(X)
   let my = mouse.get(Y)
   # crosshair at mouse position
-  let col = if mouse.held(Left) > 0: color.hex("#f84")
-    elif mouse.held(Right) > 0: color.hex("#48f")
+  let col = if mouse.held(Left): color.hex("#f84")
+    elif mouse.held(Right): color.hex("#48f")
     else: color.hex("#fff")
   var w = cint(0)
   var h = cint(0)
@@ -111,7 +111,7 @@ proc drawGamepadVis(ox, oy: float32; gid: int) =
   discard ox
   discard oy
   let connected = gamepad.connected(gid)
-  if connected == 0:
+  if not connected:
     igTextDisabled("Gamepad %d: not connected", cint(gid))
   else:
     igTextColored(ImVec4(x: 0.4, y: 1, z: 0.4, w: 1),
@@ -184,7 +184,7 @@ proc drawTouchVis() =
   let n = touch.count()
   var i = 0
   while i < n and i < 10:
-    if touch.held(i) > 0:
+    if touch.held(i):
       let tx = touch.x(i)
       let ty = touch.y(i)
       let pr = touch.pressure(i)
@@ -215,7 +215,7 @@ proc demo(ev: Event) =
     if not render.open(0, 0, area = 0.85):
       app.quit(-1)
     discard window.title("kit.input demo")
-    discard imgui.open()
+    imgui.open()
 
     # high-level bindings
     # NOT PORTED (Lua): input.bind("quit",       "keyboard(escape)");
@@ -281,28 +281,28 @@ proc demo(ev: Event) =
 
     section("Transitions")
     label(&("down(space)  : ",
-      if keyboard.down(Space) > 0: "DOWN" else: "-"))
+      if keyboard.down(Space): "DOWN" else: "-"))
     label(&("held(space)  : ",
-      if keyboard.held(Space) > 0: "HELD" else: "-"))
+      if keyboard.held(Space): "HELD" else: "-"))
     label(&("up(space)    : ",
-      if keyboard.up(Space) > 0: "UP" else: "-"))
+      if keyboard.up(Space): "UP" else: "-"))
     label(&("tapped(space): ",
-      if keyboard.tapped(Space) > 0: "TAPPED" else: "-"))
+      if keyboard.tapped(Space): "TAPPED" else: "-"))
     label(&("idle(space)  : ",
-      if keyboard.idle(Space) > 0: "idle" else: "-"))
+      if keyboard.idle(Space): "idle" else: "-"))
 
     section("repeat(r, 30 frames)")
     label(&("repeat(r,30) : ",
-      if keyboard.repeat(R, 30) > 0: "REPEAT!" else: "-"))
+      if keyboard.repeat(R, 30): "REPEAT!" else: "-"))
 
     section("any key")
     label(&("any()        : ",
-      if keyboard.any() > 0: "YES" else: "no"))
+      if keyboard.any(): "YES" else: "no"))
 
     section("chord")
     label(&("ctrl+z held  : ",
-      if keyboard.held(LeftCtrl) > 0 and
-          keyboard.held(Z) > 0: "YES" else: "no"))
+      if keyboard.held(LeftCtrl) and
+          keyboard.held(Z): "YES" else: "no"))
 
     igEnd()
 
@@ -335,19 +335,21 @@ proc demo(ev: Event) =
 
     section("Transitions")
     label(&("down(left)   : ",
-      if mouse.down(Left) > 0: "DOWN" else: "-"))
+      if mouse.down(Left): "DOWN" else: "-"))
     label(&("up(left)     : ",
-      if mouse.up(Left) > 0: "UP" else: "-"))
+      if mouse.up(Left): "UP" else: "-"))
     label(&("tapped(left) : ",
-      if mouse.tapped(Left) > 0: "TAPPED" else: "-"))
+      if mouse.tapped(Left): "TAPPED" else: "-"))
 
     section("Cursor shape")
     igText("click buttons 1-8 to change cursor")
+    let cursors: array[8, Cursor] = [
+      Hidden, Default, Crosshair, Pointer, Text, Move, Progress, Wait]
     var i = 0
     while i < 8:
       var lbl = $i
       if igButton(toCString(lbl), ImVec2(x: 0, y: 0)):
-        discard mouse.cursor(i)
+        discard mouse.cursor(cursors[i])
       igSameLine(0, -1)
       inc i
     igNewLine()
@@ -376,11 +378,11 @@ proc demo(ev: Event) =
     label(&("count() = ", touch.count()))
     for finger in 0 ..< 4:
       label(&("finger[", finger, "]: held=",
-        if touch.held(finger) > 0: "YES" else: "no",
+        if touch.held(finger): "YES" else: "no",
         "  x=", fmt2(touch.x(finger)),
         " y=", fmt2(touch.y(finger)),
         "  pressure=", fmt2(touch.pressure(finger)),
-        "  tapped=", if touch.tapped(finger) > 0: "TAP" else: "-"))
+        "  tapped=", if touch.tapped(finger): "TAP" else: "-"))
 
     section("Frame-delta gestures")
     label(&("pinch()     = ", fmt3(touch.pinch())))
@@ -400,25 +402,25 @@ proc demo(ev: Event) =
 
     section("Directional swipes")
     label(&("swipe_up()    : ",
-      if gesture.swipeUp() > 0: "<<< SWIPE >>>" else: "-"))
+      if gesture.swipeUp(): "<<< SWIPE >>>" else: "-"))
     label(&("swipe_down()  : ",
-      if gesture.swipeDown() > 0: "<<< SWIPE >>>" else: "-"))
+      if gesture.swipeDown(): "<<< SWIPE >>>" else: "-"))
     label(&("swipe_left()  : ",
-      if gesture.swipeLeft() > 0: "<<< SWIPE >>>" else: "-"))
+      if gesture.swipeLeft(): "<<< SWIPE >>>" else: "-"))
     label(&("swipe_right() : ",
-      if gesture.swipeRight() > 0: "<<< SWIPE >>>" else: "-"))
+      if gesture.swipeRight(): "<<< SWIPE >>>" else: "-"))
 
     section("Taps")
     label(&("tap(1)        : ",
-      if gesture.tap(1) > 0: "TAP!" else: "-"))
+      if gesture.tap(1): "TAP!" else: "-"))
     label(&("tap(2)        : ",
-      if gesture.tap(2) > 0: "TAP!" else: "-"))
+      if gesture.tap(2): "TAP!" else: "-"))
     label(&("double_tap(1) : ",
-      if gesture.doubleTap(1) > 0: "DTAP!" else: "-"))
+      if gesture.doubleTap(1): "DTAP!" else: "-"))
 
     section("Dollar gesture")
     igText("(hold R to record 'circle', then draw)")
-    if keyboard.held(R) > 0:
+    if keyboard.held(R):
       discard gesture.record("circle")
     label(&("recognized('circle') = ",
       fmt2(gesture.recognized("circle"))))
@@ -448,7 +450,7 @@ proc demo(ev: Event) =
 
     section("Rebind demo")
     igText("Press 'J' to toggle jump->gamepad only")
-    if keyboard.tapped(J) > 0:
+    if keyboard.tapped(J):
       jumpKb = not jumpKb
       # NOT PORTED (Lua): if(jump_kb) input.bind("jump","keyboard(space) || gamepad(0,south)");
       # NOT PORTED (Lua): else        input.bind("jump","gamepad(0,south)");
@@ -456,7 +458,7 @@ proc demo(ev: Event) =
 
     section("Unbind")
     igText("Press 'U' to unbind all")
-    if keyboard.tapped(U) > 0 and not unbound:
+    if keyboard.tapped(U) and not unbound:
       # NOT PORTED (Lua): input.unbind("*");
       unbound = true
     if unbound:
@@ -487,7 +489,7 @@ proc demo(ev: Event) =
 
   if ev.quit:
     # NOT PORTED (Lua): input.unbind("*");
-    discard imgui.close()
+    imgui.close()
 
 app.main(demo, "07_input.c")
 syncio.quit app.run()

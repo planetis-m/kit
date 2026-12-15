@@ -1,10 +1,16 @@
-## KIT's window service: each setter applies only for a valid argument,
-## syncs the window, and returns the queried state.
+## KIT's window service: each setter applies only for a valid argument and
+## syncs the window; the readers query SDL state.
 
 {.feature: "assumeSync".}
 
 import kit/ffi/[sdl_core, sdl_input, sdl_video]
 import kit/types
+
+type
+  WindowState* {.pure.} = enum
+    Restored
+    Minimized
+    Maximized
 
 var windowHandle: nil ptr SDL_Window = nil
 var flashLast = false
@@ -116,13 +122,19 @@ proc fullscreen*(on: bool): bool =
   let flags = SDL_GetWindowFlags(windowHandle)
   result = (flags and SDL_WINDOW_FULLSCREEN) != 0
 
-proc alpha*(percent = -1'f32): float32 =
+proc alpha*(): float32 =
+  result = SDL_GetWindowOpacity(windowHandle)
+
+proc alpha*(percent: float32): float32 =
   if percent >= 0 and percent <= 1:
     discard SDL_SetWindowOpacity(windowHandle, percent)
     discard SDL_SyncWindow(windowHandle)
   result = SDL_GetWindowOpacity(windowHandle)
 
-proc progress*(percent = -1'f32): float32 =
+proc progress*(): float32 =
+  result = SDL_GetWindowProgressValue(windowHandle)
+
+proc progress*(percent: float32): float32 =
   if percent >= 0 and percent <= 1:
     let state =
       if percent <= 0: SDL_PROGRESS_STATE_INDETERMINATE
@@ -133,48 +145,59 @@ proc progress*(percent = -1'f32): float32 =
     discard SDL_SyncWindow(windowHandle)
   result = SDL_GetWindowProgressValue(windowHandle)
 
-proc aspect*(minRatio = -1'f32; maxRatio = -1'f32): float32 =
-  if minRatio >= 0 and maxRatio >= 0:
-    discard SDL_SetWindowAspectRatio(windowHandle, minRatio, maxRatio)
-    discard SDL_SyncWindow(windowHandle)
+proc aspect*(): float32 =
   var x = cint(0)
   var y = cint(0)
   discard SDL_GetWindowSize(windowHandle, addr x, addr y)
   let divisor = y + (if y == 0: 1'i32 else: 0'i32)
   result = float32(x) / float32(divisor)
 
-proc position*(x = -1; y = -1): Float2 =
-  if x >= 0 and y >= 0:
-    discard SDL_SetWindowPosition(windowHandle, cint(x), cint(y))
+proc aspect*(minRatio, maxRatio: float32) =
+  if minRatio >= 0 and maxRatio >= 0:
+    discard SDL_SetWindowAspectRatio(windowHandle, minRatio, maxRatio)
     discard SDL_SyncWindow(windowHandle)
-  var wx = cint(x)
-  var wy = cint(y)
+
+proc position*(): Float2 =
+  var wx = cint(0)
+  var wy = cint(0)
   discard SDL_GetWindowPosition(windowHandle, addr wx, addr wy)
   result = float2(wx, wy)
 
-proc size*(w = 0; h = 0): Float2 =
-  if w > 0 and h > 0:
-    discard SDL_SetWindowSize(windowHandle, cint(w), cint(h))
+proc position*(x, y: int): Float2 =
+  if x >= 0 and y >= 0:
+    discard SDL_SetWindowPosition(windowHandle, cint(x), cint(y))
     discard SDL_SyncWindow(windowHandle)
-  var ww = cint(w)
-  var wh = cint(h)
+  result = position()
+
+proc size*(): Float2 =
+  var ww = cint(0)
+  var wh = cint(0)
   discard SDL_GetWindowSize(windowHandle, addr ww, addr wh)
   result = float2(ww, wh)
 
-proc maximize*(sz = -1'f32): float32 =
-  if sz >= 0 and sz <= 1:
-    if sz >= 1:
-      discard SDL_MaximizeWindow(windowHandle)
-    elif sz > 0:
-      discard SDL_RestoreWindow(windowHandle)
-    else:
-      discard SDL_MinimizeWindow(windowHandle)
-    discard SDL_RaiseWindow(windowHandle)
+proc size*(w, h: int): Float2 =
+  if w > 0 and h > 0:
+    discard SDL_SetWindowSize(windowHandle, cint(w), cint(h))
+    discard SDL_SyncWindow(windowHandle)
+  result = size()
+
+proc maximize*(): WindowState =
   discard SDL_SyncWindow(windowHandle)
   let flags = SDL_GetWindowFlags(windowHandle)
   if (flags and SDL_WINDOW_MINIMIZED) != 0:
-    result = 0
+    result = Minimized
   elif (flags and SDL_WINDOW_MAXIMIZED) != 0:
-    result = 1
+    result = Maximized
   else:
-    result = 0.5
+    result = Restored
+
+proc maximize*(state: WindowState) =
+  case state
+  of Maximized:
+    discard SDL_MaximizeWindow(windowHandle)
+  of Restored:
+    discard SDL_RestoreWindow(windowHandle)
+  of Minimized:
+    discard SDL_MinimizeWindow(windowHandle)
+  discard SDL_RaiseWindow(windowHandle)
+  discard SDL_SyncWindow(windowHandle)

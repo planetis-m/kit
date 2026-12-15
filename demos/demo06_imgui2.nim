@@ -26,7 +26,7 @@ proc demo(ev: Event) =
     # passed, as in KIT's 06_imgui2.c.
     let w1280 = int(float64(display.width(0)) * 0.85) # 1280
     let h800 = int(float64(display.height(0)) * 0.85) # 800
-    if not render.open(w1280, h800, area = 0.85, flags = {Hidden}):
+    if not render.open(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden}):
       os.log(&("cannot create renderer: ", $SDL_GetError()))
       app.quit(-1)
     hwnd = window.handle()
@@ -37,7 +37,7 @@ proc demo(ev: Event) =
       SDL_WINDOWPOS_CENTERED)
     discard SDL_ShowWindow(hwnd)
 
-    discard imgui.open()
+    imgui.open()
 
   # Events
   let emitPtr = ev.emit
@@ -63,7 +63,7 @@ proc demo(ev: Event) =
       imgui.begin()
 
       ui.tick()
-      discard ui.demo(true)
+      ui.demo(true)
 
       # 1. Show the big demo window (Most of the sample code is in igShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
       if showDemoWindow:
@@ -102,7 +102,7 @@ proc demo(ev: Event) =
       render.present()
 
   if ev.quit:
-    discard imgui.close()
+    imgui.close()
     app.quit(0)
 
 app.main(demo, "06_imgui2.c")

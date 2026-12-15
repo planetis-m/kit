@@ -11,6 +11,12 @@ import kit/kitapi
 import kit/private/[sdlcheck, timing]
 
 type
+  VsyncMode* {.pure.} = enum
+    ## Renderer sync mode; ordinals equal the SDL_RENDERER_VSYNC_* values.
+    Adaptive = -1
+    Off = 0
+    On = 1
+
   WindowFlag* {.pure.} = enum
     ## Window options a program can ask `render.open` for. Ordinals are the
     ## SDL_WINDOW_* bit positions, so a set converts with
@@ -84,19 +90,27 @@ proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
         ", vsync=", int(vsyncValue), ", backends=", kitapi.backends(), ")"))
       result = true
 
-proc vsync*(mode = -2): int =
-  var outVsync = cint(mode)
-  if mode >= -1:
-    timing.frequency = float32(mode)
+proc vsync*(): int =
+  var outVsync = cint(0)
+  sdlCheck(SDL_GetRenderVSync(renderHandle, addr outVsync),
+    "SDL_GetRenderVSync(render.handle, &mode)")
+  result = int(outVsync)
+
+proc vsync*(n: int): int =
+  ## Sets the target refresh interval: 0 off, 1 on, -1 adaptive, N every
+  ## Nth frame through the frame limiter, as KIT allows.
+  if n >= -1:
+    timing.frequency = float32(n)
     let freq = timing.frequency
     let target =
       if freq < 0: SDL_RENDERER_VSYNC_ADAPTIVE
       elif freq == 1: 1
       else: SDL_RENDERER_VSYNC_DISABLED
     discard SDL_SetRenderVSync(renderHandle, target)
-  sdlCheck(SDL_GetRenderVSync(renderHandle, addr outVsync),
-    "SDL_GetRenderVSync(render.handle, &mode)")
-  result = int(outVsync)
+  result = vsync()
+
+proc vsync*(mode: VsyncMode): int =
+  result = vsync(ord(mode))
 
 proc fps*(): int =
   result = timing.fps

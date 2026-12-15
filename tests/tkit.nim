@@ -9,7 +9,7 @@ proc main() =
   assert strings.match("hello.c", "*.c")
   assert kit.version() == "0.0.0"
   assert ease.ping(1, Linear) == 1
-  assert keyboard.down(Escape) == 0
+  assert not keyboard.down(Escape)
   assert render.open(320, 240, area = 0.5)
   assert display.count() >= 1
   render.clear(Black)
@@ -20,23 +20,23 @@ proc main() =
   var e = default(Event)
   assert not e.init
   assert fx.handle() == nil
-  assert imgui.open()
+  imgui.open()
   imgui.begin()
   var flags: set[UiFlag] = {Open}
   if ui.window("tkit", flags):
     assert not ui.button("b")
-    discard ui.windowEnd()
+    ui.windowEnd()
   imgui.finish()
-  assert imgui.close()
-  let ctx = createContext(render.handle())
-  assert ctx != nil
+  imgui.close()
+  let created = createContext(render.handle())
+  assert created != nil
   beginFrame(0, 320, 240)
   color(DdRed)
   line(dd3(0, 0, 0), dd3(1, 1, 1))
   box(dd3(0, 0, 0), dd3(1, 1, 1))
   endFrame()
-  assert getStats().linesSubmitted > 0
-  destroyContext(ctx)
+  assert ctx.stats.linesSubmitted > 0
+  destroyContext(created)
   assert color.r(0x11223344) == 68
   echo "ok"
 

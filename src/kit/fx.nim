@@ -493,18 +493,17 @@ proc enable*(idx: int; on: bool): bool =
       inc state.enabledCount
     result = on
 
-proc uniform*(idx: int; v: nil ptr array[4, float32] = nil;
-    slot = 0): nil ptr array[4, float32] =
-  if idx < 0 or idx >= state.passCount:
-    result = nil
-  elif slot < 0 or slot >= MaxUniforms:
-    result = nil
+proc uniform*(idx: int; slot = 0): array[4, float32] =
+  if idx >= 0 and idx < state.passCount and slot >= 0 and slot < MaxUniforms:
+    result = state.passes[idx].u[slot]
   else:
-    if v != nil:
-      state.passes[idx].u[slot] = v[]
-      if slot >= state.passes[idx].ucount:
-        state.passes[idx].ucount = slot + 1
-    result = addr state.passes[idx].u[slot]
+    result = default(array[4, float32])
+
+proc setUniform*(idx: int; v: array[4, float32]; slot = 0) =
+  if idx >= 0 and idx < state.passCount and slot >= 0 and slot < MaxUniforms:
+    state.passes[idx].u[slot] = v
+    if slot >= state.passes[idx].ucount:
+      state.passes[idx].ucount = slot + 1
 
 proc begin*(): nil ptr SDL_GPUTexture =
   if state.enabledCount == 0:

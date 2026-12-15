@@ -4,7 +4,7 @@ import kit/[imgui, render]
 
 block open:
   assert render.open(320, 240, area = 0.5)
-  assert imgui.open()
+  imgui.open()
   let io = igGetIO_Nil()
   assert (io.ConfigFlags and ImGuiConfigFlags_NavEnableKeyboard) != 0
   assert (io.ConfigFlags and ImGuiConfigFlags_NavEnableGamepad) != 0
@@ -67,6 +67,6 @@ block frames:
     render.present()
 
 block close:
-  assert imgui.close()
+  imgui.close()
 
 echo "ok"

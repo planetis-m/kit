@@ -4,12 +4,17 @@
 import kit/ffi/[sdl_core, stb]
 import kit/folder
 
-proc open*(path: string; w, h, n: var int): nil pointer =
+type
+  Image* = object
+    width*, height*, channels*: int
+    pixels*: nil pointer
+
+proc open*(path: string; channels = 0): Image =
   var path = folder.install() & path
   let cpath = toCString(path)
-  var cw = cint(w)
-  var ch = cint(h)
-  var cn = cint(n)
+  var cw = cint(0)
+  var ch = cint(0)
+  var cn = cint(channels)
   var pixels: nil pointer = nil
 
   if pixels == nil:
@@ -39,17 +44,12 @@ proc open*(path: string; w, h, n: var int): nil pointer =
         cn = 4
 
   if pixels == nil:
-    w = 0
-    h = 0
-    n = 0
-    result = nil
+    result = Image(width: 0, height: 0, channels: 0, pixels: nil)
   else:
-    w = int(cw)
-    h = int(ch)
-    n = int(cn)
-    result = pixels
+    result = Image(width: int(cw), height: int(ch), channels: int(cn),
+      pixels: pixels)
 
-proc close*(pixels: var nil pointer) =
-  if pixels != nil:
-    SDL_free(pixels)
-    pixels = nil
+proc close*(img: var Image) =
+  if img.pixels != nil:
+    SDL_free(img.pixels)
+    img.pixels = nil

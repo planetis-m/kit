@@ -4,7 +4,7 @@ import kit/[imgui, render, ui]
 
 block open:
   assert render.open(320, 240, area = 0.5)
-  assert imgui.open()
+  imgui.open()
 
 var boolValue = false
 var intValue = 0
@@ -45,9 +45,9 @@ for frame in 0 ..< 7:
 
   ui.tick()
   if frame < 4:
-    assert ui.demo(true) == 0
+    ui.demo(true)
   else:
-    assert ui.demo(false) == 0
+    ui.demo(false)
 
   var openFlags: set[ui.UiFlag] = {Open}
   assert ui.window("Open", openFlags)
@@ -62,7 +62,7 @@ for frame in 0 ..< 7:
   assert ui.buttons("One") == 0
   assert ui.buttons("Yes", "No") == 0
   assert ui.buttons("More", "...") == 0
-  assert ui.windowEnd()
+  ui.windowEnd()
 
   var closedFlags: set[ui.UiFlag] = {}
   assert not ui.window("Closed", closedFlags)
@@ -73,18 +73,18 @@ for frame in 0 ..< 7:
   assert Open in menuFlags
   assert Menus in menuFlags
   assert Transparent in menuFlags
-  assert ui.windowEnd()
+  ui.windowEnd()
 
   var fullFlags: set[ui.UiFlag] = {Open, Fullscreen}
   assert ui.window("Full", fullFlags)
   assert Open in fullFlags
   assert Fullscreen in fullFlags
-  assert ui.windowEnd()
+  ui.windowEnd()
 
   if frame == 0:
     assert ui.window("Toggle", toggleFlags)
     assert Open in toggleFlags
-    assert ui.windowEnd()
+    ui.windowEnd()
 
   if frame == 5:
     var widgetFlags: set[ui.UiFlag] = {Open, Menus}
@@ -93,11 +93,11 @@ for frame in 0 ..< 7:
 
     assert ui.label("Label")
     assert ui.label2("Label2", "value")
-    assert not ui.link("Link", "https://example.com")
-    assert not ui.separator("Sep")
+    ui.link("Link", "https://example.com")
+    ui.separator("Sep")
     assert not ui.section("Section")
     assert not ui.collapse("Collapse", "collapse-id")
-    assert not ui.collapseEnd()
+    ui.collapseEnd()
 
     assert not ui.str("String", stringValue)
     assert not ui.text("Text", lines = 3, value = textValue)
@@ -109,8 +109,8 @@ for frame in 0 ..< 7:
     assert not ui.unsigned("Unsigned", uintValue)
     assert not ui.unsigned2("Unsigned2", uint2Value)
     assert not ui.unsigned3("Unsigned3", uint3Value)
-    assert not ui.percent("Percent", 0.5)
-    assert not ui.percent("Percent NAN", float32(NaN))
+    ui.percent("Percent", 0.5)
+    ui.percent("Percent NAN", float32(NaN))
     assert not ui.floating("Floating", floatValue)
     assert not ui.float2("Float2", float2Value)
     assert not ui.float3("Float3", float3Value)
@@ -139,13 +139,13 @@ for frame in 0 ..< 7:
     assert not ui.slider("Slider", floatValue)
     assert not ui.slider2("Slider2", floatValue, "50%")
 
-    assert ui.enable(false)
+    ui.enable(false)
     assert not ui.enabled()
-    assert ui.enable(true)
+    ui.enable(true)
     assert ui.enabled()
-    assert ui.hide(true)
+    ui.hide(true)
     assert ui.hidden()
-    assert ui.hide(false)
+    ui.hide(false)
     assert not ui.hidden()
     discard ui.hovered()
     discard ui.active()
@@ -155,20 +155,20 @@ for frame in 0 ..< 7:
     let menuOpen = ui.menu("File")
     assert menuOpen
     assert not ui.caseItem("Item", false)
-    assert ui.menuEnd()
-    assert ui.trayEnd()
-    assert ui.notify("Info", "body")
+    ui.menuEnd()
+    ui.trayEnd()
+    ui.notify("Info", "body")
 
-    assert ui.windowEnd()
+    ui.windowEnd()
 
   if frame == 6:
     assert ui.panel("TestPanel", {})
-    assert ui.panelEnd()
+    ui.panelEnd()
 
   imgui.finish()
   render.present()
 
 block close:
-  assert imgui.close()
+  imgui.close()
 
 echo "ok"

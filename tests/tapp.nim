@@ -141,7 +141,7 @@ proc main() {.raises.} =
   assert quitting
   assert quitCalledFromTick
   assert quitCount == 1
-  let lastEvent = app.event()
+  let lastEvent = app.event
   assert lastEvent.quit and not lastEvent.init
   assert lastEvent.emit == nil
 

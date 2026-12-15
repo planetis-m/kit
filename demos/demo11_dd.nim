@@ -45,7 +45,7 @@ proc rod(v, k: Vec3; c, s: float32): Vec3 =
 # Scene drawing
 
 proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
-    inp: GizmoInput; delta: var GizmoDelta) =
+    inp: GizmoInput): GizmoDelta =
   # ---- Ground grid ----
   # Two-pass grid: major lines every 1 unit, 4 minor subdivisions.
   # Axes are drawn automatically at grid extent, on top of the grid.
@@ -248,13 +248,13 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   resetStyle()
   # Run update BEFORE draw so hot_axis is set for the draw call
   if gizmoMode == Translate:
-    updateTranslate(gw, inp, delta)
+    result = updateTranslate(gw, inp)
     translate(gw)
   elif gizmoMode == Rotate:
-    updateRotate(gw, inp, delta)
+    result = updateRotate(gw, inp)
     rotate(gw)
   else:
-    updateScale(gw, inp, delta)
+    result = updateScale(gw, inp)
     scale(gw)
 
   # ---- Static visual-only gizmo on the rotating OBB ----
@@ -280,7 +280,7 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
 # -------------------------------------------------------------------------
 # Main
 
-var ctx: nil ptr Context = nil
+var renderCtx: nil ptr Context = nil
 var W = 1280
 var H = 720
 var orbit = OrbitalCamera(yaw: 35, pitch: 25,
@@ -323,7 +323,7 @@ proc demo(ev: Event) =
 
     discard SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
 
-    ctx = createContext(render.handle())
+    renderCtx = createContext(render.handle())
 
     # v5: enable depth fade
     let fade = DepthFade(enabled: true, fadeNear: 4,
@@ -416,12 +416,8 @@ proc demo(ev: Event) =
       255)
     discard SDL_RenderClear(render.handle())
 
-    var delta = GizmoDelta(active: false, part: None,
-      translate: dd3(0, 0, 0), rotate: 0, scale: 1)
-    delta.scale = 1
-
     beginFrame(float64(t), W, H)
-    drawScene(t, gizmoMode, gw, inp, delta)
+    let delta = drawScene(t, gizmoMode, gw, inp)
     endFrame()
 
     # Apply orbit only if gizmo didn't claim the drag this tick
@@ -484,7 +480,7 @@ proc demo(ev: Event) =
             gw.scaleZ = 20
 
     # HUD
-    let st = getStats()
+    let st = ctx.stats
     var hud = &("dd3d v5 - lines:", st.linesDrawn, "/", st.linesSubmitted,
       " timed:", st.timedLinesActive, " labels:", st.labelsDrawn,
       " - SPC=[", ModeNames[gizmoMode],
@@ -495,7 +491,7 @@ proc demo(ev: Event) =
     SDL_Delay(8) # ~120 fps cap
 
   if ev.quit:
-    destroyContext(ctx)
+    destroyContext(renderCtx)
 
 app.main(demo, "11_dd.c")
 syncio.quit app.run()

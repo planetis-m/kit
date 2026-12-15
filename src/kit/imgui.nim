@@ -360,7 +360,7 @@ proc loadFonts(): int =
     if ui2Fonts[i] != nil:
       inc result
 
-proc open*(): bool =
+proc open*() =
   let initFlags = SDL_INIT_VIDEO or SDL_INIT_GAMEPAD
   if SDL_WasInit(initFlags) == 0:
     if not SDL_Init(initFlags):
@@ -394,19 +394,16 @@ proc open*(): bool =
   discard themeKit(6, 4, 0, false, false, true, Rounded, false)
   discard loadFonts()
 
-  result = true
-
 proc uiFontHandle*(slot: int): nil ptr ImFont =
   if slot >= 0 and slot < 4:
     result = ui2Fonts[slot]
   else:
     result = nil
 
-proc close*(): bool =
+proc close*() =
   ImGui_ImplSDLRenderer3_Shutdown()
   ImGui_ImplSDL3_Shutdown()
   igDestroyContext(nil)
-  result = true
 
 proc begin*() =
   ImGui_ImplSDLRenderer3_NewFrame()

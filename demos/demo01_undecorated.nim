@@ -90,12 +90,12 @@ proc handleTitlebarClick(hwnd: nil ptr SDL_Window; x, y, clicks: int) =
   let btns = getTitlebarButtons(int(w))
 
   if SDL_PointInRect(addr p, addr btns.minimize):
-    discard window.maximize(0) # minimize
+    window.maximize(Minimized) # minimize
   elif SDL_PointInRect(addr p, addr btns.maximize) or
       (y < TitlebarHeight and clicks == 2): # if button clicked, or double-clicked titlebar
     # if maximized, restore; else maximize
     let state = window.maximize()
-    discard window.maximize(if state >= 1: 0.5'f32 else: 1'f32)
+    window.maximize(if state == Maximized: Restored else: Maximized)
   elif SDL_PointInRect(addr p, addr btns.close):
     app.quit(0)
 

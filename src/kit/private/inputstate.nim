@@ -83,70 +83,70 @@ func stateRead*(s: InputState): float32 =
 func stateDelta*(s: InputState): float32 =
   result = s.now - s.prev
 
-func stateUp*(s: InputState): float32 =
+func stateUp*(s: InputState): bool =
   if s.now == 0 and s.prev != 0:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-func stateDown*(s: InputState): float32 =
+func stateDown*(s: InputState): bool =
   if s.now != 0 and s.prev == 0:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-func stateIdle*(s: InputState): float32 =
+func stateIdle*(s: InputState): bool =
   if s.now == 0 and s.prev == 0:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-func stateHeld*(s: InputState): float32 =
+func stateHeld*(s: InputState): bool =
   if s.now != 0:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-func stateTapped*(s: InputState): float32 =
+func stateTapped*(s: InputState): bool =
   if s.now == 0 and s.prev != 0 and s.downFrame >= 0 and
       s.upFrame >= s.downFrame:
-    result = 1
+    result = true
   else:
-    result = 0
+    result = false
 
-proc stateRepeat*(s: InputState; delayFrames: int): float32 =
+proc stateRepeat*(s: InputState; delayFrames: int): bool =
   if s.now == 0:
-    result = 0
+    result = false
   else:
     let hf = frameNo - s.downFrame
     if hf >= delayFrames and hf mod 4 == 0:
-      result = 1
+      result = true
     else:
-      result = 0
+      result = false
 
 # ---------------------------------------------------------------------------
 # state access used by the sibling service modules
 
-proc keyboardAny*(): float32 =
-  result = 0
+proc keyboardAny*(): bool =
+  result = false
   for i in 0 ..< InputMaxKeys:
     if keyboards[i].now != 0:
-      result = 1
+      result = true
       break
 
-proc mouseAny*(): float32 =
-  result = 0
+proc mouseAny*(): bool =
+  result = false
   for i in 0 ..< 5:
     if mice[i].now != 0:
-      result = 1
+      result = true
       break
 
-proc gamepadAny*(gid: int): float32 =
-  result = 0
+proc gamepadAny*(gid: int): bool =
+  result = false
   if gid >= 0 and gid < InputMaxGamepads:
     for i in 0 ..< InputMaxGp:
       if gamepads[gid][i].now != 0:
-        result = 1
+        result = true
         break
 
 proc keyboardState*(k: Key): ptr InputState =

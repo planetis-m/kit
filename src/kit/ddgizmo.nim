@@ -105,26 +105,22 @@ var pick = GizmoPickState()
 # MATH HELPERS
 
 proc gizmoWorldScale(origin: Vec3; screenSize: float32): float32 =
-  let cam = getCamera()
-  var vpW = 0
-  var vpH = 0
-  getViewport(vpW, vpH)
+  let cam = ctx.cam
+  let vp = getViewport()
   let to = sub3(origin, cam.position)
   var d = len3(to)
   if d < 0.001:
     d = 0.001
   let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
-  let ppu = float32(vpH) / (2 * d * tanHalf)
+  let ppu = float32(vp.h) / (2 * d * tanHalf)
   result = screenSize / ppu
 
 # Build a world-space ray from a pixel coordinate. Subtracts the viewport
 # offset (inp.vpX, inp.vpY) before converting to NDC so picking works even
 # when the renderer viewport is offset inside the OS window.
 proc gizmoMouseRay(inp: GizmoInput; rayO, rayD: var Vec3) =
-  let cam = getCamera()
-  var vpW = 0
-  var vpH = 0
-  getViewport(vpW, vpH)
+  let cam = ctx.cam
+  let (vpW, vpH) = getViewport()
   let lx = inp.mouseX - inp.vpX
   let ly = inp.mouseY - inp.vpY
   let ndcx = (lx / float32(vpW)) * 2 - 1
@@ -178,10 +174,8 @@ proc rayCylinder(ro, rd, axisOrigin, axisDir: Vec3; r: float32): float32 =
 # Project a world point to screen pixels (including vp offset). Returns false
 # if behind camera.
 proc worldToScreen(p: Vec3; inp: GizmoInput; sx, sy: var float32): bool =
-  let cam = getCamera()
-  var vpW = 0
-  var vpH = 0
-  getViewport(vpW, vpH)
+  let cam = ctx.cam
+  let (vpW, vpH) = getViewport()
   let fwd = norm3(sub3(cam.target, cam.position))
   let right = norm3(cross3(fwd, cam.up))
   let up = cross3(right, fwd)
@@ -281,7 +275,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
     else: dd3(0, 1, 0)
   let right = norm3(cross3(refVec, normal))
   let up = cross3(normal, right)
-  let cam = getCamera()
+  let cam = ctx.cam
   let camFwd = norm3(sub3(origin, cam.position))
   let colFront = gizmoCol(which, hot, false)
   let colBack = gizmoCol(which, hot, true)
@@ -375,16 +369,15 @@ proc pickCenter(ro, rd, origin: Vec3; s: float32): float32 =
     let t = -b - sqrt(disc)
     result = if t > 0.001: t else: -1
 
-proc resetDelta(delta: var GizmoDelta) =
-  delta = GizmoDelta(active: false, part: None, translate: Vec3(),
+func emptyDelta(): GizmoDelta =
+  result = GizmoDelta(active: false, part: None, translate: Vec3(),
     rotate: 0, scale: 1)
 
 # -----------------------------------------------------------------------------
 # UPDATE: TRANSLATE 3D
 
-proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
-    delta: var GizmoDelta) =
-  resetDelta(delta)
+proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
+  result = emptyDelta()
   var ro = Vec3()
   var rd = Vec3()
   gizmoMouseRay(inp, ro, rd)
@@ -396,13 +389,13 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
       pick.claimed = false
       g.hotAxis = None
     else:
-      delta.active = true
-      delta.part = pick.part
+      result.active = true
+      result.part = pick.part
       g.hotAxis = pick.part
 
       if pick.part == All:
         # 2D screen-plane drag: pixel delta -> world via camera right/up
-        let cam = getCamera()
+        let cam = ctx.cam
         let fwd = norm3(sub3(cam.target, cam.position))
         let right = norm3(cross3(fwd, cam.up))
         let up = cross3(right, fwd)
@@ -411,20 +404,20 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
         let dmy = inp.mouseY - pick.anchorMy
         pick.anchorMx = inp.mouseX
         pick.anchorMy = inp.mouseY
-        delta.translate = add3(scale3(right, dmx * wpp),
+        result.translate = add3(scale3(right, dmx * wpp),
           scale3(up, -dmy * wpp))
       elif pick.part == X or pick.part == Y or
           pick.part == Z:
         let curT = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
         let curHit = add3(g.origin, scale3(pick.dragAxis, curT))
-        delta.translate = sub3(curHit, pick.dragHit)
+        result.translate = sub3(curHit, pick.dragHit)
         pick.dragHit = curHit
       else:
         # Plane drag
         let t = rayPlane(ro, rd, g.origin, pick.dragNormal)
         if t > 0.001:
           let curHit = add3(ro, scale3(rd, t))
-          delta.translate = sub3(curHit, pick.dragHit)
+          result.translate = sub3(curHit, pick.dragHit)
           pick.dragHit = curHit
   else:
     # Hover
@@ -481,7 +474,7 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
         let t0 = rayAxisParam(ro, rd, g.origin, pick.dragAxis)
         pick.dragHit = add3(g.origin, scale3(pick.dragAxis, t0))
       else:
-        let cam = getCamera()
+        let cam = ctx.cam
         var planeN =
           if g.hotAxis == Xy: g.axisZ
           elif g.hotAxis == Xz: g.axisY
@@ -497,9 +490,8 @@ proc updateTranslate*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: TRANSLATE 2D (screen-plane drag via centre square)
 
-proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
-    delta: var GizmoDelta) =
-  resetDelta(delta)
+proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
+  result = emptyDelta()
   let s = gizmoWorldScale(g.origin, g.screenSize)
   # KIT reads sx/sy even when world_to_screen returns false (uninitialized
   # there); start at 0 so the behaviour is defined.
@@ -514,12 +506,12 @@ proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
       pick.claimed = false
       g.hotAxis = None
     else:
-      delta.active = true
-      delta.part = Xy
+      result.active = true
+      result.part = Xy
       g.hotAxis = Xy
 
       # Convert pixel delta to world-space displacement on camera plane
-      let cam = getCamera()
+      let cam = ctx.cam
       let fwd = norm3(sub3(cam.target, cam.position))
       let right = norm3(cross3(fwd, cam.up))
       let up = cross3(right, fwd)
@@ -528,7 +520,7 @@ proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
       let dmy = inp.mouseY - pick.anchorMy
       pick.anchorMx = inp.mouseX
       pick.anchorMy = inp.mouseY
-      delta.translate = add3(scale3(right, dmx * wpp),
+      result.translate = add3(scale3(right, dmx * wpp),
         scale3(up, -dmy * wpp))
   else:
     # Hover
@@ -552,9 +544,8 @@ proc updateTranslate2D*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: ROTATE 3D
 
-proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
-    delta: var GizmoDelta) =
-  resetDelta(delta)
+proc updateRotate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
+  result = emptyDelta()
   var ro = Vec3()
   var rd = Vec3()
   gizmoMouseRay(inp, ro, rd)
@@ -567,19 +558,19 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
       pick.claimed = false
       g.hotAxis = None
     else:
-      delta.active = true
-      delta.part = pick.part
+      result.active = true
+      result.part = pick.part
       g.hotAxis = pick.part
 
       if pick.part == View:
         # View-plane rotate: angle from projected gizmo centre
         let curAngle = arctan2(-(inp.mouseY - pick.projCy),
           inp.mouseX - pick.projCx)
-        delta.rotate = curAngle - pick.rotStartAngle
-        while delta.rotate > DdPi:
-          delta.rotate -= DdTau
-        while delta.rotate < -DdPi:
-          delta.rotate += DdTau
+        result.rotate = curAngle - pick.rotStartAngle
+        while result.rotate > DdPi:
+          result.rotate -= DdTau
+        while result.rotate < -DdPi:
+          result.rotate += DdTau
         pick.rotStartAngle = curAngle
       else:
         # 3D axis rotate
@@ -592,11 +583,11 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
           let right = norm3(cross3(refVec, pick.rotAxis))
           let up = cross3(pick.rotAxis, right)
           let curAngle = angleOnPlane(hit, g.origin, right, up)
-          delta.rotate = curAngle - pick.rotStartAngle
-          while delta.rotate > DdPi:
-            delta.rotate -= DdTau
-          while delta.rotate < -DdPi:
-            delta.rotate += DdTau
+          result.rotate = curAngle - pick.rotStartAngle
+          while result.rotate > DdPi:
+            result.rotate -= DdTau
+          while result.rotate < -DdPi:
+            result.rotate += DdTau
           pick.rotStartAngle = curAngle
   else:
     # Hover
@@ -610,7 +601,7 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
       var cy: float32 = 0
       if worldToScreen(g.origin, inp, cx, cy):
         # Project one point on the ring edge
-        let cam2 = getCamera()
+        let cam2 = ctx.cam
         let viewN2 = norm3(sub3(g.origin, cam2.position))
         let ref2 = if abs(viewN2.x) < 0.9:
             dd3(1, 0, 0)
@@ -675,9 +666,8 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: ROTATE 2D (view-plane, outer ring)
 
-proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
-    delta: var GizmoDelta) =
-  resetDelta(delta)
+proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
+  result = emptyDelta()
   let s = gizmoWorldScale(g.origin, g.screenSize)
   discard s
 
@@ -701,8 +691,8 @@ proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
         pick.claimed = false
         g.hotAxis = None
       else:
-        delta.active = true
-        delta.part = View
+        result.active = true
+        result.part = View
         g.hotAxis = View
 
         # Compute signed angle delta in screen space. atan2(dy,dx) gives the
@@ -710,11 +700,11 @@ proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
         # screen Y is flipped.
         let curAngle = arctan2(-(inp.mouseY - pick.projCy),
           inp.mouseX - pick.projCx)
-        delta.rotate = curAngle - pick.rot2dStartAngle
-        while delta.rotate > DdPi:
-          delta.rotate -= DdTau
-        while delta.rotate < -DdPi:
-          delta.rotate += DdTau
+        result.rotate = curAngle - pick.rot2dStartAngle
+        while result.rotate > DdPi:
+          result.rotate -= DdTau
+        while result.rotate < -DdPi:
+          result.rotate += DdTau
         pick.rot2dStartAngle = curAngle
     else:
       # Hover
@@ -736,9 +726,8 @@ proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput;
 # -----------------------------------------------------------------------------
 # UPDATE: SCALE 3D
 
-proc updateScale*(g: var GizmoDesc; inp: GizmoInput;
-    delta: var GizmoDelta) =
-  resetDelta(delta)
+proc updateScale*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
+  result = emptyDelta()
   var ro = Vec3()
   var rd = Vec3()
   gizmoMouseRay(inp, ro, rd)
@@ -750,8 +739,8 @@ proc updateScale*(g: var GizmoDesc; inp: GizmoInput;
       pick.claimed = false
       g.hotAxis = None
     else:
-      delta.active = true
-      delta.part = pick.part
+      result.active = true
+      result.part = pick.part
       g.hotAxis = pick.part
 
       if pick.part == All:
@@ -759,7 +748,7 @@ proc updateScale*(g: var GizmoDesc; inp: GizmoInput;
         # = scale up.
         let dy = pick.scaleStartMouse - inp.mouseY
         pick.scaleStartMouse = inp.mouseY
-        delta.scale = 1 + dy * 0.005
+        result.scale = 1 + dy * 0.005
       else:
         # Axis scale: project mouse onto shaft axis, measure how far the
         # cursor has moved along it. Convert to a scale factor.
@@ -768,7 +757,7 @@ proc updateScale*(g: var GizmoDesc; inp: GizmoInput;
         let prevT = pick.scaleStartMouse  # reused for axis t
         pick.scaleStartMouse = curT
         let dt = curT - prevT
-        delta.scale = 1 + dt / shaftLen
+        result.scale = 1 + dt / shaftLen
   else:
     # Hover
     if not inp.mouseDown:
@@ -874,7 +863,7 @@ proc rotate*(g: GizmoDesc) =
   gizmoRotRing(g.origin, g.axisZ, ringR, segs, Z, g.hotAxis)
 
   # Outer view-plane ring: yellow, brighter when hot
-  let cam = getCamera()
+  let cam = ctx.cam
   let viewN = norm3(sub3(g.origin, cam.position))
   let cview =
     if g.hotAxis == View:

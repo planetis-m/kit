@@ -94,7 +94,7 @@ block webcam_queries:
   let cams = webcam.count()
   assert cams >= 0
   if cams > 0:
-    var id = 0
+    let id = 0
     let frame = webcam.capture(id)
     if frame == Texture(0):
       echo "skip: camera returned no frame"
@@ -102,11 +102,8 @@ block webcam_queries:
       assert texture.width(frame) > 0
       assert texture.height(frame) > 0
       webcam.close(id)
-      assert id == 0
   else:
     echo "skip: no camera"
-    var id = 0
-    webcam.close(id)
-    assert id == 0
+    webcam.close(0)
 
 echo "ok"

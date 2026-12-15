@@ -18,7 +18,7 @@ proc count*(): int =
     SDL_free(cast[nil pointer](devices))
   result = int(n)
 
-proc close*(camid: var int) =
+proc close*(camid: int) =
   let id = camid
   if id >= 0 and id < camDevices.len:
     let camera = camDevices[id]
@@ -30,7 +30,6 @@ proc close*(camid: var int) =
       var tex = Texture(camTextures[id])
       texture.close(tex)
       camTextures[id] = uint32(tex)
-  camid = 0
 
 proc capture*(camid: int): Texture =
   result = Texture(0)

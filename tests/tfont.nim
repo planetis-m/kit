@@ -16,7 +16,6 @@ assert font.handle(f) != nil
 assert font.size(f) == 24
 assert font.size(f, 30) == 30
 assert font.size(f) == 30
-assert font.size(f, -1) == 30
 
 # style toggles and queries
 assert not font.bold(f)

@@ -998,7 +998,7 @@ proc pairStep(scene: SceneProc; name: string; now: float64;
 
   rendererClear(gRenderer, 0, 0, 0, 255)
   scene(nimBackend, now)
-  let nStats = getStats()
+  let nStats = ctx.stats
   var npix = newSeq[uint8](total)
   let gotN = rendererRead(gRenderer, addr npix[0], cint(total))
   assert gotN == cint(total)
@@ -1158,19 +1158,13 @@ proc checkProjection(now: float64) =
     assert sameBits(co.y, nv.y), &("ndcToScreen/", i, " y")
   pairEnd()
 
-proc checkViewportOverloads() =
+proc checkViewport() =
   var cw = 0'i32
   var ch = 0'i32
   cGetViewport(addr cw, addr ch)
-  var nw = 0
-  var nh = 0
-  getViewport(nw, nh)
-  assert int(cw) == nw and int(ch) == nh
-  assert nw == W and nh == H
-  var ptrW = 0
-  var ptrH = 0
-  getViewport(addr ptrW, addr ptrH)
-  assert ptrW == W and ptrH == H
+  let vp = getViewport()
+  assert int(cw) == vp.w and int(ch) == vp.h
+  assert vp.w == W and vp.h == H
 
 proc checkTimedLabelFade() =
   pairBegin()
@@ -1186,13 +1180,13 @@ proc checkTimedLabelFade() =
   beginFrame(0, W, H)
   labelTimed(dd3(0, 0, -5), 10, "far timed")
   endFrame()
-  assert getStats().labelsDrawn == 0
+  assert ctx.stats.labelsDrawn == 0
   setDepthFade(DepthFade(enabled: true, fadeNear: 100, fadeFar: 200,
     minAlpha: 255))
   beginFrame(1, W, H)
   labelTimed(dd3(0, 0, -5), 10, "near timed")
   endFrame()
-  assert getStats().labelsDrawn >= 1
+  assert ctx.stats.labelsDrawn >= 1
   clearTimed()
   pairEnd()
 
@@ -1205,7 +1199,7 @@ proc checkLongLabel3d() =
   beginFrame(0, W, H)
   label3d(dd3(0, 3.5, 0), 0.01, longStr)
   endFrame()
-  let fullLines = getStats().linesSubmitted
+  let fullLines = ctx.stats.linesSubmitted
   var prefix = ""
   var i = 0
   while i < 255:
@@ -1214,16 +1208,16 @@ proc checkLongLabel3d() =
   beginFrame(1, W, H)
   label3d(dd3(0, 3.5, 0), 0.01, prefix)
   endFrame()
-  let shortLines = getStats().linesSubmitted
+  let shortLines = ctx.stats.linesSubmitted
   assert fullLines > shortLines
   beginFrame(2, W, H)
   label3d(dd3(0, 3.5, 0), 0.01, "a\0b")
   endFrame()
-  let nulLines = getStats().linesSubmitted
+  let nulLines = ctx.stats.linesSubmitted
   beginFrame(3, W, H)
   label3d(dd3(0, 3.5, 0), 0.01, "ab")
   endFrame()
-  assert nulLines == getStats().linesSubmitted
+  assert nulLines == ctx.stats.linesSubmitted
   pairEnd()
 
 proc checkBoidVertical() =
@@ -1244,11 +1238,11 @@ proc checkPrismSegments() =
   beginFrame(0, W, H)
   ddcore.prism(dd3(0, 0, 0), 1, 0, dd3(0, 1, 0), 255)
   endFrame()
-  let segs255 = getStats().linesSubmitted
+  let segs255 = ctx.stats.linesSubmitted
   beginFrame(1, W, H)
   ddcore.prism(dd3(0, 0, 0), 1, 0, dd3(0, 1, 0), 300)
   endFrame()
-  let segs300 = getStats().linesSubmitted
+  let segs300 = ctx.stats.linesSubmitted
   assert segs255 == 255
   assert segs300 == 300
   pairEnd()
@@ -1268,7 +1262,7 @@ proc main() =
   # debugdraw service was deleted in w11).
   pairBegin()
   pairStep(scenePrimitives, "primitives", 1)
-  checkViewportOverloads()
+  checkViewport()
   pairEnd()
 
   pairBegin()

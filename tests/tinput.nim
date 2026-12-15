@@ -93,22 +93,22 @@ proc pumpKey(k: Key; down: bool; repeat = false) =
 
 block keyboard_selftest:
   pumpKey(A, true)
-  assert keyboard.down(A) == 1
-  assert keyboard.held(A) == 1
-  assert keyboard.up(A) == 0
-  assert keyboard.idle(A) == 0
-  assert keyboard.any() == 1
+  assert keyboard.down(A)
+  assert keyboard.held(A)
+  assert not keyboard.up(A)
+  assert not keyboard.idle(A)
+  assert keyboard.any()
 
   inputstate.nextFrame()
-  assert keyboard.down(A) == 0
-  assert keyboard.held(A) == 1
+  assert not keyboard.down(A)
+  assert keyboard.held(A)
 
   inputstate.nextFrame()
   pumpKey(A, false)
   pumpKey(B, true)
-  assert keyboard.up(A) == 1
-  assert keyboard.down(B) == 1
-  assert keyboard.tapped(A) == 1
+  assert keyboard.up(A)
+  assert keyboard.down(B)
+  assert keyboard.tapped(A)
 
   inputstate.nextFrame()
   pumpKey(A, true)
@@ -120,14 +120,14 @@ block gamepad_selftest:
   gpSet(0, LX, 0.8, 0.3)
   gpSet(0, LY, -0.5, -0.2)
   assert near(gamepad.get(0, LX), 0.8)
-  assert gamepad.any(0) == 1
+  assert gamepad.any(0)
   assert near(gamepad.delta(0, LX), 0.5)
   assert near(gamepad.get(0, LY), -0.5)
   assert near(gamepad.delta(0, LY), -0.3)
   gpSet(0, LX, 0, 0)
   gpSet(0, LY, 0, 0)
   assert gamepad.get(0, LX) == 0
-  assert gamepad.any(0) == 0
+  assert not gamepad.any(0)
 
 # ---------------------------------------------------------------------------
 # KIT self-test: rumble calls without a device return false
@@ -155,53 +155,53 @@ block cleanup_selftest_keys:
 
 block keyboard_repeat:
   pumpKey(C, true)
-  assert keyboard.down(C) == 1
-  assert keyboard.held(C) == 1
-  assert keyboard.repeat(C, 0) == 1   # hf = 0
-  assert keyboard.repeat(C, 1) == 0
+  assert keyboard.down(C)
+  assert keyboard.held(C)
+  assert keyboard.repeat(C, 0)   # hf = 0
+  assert not keyboard.repeat(C, 1)
   inputstate.nextFrame()                           # hf = 1
-  assert keyboard.down(C) == 0
-  assert keyboard.held(C) == 1
-  assert keyboard.repeat(C, 0) == 0
-  assert keyboard.repeat(C, 1) == 0
+  assert not keyboard.down(C)
+  assert keyboard.held(C)
+  assert not keyboard.repeat(C, 0)
+  assert not keyboard.repeat(C, 1)
   inputstate.nextFrame()                           # hf = 2
-  assert keyboard.repeat(C, 0) == 0
+  assert not keyboard.repeat(C, 0)
   inputstate.nextFrame()                           # hf = 3
-  assert keyboard.repeat(C, 0) == 0
+  assert not keyboard.repeat(C, 0)
   inputstate.nextFrame()                           # hf = 4
-  assert keyboard.repeat(C, 0) == 1
-  assert keyboard.repeat(C, 4) == 1
-  assert keyboard.repeat(C, 5) == 0
+  assert keyboard.repeat(C, 0)
+  assert keyboard.repeat(C, 4)
+  assert not keyboard.repeat(C, 5)
   inputstate.nextFrame()                           # hf = 5
-  assert keyboard.repeat(C, 0) == 0
+  assert not keyboard.repeat(C, 0)
   pumpKey(C, false)
   inputstate.nextFrame()
-  assert keyboard.idle(C) == 1
+  assert keyboard.idle(C)
 
 block keyboard_repeat_event:
   pumpKey(D, true)
   inputstate.nextFrame()
-  assert keyboard.held(D) == 1
+  assert keyboard.held(D)
   pumpKey(D, true, repeat = true)
-  assert keyboard.held(D) == 1
-  assert keyboard.down(D) == 0
+  assert keyboard.held(D)
+  assert not keyboard.down(D)
   pumpKey(D, false)
-  assert keyboard.up(D) == 1
+  assert keyboard.up(D)
   inputstate.nextFrame()
-  assert keyboard.idle(D) == 1
+  assert keyboard.idle(D)
   # a repeat key-down while released must not set the key
   pumpKey(D, true, repeat = true)
-  assert keyboard.get(D) == 0
-  assert keyboard.down(D) == 0
-  assert keyboard.idle(D) == 1
+  assert not keyboard.get(D)
+  assert not keyboard.down(D)
+  assert keyboard.idle(D)
   inputstate.nextFrame()
 
 block keyboard_escape:
   pumpKey(Escape, true)
-  assert keyboard.down(Escape) == 1
+  assert keyboard.down(Escape)
   pumpKey(Escape, false)
   inputstate.nextFrame()
-  assert keyboard.any() == 0
+  assert not keyboard.any()
 
 block key_ordinals:
   assert ord(Key.A) == int(SDL_SCANCODE_A)
@@ -246,28 +246,28 @@ block key_ordinals:
 block mouse_buttons:
   var ev = buttonEvent(1, true)
   inputstate.pumpEvent(addr ev)
-  assert mouse.down(Left) == 1
-  assert mouse.held(Left) == 1
+  assert mouse.down(Left)
+  assert mouse.held(Left)
   assert mouse.get(Left) == 1
-  assert mouse.up(Left) == 0
-  assert mouse.idle(Left) == 0
-  assert mouse.any() == 1
+  assert not mouse.up(Left)
+  assert not mouse.idle(Left)
+  assert mouse.any()
   assert near(mouse.delta(Left), 1)
   inputstate.nextFrame()
-  assert mouse.down(Left) == 0
-  assert mouse.held(Left) == 1
+  assert not mouse.down(Left)
+  assert mouse.held(Left)
   assert near(mouse.delta(Left), 0)
   ev = buttonEvent(1, false)
   inputstate.pumpEvent(addr ev)
-  assert mouse.up(Left) == 1
-  assert mouse.tapped(Left) == 1
-  assert mouse.held(Left) == 0
-  assert mouse.idle(Left) == 0
+  assert mouse.up(Left)
+  assert mouse.tapped(Left)
+  assert not mouse.held(Left)
+  assert not mouse.idle(Left)
   inputstate.nextFrame()
-  assert mouse.up(Left) == 0
-  assert mouse.tapped(Left) == 0
-  assert mouse.idle(Left) == 1
-  assert mouse.any() == 0
+  assert not mouse.up(Left)
+  assert not mouse.tapped(Left)
+  assert mouse.idle(Left)
+  assert not mouse.any()
 
 block mouse_ordinals:
   assert ord(MouseInput.Left) == 0
@@ -283,32 +283,32 @@ block mouse_extra_buttons:
   # button index 2: middle
   var ev = buttonEvent(2, true)
   inputstate.pumpEvent(addr ev)
-  assert mouse.down(Middle) == 1
+  assert mouse.down(Middle)
   ev = buttonEvent(2, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
   # button index 3: right
   ev = buttonEvent(3, true)
   inputstate.pumpEvent(addr ev)
-  assert mouse.down(Right) == 1
+  assert mouse.down(Right)
   ev = buttonEvent(3, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
   # button index 4: x1
   ev = buttonEvent(4, true)
   inputstate.pumpEvent(addr ev)
-  assert mouse.down(X1) == 1
+  assert mouse.down(X1)
   ev = buttonEvent(4, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
   # button index 5: x2
   ev = buttonEvent(5, true)
   inputstate.pumpEvent(addr ev)
-  assert mouse.down(X2) == 1
+  assert mouse.down(X2)
   ev = buttonEvent(5, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
-  assert mouse.any() == 0
+  assert not mouse.any()
 
 block mouse_motion_wheel:
   var ev = motionEvent(120.5, 80.25)
@@ -345,27 +345,27 @@ block mouse_motion_wheel:
 # gamepad: not-connected values, ignored synthetic events, inputs
 
 block gamepad_no_device:
-  assert gamepad.connected(0) == 0
-  assert gamepad.connected(-1) == 0
-  assert gamepad.connected(4) == 0
+  assert not gamepad.connected(0)
+  assert not gamepad.connected(-1)
+  assert not gamepad.connected(4)
   assert gamepad.get(0, South) == 0
   assert gamepad.delta(0, LX) == 0
-  assert gamepad.up(0, South) == 0
-  assert gamepad.down(0, South) == 0
-  assert gamepad.idle(0, South) == 1
-  assert gamepad.held(0, South) == 0
-  assert gamepad.tapped(0, South) == 0
-  assert gamepad.repeat(0, South, 0) == 0
-  assert gamepad.any(0) == 0
+  assert not gamepad.up(0, South)
+  assert not gamepad.down(0, South)
+  assert gamepad.idle(0, South)
+  assert not gamepad.held(0, South)
+  assert not gamepad.tapped(0, South)
+  assert not gamepad.repeat(0, South, 0)
+  assert not gamepad.any(0)
   assert gamepad.get(99, South) == 0
-  assert gamepad.idle(99, South) == 1
-  assert gamepad.any(99) == 0
+  assert gamepad.idle(99, South)
+  assert not gamepad.any(99)
 
   # synthetic gamepad events are ignored when no matching gamepad is open
   var ev = gpadButtonEvent(int(SDL_GAMEPAD_BUTTON_SOUTH), 1, true)
   inputstate.pumpEvent(addr ev)
-  assert gamepad.down(0, South) == 0
-  assert gamepad.any(0) == 0
+  assert not gamepad.down(0, South)
+  assert not gamepad.any(0)
   ev = gpadAxisEvent(int(SDL_GAMEPAD_AXIS_LEFTX), 20000, 1)
   inputstate.pumpEvent(addr ev)
   assert near(gamepad.get(0, LX), 0)
@@ -373,7 +373,7 @@ block gamepad_no_device:
   inputstate.pumpEvent(addr ev)
   ev = gpadDeviceEvent(SDL_EVENT_GAMEPAD_REMOVED, 1)
   inputstate.pumpEvent(addr ev)
-  assert gamepad.connected(0) == 0
+  assert not gamepad.connected(0)
 
 block gamepad_inputs:
   assert ord(GamepadInput.South) == int(SDL_GAMEPAD_BUTTON_SOUTH)
@@ -400,7 +400,7 @@ block gamepad_inputs:
 
   gpSetNow(0, South, 1)
   assert gamepad.get(0, South) == 1
-  assert gamepad.any(0) == 1
+  assert gamepad.any(0)
   gpSetNow(0, South, 0)
 
   gpSetNow(0, East, 1)
@@ -417,9 +417,9 @@ block gamepad_inputs:
 
   gpSetNow(0, L2, 0.5)
   assert gamepad.get(0, L2) == 0.5
-  assert gamepad.any(0) == 1
+  assert gamepad.any(0)
   gpSetNow(0, L2, 0)
-  assert gamepad.any(0) == 0
+  assert not gamepad.any(0)
 
 # ---------------------------------------------------------------------------
 # SDL input constants and helpers
@@ -704,29 +704,50 @@ block sdl_input_constants:
 # mouse cursor shapes after render.open; runs under the dummy video driver
 
 block mouse_cursor:
+  assert ord(Cursor.Hidden) == -1
+  assert ord(Cursor.Default) == int(SDL_SYSTEM_CURSOR_DEFAULT)
+  assert ord(Cursor.Text) == int(SDL_SYSTEM_CURSOR_TEXT)
+  assert ord(Cursor.Wait) == int(SDL_SYSTEM_CURSOR_WAIT)
+  assert ord(Cursor.Crosshair) == int(SDL_SYSTEM_CURSOR_CROSSHAIR)
+  assert ord(Cursor.Progress) == int(SDL_SYSTEM_CURSOR_PROGRESS)
+  assert ord(Cursor.Move) == int(SDL_SYSTEM_CURSOR_MOVE)
+  assert ord(Cursor.NotAllowed) == int(SDL_SYSTEM_CURSOR_NOT_ALLOWED)
+  assert ord(Cursor.Pointer) == int(SDL_SYSTEM_CURSOR_POINTER)
+  assert ord(Cursor.NwseResize) == int(SDL_SYSTEM_CURSOR_NWSE_RESIZE)
+  assert ord(Cursor.NeswResize) == int(SDL_SYSTEM_CURSOR_NESW_RESIZE)
+  assert ord(Cursor.EwResize) == int(SDL_SYSTEM_CURSOR_EW_RESIZE)
+  assert ord(Cursor.NsResize) == int(SDL_SYSTEM_CURSOR_NS_RESIZE)
+  assert ord(Cursor.NwResize) == int(SDL_SYSTEM_CURSOR_NW_RESIZE)
+  assert ord(Cursor.NResize) == int(SDL_SYSTEM_CURSOR_N_RESIZE)
+  assert ord(Cursor.NeResize) == int(SDL_SYSTEM_CURSOR_NE_RESIZE)
+  assert ord(Cursor.EResize) == int(SDL_SYSTEM_CURSOR_E_RESIZE)
+  assert ord(Cursor.SeResize) == int(SDL_SYSTEM_CURSOR_SE_RESIZE)
+  assert ord(Cursor.SResize) == int(SDL_SYSTEM_CURSOR_S_RESIZE)
+  assert ord(Cursor.SwResize) == int(SDL_SYSTEM_CURSOR_SW_RESIZE)
+  assert ord(Cursor.WResize) == int(SDL_SYSTEM_CURSOR_W_RESIZE)
   assert render.open(320, 240, area = 0.5)
   assert window.handle() != nil
-  assert mouse.cursor() == 1
-  assert mouse.cursor(-1) == 1
-  assert mouse.cursor(0) == 0
-  assert mouse.cursor() == 0
+  assert mouse.cursor() == Default
+  assert mouse.cursor(Default) == Default
+  assert mouse.cursor(Hidden) == Hidden
+  assert mouse.cursor() == Hidden
   assert SDL_GetWindowRelativeMouseMode(window.handle())
   assert not SDL_CursorVisible()
-  assert mouse.cursor(2) == 2
-  assert mouse.cursor() == 2
+  assert mouse.cursor(Crosshair) == Crosshair
+  assert mouse.cursor() == Crosshair
   assert not SDL_GetWindowRelativeMouseMode(window.handle())
   assert SDL_CursorVisible()
-  assert mouse.cursor(3) == 3
-  assert mouse.cursor(4) == 4
-  assert mouse.cursor(5) == 5
-  assert mouse.cursor(6) == 6
-  assert mouse.cursor(7) == 7
-  assert mouse.cursor(8) == 8
-  assert mouse.cursor(9) == 0
+  assert mouse.cursor(Pointer) == Pointer
+  assert mouse.cursor(Text) == Text
+  assert mouse.cursor(Move) == Move
+  assert mouse.cursor(Progress) == Progress
+  assert mouse.cursor(Wait) == Wait
+  assert mouse.cursor(NotAllowed) == NotAllowed
+  assert mouse.cursor(Hidden) == Hidden
   assert SDL_GetWindowRelativeMouseMode(window.handle())
-  assert mouse.cursor(-7) == 0
-  assert mouse.cursor(10) == 1
+  assert not SDL_CursorVisible()
+  assert mouse.cursor(Default) == Default
   assert not SDL_GetWindowRelativeMouseMode(window.handle())
-  assert mouse.cursor(1) == 1
+  assert SDL_CursorVisible()
 
 echo "ok"

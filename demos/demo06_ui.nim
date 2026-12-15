@@ -10,7 +10,7 @@ proc demo(ev: Event) =
     if not render.open(int(float32(w1280) * scale),
         int(float32(h800) * scale), area = scale):
       app.quit(-1)
-    discard imgui.open()
+    imgui.open()
 
   # events
   let emitPtr = ev.emit
@@ -30,7 +30,7 @@ proc demo(ev: Event) =
     imgui.begin()
 
     ui.tick()
-    discard ui.demo(true)
+    ui.demo(true)
 
     if ui.button("this is a button"):
       os.log("clicked")
@@ -41,7 +41,7 @@ proc demo(ev: Event) =
 
   # bye
   if ev.quit:
-    discard imgui.close()
+    imgui.close()
     app.quit(0)
 
 app.main(demo, "06_ui.c")

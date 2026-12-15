@@ -50,14 +50,11 @@ proc copy*(pixels: nil pointer; width, height: int;
       result = Texture(uint32(textures.len - 1))
 
 proc open*(path: string): Texture =
-  var w = 0
-  var h = 0
-  var n = 0
-  var pixels = image.open(path, w, h, n)
+  var img = image.open(path)
   result = Texture(0)
-  if pixels != nil:
-    let tx = copy(pixels, w, h, channels = n)
-    image.close(pixels)
+  if img.pixels != nil:
+    let tx = copy(img.pixels, img.width, img.height, channels = img.channels)
+    image.close(img)
     result = tx
   else:
     sdlLog(&("Couldn't create static texture `", path, "`: ",

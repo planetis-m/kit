@@ -8,44 +8,35 @@ proc main() {.raises.} =
   let fixture = KitDir & "/demos/art/tray.png"
   let rel = $relativePath(path(fixture), path(folder.install()))
 
-  var w = 0
-  var h = 0
-  var n = 0
-  var pixels = image.open(rel, w, h, n)
-  assert pixels != nil
-  assert w == 16
-  assert h == 16
-  assert n == 4
+  var img = image.open(rel)
+  assert img.pixels != nil
+  assert img.width == 16
+  assert img.height == 16
+  assert img.channels == 4
 
-  # KIT's requested-channel rules: n on input requests channels, and on
-  # success n becomes the requested count when non-zero.
-  var w3 = 0
-  var h3 = 0
-  var n3 = 3
-  var px3 = image.open(rel, w3, h3, n3)
-  assert px3 != nil
-  assert w3 == 16
-  assert h3 == 16
-  assert n3 == 3
+  # KIT's requested-channel rules: a requested channel count is honored and
+  # reported back in the result.
+  var img3 = image.open(rel, channels = 3)
+  assert img3.pixels != nil
+  assert img3.width == 16
+  assert img3.height == 16
+  assert img3.channels == 3
 
-  # Missing file returns nil and zeroes the size/channel out-params.
-  var mw = 7
-  var mh = 8
-  var mn = 9
-  var missing = image.open(rel & ".missing", mw, mh, mn)
-  assert missing == nil
-  assert mw == 0
-  assert mh == 0
-  assert mn == 0
+  # Missing file returns an empty Image.
+  var missing = image.open(rel & ".missing")
+  assert missing.pixels == nil
+  assert missing.width == 0
+  assert missing.height == 0
+  assert missing.channels == 0
 
-  image.close(pixels)
-  assert pixels == nil
-  image.close(px3)
-  assert px3 == nil
+  image.close(img)
+  assert img.pixels == nil
+  image.close(img3)
+  assert img3.pixels == nil
 
-  var none: nil pointer = nil
+  var none = Image(width: 0, height: 0, channels: 0, pixels: nil)
   image.close(none)
-  assert none == nil
+  assert none.pixels == nil
 
   echo "ok"
 

@@ -33,13 +33,13 @@ proc entry3(ev: Event) =
     if not render.open(640, 480, area = 0.75):
       app.quit(-1)
     while kit.loop(true):
-      if keyboard.down(F5) > 0:
+      if keyboard.down(F5):
         app.reload()
       # KIT's "alt" key name is not known to SDL; the port checks both Alt keys.
-      if keyboard.down(Escape) > 0 or
-          (keyboard.down(F4) > 0 and
-           (keyboard.held(LeftAlt) > 0 or
-            keyboard.held(RightAlt) > 0)):
+      if keyboard.down(Escape) or
+          (keyboard.down(F4) and
+           (keyboard.held(LeftAlt) or
+            keyboard.held(RightAlt))):
         app.quit(0)
 
       render.clear(color.hex("#102"))
@@ -59,13 +59,13 @@ proc entry4(ev: Event) =
     if emitPtr.`type` == SDL_EVENT_QUIT:
       app.quit(0)
   if ev.tick > 0:
-    if keyboard.down(F5) > 0:
+    if keyboard.down(F5):
       app.reload()
     # KIT's "alt" key name is not known to SDL; the port checks both Alt keys.
-    if keyboard.down(Escape) > 0 or
-        (keyboard.down(F4) > 0 and
-         (keyboard.held(LeftAlt) > 0 or
-          keyboard.held(RightAlt) > 0)):
+    if keyboard.down(Escape) or
+        (keyboard.down(F4) and
+         (keyboard.held(LeftAlt) or
+          keyboard.held(RightAlt))):
       app.quit(0)
 
     render.clear(color.hex("#102"))

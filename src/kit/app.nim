@@ -167,7 +167,7 @@ var registrations: seq[Registration] = @[]
 var registrationOrder = 0
 var currentEntry: EntryPoint = noEntry
 var entryActive = false
-var appEvent: Event = default(Event)
+var event*: Event = default(Event)
 var iterateCounter: uint32 = 0
 var exitProcRegistered = false
 var entrySelected = false
@@ -175,7 +175,7 @@ var exitCode = 0
 
 proc dispatchEvent() =
   # GAP: see docs/bugs/byvalue-param-aliases-global.md
-  let e = appEvent
+  let e = event
   currentEntry(e)
 
 proc cmpRegistration(a, b: Registration): int =
@@ -242,7 +242,7 @@ proc appInit(appstate: ptr pointer; argc: cint;
     var initEvent = default(Event)
     initEvent.frame = 0
     initEvent.init = true
-    appEvent = initEvent
+    event = initEvent
     if entryActive:
       dispatchEvent()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
@@ -253,9 +253,9 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
   iterateCounter = (iterateCounter + 1) mod 10
   if entryActive:
     var tickEvent = default(Event)
-    tickEvent.frame = appEvent.frame + 1
+    tickEvent.frame = event.frame + 1
     tickEvent.tick = render.delta()
-    appEvent = tickEvent
+    event = tickEvent
     if entryActive:
       dispatchEvent()
   if iterateCounter == 0 and entryActive:
@@ -264,9 +264,9 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
     let hz = display.hz(0)
     let stepTime: float32 = if hz > 0: 10 / hz else: 1 / 6
     var stepEvent = default(Event)
-    stepEvent.frame = appEvent.frame
+    stepEvent.frame = event.frame
     stepEvent.step = stepTime
-    appEvent = stepEvent
+    event = stepEvent
     if entryActive:
       dispatchEvent()
   nextFrame()
@@ -279,10 +279,10 @@ proc appEventCallback(appstate: nil pointer;
   pumpEvent(ev)
   if entryActive:
     var emitEvent = default(Event)
-    emitEvent.frame = appEvent.frame
+    emitEvent.frame = event.frame
     emitEvent.emit = ev
     emitEvent.kind = EventKind(ev.`type`)
-    appEvent = emitEvent
+    event = emitEvent
     if entryActive:
       dispatchEvent()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
@@ -354,13 +354,13 @@ proc quit*(rc: int) =
   io.flushFile(io.stderr)
   if window.handle() != nil:
     discard window.show(false)
-  if appEvent.init or appEvent.quit:
+  if event.init or event.quit:
     io.quit(rc)
   # KIT drops rc when quit is called from a callback; app.run returns it.
   if entryActive:
     var quitEvent = default(Event)
     quitEvent.quit = true
-    appEvent = quitEvent
+    event = quitEvent
     dispatchEvent()
   entryActive = false
 
@@ -372,5 +372,3 @@ proc reload*() =
     cast[posix.CCharArray](posix.posix_environ))
   io.quit(-1)
 
-proc event*(): Event =
-  result = appEvent

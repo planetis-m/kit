@@ -64,7 +64,10 @@ proc open*(ptsize: float32; files: string; sdf = false): Font =
   fonts.add handles
   result = Font(uint32(fonts.len - 1))
 
-proc size*(f: Font; size = 0'f32): float32 =
+proc size*(f: Font): float32 =
+  result = TTF_GetFontSize(handle(f))
+
+proc size*(f: Font; size: float32): float32 =
   let font = handle(f)
   if size > 0:
     discard TTF_SetFontSize(font, size)
@@ -106,13 +109,23 @@ proc underline*(f: Font): bool =
 proc underline*(f: Font; on: bool): bool =
   result = setStyle(f, on, TTF_STYLE_UNDERLINE)
 
-proc outline*(f: Font; outline = -1): int =
+proc outline*(f: Font): int =
+  result = int(TTF_GetFontOutline(handle(f)))
+
+proc outline*(f: Font; outline: int): int =
   let font = handle(f)
   if outline >= 0:
     discard TTF_SetFontOutline(font, cint(outline))
   result = int(TTF_GetFontOutline(font))
 
-proc spacing*(f: Font; spacing = 0.5'f32): int =
+proc spacing*(f: Font): int =
+  # GAP: spacing always returns 0 and ignores integral values, because the
+  # installed SDL3_ttf 3.2.2 has no TTF_SetFontCharSpacing /
+  # TTF_GetFontCharSpacing (KIT targets SDL_ttf 3.3).
+  discard f
+  result = 0
+
+proc spacing*(f: Font; spacing: float32): int =
   # GAP: spacing always returns 0 and ignores integral values, because the
   # installed SDL3_ttf 3.2.2 has no TTF_SetFontCharSpacing /
   # TTF_GetFontCharSpacing (KIT targets SDL_ttf 3.3).
