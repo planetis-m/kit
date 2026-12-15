@@ -441,6 +441,28 @@ Options were decided case by case with the user; each row says why.
 | `texture.copy` | `copy(pixels; w, h, n)` | `copy(pixels; width, height; channels = 4)`; width and height stay positional (conventional order), `channels` is named |
 | `fx.uniform` | `uniform(idx, slot: int; v = nil)` | `uniform(idx; v = nil; slot = 0)`: the slot last, so the usual call is `fx.uniform(pass, addr values)` |
 
+## Accessors and results (w14)
+
+A value that is our own state is a public field or variable, with no getter
+(see `private/timing.nim`, `Style`, `ui` window flags). State that lives in
+SDL (window position, vsync, cursor) needs a proc to set it; there the
+setter and the reader are two overloads of one name, never one proc with a
+magic "just read" default. Raw pointers and handles stay where a program
+drops down to C on purpose (`handle()`, `dll.load`).
+
+| Where | Before | After |
+|---|---|---|
+| `window.position(x = -1, y = -1)`, `alpha(-1)`, `progress(-1)`, `aspect(-1, -1)`, `font.outline(f, -1)` | `-1` means "only read" | read overload (no arguments) and write overload |
+| `window.maximize(sz = -1)` | float: `0` restore, `0.5` minimize, `1` maximize | `WindowState` enum (`Restored`, `Minimized`, `Maximized`); read and write overloads |
+| `render.vsync(mode = -2)` | `-2` read, `-1` adaptive, `0` off, `1` on, `N` every Nth | read and write overloads; the mode an enum plus the `N` case as KIT allows it |
+| `mouse.cursor(shape = -1)` | `int` shape, wrapped with `mod` | `Cursor` enum (SDL's system cursors), read and write overloads, no wraparound |
+| `keyboard`/`mouse`/`gamepad`/`touch` `down`, `up`, `held`, `idle`, `tapped`, `repeat`, `any` | `float32` compared with `> 0` | `bool`; analog values (`gamepad.get` on sticks and triggers, mouse/touch deltas and positions, pressure) stay `float32` |
+| `ui.windowEnd`, `panelEnd`, `trayEnd`, `menuEnd`, `collapseEnd` | always `true` | no result |
+| `image.open(path; w, h, n: var int): nil pointer` | out-parameters | returns an `Image` object (width, height, channels, pixels); `image.close` stays manual |
+| `ddcore.getViewport(w, h: var int)` | out-parameters | returns `tuple[w, h: int]` |
+| `webcam.close(camid: var int)` | writes `-1` into the caller's variable | takes the id by value |
+| `fx.uniform(idx; v: nil ptr array[4, float32]; slot)` | pointer into the pass state, `nil` = read | `uniform(idx; slot = 0): array[4, float32]` and `setUniform(idx; v: array[4, float32]; slot = 0)` |
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
