@@ -4,3 +4,6 @@ build/
 *.a
 logs/
 imgui.ini
+.agents/
+.claude/
+.pi/
