@@ -225,4 +225,4 @@ proc demo(ev: Event) {.raises.} =
     close(mou)
   of Step: discard
 
-syncio.quit runApp(demo, "10_sprite.c")
+quit runApp(demo, "10_sprite.c")

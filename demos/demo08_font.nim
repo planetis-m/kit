@@ -158,16 +158,16 @@ proc demo(ev: Event) {.raises.} =
   # Create a window
   scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0)
   if scene.window == nil:
-    syncio.quit(&("cannot create window ", $SDL_GetError()))
+    quit(&("cannot create window ", $SDL_GetError()))
 
   scene.renderer = SDL_CreateRenderer(scene.window, nil) # SDL_GPU_RENDERER
   if scene.renderer == nil:
-    syncio.quit("cannot create renderer")
+    quit("cannot create renderer")
   discard SDL_SetRenderVSync(scene.renderer, 1)
 
   let engine = TTF_CreateRendererTextEngine(scene.renderer)
   if engine == nil:
-    syncio.quit("cannot create ttf renderer")
+    quit("cannot create ttf renderer")
 
   # Show which font file we're looking at
   var captionText = &("Font test\n", DefaultText, "\n", Help)
@@ -185,7 +185,7 @@ proc demo(ev: Event) {.raises.} =
   let text = bake(myfont, DefaultText, quality = quality, fg = black,
     bg = white, width = WrapWidth)
   if text == nil:
-    syncio.quit(&("Couldn't bake font: ", $SDL_GetError()))
+    quit(&("Couldn't bake font: ", $SDL_GetError()))
   let textW = int(text.w)
   let textH = int(text.h)
   scene.messageRect.x = float32((Width - textW) div 2)
@@ -239,20 +239,20 @@ Options:
     try:
       fontSize = float32(parseInt(options.size))
     except ErrorCode:
-      syncio.quit("--size: not a whole number of points: " & options.size)
+      quit("--size: not a whole number of points: " & options.size)
   if options.quality.len > 0:
     try:
       let q = parseInt(options.quality)
       if q < 0 or q > 3:
-        syncio.quit("--quality: not in 0..3: " & options.quality)
+        quit("--quality: not in 0..3: " & options.quality)
       quality = Quality(q)
     except ErrorCode:
-      syncio.quit("--quality: not a number: " & options.quality)
+      quit("--quality: not a number: " & options.quality)
   if options.font.len > 0:
     fontFiles = @[]
     for part in options.font.split({',', ';', '|', '\t', '\n'}):
       fontFiles.add path(part)
   sdf = options.sdf
-  syncio.quit runApp(demo, "08_font.c")
+  quit runApp(demo, "08_font.c")
 
 main()

@@ -23,6 +23,6 @@ Arguments:
 """)
   if options.filter.len > 0:
     filters = options.filter
-  syncio.quit runApp(demo, "02_list.c")
+  quit runApp(demo, "02_list.c")
 
 main()

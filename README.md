@@ -65,12 +65,10 @@ proc game(ev: Event) {.raises.} =
     presentRender()
     if mouseDown(Left):
       speaker.play(music)
-    if keyDown(Escape):
-      quitApp(QuitSuccess)
   else:
     discard
 
-syncio.quit runApp(game, "hello")
+quit runApp(game, "hello")
 ```
 
 | | |

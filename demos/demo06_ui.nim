@@ -39,4 +39,4 @@ proc demo(ev: Event) {.raises.} =
     quitApp(QuitSuccess)
   of Step: discard
 
-syncio.quit runApp(demo, "06_ui.c")
+quit runApp(demo, "06_ui.c")

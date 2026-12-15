@@ -45,6 +45,6 @@ Options:
 """)
   if options.audio.len > 0:
     audioFile = path(options.audio)
-  syncio.quit runApp(demo, "03_audio.c")
+  quit runApp(demo, "03_audio.c")
 
 main()

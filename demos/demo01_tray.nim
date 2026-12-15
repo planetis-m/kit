@@ -71,4 +71,4 @@ proc demo(ev: Event) {.raises.} =
   else:
     discard
 
-syncio.quit runApp(demo, "01_tray.c")
+quit runApp(demo, "01_tray.c")

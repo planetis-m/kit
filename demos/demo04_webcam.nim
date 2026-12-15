@@ -24,4 +24,4 @@ proc demo(ev: Event) {.raises.} =
   else:
     discard
 
-syncio.quit runApp(demo, "04_webcam.c")
+quit runApp(demo, "04_webcam.c")

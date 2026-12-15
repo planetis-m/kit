@@ -459,4 +459,4 @@ proc demo(ev: Event) {.raises.} =
     destroyContext(renderCtx)
   of Step: discard
 
-syncio.quit runApp(demo, "11_dd.c")
+quit runApp(demo, "11_dd.c")

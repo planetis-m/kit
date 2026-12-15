@@ -492,4 +492,4 @@ proc demo(ev: Event) {.raises.} =
     closeImGui()
   of Step: discard
 
-syncio.quit runApp(demo, "07_input.c")
+quit runApp(demo, "07_input.c")

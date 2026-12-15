@@ -130,4 +130,4 @@ proc demo(ev: Event) {.raises.} =
     closeFx()
   of Step: discard
 
-syncio.quit runApp(demo, "09_postfx.c")
+quit runApp(demo, "09_postfx.c")

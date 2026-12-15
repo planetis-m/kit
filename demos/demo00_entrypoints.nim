@@ -81,11 +81,11 @@ Options:
     try:
       entry = parseInt(options.main)
     except ErrorCode:
-      syncio.quit("--main: not a number: " & options.main)
+      quit("--main: not a number: " & options.main)
   registerApp(entry1, "00_entrypoints.c")
   registerApp(entry2, "00_entrypoints.c")
   registerApp(entry3, "00_entrypoints.c")
   registerApp(entry4, "00_entrypoints.c")
-  syncio.quit runApp(entry = entry)
+  quit runApp(entry = entry)
 
 main()
