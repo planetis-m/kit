@@ -289,10 +289,13 @@ The Nimony way, as `lib/std` does it (`envvars`, `os`, `dirs`, `syncio`):
    through `readRawData` and `beginStore`/`endStore`, never `cstring`.
 6. No printf from Nim: build the message with `&` and `$`. Variadic
    `SDL_Log("… %s … %d", …)` calls are C emulation. Where KIT calls
-   `SDL_Log` (library diagnostics, which a program may redirect through
-   SDL's log output), the port calls `sdlLog(msg)` from
+   `SDL_Log`, the port calls `sdlLog(msg)` from
    `src/kit/private/sdllog.nim`; where KIT calls `os_log`, the port calls
-   `os.log` (KIT's console format). They are not interchangeable.
+   `os.log`. They are not interchangeable: the first `os.log` call installs
+   KIT's formatter as SDL's log output for the whole process (after that
+   every SDL log line, `sdlLog`'s too, is printed in KIT's format), while
+   `sdlLog` leaves SDL's log output alone, so library code never takes over
+   an output function the program installed.
 
 ### Binding pattern (from the spike)
 
