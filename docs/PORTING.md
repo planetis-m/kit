@@ -603,6 +603,17 @@ works on the type and overloads by it: `close(tex)`, `tex.width`,
 replacing w14's `bold(f, on): bool` overloads. Setters return nothing; a
 setter that KIT chained (`speaker` returned the speaker) no longer does.
 
+**1b. Colors are `std/colors`' `Color`.** Every color in the library's
+API (`clearBackground`, font `bake` fg/bg, `ui` color widgets, palette,
+debug-draw `Rgba`, `mesh` vertex colors where packed) is `Color`
+(`0xRRGGBBAA`). The stdlib's `rgb`/`rgba` (uint8), `parseColor` (raises; it
+replaces KIT's `hex`, programs handle the error), CSS-name constants
+(`colRed` …) and `r`/`g`/`b`/`a` are used directly; ours are deleted. Only
+what the stdlib lacks stays in `color`: `hsv`/`hsva` and float `rgba`
+returning `Color`, and the palette. Byte order changes only where a color
+is handed to C as a packed integer (ImGui's `ImU32`, pixel buffers): convert
+there, in one place per boundary.
+
 **2. The window is global, named like raylib.** KIT has one window, so
 there is no `Window` value. Names are full verb phrases:
 `openWindow(w, h; area; flags)`, `windowTitle()`/`setWindowTitle(s)`,
@@ -651,7 +662,7 @@ lists; don't go further.
 | `audio` | `audio`, `speaker`, `listener` | listener as `setListener…` procs or a `listener` value; pick one and say why |
 | `image` | `image`, `texture`, `webcam` | rule 1 |
 | `font` | `font` | rule 1 |
-| `color` | `color`, `palette` | palette `paletteColor(i)`/`setPaletteColor(i, c)` |
+| `color` | `color`, `palette` | rule 1b; palette `paletteColor(i)`/`setPaletteColor(i, c)` |
 | `platform` | `display`, `battery`, `user`, `locale`, `clipboard`, `os` | rule 3; `os.name` → `platformName()`, `memory` → `systemMemory()`, `browse` → `openUrl`, `log` keeps its name (it doesn't clash with `math.log`'s types) |
 | `files` | `folder`, `archive`, `dialog`'s file pickers | `folder.desktop()` → `desktopDir()` etc. (std/appdirs style); `archive.dir` → `titleFiles(filter)`; pickers `openFileDialog(slot)` … |
 | `dialog` | `dialog` (prompt, alert, fatal) | `alert` must not clash with `ui.alert` |

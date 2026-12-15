@@ -12,7 +12,7 @@ values) is the reference the contract follows. KIT's source is
 
 ## Deliverable
 
-1. Apply rules 1 and 5 for `image` (`image`, `texture`, `webcam`), `font`, `audio` (`audio`, `speaker`, `listener`) and `color` (`color`, `palette`).
+1. Apply rules 1, 1b and 5 for `image` (`image`, `texture`, `webcam`), `font`, `audio` (`audio`, `speaker`, `listener`) and `color` (`color`, `palette`), and rule 1b everywhere a color crosses the API (this card may change the color type in `ddcore` and `ui` too).
 2. Update `src/kit.nim` (the facade) for merged and deleted modules.
 3. Rewrite every caller in `src/kit/`, `demos/`, `tests/` and
    `tests/diff/probe.nim` to the new names, without module qualifiers for
