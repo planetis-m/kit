@@ -6,7 +6,7 @@
 #   R                 - reset camera
 #   ESC / Q           - quit
 
-import std/[syncio, strutils]
+import std/[math, syncio, strutils]
 import kit
 import kit/dd  # GAP: see docs/bugs/qualified-access-through-reexported-module.md
 
@@ -24,9 +24,9 @@ proc orbitalToDd(oc: OrbitalCamera; cam: var Camera) =
   let y = oc.yaw * (DdPi / 180)
   let p = oc.pitch * (DdPi / 180)
   let d = oc.distance
-  cam.position.x = oc.target.x + d * SDL_cosf(p) * SDL_sinf(y)
-  cam.position.y = oc.target.y + d * SDL_sinf(p)
-  cam.position.z = oc.target.z + d * SDL_cosf(p) * SDL_cosf(y)
+  cam.position.x = oc.target.x + d * cos(p) * sin(y)
+  cam.position.y = oc.target.y + d * sin(p)
+  cam.position.z = oc.target.z + d * cos(p) * cos(y)
   cam.target = oc.target
   cam.up = dd3(0, 1, 0)
   cam.fovY = 60
@@ -64,9 +64,9 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
 
   # ---- Animated sphere ----
   let spherePos = dd3(
-    2 * SDL_cosf(t * 0.8),
-    1 + 0.5 * SDL_sinf(t * 1.3),
-    2 * SDL_sinf(t * 0.8))
+    2 * cos(t * 0.8),
+    1 + 0.5 * sin(t * 1.3),
+    2 * sin(t * 0.8))
   color(DdYellow)
   dd.sphere(spherePos, 0.6)
   color(DdWhite)
@@ -86,9 +86,9 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   # ---- OBB (rotates) ----
   color(DdOrange)
   let a = t * 0.5
-  let obbAx = dd3(SDL_cosf(a), 0, -SDL_sinf(a))
+  let obbAx = dd3(cos(a), 0, -sin(a))
   let obbAy = dd3(0, 1, 0)
-  let obbAz = dd3(SDL_sinf(a), 0, SDL_cosf(a))
+  let obbAz = dd3(sin(a), 0, cos(a))
   dd.obb(dd3(-2, 1, 3),
     scale3(obbAx, 1),
     scale3(obbAy, 0.5),
@@ -101,7 +101,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   color(rgba(180'u8, 255'u8, 80'u8, 255'u8))
   label(dd3(0, 3.3, 0), "cone apex")
 
-  let rayDir = dd3(SDL_cosf(t * 0.4), 0.4, SDL_sinf(t * 0.4))
+  let rayDir = dd3(cos(t * 0.4), 0.4, sin(t * 0.4))
   color(DdRed)
   dd.ray(dd3(0, 0.05, 0), rayDir, 4)
 
@@ -118,7 +118,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
 
   # ---- Bouncing box for fun ----
   color(DdGreen)
-  let bh = 0.5 + 0.5 * abs(SDL_sinf(t * 1.8))
+  let bh = 0.5 + 0.5 * abs(sin(t * 1.8))
   dd.box(dd3(-3, bh, 4), dd3(0.4, bh, 0.4))
 
   # ---- Frustum of a secondary camera ----
@@ -266,9 +266,9 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   let a2 = t * 0.5
   let go = GizmoDesc(
     origin: dd3(-2, 1, 3),
-    axisX: dd3(SDL_cosf(a2), 0, SDL_sinf(a2)),
+    axisX: dd3(cos(a2), 0, sin(a2)),
     axisY: dd3(0, 1, 0),
-    axisZ: dd3(-SDL_sinf(a2), 0, SDL_cosf(a2)),
+    axisZ: dd3(-sin(a2), 0, cos(a2)),
     screenSize: 80,
     scale: 0,
     scaleX: 0,
@@ -450,8 +450,8 @@ proc demo(ev: Event) =
           elif delta.part == Y: gw.axisY
           elif delta.part == Z: gw.axisZ
           else: norm3(sub3(gw.origin, cam.position)) # View
-        let c = SDL_cosf(delta.rotate)
-        let ss = SDL_sinf(delta.rotate)
+        let c = cos(delta.rotate)
+        let ss = sin(delta.rotate)
         gw.axisX = rod(gw.axisX, k, c, ss)
         gw.axisY = rod(gw.axisY, k, c, ss)
         gw.axisZ = rod(gw.axisZ, k, c, ss)

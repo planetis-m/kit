@@ -4,7 +4,7 @@
 #
 # This code is public domain. Feel free to use it for any purpose!
 
-import std/syncio
+import std/[math, syncio]
 import kit
 
 proc demo(ev: Event) =
@@ -14,9 +14,9 @@ proc demo(ev: Event) =
   if ev.tick > 0:
     # choose the color for the frame we will draw, colors fade smoothly via sin() wave.
     let now = elapsed.ss() # time in seconds
-    let red = float32(0.5 + 0.5 * SDL_sin(now))
-    let green = float32(0.5 + 0.5 * SDL_sin(now + SDL_PI_D * 2 / 3))
-    let blue = float32(0.5 + 0.5 * SDL_sin(now + SDL_PI_D * 4 / 3))
+    let red = float32(0.5 + 0.5 * sin(now))
+    let green = float32(0.5 + 0.5 * sin(now + PI * 2 / 3))
+    let blue = float32(0.5 + 0.5 * sin(now + PI * 4 / 3))
 
     # clear the window to the draw color.
     render.clear(color.rgb(red * 255, green * 255, blue * 255))

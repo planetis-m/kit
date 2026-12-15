@@ -35,6 +35,7 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w6-input-enums` | input identifiers as pure enums | 6 | `Key`/`MouseInput`/`GamepadInput` in `input`, `keyboard`, `mouse`, `gamepad`; `tinput`, `tkit` | 2026-12-15 |
 | `w6-input-demos` | demos to the input enums | 6 | `demos/*.nim` | 2026-12-15 |
 | `w6-pure-enums` | prefixed enums to pure enums | 6 | `GizmoAxis`, xml `PathKind`, test enums in `tddcore`/`tddgizmo`; `demo11_dd` | 2026-12-15 |
+| `w7-std-math` | SDL math to std/math | 7 | `ddcore`, `ddgizmo`, `ffi/sdl_runtime`, `demo11_dd`, `demo01_loop`, `ttypes` | 2026-12-15 |
 
 ## Cost by session (pi workers, deepseek-flash)
 
@@ -69,4 +70,5 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w6-input-enums` | 37 | 126,131 | 47,746 | 4,218,368 | 0.12 |
 | `w6-pure-enums` | 12 | 87,085 | 9,064 | 801,152 | 0.04 |
 | `w6-input-demos` | 9 | 49,304 | 8,007 | 306,816 | 0.03 |
-| **total** | 1835 | 5,107,431 | 2,905,486 | 435,654,656 | **7.64** |
+| `w7-std-math` | 14 | 62,360 | 14,571 | 699,904 | 0.04 |
+| **total** | 1,849 | 5,169,791 | 2,920,057 | 436,354,560 | **7.68** |

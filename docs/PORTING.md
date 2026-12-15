@@ -186,6 +186,12 @@ undefined behaviour* below.
 
 ## FFI rules
 
+- C math is `std/math`, not FFI. Where KIT calls `SDL_sinf`, `SDL_cosf`,
+  `SDL_sqrtf`, `SDL_PI_F`, `sinf`, `floorf` and the like, the port calls
+  `sin`, `cos`, `sqrt`, `PI`, `floor` from `std/math` (float32 overloads
+  where KIT uses the `f` form). If a differential test then differs from
+  KIT's C by an ulp, that is a Gaps row (as for `ease`), not a reason to bind
+  the C function.
 - Raw bindings only in `src/kit/ffi/`. Bind with `importc` plus
   `header: "<SDL3/SDL.h>"` (or the library's header) and keep C names
   (`SDL_CreateWindow`), so the C compiler checks the signatures.

@@ -23,16 +23,6 @@ proc SDL_rand*(n: int32): int32 {.importc, header: SdlHeader, cdecl.}
 proc SDL_randf*(): float32 {.importc, header: SdlHeader, cdecl.}
 proc SDL_rand_bits*(): uint32 {.importc, header: SdlHeader, cdecl.}
 
-# Math
-const
-  SDL_PI_D* = 3.141592653589793238462643383279502884'f64
-  SDL_PI_F* = 3.141592653589793238462643383279502884'f32
-
-proc SDL_sin*(x: float64): float64 {.importc, header: SdlHeader, cdecl.}
-proc SDL_cos*(x: float64): float64 {.importc, header: SdlHeader, cdecl.}
-proc SDL_sinf*(x: float32): float32 {.importc, header: SdlHeader, cdecl.}
-proc SDL_cosf*(x: float32): float32 {.importc, header: SdlHeader, cdecl.}
-
 # Byte order and swaps
 when defined(bigEndian):
   const SDL_BYTEORDER_BIG* = true

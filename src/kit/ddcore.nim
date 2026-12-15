@@ -6,7 +6,7 @@
 {.feature: "assumeSync".}
 
 import std/math
-import kit/ffi/[sdl_core, sdl_runtime, sdl_video]
+import kit/ffi/[sdl_core, sdl_video]
 
 # -----------------------------------------------------------------------------
 # Capacities and constants
@@ -867,8 +867,8 @@ proc ring(ctr, right, up: Vec3; r: float32; segs: int) =
   var i = 1
   while i <= segs:
     let t = float32(i) / float32(segs) * DdTau
-    let cur = add3(ctr, add3(scale3(right, SDL_cosf(t) * r),
-      scale3(up, SDL_sinf(t) * r)))
+    let cur = add3(ctr, add3(scale3(right, cos(t) * r),
+      scale3(up, sin(t) * r)))
     push(prev, cur)
     prev = cur
     inc i
@@ -909,8 +909,8 @@ proc silhouetteHalf(pole: Vec3; r: float32; outAx: Vec3; segs: int) =
     var i = 1
     while i <= segs:
       let t = float32(i) / float32(segs) * DdTau
-      let cur = add3(sc, add3(scale3(rt, SDL_cosf(t) * rp),
-        scale3(up, SDL_sinf(t) * rp)))
+      let cur = add3(sc, add3(scale3(rt, cos(t) * rp),
+        scale3(up, sin(t) * rp)))
       let mid = dd3(0.5 * (prev.x + cur.x),
         0.5 * (prev.y + cur.y), 0.5 * (prev.z + cur.z))
       if dot3(sub3(mid, pole), outAx) >= 0:
@@ -947,8 +947,8 @@ proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
   var i = 0
   while i < segments:
     let t = float32(i) / float32(segments) * DdTau
-    let bp = add3(baseCenter, add3(scale3(rt, SDL_cosf(t) * radius),
-      scale3(up, SDL_sinf(t) * radius)))
+    let bp = add3(baseCenter, add3(scale3(rt, cos(t) * radius),
+      scale3(up, sin(t) * radius)))
     push(apex, bp)
     inc i
 
@@ -962,8 +962,8 @@ proc capsule*(base, tip: Vec3; radius: float32) =
   var i = 0
   while i < 8:
     let t = float32(i) / 8 * DdTau
-    let off = add3(scale3(rt, SDL_cosf(t) * radius),
-      scale3(up, SDL_sinf(t) * radius))
+    let off = add3(scale3(rt, cos(t) * radius),
+      scale3(up, sin(t) * radius))
     push(add3(base, off), add3(tip, off))
     inc i
   ring(base, rt, up, radius, segs)
@@ -975,14 +975,14 @@ proc capsule*(base, tip: Vec3; radius: float32) =
     var arc = 0
     while arc < 4:
       let phi = float32(arc) / 4 * DdTau
-      let rv = add3(scale3(rt, SDL_cosf(phi)), scale3(up, SDL_sinf(phi)))
+      let rv = add3(scale3(rt, cos(phi)), scale3(up, sin(phi)))
       var prev2 = add3(pole, scale3(rv, radius))
       let hs = segs div 2
       var j = 1
       while j <= hs:
         let theta = float32(j) / float32(hs) * (DdPi * 0.5)
-        let cur = add3(pole, add3(scale3(rv, SDL_cosf(theta) * radius),
-          scale3(ax, SDL_sinf(theta) * radius * dir)))
+        let cur = add3(pole, add3(scale3(rv, cos(theta) * radius),
+          scale3(ax, sin(theta) * radius * dir)))
         push(prev2, cur)
         prev2 = cur
         inc j
@@ -1304,8 +1304,8 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
   var i = 0
   while i < segs:
     let t = float32(i) / float32(segs) * DdTau
-    pts[i] = add3(center, add3(scale3(rt, SDL_cosf(t) * radius),
-      scale3(up2, SDL_sinf(t) * radius)))
+    pts[i] = add3(center, add3(scale3(rt, cos(t) * radius),
+      scale3(up2, sin(t) * radius)))
     inc i
   i = 0
   while i < segs:
@@ -1381,8 +1381,8 @@ proc camera*(position, forward, up: Vec3) =
     var fromPos = centre
     for i in 0..(reelDet div 2):
       let theta = float32(i) / float32(reelDet div 2) * DdPi
-      let ex = -SDL_cosf(theta)
-      let why = SDL_sinf(theta)
+      let ex = -cos(theta)
+      let why = sin(theta)
       let to = camPt(dd3(0, 0.5 + why * reelR * 2,
         rz0 + ex * reelR * 2), position, fwd, rt, u)
       push(fromPos, to)
@@ -1426,8 +1426,8 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
   var i = 0
   while i <= segs - skip:
     let t = float32(i + skip div 2) / float32(segs) * DdTau
-    let cur = add3(center, add3(scale3(rt, SDL_cosf(t) * radius),
-      scale3(up2, SDL_sinf(t) * radius)))
+    let cur = add3(center, add3(scale3(rt, cos(t) * radius),
+      scale3(up2, sin(t) * radius)))
     if not first:
       push(prev3, cur)
     first = false

@@ -9,7 +9,6 @@
 
 import std/math
 import kit/ddcore
-import kit/ffi/sdl_runtime
 
 # -----------------------------------------------------------------------------
 # GEOMETRY CONSTANTS (all as fractions of world-scale `s`)
@@ -284,8 +283,8 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
   let bak = ctx.ddColorInuse[]
   for i in 1..segs:
     let t = float32(i) / float32(segs) * DdTau
-    let cur = add3(origin, add3(scale3(right, SDL_cosf(t) * radius),
-      scale3(up, SDL_sinf(t) * radius)))
+    let cur = add3(origin, add3(scale3(right, cos(t) * radius),
+      scale3(up, sin(t) * radius)))
     let mid = dd3(0.5 * (prev.x + cur.x), 0.5 * (prev.y + cur.y),
       0.5 * (prev.z + cur.z))
     let midDir = norm3(sub3(mid, origin))
@@ -295,10 +294,10 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32; segs: int;
     if isHot and front:
       let ri = radius * 0.91
       let tp = t - DdTau / float32(segs)
-      let pi = add3(origin, add3(scale3(right, SDL_cosf(tp) * ri),
-        scale3(up, SDL_sinf(tp) * ri)))
-      let ci = add3(origin, add3(scale3(right, SDL_cosf(t) * ri),
-        scale3(up, SDL_sinf(t) * ri)))
+      let pi = add3(origin, add3(scale3(right, cos(tp) * ri),
+        scale3(up, sin(tp) * ri)))
+      let ci = add3(origin, add3(scale3(right, cos(t) * ri),
+        scale3(up, sin(t) * ri)))
       line(pi, ci)
     prev = cur
   ctx.ddColorInuse[] = bak
