@@ -11,6 +11,7 @@ Before writing or reviewing code, read the installed skills that fit your task (
 
 Rules that override habits:
 
+- Follow `docs/STYLE.md` (names, number types, literals) in all Nim code.
 - Follow `docs/PORTING.md` (written by the lead in Wave 0) as your brief. Edit only the paths your task card says you own.
 - No workarounds for Nimony gaps or bugs: write the natural code, mark `# GAP: ...`, add a row to the Gaps table in `docs/PORTING.md`, draft a bug report with `nimony-bug-reporting`.
 - Build with your own `--nimcache:nimcache/<your-agent-name>`.

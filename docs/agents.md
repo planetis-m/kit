@@ -26,6 +26,12 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w3-demos` | debug draw demos | 3B | `demos/demo11_dd`, `demo11_bvh`, `ddconsole`, `meshdemo`, `run3.sh` | 2026-12-14 |
 | `w4-unqualify-demos` | drop needless `dd.` qualifiers | 4 | `demos/demo11_dd`, `demo11_bvh`, `ddconsole`, `meshdemo` | 2026-12-15 |
 | `w4-unqualify-tests` | drop needless `dd.`/`ddcore.` qualifiers | 4 | `tests/tkit`, `tddcore`, `tddgizmo` | 2026-12-15 |
+| `w5-consts` | constants to PascalCase | 5 | whole repo: `const` names, `kit` colour prefix dropped | 2026-12-15 |
+| `w5-lit-dd` | literal cleanup | 5 | `ddcore`, `ddgizmo`, `debugdraw` | 2026-12-15 |
+| `w5-lit-ddtests` | literal cleanup | 5 | `tests/tddcore`, `tddgizmo`, `diff/probe` | 2026-12-15 |
+| `w5-lit-src` | literal cleanup | 5 | the rest of `src/kit`, `src/kit/ffi` | 2026-12-15 |
+| `w5-lit-demos` | literal cleanup | 5 | `demos/*.nim` | 2026-12-15 |
+| `w5-lit-tests` | literal cleanup | 5 | the rest of `tests/*.nim` | 2026-12-15 |
 
 ## Cost by session (pi workers, deepseek-flash)
 
@@ -51,4 +57,10 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w3-demos` | 41 | 190,679 | 65,363 | 6,875,008 | 0.18 |
 | `w4-unqualify-demos` | 9 | 39,367 | 7,533 | 255,872 | 0.02 |
 | `w4-unqualify-tests` | 14 | 47,075 | 10,124 | 520,704 | 0.03 |
-| **total** | 1461 | 3,818,883 | 2,434,751 | 380,486,656 | **6.35** |
+| `w5-consts` | 33 | 164,433 | 34,052 | 4,290,944 | 0.12 |
+| `w5-lit-dd` | 29 | 112,858 | 44,145 | 2,896,000 | 0.10 |
+| `w5-lit-ddtests` | 48 | 166,107 | 42,049 | 6,219,264 | 0.14 |
+| `w5-lit-src` | 84 | 253,279 | 109,373 | 16,960,640 | 0.31 |
+| `w5-lit-demos` | 68 | 148,124 | 105,255 | 11,028,224 | 0.24 |
+| `w5-lit-tests` | 54 | 181,227 | 71,044 | 8,446,592 | 0.19 |
+| **total** | 1777 | 4,844,911 | 2,840,669 | 430,328,320 | **7.45** |

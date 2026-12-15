@@ -112,11 +112,7 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   `language.load`; `json.string`/`xml.string` → `json.str`/`xml.str`; event
   field `type` → `kind`; `imgui.end`/`fx.end` → `imgui.finish`/`fx.finish`
   (`end` is a keyword; `begin` stays).
-- Variables and procs are camelCase; types and constants are PascalCase
-  (`Float2`, `Event`, `MaxPasses`, `DdCyan`). KIT's `kit` colour prefix is
-  dropped (`kitBlack` → `Black`); other prefixes stay (`ddCyan` → `DdCyan`,
-  `uiOpen` → `UiOpen`). Enum values and FFI constants keep their names
-  (`ddGizmoAxisX`, `SDL_INIT_VIDEO`).
+- Naming, number types and literals follow `docs/STYLE.md`.
 - Callers that also need `std/os`, `std/random` or `std/json` import them
   with `as` (`import std/os as stdos`).
 
@@ -147,18 +143,7 @@ program start in import order (for example `elapsed` starts its clock and
 - Counts and sizes are `int`; colours are `uint32` (KIT's RGBA as
   `r | g<<8 | b<<16 | a<<24`); KIT `float` → `float32`, `double` → `float64`.
 - `float[3]` parameters become `array[3, float32]`.
-- Literals: no suffix where the type is already known from a declared type,
-  a parameter, a field or the other operand (`let x: float32 = 45`,
-  `open(640, 480, 0.75, 0)`, `Rgba(r: 0, g: 51, b: 225, a: 255)`,
-  `lineThick*0.5`). Write whole numbers without `.0` (`45`, not `45.0`).
-  Keep `'f32` (or `float32(x)`) where the literal alone decides the type, so
-  it would otherwise be float64 (`let half = 0.5'f32`, an untyped `const`,
-  the first element of an inferred array); likewise `'u32`/`'u8` on untyped
-  constants; the branches of an `if`/`case` expression with no declared
-  type; integer literals above `high(int32)` meant as unsigned
-  (`0xFF4D2DD3'u32`), which Nim lexes as `int64`. These are language rules,
-  not gaps. Nimony converts literals implicitly but not float64 variables,
-  so a float64 value needs `float32(x)`. Never write C suffixes (`0.0f`).
+- Literals: see `docs/STYLE.md` §3–4.
 - Handles stay KIT's 1-based indices with 0 meaning none: `Texture`, `Font`,
   `Sample` and `Speaker` are `distinct uint32` declared in `types.nim` (with
   `==` and `$`). `close` takes `var` and sets the handle to 0, as KIT does.
