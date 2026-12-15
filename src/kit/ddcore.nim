@@ -34,11 +34,11 @@ const
 # Math types
 
 type
-  Vec2* = object
+  Vec2* {.plugin: "std/deps/avoidtemps".} = object
     x*, y*: float32
-  Vec3* = object
+  Vec3* {.plugin: "std/deps/avoidtemps".} = object
     x*, y*, z*: float32
-  Vec4* = object
+  Vec4* {.plugin: "std/deps/avoidtemps".} = object
     x*, y*, z*, w*: float32
   Mat4* = object
     m*: array[4, array[4, float32]]   # column-major
@@ -172,56 +172,119 @@ var ctx*: unchecked ptr Context = nil
 # -----------------------------------------------------------------------------
 # Math helpers
 
-proc dd3*(x, y, z: float32): Vec3 =
+proc vec3*(x, y, z: float32): Vec3 =
   result = Vec3(x: x, y: y, z: z)
 
-proc dot3*(a, b: Vec3): float32 =
+proc `+=`*(a: var Vec3; b: Vec3) =
+  a.x += b.x
+  a.y += b.y
+  a.z += b.z
+
+proc `-=`*(a: var Vec3; b: Vec3) =
+  a.x -= b.x
+  a.y -= b.y
+  a.z -= b.z
+
+proc `*=`*(a: var Vec3; s: float32) =
+  a.x *= s
+  a.y *= s
+  a.z *= s
+
+proc `/=`*(a: var Vec3; s: float32) =
+  a.x /= s
+  a.y /= s
+  a.z /= s
+
+proc `+`*(a, b: Vec3): Vec3 =
+  result = a
+  result += b
+
+proc `-`*(a, b: Vec3): Vec3 =
+  result = a
+  result -= b
+
+proc `*`*(a: Vec3; s: float32): Vec3 =
+  result = a
+  result *= s
+
+proc `*`*(s: float32; a: Vec3): Vec3 =
+  result = a
+  result *= s
+
+proc `/`*(a: Vec3; s: float32): Vec3 =
+  result = a
+  result /= s
+
+proc `-`*(a: Vec3): Vec3 =
+  result = Vec3(x: -a.x, y: -a.y, z: -a.z)
+
+proc `+=`*(a: var Vec4; b: Vec4) =
+  a.x += b.x
+  a.y += b.y
+  a.z += b.z
+  a.w += b.w
+
+proc `-=`*(a: var Vec4; b: Vec4) =
+  a.x -= b.x
+  a.y -= b.y
+  a.z -= b.z
+  a.w -= b.w
+
+proc `*=`*(a: var Vec4; s: float32) =
+  a.x *= s
+  a.y *= s
+  a.z *= s
+  a.w *= s
+
+proc `+`*(a, b: Vec4): Vec4 =
+  result = a
+  result += b
+
+proc `-`*(a, b: Vec4): Vec4 =
+  result = a
+  result -= b
+
+proc `*`*(a: Vec4; s: float32): Vec4 =
+  result = a
+  result *= s
+
+proc `*`*(s: float32; a: Vec4): Vec4 =
+  result = a
+  result *= s
+
+proc dot*(a, b: Vec3): float32 =
   result = a.x * b.x + a.y * b.y + a.z * b.z
 
-proc len3*(a: Vec3): float32 =
-  result = sqrt(dot3(a, a))
+proc length*(a: Vec3): float32 =
+  result = sqrt(dot(a, a))
 
-proc add3*(a, b: Vec3): Vec3 =
-  result = Vec3(x: a.x + b.x, y: a.y + b.y, z: a.z + b.z)
-
-proc sub3*(a, b: Vec3): Vec3 =
-  result = Vec3(x: a.x - b.x, y: a.y - b.y, z: a.z - b.z)
-
-proc scale3*(a: Vec3; s: float32): Vec3 =
-  result = Vec3(x: a.x * s, y: a.y * s, z: a.z * s)
-
-proc cross3*(a, b: Vec3): Vec3 =
+proc cross*(a, b: Vec3): Vec3 =
   result = Vec3(
     x: a.y * b.z - a.z * b.y,
     y: a.z * b.x - a.x * b.z,
     z: a.x * b.y - a.y * b.x)
 
-proc norm3*(a: Vec3): Vec3 =
-  let l = len3(a)
+proc normalize*(a: Vec3): Vec3 =
+  let l = length(a)
   if l < 1e-8:
     result = Vec3(x: 0, y: 1, z: 0)
   else:
-    result = scale3(a, 1 / l)
+    result = a * (1 / l)
 
 proc zeroMat4(): Mat4 =
   result = Mat4(m: default(array[4, array[4, float32]]))
 
-proc m4Identity*(): Mat4 =
-  var m = zeroMat4()
-  m.m[0][0] = 1
-  m.m[1][1] = 1
-  m.m[2][2] = 1
-  m.m[3][3] = 1
-  result = m
+const Mat4Identity* = Mat4(m: [[1'f32, 0, 0, 0], [0, 1, 0, 0],
+  [0, 0, 1, 0], [0, 0, 0, 1]])
 
-proc m4MulVec4*(m: Mat4; v: Vec4): Vec4 =
+proc `*`*(m: Mat4; v: Vec4): Vec4 =
   result = Vec4(
     x: m.m[0][0] * v.x + m.m[1][0] * v.y + m.m[2][0] * v.z + m.m[3][0] * v.w,
     y: m.m[0][1] * v.x + m.m[1][1] * v.y + m.m[2][1] * v.z + m.m[3][1] * v.w,
     z: m.m[0][2] * v.x + m.m[1][2] * v.y + m.m[2][2] * v.z + m.m[3][2] * v.w,
     w: m.m[0][3] * v.x + m.m[1][3] * v.y + m.m[2][3] * v.z + m.m[3][3] * v.w)
 
-proc m4Mul*(a, b: Mat4): Mat4 =
+proc `*`*(a, b: Mat4): Mat4 =
   var r = zeroMat4()
   for c in 0..<4:
     for row in 0..<4:
@@ -229,10 +292,10 @@ proc m4Mul*(a, b: Mat4): Mat4 =
         r.m[c][row] += a.m[k][row] * b.m[c][k]
   result = r
 
-proc m4Lookat*(eye, target, up: Vec3): Mat4 =
-  let f = norm3(sub3(target, eye))
-  let r = norm3(cross3(f, up))
-  let u = cross3(r, f)
+proc lookAt*(eye, target, up: Vec3): Mat4 =
+  let f = normalize(target - eye)
+  let r = normalize(cross(f, up))
+  let u = cross(r, f)
   var m = zeroMat4()
   m.m[0][0] = r.x
   m.m[1][0] = r.y
@@ -243,13 +306,13 @@ proc m4Lookat*(eye, target, up: Vec3): Mat4 =
   m.m[0][2] = -f.x
   m.m[1][2] = -f.y
   m.m[2][2] = -f.z
-  m.m[3][0] = -dot3(r, eye)
-  m.m[3][1] = -dot3(u, eye)
-  m.m[3][2] = dot3(f, eye)
+  m.m[3][0] = -dot(r, eye)
+  m.m[3][1] = -dot(u, eye)
+  m.m[3][2] = dot(f, eye)
   m.m[3][3] = 1
   result = m
 
-proc m4Perspective*(fovYDeg, aspect, nearZ, farZ: float32): Mat4 =
+proc perspective*(fovYDeg, aspect, nearZ, farZ: float32): Mat4 =
   let f = 1 / tan(fovYDeg * (3.14159265'f32 / 180) * 0.5)
   var m = zeroMat4()
   m.m[0][0] = f / aspect
@@ -299,15 +362,15 @@ proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
       c.depthFade.fadeNear = 5
       c.depthFade.fadeFar = 200
       c.depthFade.minAlpha = 30
-      c.cam.position = dd3(5, 4, 5)
-      c.cam.target = dd3(0, 0, 0)
-      c.cam.up = dd3(0, 1, 0)
+      c.cam.position = vec3(5, 4, 5)
+      c.cam.target = vec3(0, 0, 0)
+      c.cam.up = vec3(0, 1, 0)
       c.cam.fovY = 60
       c.cam.nearZ = 0.1
       c.cam.farZ = 1000
-      c.view = m4Lookat(c.cam.position, c.cam.target, c.cam.up)
-      c.proj = m4Perspective(c.cam.fovY, 1, c.cam.nearZ, c.cam.farZ)
-      c.vp = m4Mul(c.proj, c.view)
+      c.view = lookAt(c.cam.position, c.cam.target, c.cam.up)
+      c.proj = perspective(c.cam.fovY, 1, c.cam.nearZ, c.cam.farZ)
+      c.vp = c.proj * c.view
       c.ddColors[0] = DdWhite
       c.ddColorInuse = addr c.ddColors[0]
       ctx = c
@@ -333,16 +396,16 @@ proc setCamera*(cam: Camera) =
   let ratio = float32(ctx.vpW) /
     float32(ctx.vpH + (if ctx.vpH == 0: 1 else: 0))
   ctx.cam = cam
-  ctx.view = m4Lookat(cam.position, cam.target, cam.up)
-  ctx.proj = m4Perspective(cam.fovY, ratio, cam.nearZ, cam.farZ)
-  ctx.vp = m4Mul(ctx.proj, ctx.view)
+  ctx.view = lookAt(cam.position, cam.target, cam.up)
+  ctx.proj = perspective(cam.fovY, ratio, cam.nearZ, cam.farZ)
+  ctx.vp = ctx.proj * ctx.view
 
 proc setViewport*(w, h: int) =
   let ratio = float32(w) / float32(h + (if h == 0: 1 else: 0))
   ctx.vpW = w
   ctx.vpH = h
-  ctx.proj = m4Perspective(ctx.cam.fovY, ratio, ctx.cam.nearZ, ctx.cam.farZ)
-  ctx.vp = m4Mul(ctx.proj, ctx.view)
+  ctx.proj = perspective(ctx.cam.fovY, ratio, ctx.cam.nearZ, ctx.cam.farZ)
+  ctx.vp = ctx.proj * ctx.view
 
 proc getViewport*(): tuple[w, h: int] =
   result = (ctx.vpW, ctx.vpH)
@@ -437,7 +500,7 @@ proc beginFrame*(nowSeconds: float64; width, height: int) =
 
 proc project*(p: Vec3): Vec4 =
   let v = Vec4(x: p.x, y: p.y, z: p.z, w: 1)
-  result = m4MulVec4(ctx.vp, v)
+  result = ctx.vp * v
 
 proc ndcToScreen*(nx, ny: float32): Vec2 =
   result = Vec2(
@@ -450,16 +513,10 @@ proc clipPlane(a, b: var Vec4; da, db: float32): bool =
     result = false
   elif da < 0:
     let t = da / (da - db)
-    a.x += t * (b.x - a.x)
-    a.y += t * (b.y - a.y)
-    a.z += t * (b.z - a.z)
-    a.w += t * (b.w - a.w)
+    a += t * (b - a)
   elif db < 0:
     let t = da / (da - db)
-    b.x = a.x + t * (b.x - a.x)
-    b.y = a.y + t * (b.y - a.y)
-    b.z = a.z + t * (b.z - a.z)
-    b.w = a.w + t * (b.w - a.w)
+    b = a + t * (b - a)
 
 proc clipLine(a, b: var Vec4): bool =
   result = clipPlane(a, b, a.w - 1e-4, b.w - 1e-4) and
@@ -502,14 +559,13 @@ proc segmentVisible(ax, ay, bx, by: float32): bool =
       inc i
 
 proc depth(p: Vec3): float32 =
-  let fwd = norm3(sub3(ctx.cam.target, ctx.cam.position))
-  result = dot3(sub3(p, ctx.cam.position), fwd)
+  let fwd = normalize(ctx.cam.target - ctx.cam.position)
+  result = dot(p - ctx.cam.position, fwd)
 
 proc fade(c: Rgba; a, b: Vec3): Rgba =
   result = c
   if ctx.depthFade.enabled:
-    let mid = dd3(0.5 * (a.x + b.x), 0.5 * (a.y + b.y),
-      0.5 * (a.z + b.z))
+    let mid = 0.5 * (a + b)
     let d = depth(mid)
     let n = ctx.depthFade.fadeNear
     let f = ctx.depthFade.fadeFar
@@ -800,26 +856,26 @@ proc line*(a, b: Vec3) =
 proc point*(p: Vec3; size: float32) =
   let s = size * 0.25
   let h = s * 0.5
-  push(dd3(p.x - h, p.y, p.z), dd3(p.x + h, p.y, p.z))
-  push(dd3(p.x, p.y - h, p.z), dd3(p.x, p.y + h, p.z))
-  push(dd3(p.x, p.y, p.z - h), dd3(p.x, p.y, p.z + h))
+  push(vec3(p.x - h, p.y, p.z), vec3(p.x + h, p.y, p.z))
+  push(vec3(p.x, p.y - h, p.z), vec3(p.x, p.y + h, p.z))
+  push(vec3(p.x, p.y, p.z - h), vec3(p.x, p.y, p.z + h))
 
 proc aabb*(mn, mx: Vec3) =
-  push(dd3(mn.x, mn.y, mn.z), dd3(mx.x, mn.y, mn.z))
-  push(dd3(mx.x, mn.y, mn.z), dd3(mx.x, mn.y, mx.z))
-  push(dd3(mx.x, mn.y, mx.z), dd3(mn.x, mn.y, mx.z))
-  push(dd3(mn.x, mn.y, mx.z), dd3(mn.x, mn.y, mn.z))
-  push(dd3(mn.x, mx.y, mn.z), dd3(mx.x, mx.y, mn.z))
-  push(dd3(mx.x, mx.y, mn.z), dd3(mx.x, mx.y, mx.z))
-  push(dd3(mx.x, mx.y, mx.z), dd3(mn.x, mx.y, mx.z))
-  push(dd3(mn.x, mx.y, mx.z), dd3(mn.x, mx.y, mn.z))
-  push(dd3(mn.x, mn.y, mn.z), dd3(mn.x, mx.y, mn.z))
-  push(dd3(mx.x, mn.y, mn.z), dd3(mx.x, mx.y, mn.z))
-  push(dd3(mx.x, mn.y, mx.z), dd3(mx.x, mx.y, mx.z))
-  push(dd3(mn.x, mn.y, mx.z), dd3(mn.x, mx.y, mx.z))
+  push(vec3(mn.x, mn.y, mn.z), vec3(mx.x, mn.y, mn.z))
+  push(vec3(mx.x, mn.y, mn.z), vec3(mx.x, mn.y, mx.z))
+  push(vec3(mx.x, mn.y, mx.z), vec3(mn.x, mn.y, mx.z))
+  push(vec3(mn.x, mn.y, mx.z), vec3(mn.x, mn.y, mn.z))
+  push(vec3(mn.x, mx.y, mn.z), vec3(mx.x, mx.y, mn.z))
+  push(vec3(mx.x, mx.y, mn.z), vec3(mx.x, mx.y, mx.z))
+  push(vec3(mx.x, mx.y, mx.z), vec3(mn.x, mx.y, mx.z))
+  push(vec3(mn.x, mx.y, mx.z), vec3(mn.x, mx.y, mn.z))
+  push(vec3(mn.x, mn.y, mn.z), vec3(mn.x, mx.y, mn.z))
+  push(vec3(mx.x, mn.y, mn.z), vec3(mx.x, mx.y, mn.z))
+  push(vec3(mx.x, mn.y, mx.z), vec3(mx.x, mx.y, mx.z))
+  push(vec3(mn.x, mn.y, mx.z), vec3(mn.x, mx.y, mx.z))
 
 proc box*(center, half: Vec3) =
-  aabb(sub3(center, half), add3(center, half))
+  aabb(center - half, center + half)
 
 proc obb*(center, axisX, axisY, axisZ: Vec3) =
   var corners: array[8, Vec3] = default(array[8, Vec3])
@@ -827,8 +883,7 @@ proc obb*(center, axisX, axisY, axisZ: Vec3) =
     let sx: float32 = if (i and 1) != 0: 1 else: -1
     let sy: float32 = if (i and 2) != 0: 1 else: -1
     let sz: float32 = if (i and 4) != 0: 1 else: -1
-    corners[i] = add3(center, add3(add3(scale3(axisX, sx),
-      scale3(axisY, sy)), scale3(axisZ, sz)))
+    corners[i] = center + (axisX * sx + axisY * sy + axisZ * sz)
   let edges: array[12, array[2, int]] = [
     [0, 1], [2, 3], [4, 5], [6, 7],
     [0, 2], [1, 3], [4, 6], [5, 7],
@@ -842,108 +897,103 @@ proc triangle*(a, b, c: Vec3) =
   push(c, a)
 
 proc ring(ctr, right, up: Vec3; r: float32; segs: int) =
-  var prev = add3(ctr, scale3(right, r))
+  var prev = ctr + right * r
   var i = 1
   while i <= segs:
     let t = float32(i) / float32(segs) * DdTau
-    let cur = add3(ctr, add3(scale3(right, cos(t) * r),
-      scale3(up, sin(t) * r)))
+    let cur = ctr + (right * (cos(t) * r) + up * (sin(t) * r))
     push(prev, cur)
     prev = cur
     inc i
 
 proc silhouette(ctr: Vec3; r: float32; segs: int) =
   let cam = ctx.cam.position
-  let to = sub3(ctr, cam)
-  let d = len3(to)
+  let to = ctr - cam
+  let d = length(to)
   if d > r:
-    let vd = scale3(to, 1 / d)
+    let vd = to * (1 / d)
     let dp = r * r / d
     let rp = r * sqrt(1 - (r / d) * (r / d))
-    let sc = add3(cam, scale3(vd, d - dp))
-    let wu = if abs(vd.y) < 0.99: dd3(0, 1, 0)
-      else: dd3(1, 0, 0)
-    let rt = norm3(cross3(wu, vd))
-    let up = cross3(vd, rt)
+    let sc = cam + vd * (d - dp)
+    let wu = if abs(vd.y) < 0.99: vec3(0, 1, 0)
+      else: vec3(1, 0, 0)
+    let rt = normalize(cross(wu, vd))
+    let up = cross(vd, rt)
     ring(sc, rt, up, rp, segs)
 
 proc silhouetteHalf(pole: Vec3; r: float32; outAx: Vec3; segs: int) =
   let cam = ctx.cam.position
-  let to = sub3(pole, cam)
-  let d = len3(to)
+  let to = pole - cam
+  let d = length(to)
   if d > r:
-    let vd = scale3(to, 1 / d)
+    let vd = to * (1 / d)
     let dp = r * r / d
     var rp = r * sqrt(1 - (r / d) * (r / d))
-    var sc = add3(cam, scale3(vd, d - dp))
-    let pen = -dot3(sub3(sc, pole), outAx)
+    var sc = cam + vd * (d - dp)
+    let pen = -dot(sc - pole, outAx)
     if pen > 0:
-      sc = add3(sc, scale3(outAx, pen))
+      sc = sc + outAx * pen
       rp = r
-    let wu = if abs(vd.y) < 0.99: dd3(0, 1, 0)
-      else: dd3(1, 0, 0)
-    let rt = norm3(cross3(wu, vd))
-    let up = cross3(vd, rt)
-    var prev = add3(sc, scale3(rt, rp))
+    let wu = if abs(vd.y) < 0.99: vec3(0, 1, 0)
+      else: vec3(1, 0, 0)
+    let rt = normalize(cross(wu, vd))
+    let up = cross(vd, rt)
+    var prev = sc + rt * rp
     var i = 1
     while i <= segs:
       let t = float32(i) / float32(segs) * DdTau
-      let cur = add3(sc, add3(scale3(rt, cos(t) * rp),
-        scale3(up, sin(t) * rp)))
-      let mid = dd3(0.5 * (prev.x + cur.x),
-        0.5 * (prev.y + cur.y), 0.5 * (prev.z + cur.z))
-      if dot3(sub3(mid, pole), outAx) >= 0:
+      let cur = sc + (rt * (cos(t) * rp) + up * (sin(t) * rp))
+      let mid = 0.5 * (prev + cur)
+      if dot(mid - pole, outAx) >= 0:
         push(prev, cur)
       prev = cur
       inc i
 
 proc sphereEx*(center: Vec3; radius: float32; segments: int) =
-  ring(center, dd3(1, 0, 0),
-    dd3(0, 1, 0), radius, segments)
-  ring(center, dd3(1, 0, 0),
-    dd3(0, 0, 1), radius, segments)
-  ring(center, dd3(0, 1, 0),
-    dd3(0, 0, 1), radius, segments)
+  ring(center, vec3(1, 0, 0),
+    vec3(0, 1, 0), radius, segments)
+  ring(center, vec3(1, 0, 0),
+    vec3(0, 0, 1), radius, segments)
+  ring(center, vec3(0, 1, 0),
+    vec3(0, 0, 1), radius, segments)
   silhouette(center, radius, segments)
 
 proc sphere*(center: Vec3; radius: float32) =
   sphereEx(center, radius, 24)
 
 proc circle*(center, normal: Vec3; radius: float32; segments: int) =
-  let refVec = if abs(normal.x) < 0.9: dd3(1, 0, 0)
-    else: dd3(0, 1, 0)
-  let rt = norm3(cross3(refVec, normal))
-  let up = cross3(normal, rt)
+  let refVec = if abs(normal.x) < 0.9: vec3(1, 0, 0)
+    else: vec3(0, 1, 0)
+  let rt = normalize(cross(refVec, normal))
+  let up = cross(normal, rt)
   ring(center, rt, up, radius, segments)
 
 proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
-  let ax = norm3(sub3(baseCenter, apex))
-  let refVec = if abs(ax.x) < 0.9: dd3(1, 0, 0)
-    else: dd3(0, 1, 0)
-  let rt = norm3(cross3(refVec, ax))
-  let up = cross3(ax, rt)
+  let ax = normalize(baseCenter - apex)
+  let refVec = if abs(ax.x) < 0.9: vec3(1, 0, 0)
+    else: vec3(0, 1, 0)
+  let rt = normalize(cross(refVec, ax))
+  let up = cross(ax, rt)
   ring(baseCenter, rt, up, radius, segments)
   var i = 0
   while i < segments:
     let t = float32(i) / float32(segments) * DdTau
-    let bp = add3(baseCenter, add3(scale3(rt, cos(t) * radius),
-      scale3(up, sin(t) * radius)))
+    let bp = baseCenter + (rt * (cos(t) * radius) + up * (sin(t) * radius))
     push(apex, bp)
     inc i
 
 proc capsule*(base, tip: Vec3; radius: float32) =
   let segs = 20
-  let ax = norm3(sub3(tip, base))
-  let refVec = if abs(ax.x) < 0.9: dd3(1, 0, 0)
-    else: dd3(0, 1, 0)
-  let rt = norm3(cross3(refVec, ax))
-  let up = cross3(ax, rt)
+  let ax = normalize(tip - base)
+  let refVec = if abs(ax.x) < 0.9: vec3(1, 0, 0)
+    else: vec3(0, 1, 0)
+  let rt = normalize(cross(refVec, ax))
+  let up = cross(ax, rt)
   var i = 0
   while i < 8:
     let t = float32(i) / 8 * DdTau
-    let off = add3(scale3(rt, cos(t) * radius),
-      scale3(up, sin(t) * radius))
-    push(add3(base, off), add3(tip, off))
+    let off = rt * (cos(t) * radius) + up * (sin(t) * radius)
+    push(base + off, tip + off)
     inc i
   ring(base, rt, up, radius, segs)
   ring(tip, rt, up, radius, segs)
@@ -954,29 +1004,28 @@ proc capsule*(base, tip: Vec3; radius: float32) =
     var arc = 0
     while arc < 4:
       let phi = float32(arc) / 4 * DdTau
-      let rv = add3(scale3(rt, cos(phi)), scale3(up, sin(phi)))
-      var prev2 = add3(pole, scale3(rv, radius))
+      let rv = rt * cos(phi) + up * sin(phi)
+      var prev2 = pole + rv * radius
       let hs = segs div 2
       var j = 1
       while j <= hs:
         let theta = float32(j) / float32(hs) * (DdPi * 0.5)
-        let cur = add3(pole, add3(scale3(rv, cos(theta) * radius),
-          scale3(ax, sin(theta) * radius * dir)))
+        let cur = pole + (rv * (cos(theta) * radius) + ax * (sin(theta) * radius * dir))
         push(prev2, cur)
         prev2 = cur
         inc j
       inc arc
     inc side
-  silhouetteHalf(base, radius, scale3(ax, -1), segs)
+  silhouetteHalf(base, radius, -ax, segs)
   silhouetteHalf(tip, radius, ax, segs)
 
 proc ray*(origin, direction: Vec3; length: float32) =
-  let d = norm3(direction)
-  let endp = add3(origin, scale3(d, length))
+  let d = normalize(direction)
+  let endp = origin + d * length
   push(origin, endp)
   let head = length * 0.12
   let rad = head * 0.35
-  let base = add3(origin, scale3(d, length - head))
+  let base = origin + d * (length - head)
   cone(endp, base, rad, 6)
 
 proc frustum*(invViewProj: Mat4) =
@@ -992,9 +1041,9 @@ proc frustum*(invViewProj: Mat4) =
   var wp: array[8, Vec3] = default(array[8, Vec3])
   for i in 0..<8:
     let v = Vec4(x: ndc[i][0], y: ndc[i][1], z: ndc[i][2], w: ndc[i][3])
-    let r = m4MulVec4(invViewProj, v)
+    let r = invViewProj * v
     let iw = if abs(r.w) > 1e-8: 1 / r.w else: 0
-    wp[i] = dd3(r.x * iw, r.y * iw, r.z * iw)
+    wp[i] = vec3(r.x * iw, r.y * iw, r.z * iw)
   for i in 0..<4:
     push(wp[i], wp[(i + 1) mod 4])
     push(wp[i + 4], wp[(i + 1) mod 4 + 4])
@@ -1151,8 +1200,7 @@ proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
       if gx == -1 and gy == -1:
         penDown = false
       else:
-        let cur = add3(origin, add3(scale3(rightW, float32(gx)),
-          scale3(upW, float32(gy))))
+        let cur = origin + (rightW * float32(gx) + upW * float32(gy))
         if penDown:
           push(prev3, cur)
         penDown = true
@@ -1162,11 +1210,11 @@ proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
 
 proc label3d*(worldPos: Vec3; scale: float32; s: string) =
   # KIT formats into a 256-byte buffer and stops at an embedded NUL.
-  let camFwd = norm3(sub3(ctx.cam.target, ctx.cam.position))
-  let camRt = norm3(cross3(camFwd, ctx.cam.up))
-  let camUp = cross3(camRt, camFwd)
-  let rightW = scale3(camRt, scale)
-  let upW = scale3(camUp, scale)
+  let camFwd = normalize(ctx.cam.target - ctx.cam.position)
+  let camRt = normalize(cross(camFwd, ctx.cam.up))
+  let camUp = cross(camRt, camFwd)
+  let rightW = camRt * scale
+  let upW = camUp * scale
   let lineH = float32(ord(Hershey[ord('W') - 32][1]) - 65) * 1.35
   var lineStart = worldPos
   var cursor = lineStart
@@ -1174,11 +1222,11 @@ proc label3d*(worldPos: Vec3; scale: float32; s: string) =
   while i < s.len:
     let ch = s[i]
     if ch == '\n':
-      lineStart = add3(lineStart, scale3(upW, -lineH))
+      lineStart = lineStart + upW * (-lineH)
       cursor = lineStart
     else:
       let adv = hersheyGlyph(cursor, rightW, upW, ch)
-      cursor = add3(cursor, scale3(rightW, adv))
+      cursor = cursor + rightW * adv
     inc i
 
 proc label3dTimed*(worldPos: Vec3; scale, lifetimeSeconds: float32;
@@ -1192,10 +1240,10 @@ proc label3dTimed*(worldPos: Vec3; scale, lifetimeSeconds: float32;
 # Dashed line, axes, grid, normal, prism, aabb corners, camera body
 
 proc lineDashed*(a, b: Vec3) =
-  let diff = sub3(b, a)
-  let len = len3(diff)
+  let diff = b - a
+  let len = length(diff)
   if len >= 1e-6:
-    let unit = scale3(diff, 1 / len)
+    let unit = diff * (1 / len)
     let dash: float32 = 0.5
     let gap: float32 = 0.5
     var pos: float32 = 0
@@ -1203,22 +1251,22 @@ proc lineDashed*(a, b: Vec3) =
       var endp = pos + dash
       if endp > len:
         endp = len
-      push(add3(a, scale3(unit, pos)), add3(a, scale3(unit, endp)))
+      push(a + unit * pos, a + unit * endp)
       pos += dash + gap
 
 proc axes*(origin, axisX, axisY, axisZ: Vec3; length: float32) =
   pushColor(DdMagenta)
   ray(origin, axisX, length)
   ctx.ddColorInuse[].a = 128
-  lineDashed(origin, add3(origin, scale3(axisX, -length)))
+  lineDashed(origin, origin + axisX * (-length))
   color(DdGreen)
   ray(origin, axisY, length)
   ctx.ddColorInuse[].a = 128
-  lineDashed(origin, add3(origin, scale3(axisY, -length)))
+  lineDashed(origin, origin + axisY * (-length))
   color(DdBlue)
   ray(origin, axisZ, length)
   ctx.ddColorInuse[].a = 128
-  lineDashed(origin, add3(origin, scale3(axisZ, -length)))
+  lineDashed(origin, origin + axisZ * (-length))
   popColors(1)
 
 proc grid*(center: Vec3; cellSize: float32; cells: int;
@@ -1233,10 +1281,10 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
       let rem = (t + half) / cellSize
       let frac = rem - floor(rem)
       if not (frac < 1e-4 or frac > 1'f32 - 1e-4):
-        pushNc(dd3(center.x - half, center.y, center.z + t),
-          dd3(center.x + half, center.y, center.z + t))
-        pushNc(dd3(center.x + t, center.y, center.z - half),
-          dd3(center.x + t, center.y, center.z + half))
+        pushNc(vec3(center.x - half, center.y, center.z + t),
+          vec3(center.x + half, center.y, center.z + t))
+        pushNc(vec3(center.x + t, center.y, center.z - half),
+          vec3(center.x + t, center.y, center.z + half))
       t += sub
     ctx.ddColorInuse[] = bak
   let bak = ctx.ddColorInuse[]
@@ -1244,42 +1292,41 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
   var i = 0
   while i <= cells:
     let t = -half + float32(i) * cellSize
-    pushNc(dd3(center.x - half, center.y, center.z + t),
-      dd3(center.x + half, center.y, center.z + t))
-    pushNc(dd3(center.x + t, center.y, center.z - half),
-      dd3(center.x + t, center.y, center.z + half))
+    pushNc(vec3(center.x - half, center.y, center.z + t),
+      vec3(center.x + half, center.y, center.z + t))
+    pushNc(vec3(center.x + t, center.y, center.z - half),
+      vec3(center.x + t, center.y, center.z + half))
     inc i
   ctx.ddColorInuse[] = bak
-  normal(add3(center, dd3(-half, 0, 0)),
-    dd3(0, 0.5, 0))
-  normal(add3(center, dd3(half, 0, 0)),
-    dd3(0, 0.5, 0))
-  normal(add3(center, dd3(0, 0, -half)),
-    dd3(0, 0.5, 0))
-  normal(add3(center, dd3(0, 0, half)),
-    dd3(0, 0.5, 0))
-  axes(center, dd3(1, 0, 0),
-    dd3(0, 1, 0), dd3(0, 0, 1),
+  normal(center + vec3(-half, 0, 0),
+    vec3(0, 0.5, 0))
+  normal(center + vec3(half, 0, 0),
+    vec3(0, 0.5, 0))
+  normal(center + vec3(0, 0, -half),
+    vec3(0, 0.5, 0))
+  normal(center + vec3(0, 0, half),
+    vec3(0, 0.5, 0))
+  axes(center, vec3(1, 0, 0),
+    vec3(0, 1, 0), vec3(0, 0, 1),
     half)
 
 proc normal*(pos, dir: Vec3) =
-  push(pos, add3(pos, dir))
+  push(pos, pos + dir)
 
 proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     segments: int) =
-  let n = norm3(normal)
-  let refVec = if abs(n.x) < 0.9: dd3(1, 0, 0)
-    else: dd3(0, 1, 0)
-  let rt = norm3(cross3(refVec, n))
-  let up2 = norm3(cross3(n, rt))
+  let n = normalize(normal)
+  let refVec = if abs(n.x) < 0.9: vec3(1, 0, 0)
+    else: vec3(0, 1, 0)
+  let rt = normalize(cross(refVec, n))
+  let up2 = normalize(cross(n, rt))
   # KIT caps segments at 255 to fit its fixed point array.
   let segs = if segments > 0: segments else: 0
   var pts = newSeq[Vec3](segs)
   var i = 0
   while i < segs:
     let t = float32(i) / float32(segs) * DdTau
-    pts[i] = add3(center, add3(scale3(rt, cos(t) * radius),
-      scale3(up2, sin(t) * radius)))
+    pts[i] = center + (rt * (cos(t) * radius) + up2 * (sin(t) * radius))
     inc i
   i = 0
   while i < segs:
@@ -1287,7 +1334,7 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     inc i
   if abs(height) > 1e-6:
     if height > 0:
-      let apex = add3(center, scale3(n, height))
+      let apex = center + n * height
       i = 0
       while i < segs:
         push(pts[i], apex)
@@ -1296,7 +1343,7 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
       var pts2 = newSeq[Vec3](segs)
       i = 0
       while i < segs:
-        pts2[i] = add3(pts[i], scale3(n, -height))
+        pts2[i] = pts[i] + n * (-height)
         inc i
       i = 0
       while i < segs:
@@ -1306,14 +1353,14 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
 
 proc aabbCorners*(mn, mx: Vec3) =
   var pts: array[8, Vec3] = default(array[8, Vec3])
-  pts[0] = dd3(mn.x, mn.y, mn.z)
-  pts[1] = dd3(mx.x, mn.y, mn.z)
-  pts[2] = dd3(mx.x, mn.y, mx.z)
-  pts[3] = dd3(mn.x, mn.y, mx.z)
-  pts[4] = dd3(mn.x, mx.y, mn.z)
-  pts[5] = dd3(mx.x, mx.y, mn.z)
-  pts[6] = dd3(mx.x, mx.y, mx.z)
-  pts[7] = dd3(mn.x, mx.y, mx.z)
+  pts[0] = vec3(mn.x, mn.y, mn.z)
+  pts[1] = vec3(mx.x, mn.y, mn.z)
+  pts[2] = vec3(mx.x, mn.y, mx.z)
+  pts[3] = vec3(mn.x, mn.y, mx.z)
+  pts[4] = vec3(mn.x, mx.y, mn.z)
+  pts[5] = vec3(mx.x, mx.y, mn.z)
+  pts[6] = vec3(mx.x, mx.y, mx.z)
+  pts[7] = vec3(mn.x, mx.y, mx.z)
   let edges: array[12, array[2, int]] = [
     [0, 1], [1, 2], [2, 3], [3, 0],
     [4, 5], [5, 6], [6, 7], [7, 4],
@@ -1321,27 +1368,26 @@ proc aabbCorners*(mn, mx: Vec3) =
   for e in 0..<12:
     let a = pts[edges[e][0]]
     let b = pts[edges[e][1]]
-    let ab = scale3(norm3(sub3(b, a)), 0.5)
-    push(a, add3(a, ab))
-    push(b, sub3(b, ab))
+    let ab = normalize(b - a) * 0.5
+    push(a, a + ab)
+    push(b, b - ab)
 
 proc camPt(local, pos, fwd, rt, up3: Vec3): Vec3 =
-  result = add3(pos, add3(add3(scale3(rt, local.x),
-    scale3(up3, local.y)), scale3(fwd, local.z)))
+  result = pos + (rt * local.x + up3 * local.y + fwd * local.z)
 
 proc camera*(position, forward, up: Vec3) =
-  let fwd = norm3(forward)
-  let rt = norm3(cross3(fwd, up))
-  let u = norm3(cross3(rt, fwd))
+  let fwd = normalize(forward)
+  let rt = normalize(cross(fwd, up))
+  let u = normalize(cross(rt, fwd))
   var p: array[8, Vec3] = default(array[8, Vec3])
-  p[0] = camPt(dd3(0.5, 0.5, 1), position, fwd, rt, u)
-  p[1] = camPt(dd3(0.5, 0.5, -1), position, fwd, rt, u)
-  p[2] = camPt(dd3(-0.5, 0.5, -1), position, fwd, rt, u)
-  p[3] = camPt(dd3(-0.5, 0.5, 1), position, fwd, rt, u)
-  p[4] = camPt(dd3(0.5, -0.5, 1), position, fwd, rt, u)
-  p[5] = camPt(dd3(0.5, -0.5, -1), position, fwd, rt, u)
-  p[6] = camPt(dd3(-0.5, -0.5, -1), position, fwd, rt, u)
-  p[7] = camPt(dd3(-0.5, -0.5, 1), position, fwd, rt, u)
+  p[0] = camPt(vec3(0.5, 0.5, 1), position, fwd, rt, u)
+  p[1] = camPt(vec3(0.5, 0.5, -1), position, fwd, rt, u)
+  p[2] = camPt(vec3(-0.5, 0.5, -1), position, fwd, rt, u)
+  p[3] = camPt(vec3(-0.5, 0.5, 1), position, fwd, rt, u)
+  p[4] = camPt(vec3(0.5, -0.5, 1), position, fwd, rt, u)
+  p[5] = camPt(vec3(0.5, -0.5, -1), position, fwd, rt, u)
+  p[6] = camPt(vec3(-0.5, -0.5, -1), position, fwd, rt, u)
+  p[7] = camPt(vec3(-0.5, -0.5, 1), position, fwd, rt, u)
   for i in 0..<4:
     push(p[i], p[(i + 1) mod 4])
     push(p[i + 4], p[(i + 1) mod 4 + 4])
@@ -1351,13 +1397,13 @@ proc camera*(position, forward, up: Vec3) =
   let reelDet = 32
   for reel in 0..<2:
     let rz0 = -0.5 + 1 * float32(reel)
-    let centre = camPt(dd3(0, 0.5, rz0), position, fwd, rt, u)
+    let centre = camPt(vec3(0, 0.5, rz0), position, fwd, rt, u)
     var fromPos = centre
     for i in 0..(reelDet div 2):
       let theta = float32(i) / float32(reelDet div 2) * DdPi
       let ex = -cos(theta)
       let why = sin(theta)
-      let to = camPt(dd3(0, 0.5 + why * reelR * 2,
+      let to = camPt(vec3(0, 0.5 + why * reelR * 2,
         rz0 + ex * reelR * 2), position, fwd, rt, u)
       push(fromPos, to)
       fromPos = to
@@ -1366,17 +1412,17 @@ proc camera*(position, forward, up: Vec3) =
   let lo: float32 = 0.2
   let loz: float32 = 0.4
   let loff: float32 = 0.3
-  let v0 = camPt(dd3(0.5, 0.5, 1), position, fwd, rt, u)
-  let v1 = camPt(dd3(-0.5, 0.5, 1), position, fwd, rt, u)
-  let v2 = camPt(dd3(-0.5, -0.5, 1), position, fwd, rt, u)
-  let v3 = camPt(dd3(0.5, -0.5, 1), position, fwd, rt, u)
-  let l0 = camPt(dd3(0.5 + lo, 0.5 + loff, 1 + loz),
+  let v0 = camPt(vec3(0.5, 0.5, 1), position, fwd, rt, u)
+  let v1 = camPt(vec3(-0.5, 0.5, 1), position, fwd, rt, u)
+  let v2 = camPt(vec3(-0.5, -0.5, 1), position, fwd, rt, u)
+  let v3 = camPt(vec3(0.5, -0.5, 1), position, fwd, rt, u)
+  let l0 = camPt(vec3(0.5 + lo, 0.5 + loff, 1 + loz),
     position, fwd, rt, u)
-  let l1 = camPt(dd3(-0.5 - lo, 0.5 + loff, 1 + loz),
+  let l1 = camPt(vec3(-0.5 - lo, 0.5 + loff, 1 + loz),
     position, fwd, rt, u)
-  let l2 = camPt(dd3(-0.5 - lo, -0.5 - loff, 1 + loz),
+  let l2 = camPt(vec3(-0.5 - lo, -0.5 - loff, 1 + loz),
     position, fwd, rt, u)
-  let l3 = camPt(dd3(0.5 + lo, -0.5 - loff, 1 + loz),
+  let l3 = camPt(vec3(0.5 + lo, -0.5 - loff, 1 + loz),
     position, fwd, rt, u)
   push(l0, l1)
   push(l1, l2)
@@ -1388,11 +1434,11 @@ proc camera*(position, forward, up: Vec3) =
   push(v3, l3)
 
 proc orientedRing(center, dir: Vec3; radius: float32) =
-  let n = norm3(dir)
-  let refVec = if abs(n.x) < 0.9: dd3(1, 0, 0)
-    else: dd3(0, 1, 0)
-  let rt = norm3(cross3(refVec, n))
-  let up2 = cross3(n, rt)
+  let n = normalize(dir)
+  let refVec = if abs(n.x) < 0.9: vec3(1, 0, 0)
+    else: vec3(0, 1, 0)
+  let rt = normalize(cross(refVec, n))
+  let up2 = cross(n, rt)
   let segs = 32
   let skip = 3
   var prev3 = Vec3()
@@ -1400,8 +1446,7 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
   var i = 0
   while i <= segs - skip:
     let t = float32(i + skip div 2) / float32(segs) * DdTau
-    let cur = add3(center, add3(scale3(rt, cos(t) * radius),
-      scale3(up2, sin(t) * radius)))
+    let cur = center + (rt * (cos(t) * radius) + up2 * (sin(t) * radius))
     if not first:
       push(prev3, cur)
     first = false
@@ -1411,7 +1456,7 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
 proc positionDir*(pos, dir: Vec3; radius: float32) =
   pushColor(if pos.y > 0: DdCyan else: DdMagenta)
   point(pos, 1)
-  let ground = dd3(pos.x, 0, pos.z)
+  let ground = vec3(pos.x, 0, pos.z)
   push(ground, pos)
   let h = abs(pos.y)
   var rings = int(h) + 1
@@ -1420,50 +1465,50 @@ proc positionDir*(pos, dir: Vec3; radius: float32) =
   var r = radius
   var i = 0
   while i < rings:
-    if i < 2 and len3(dir) > 1e-4:
+    if i < 2 and length(dir) > 1e-4:
       orientedRing(ground, dir, r)
     else:
-      ring(ground, dd3(1, 0, 0),
-        dd3(0, 0, 1), r, 32)
+      ring(ground, vec3(1, 0, 0),
+        vec3(0, 0, 1), r, 32)
     r *= 0.9
     inc i
   popColors(1)
 
 proc position*(pos: Vec3; radius: float32) =
-  positionDir(pos, dd3(0, 1, 0), radius)
+  positionDir(pos, vec3(0, 1, 0), radius)
 
 proc boid*(position, dir: Vec3) =
-  let fwd = norm3(dir)
-  let worldUp = dd3(0, 1, 0)
-  let rawRt = cross3(fwd, worldUp)
+  let fwd = normalize(dir)
+  let worldUp = vec3(0, 1, 0)
+  let rawRt = cross(fwd, worldUp)
   # KIT checks the length of the normalized vector, so its vertical-direction
   # fallback never runs; check the cross product before normalizing.
   var rt =
-    if len3(rawRt) < 0.001:
-      norm3(cross3(fwd, dd3(0, 0, 1)))
+    if length(rawRt) < 0.001:
+      normalize(cross(fwd, vec3(0, 0, 1)))
     else:
-      norm3(rawRt)
-  let front = add3(position, scale3(fwd, 1))
-  let back = add3(position, scale3(fwd, -0.25))
-  let right2 = add3(back, scale3(rt, 0.5))
-  let left2 = add3(back, scale3(rt, -0.5))
+      normalize(rawRt)
+  let front = position + fwd * 1
+  let back = position + fwd * (-0.25)
+  let right2 = back + rt * 0.5
+  let left2 = back + rt * (-0.5)
   push(front, left2)
   push(left2, position)
   push(position, right2)
   push(right2, front)
 
 proc diamond*(center, up: Vec3; size: float32) =
-  let u = norm3(up)
-  let refVec = if abs(u.x) < 0.9: dd3(1, 0, 0)
-    else: dd3(0, 1, 0)
-  let fwd = scale3(norm3(cross3(refVec, u)), size)
-  let rt = scale3(norm3(cross3(u, fwd)), size)
-  let top = add3(center, scale3(u, size))
-  let bot = add3(center, scale3(u, -size))
-  let a = add3(center, fwd)
-  let b = sub3(center, fwd)
-  let cr = add3(center, rt)
-  let d = sub3(center, rt)
+  let u = normalize(up)
+  let refVec = if abs(u.x) < 0.9: vec3(1, 0, 0)
+    else: vec3(0, 1, 0)
+  let fwd = normalize(cross(refVec, u)) * size
+  let rt = normalize(cross(u, fwd)) * size
+  let top = center + u * size
+  let bot = center + u * (-size)
+  let a = center + fwd
+  let b = center - fwd
+  let cr = center + rt
+  let d = center - rt
   push(a, cr)
   push(cr, b)
   push(b, d)

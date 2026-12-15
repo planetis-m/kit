@@ -28,13 +28,13 @@ type
   Int2* = object
     x*, y*: int32
 
-  Float2* = object
+  Float2* {.plugin: "std/deps/avoidtemps".} = object
     x*, y*: float32
 
   Float3* = object
     x*, y*, z*: float32
 
-  Float4* = object
+  Float4* {.plugin: "std/deps/avoidtemps".} = object
     x*, y*, z*, w*: float32
 
   Rect* = object
@@ -108,6 +108,102 @@ proc rect*[TX: SomeNumber; TY: SomeNumber; TW: SomeNumber; TH: SomeNumber](
 proc quat*[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber; TW: SomeNumber](
     x: TX; y: TY; z: TZ; w: TW): Quat =
   result = Quat(x: float32(x), y: float32(y), z: float32(z), w: float32(w))
+
+proc `+=`*(a: var Float2; b: Float2) =
+  a.x += b.x
+  a.y += b.y
+
+proc `-=`*(a: var Float2; b: Float2) =
+  a.x -= b.x
+  a.y -= b.y
+
+proc `*=`*(a: var Float2; s: float32) =
+  a.x *= s
+  a.y *= s
+
+proc `/=`*(a: var Float2; s: float32) =
+  a.x /= s
+  a.y /= s
+
+proc `+`*(a, b: Float2): Float2 =
+  result = a
+  result += b
+
+proc `-`*(a, b: Float2): Float2 =
+  result = a
+  result -= b
+
+proc `*`*(a: Float2; s: float32): Float2 =
+  result = a
+  result *= s
+
+proc `*`*(s: float32; a: Float2): Float2 =
+  result = a
+  result *= s
+
+proc `/`*(a: Float2; s: float32): Float2 =
+  result = a
+  result /= s
+
+proc `-`*(a: Float2): Float2 =
+  result = Float2(x: -a.x, y: -a.y)
+
+proc `+=`*(a: var Float4; b: Float4) =
+  a.x += b.x
+  a.y += b.y
+  a.z += b.z
+  a.w += b.w
+
+proc `-=`*(a: var Float4; b: Float4) =
+  a.x -= b.x
+  a.y -= b.y
+  a.z -= b.z
+  a.w -= b.w
+
+proc `*=`*(a: var Float4; s: float32) =
+  a.x *= s
+  a.y *= s
+  a.z *= s
+  a.w *= s
+
+proc `/=`*(a: var Float4; s: float32) =
+  a.x /= s
+  a.y /= s
+  a.z /= s
+  a.w /= s
+
+proc `/=`*(a: var Float4; b: Float4) =
+  a.x /= b.x
+  a.y /= b.y
+  a.z /= b.z
+  a.w /= b.w
+
+proc `+`*(a, b: Float4): Float4 =
+  result = a
+  result += b
+
+proc `-`*(a, b: Float4): Float4 =
+  result = a
+  result -= b
+
+proc `*`*(a: Float4; s: float32): Float4 =
+  result = a
+  result *= s
+
+proc `*`*(s: float32; a: Float4): Float4 =
+  result = a
+  result *= s
+
+proc `/`*(a: Float4; s: float32): Float4 =
+  result = a
+  result /= s
+
+proc `/`*(a, b: Float4): Float4 =
+  result = a
+  result /= b
+
+proc `-`*(a: Float4): Float4 =
+  result = Float4(x: -a.x, y: -a.y, z: -a.z, w: -a.w)
 
 func `==`*(a, b: Texture): bool {.borrow.}
 func `==`*(a, b: Font): bool {.borrow.}

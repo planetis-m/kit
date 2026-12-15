@@ -309,8 +309,8 @@ proc scriptEmpty(kind: GizmoKind; cdesc: var CGizmoDesc;
 proc testWorldScale(origin: Vec3; size: float32): float32 =
   let cam = ctx.cam
   let vp = getViewport()
-  let to = sub3(origin, cam.position)
-  var d = len3(to)
+  let to = origin - cam.position
+  var d = length(to)
   if d < 0.001:
     d = 0.001
   let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
@@ -320,24 +320,24 @@ proc testWorldScale(origin: Vec3; size: float32): float32 =
 proc projectPoint(p: Vec3): ScreenPos =
   let cam = ctx.cam
   let (vpW, vpH) = getViewport()
-  let fwd = norm3(sub3(cam.target, cam.position))
-  let right = norm3(cross3(fwd, cam.up))
-  let up = cross3(right, fwd)
-  let d = sub3(p, cam.position)
-  let z = dot3(d, fwd)
+  let fwd = normalize(cam.target - cam.position)
+  let right = normalize(cross(fwd, cam.up))
+  let up = cross(right, fwd)
+  let d = p - cam.position
+  let z = dot(d, fwd)
   let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
   let aspect = float32(vpW) / float32(vpH)
-  let px = dot3(d, right) / (z * aspect * tanHalf)
-  let py = dot3(d, up) / (z * tanHalf)
+  let px = dot(d, right) / (z * aspect * tanHalf)
+  let py = dot(d, up) / (z * tanHalf)
   result = ScreenPos(
     x: (px * 0.5 + 0.5) * float32(vpW) + VpX,
     y: (-py * 0.5 + 0.5) * float32(vpH) + VpY)
 
 proc axisOf(id: GizmoAxis): Vec3 =
   case id
-  of X: result = dd3(1, 0, 0)
-  of Y: result = dd3(0, 1, 0)
-  of Z: result = dd3(0, 0, 1)
+  of X: result = vec3(1, 0, 0)
+  of Y: result = vec3(0, 1, 0)
+  of Z: result = vec3(0, 0, 1)
   else: result = Vec3()
 
 proc offset(p: ScreenPos; dx, dy: float32): ScreenPos =
@@ -376,9 +376,9 @@ proc main() =
 
   let baseDesc = GizmoDesc(
     origin: origin,
-    axisX: dd3(1, 0, 0),
-    axisY: dd3(0, 1, 0),
-    axisZ: dd3(0, 0, 1),
+    axisX: vec3(1, 0, 0),
+    axisY: vec3(0, 1, 0),
+    axisZ: vec3(0, 0, 1),
     screenSize: ScreenSize,
     scale: 1,
     scaleX: 1,
@@ -392,17 +392,14 @@ proc main() =
     var ndesc = baseDesc
     let axes = [GizmoAxis.X, Y, Z]
     for axis in axes:
-      let p = projectPoint(add3(origin, scale3(axisOf(axis), s * 0.45)))
+      let p = projectPoint(origin + axisOf(axis) * (s * 0.45))
       scriptPart(Translate, axis, p, offset(p, 14, -9),
         offset(p, 28, -17), offset(p, 43, -26),
         cdesc, ndesc, &("translate ", axis))
     let planePts = [
-      add3(origin, scale3(add3(axisOf(X), axisOf(Y)),
-        s * 0.32)),
-      add3(origin, scale3(add3(axisOf(X), axisOf(Z)),
-        s * 0.32)),
-      add3(origin, scale3(add3(axisOf(Y), axisOf(Z)),
-        s * 0.32))]
+      origin + (axisOf(X) + axisOf(Y)) * (s * 0.32),
+      origin + (axisOf(X) + axisOf(Z)) * (s * 0.32),
+      origin + (axisOf(Y) + axisOf(Z)) * (s * 0.32)]
     let planeIds = [GizmoAxis.Xy, Xz, Yz]
     for i in 0..<3:
       let p = projectPoint(planePts[i])
@@ -431,23 +428,23 @@ proc main() =
     var cdesc = toC(baseDesc)
     var ndesc = baseDesc
     let camNow = ctx.cam
-    let camVec = sub3(camNow.position, origin)
+    let camVec = camNow.position - origin
     let axes = [GizmoAxis.X, Y, Z]
     for axis in axes:
       let normal = axisOf(axis)
-      let tangent = sub3(camVec, scale3(normal, dot3(camVec, normal)))
-      let ringPt = add3(origin, scale3(norm3(tangent), s * 0.5))
+      let tangent = camVec - normal * dot(camVec, normal)
+      let ringPt = origin + normalize(tangent) * (s * 0.5)
       let p = projectPoint(ringPt)
       scriptPart(Rotate, axis, p, offset(p, 13, -10),
         offset(p, 27, -21), offset(p, 41, -32),
         cdesc, ndesc, &("rotate ", axis))
 
-    let viewN = norm3(sub3(origin, camNow.position))
+    let viewN = normalize(origin - camNow.position)
     let ref2 = if abs(viewN.x) < 0.9:
-        dd3(1, 0, 0)
-      else: dd3(0, 1, 0)
-    let right2 = norm3(cross3(ref2, viewN))
-    let ringPt = add3(origin, scale3(right2, s * 0.54))
+        vec3(1, 0, 0)
+      else: vec3(0, 1, 0)
+    let right2 = normalize(cross(ref2, viewN))
+    let ringPt = origin + right2 * (s * 0.54)
     let ringScr = projectPoint(ringPt)
     let radius = sqrt((ringScr.x - center.x) * (ringScr.x - center.x) +
       (ringScr.y - center.y) * (ringScr.y - center.y))
@@ -478,7 +475,7 @@ proc main() =
     var ndesc = baseDesc
     let axes = [GizmoAxis.X, Y, Z]
     for axis in axes:
-      let p = projectPoint(add3(origin, scale3(axisOf(axis), s * 0.45)))
+      let p = projectPoint(origin + axisOf(axis) * (s * 0.45))
       scriptPart(Scale, axis, p, offset(p, 15, -11),
         offset(p, 31, -23), offset(p, 47, -35),
         cdesc, ndesc, &("scale ", axis))

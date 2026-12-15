@@ -500,6 +500,19 @@ reassociated. `scale3(a, 1 / l)` becomes `a * (1 / l)`, not `a / l`.
 `x, y, z`, and its operators only resolve when the caller also imports
 `std/math`.
 
+Implemented operator sets (w16):
+
+- `Vec2`: plugin pragma only; no call site performs arithmetic on it.
+- `Vec3`: `+`, `-` with `Vec3`; `*` with `float32` on either side; `/` by
+  `float32`; unary `-`; in-place `+=`, `-=`, `*=`, `/=`.
+- `Vec4`: `+`, `-` with `Vec4`; `*` with `float32` on either side; in-place
+  `+=`, `-=`, `*=` (no `/` is used).
+- `Float2` and `Float4` (`types`) have the same plugin and scalar/vector
+  operators because `demos/sprite.nim` and `demos/demo01_triangle.nim` did
+  component arithmetic on them by hand; `Float4` also has vector `/` and
+  `/=` for `tileUv`. `Float3` and `Int2` have no hand component arithmetic
+  anywhere and are unchanged.
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
@@ -514,9 +527,9 @@ const Black, Gray1, Gray2, White, Navy, Purple, Teal,
       Aqua, Yellow: uint32          # KIT's P(0xRRGGBB) values
 type
   Int2 = object  x, y: int32
-  Float2 = object  x, y: float32          # plus templates r,g / w,h
+  Float2 {.plugin: "std/deps/avoidtemps".} = object  x, y: float32  # plus templates r,g / w,h
   Float3 = object  x, y, z: float32       # plus r,g,b / w,h,d
-  Float4 = object  x, y, z, w: float32    # plus r,g,b,a
+  Float4 {.plugin: "std/deps/avoidtemps".} = object  x, y, z, w: float32  # plus r,g,b,a
   Rect = object  x, y, w, h: float32
   Quat = object  x, y, z, w: float32
   Uint24 = uint32;  Uint53 = uint64
@@ -524,6 +537,16 @@ type
   Sample = distinct uint32;   Speaker = distinct uint32
 const Uint24Max: Uint24; Uint53Max: Uint53
 proc int2(x, y: SomeNumber): Int2   # likewise float2, float3, float4, rect, quat
+# Float2 and Float4 arithmetic (avoidtemps; in-place first, binary as
+# result = a; result op= b):
+proc `+=`(a: var Float2; b: Float2);  proc `-=`(a: var Float2; b: Float2)
+proc `*=`(a: var Float2; s: float32);  proc `/=`(a: var Float2; s: float32)
+proc `+`(a, b: Float2): Float2;  proc `-`(a, b: Float2): Float2
+proc `-`(a: Float2): Float2
+proc `*`(a: Float2; s: float32): Float2;  proc `*`(s: float32; a: Float2): Float2
+proc `/`(a: Float2; s: float32): Float2
+# Float4 has the same scalar operators, plus vector `/` and `/=`
+proc `/=`(a: var Float4; b: Float4);  proc `/`(a, b: Float4): Float4
 ```
 
 ### Layer 1 services (`w1-runtime`)
@@ -893,7 +916,7 @@ façade like the SDL bindings.
 KIT exposes all of `dd3d.h` to programs (`kit.h` → `kits/kit.h` →
 `kit.dd/kit.h`), and the demos call `dd_*` directly. The port keeps that as
 module `dd`: `dd_gizmoTranslate(&g)` → `translate(g)`, `dd_vec3` → `Vec3`,
-`DD_CYAN` → `ddCyan`, `dd3(…)` → `dd3(…)`, all unqualified. `dd.nim` is
+`DD_CYAN` → `ddCyan`, `dd3(…)` → `vec3(…)`, all unqualified. `dd.nim` is
 `import ddcore, ddgizmo; export ddcore, ddgizmo`; `kit.nim` re-exports `dd`,
 so programs get the procs from `import kit` with no extra `import kit/dd`
 (unqualified calls work through the façade); nobody imports
@@ -910,6 +933,12 @@ Mapping rules for `dd3d.h` (both owners):
   `updateTranslate(g: var GizmoDesc; inp: GizmoInput): GizmoDelta`
   (also `updateTranslate2D`, `updateRotate`, `updateRotate2D`,
   `updateScale`).
+- Math types and helpers (w16): `Vec2`, `Vec3`, `Vec4` carry
+  `{.plugin: "std/deps/avoidtemps".}` and operators; `dd3` → `vec3`,
+  `dot3`/`cross3`/`len3`/`norm3` → `dot`/`cross`/`length`/`normalize`,
+  `add3`/`sub3`/`scale3` → `+`/`-`/`*` (in-place `+= -= *= /=`, unary `-`),
+  `m4Mul`/`m4MulVec4` → `*`, `m4Identity` → `Mat4Identity` (const),
+  `m4Lookat`/`m4Perspective` → `lookAt`/`perspective`.
 - Types drop `dd_` and `_t`, PascalCase: `dd_vec3` → `Vec3`, `dd_mat4` →
   `Mat4`, `dd_rgba` → `Rgba` (an alias of `SDL_Color`), `dd_camera_t` →
   `Camera`, `dd_style`, `dd_depthFade`, `dd_stats`, `dd_context`,

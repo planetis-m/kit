@@ -15,27 +15,26 @@ proc tileNum*(at, cols, rows: int): Float2 =
 
 proc tileRect*(tile: int; w, h, px: float32): Float4 =
   let at = tileNum(tile, int(w / px), int(h / px))
-  result = float4(at.x * px, at.y * px, px, px)
+  let topLeft = at * px
+  result = float4(topLeft.x, topLeft.y, px, px)
 
 proc tileUv*(tile: int; w, h, px: float32): Float4 =
-  var r = tileRect(tile, w, h, px)
-  r.z += r.x
-  r.w += r.y
-  result = float4(r.x / w, r.y / h, r.z / w, r.w / h)
+  let r = tileRect(tile, w, h, px)
+  let shifted = r + float4(0, 0, r.x, r.y)
+  result = shifted / float4(w, h, w, h)
 
 proc spriteBlit*(tex: uint32; pos, dim, anchor: Float2; tint: Float4;
     scale: float32; region: Float4) =
   var p = pos
   var d = dim
-  d.x *= scale
-  p.x -= anchor.x
-  d.y *= scale
-  p.y -= anchor.y
+  d *= scale
+  p -= anchor
+  let endp = p + d
   mesh.clear()
-  mesh.vertex(float2(p.x, p.y), tint, float2(region.x, region.y))
-  mesh.vertex(float2(p.x + d.x, p.y), tint, float2(region.z, region.y))
-  mesh.vertex(float2(p.x, p.y + d.y), tint, float2(region.x, region.w))
-  mesh.vertex(float2(p.x + d.x, p.y + d.y), tint, float2(region.z, region.w))
+  mesh.vertex(p, tint, float2(region.x, region.y))
+  mesh.vertex(float2(endp.x, p.y), tint, float2(region.z, region.y))
+  mesh.vertex(float2(p.x, endp.y), tint, float2(region.x, region.w))
+  mesh.vertex(endp, tint, float2(region.z, region.w))
   mesh.quad(0, 1, 2, 3)
   mesh.push(tex)
 

@@ -63,6 +63,34 @@ assert a4.r == 1 and a4.g == 2 and a4.b == 3 and
 a4.a = 12
 assert a4.w == 12
 
+# component arithmetic (Float2/Float4 carry std/deps/avoidtemps)
+let f2s = f2 * 2
+assert f2s.x == 2 and f2s.y == 5
+assert (2 * f2).x == 2 and (f2 / 2).y == 1.25
+assert (f2 + float2(1, 1)).x == 2 and (f2 - float2(1, 1)).y == 1.5
+assert (-f2).x == -1 and (-f2).y == -2.5
+var f2v = f2
+f2v *= 4
+f2v /= 2
+f2v += float2(1, 1)
+f2v -= float2(1, 1)
+assert f2v.x == 2 and f2v.y == 5
+
+let f4s = f4 * 2
+assert f4s.x == 2 and f4s.w == 9
+assert (2 * f4).x == 2 and (f4 / 2).w == 2.25
+assert (f4 + float4(1, 1, 1, 1)).z == 4
+assert (f4 - float4(1, 1, 1, 1)).w == 3.5
+assert (f4 / float4(2, 2, 2, 2)).y == 1
+assert (-f4).z == -3
+var f4v = f4
+f4v *= 2
+f4v /= 2
+f4v += float4(1, 1, 1, 1)
+f4v -= float4(1, 1, 1, 1)
+f4v /= float4(2, 2, 2, 2)
+assert f4v.x == 0.5 and f4v.w == 2.25
+
 # 24/53-bit integer aliases and maxima
 assert Uint24Max == 0xFFFFFF
 let mask24: Uint24 = Uint24Max

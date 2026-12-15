@@ -566,129 +566,128 @@ proc scenePrimitives(b: Backend; now: float64) =
   bSetGroup(b, 0)
 
   bColor(b, DdWhite)
-  bLine(b, dd3(-4, 0, 0), dd3(4, 0, 0))
-  bLineDashed(b, dd3(-4, 0, 1),
-    dd3(4, 0.5, 1))
+  bLine(b, vec3(-4, 0, 0), vec3(4, 0, 0))
+  bLineDashed(b, vec3(-4, 0, 1),
+    vec3(4, 0.5, 1))
   bColor(b, DdCyan)
-  bPoint(b, dd3(0, 1, 0), 0.3)
+  bPoint(b, vec3(0, 1, 0), 0.3)
   bColor(b, DdRed)
-  bAabb(b, dd3(-3, 0, -2),
-    dd3(-1, 2, 0))
+  bAabb(b, vec3(-3, 0, -2),
+    vec3(-1, 2, 0))
   bColor(b, DdOrange)
-  bAabbCorners(b, dd3(1, 0, -2),
-    dd3(3, 2, 0))
+  bAabbCorners(b, vec3(1, 0, -2),
+    vec3(3, 2, 0))
   bColor(b, DdGreen)
-  bBox(b, dd3(0, 1.5, 2),
-    dd3(0.5, 0.5, 0.5))
-  bObb(b, dd3(-2, 1, 2),
-    dd3(1, 0, 0),
-    dd3(0, 0.5, 0),
-    dd3(0, 0, 0.7))
+  bBox(b, vec3(0, 1.5, 2),
+    vec3(0.5, 0.5, 0.5))
+  bObb(b, vec3(-2, 1, 2),
+    vec3(1, 0, 0),
+    vec3(0, 0.5, 0),
+    vec3(0, 0, 0.7))
   bColor(b, DdYellow)
-  bSphere(b, dd3(2, 1, 1), 0.6)
-  bSphereEx(b, dd3(-1, 1, 4), 0.5, 12)
+  bSphere(b, vec3(2, 1, 1), 0.6)
+  bSphereEx(b, vec3(-1, 1, 4), 0.5, 12)
   bColor(b, DdLime)
-  bCapsule(b, dd3(3, -0.5, 3),
-    dd3(3, 1.5, 3), 0.4)
+  bCapsule(b, vec3(3, -0.5, 3),
+    vec3(3, 1.5, 3), 0.4)
   bColor(b, DdBlue)
-  bCone(b, dd3(0, 3, 0),
-    dd3(0, 0, 0), 1, 12)
-  bCircle(b, dd3(5, 0.01, -2),
-    dd3(0, 1, 0), 1, 24)
+  bCone(b, vec3(0, 3, 0),
+    vec3(0, 0, 0), 1, 12)
+  bCircle(b, vec3(5, 0.01, -2),
+    vec3(0, 1, 0), 1, 24)
   bColor(b, DdMagenta)
-  bRay(b, dd3(0, 0.1, 0),
-    dd3(1, 0.4, 1), 3)
-  let fr = m4Mul(m4Perspective(45, 1, 0.5, 20),
-    m4Lookat(dd3(8, 5, -4),
-      dd3(0, 0, 0),
-      dd3(0, 1, 0)))
+  bRay(b, vec3(0, 0.1, 0),
+    vec3(1, 0.4, 1), 3)
+  let fr = perspective(45, 1, 0.5, 20) * lookAt(vec3(8, 5, -4),
+      vec3(0, 0, 0),
+      vec3(0, 1, 0))
   bColor(b, DdPurple)
   bFrustum(b, fr)
   bColor(b, DdTurquoise)
-  bTriangle(b, dd3(-3, 0.2, -3),
-    dd3(-1, 0.2, -3),
-    dd3(-2, 2, -3))
+  bTriangle(b, vec3(-3, 0.2, -3),
+    vec3(-1, 0.2, -3),
+    vec3(-2, 2, -3))
   bColor(b, DdWhite)
-  bNormal(b, dd3(1, 0, 0),
-    dd3(0, 1, 0))
-  bAxes(b, dd3(0, 0, -4),
-    dd3(1, 0, 0),
-    dd3(0, 1, 0),
-    dd3(0, 0, 1), 1.5)
-  bGrid(b, dd3(0, 0, 0), 1, 4,
+  bNormal(b, vec3(1, 0, 0),
+    vec3(0, 1, 0))
+  bAxes(b, vec3(0, 0, -4),
+    vec3(1, 0, 0),
+    vec3(0, 1, 0),
+    vec3(0, 0, 1), 1.5)
+  bGrid(b, vec3(0, 0, 0), 1, 4,
     rgb(100, 100, 100), rgb(50, 50, 50), 2)
   bColor(b, DdPurple)
-  bPrism(b, dd3(4, 0, -4), 0.8, 0,
-    dd3(0, 1, 0), 5)
+  bPrism(b, vec3(4, 0, -4), 0.8, 0,
+    vec3(0, 1, 0), 5)
   bColor(b, DdCyan)
-  bPrism(b, dd3(6, 0, -4), 0.8, 0,
-    dd3(0, 1, 0), 6)
+  bPrism(b, vec3(6, 0, -4), 0.8, 0,
+    vec3(0, 1, 0), 6)
   bColor(b, DdGreen)
-  bPrism(b, dd3(5, 0, -6), 0.6, -1.5,
-    dd3(0, 1, 0), 6)
+  bPrism(b, vec3(5, 0, -6), 0.6, -1.5,
+    vec3(0, 1, 0), 6)
   bColor(b, DdYellow2)
-  bPrism(b, dd3(1, 0, -6), 0.6, 1,
-    dd3(0, 1, 0), 6)
+  bPrism(b, vec3(1, 0, -6), 0.6, 1,
+    vec3(0, 1, 0), 6)
   bColor(b, DdOrange)
-  bCamera(b, dd3(8, 5, -4),
-    dd3(-8, -5, 4),
-    dd3(0, 1, 0))
+  bCamera(b, vec3(8, 5, -4),
+    vec3(-8, -5, 4),
+    vec3(0, 1, 0))
   bColor(b, rgba(255, 160, 80, 200))
-  bPosition(b, dd3(-6, 3, 2), 0.6)
-  bPositionDir(b, dd3(-8, -3, 2),
-    dd3(1, 0, 0), 0.5)
+  bPosition(b, vec3(-6, 3, 2), 0.6)
+  bPositionDir(b, vec3(-8, -3, 2),
+    vec3(1, 0, 0), 0.5)
   bColor(b, DdMagenta)
-  bBoid(b, dd3(6, 0.1, 0),
-    dd3(-1, 0, -0.5))
+  bBoid(b, vec3(6, 0.1, 0),
+    vec3(-1, 0, -0.5))
   bColor(b, DdCyan)
-  bDiamond(b, dd3(-4, 1, -4),
-    dd3(0, 1, 0), 0.4)
+  bDiamond(b, vec3(-4, 1, -4),
+    vec3(0, 1, 0), 0.4)
 
   bPushColor(b, DdRed)
-  bLine(b, dd3(-4, 2, 0),
-    dd3(-3, 2, 0))
+  bLine(b, vec3(-4, 2, 0),
+    vec3(-3, 2, 0))
   bColor(b, DdGreen)
-  bLine(b, dd3(-4, 2.2, 0),
-    dd3(-3, 2.2, 0))
+  bLine(b, vec3(-4, 2.2, 0),
+    vec3(-3, 2.2, 0))
   bPopColors(b, 1)
-  bLine(b, dd3(-4, 2.4, 0),
-    dd3(-3, 2.4, 0))
+  bLine(b, vec3(-4, 2.4, 0),
+    vec3(-3, 2.4, 0))
   bEndFrame(b)
 
 proc sceneTimedDraw(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdYellow)
-  bLineTimed(b, dd3(-3, 1, 0),
-    dd3(3, 1, 0), 0.5)
-  bLineTimed(b, dd3(-3, 1.5, 0),
-    dd3(3, 1.5, 0), 0.2)
+  bLineTimed(b, vec3(-3, 1, 0),
+    vec3(3, 1, 0), 0.5)
+  bLineTimed(b, vec3(-3, 1.5, 0),
+    vec3(3, 1.5, 0), 0.2)
   bColor(b, DdCyan)
-  bPointTimed(b, dd3(0, 2, 0), 0.4, 0.5)
+  bPointTimed(b, vec3(0, 2, 0), 0.4, 0.5)
   bColor(b, DdRed)
-  bSphereTimed(b, dd3(1, 1, 0), 0.5, 0.5)
+  bSphereTimed(b, vec3(1, 1, 0), 0.5, 0.5)
   bColor(b, DdGreen)
-  bBoxTimed(b, dd3(-1, 1, 1),
-    dd3(0.3, 0.3, 0.3), 0.5)
+  bBoxTimed(b, vec3(-1, 1, 1),
+    vec3(0.3, 0.3, 0.3), 0.5)
   bColor(b, DdBlue)
-  bRayTimed(b, dd3(0, 0, 0),
-    dd3(1, 0, 0), 2, 0.5)
+  bRayTimed(b, vec3(0, 0, 0),
+    vec3(1, 0, 0), 2, 0.5)
   bColor(b, DdWhite)
-  bLabelTimed(b, dd3(0, 2.5, 0), 0.5, "timed label")
-  bLabelTimed(b, dd3(0, 2.8, 0), 0.2, "short timed")
+  bLabelTimed(b, vec3(0, 2.5, 0), 0.5, "timed label")
+  bLabelTimed(b, vec3(0, 2.8, 0), 0.2, "short timed")
   bColor(b, DdMagenta)
-  bLabel3dTimed(b, dd3(1, 3, 0), 0.02, 0.5, "T3D")
+  bLabel3dTimed(b, vec3(1, 3, 0), 0.02, 0.5, "T3D")
   bColor(b, DdWhite)
-  bLine(b, dd3(-2, 0, 0),
-    dd3(2, 0, 0))
+  bLine(b, vec3(-2, 0, 0),
+    vec3(2, 0, 0))
   bEndFrame(b)
 
 proc sceneTimedMid(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdCyan)
-  bLine(b, dd3(-2, -1, 0),
-    dd3(2, -1, 0))
+  bLine(b, vec3(-2, -1, 0),
+    vec3(2, -1, 0))
   bEndFrame(b)
 
 proc sceneTimedExpire(b: Backend; now: float64) =
@@ -700,9 +699,9 @@ proc sceneTimedClear(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
-  bLineTimed(b, dd3(-2, 0, 0),
-    dd3(2, 0, 0), 5)
-  bLabelTimed(b, dd3(0, 1, 0), 5, "will clear")
+  bLineTimed(b, vec3(-2, 0, 0),
+    vec3(2, 0, 0), 5)
+  bLabelTimed(b, vec3(0, 1, 0), 5, "will clear")
   bClearTimed(b)
   bEndFrame(b)
 
@@ -711,26 +710,26 @@ proc sceneGroupsA(b: Backend; now: float64) =
   bBeginFrame(b, now, W, H)
   bSetGroup(b, 0)
   bColor(b, DdWhite)
-  bLine(b, dd3(-2, 0, 0),
-    dd3(2, 0, 0))
+  bLine(b, vec3(-2, 0, 0),
+    vec3(2, 0, 0))
   bSetGroup(b, 1)
   bColor(b, DdRed)
-  bLine(b, dd3(-2, 1, 0),
-    dd3(2, 1, 0))
-  bLabel(b, dd3(0, 1.5, 0), "g1 label")
+  bLine(b, vec3(-2, 1, 0),
+    vec3(2, 1, 0))
+  bLabel(b, vec3(0, 1.5, 0), "g1 label")
   bSetGroup(b, 2)
   bColor(b, DdGreen)
-  bLine(b, dd3(-2, 2, 0),
-    dd3(2, 2, 0))
+  bLine(b, vec3(-2, 2, 0),
+    vec3(2, 2, 0))
   bSetGroup(b, 0)
   bSetGroupVisible(b, 1, false)
   bSetGroup(b, 1)
-  bLine(b, dd3(-2, 1.2, 0),
-    dd3(2, 1.2, 0))
+  bLine(b, vec3(-2, 1.2, 0),
+    vec3(2, 1.2, 0))
   bSetGroup(b, 3)
   bColor(b, DdCyan)
-  bLine(b, dd3(-2, 3, 0),
-    dd3(2, 3, 0))
+  bLine(b, vec3(-2, 3, 0),
+    vec3(2, 3, 0))
   bSetGroupVisible(b, 3, false)
   bSetGroup(b, 0)
   bEndFrame(b)
@@ -741,12 +740,12 @@ proc sceneGroupsAllOff(b: Backend; now: float64) =
   bSetAllGroupsVisible(b, false)
   bSetGroup(b, 0)
   bColor(b, DdYellow)
-  bLine(b, dd3(-2, 0.5, 0),
-    dd3(2, 0.5, 0))
-  bLabel(b, dd3(0, 0.8, 0), "hidden")
+  bLine(b, vec3(-2, 0.5, 0),
+    vec3(2, 0.5, 0))
+  bLabel(b, vec3(0, 0.8, 0), "hidden")
   bSetGroup(b, 2)
-  bLine(b, dd3(-2, 2.5, 0),
-    dd3(2, 2.5, 0))
+  bLine(b, vec3(-2, 2.5, 0),
+    vec3(2, 2.5, 0))
   bSetGroup(b, 0)
   bEndFrame(b)
 
@@ -757,15 +756,15 @@ proc sceneGroupsRestore(b: Backend; now: float64) =
   bSetGroupVisible(b, 1, false)
   bSetGroup(b, 0)
   bColor(b, DdMagenta)
-  bLine(b, dd3(-2, -0.5, 0),
-    dd3(2, -0.5, 0))
+  bLine(b, vec3(-2, -0.5, 0),
+    vec3(2, -0.5, 0))
   bSetGroup(b, 1)
-  bLine(b, dd3(-2, 1, 0),
-    dd3(2, 1, 0))
+  bLine(b, vec3(-2, 1, 0),
+    vec3(2, 1, 0))
   bSetGroup(b, 4)
   bColor(b, DdWhite)
-  bLine(b, dd3(-1, 1, 0),
-    dd3(1, 1, 0))
+  bLine(b, vec3(-1, 1, 0),
+    vec3(1, 1, 0))
   bSetGroup(b, 0)
   bEndFrame(b)
 
@@ -776,13 +775,13 @@ proc sceneDepthFade(b: Backend; now: float64) =
   bEnableDepthFade(b, true)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
-  bLine(b, dd3(-3, 0, 3),
-    dd3(3, 0, 3))
-  bLine(b, dd3(-4, 2, -8),
-    dd3(4, 2, -8))
-  bSphere(b, dd3(0, 1, 0), 0.5)
-  bLabel(b, dd3(0, 1.5, 0), "fade label")
-  bLabel(b, dd3(0, 3, -8), "far label")
+  bLine(b, vec3(-3, 0, 3),
+    vec3(3, 0, 3))
+  bLine(b, vec3(-4, 2, -8),
+    vec3(4, 2, -8))
+  bSphere(b, vec3(0, 1, 0), 0.5)
+  bLabel(b, vec3(0, 1.5, 0), "fade label")
+  bLabel(b, vec3(0, 3, -8), "far label")
   # KIT's timed labels skip depth fade; the port fades them like per-frame
   # labels, so timed-label fade is checked separately below.
   bEndFrame(b)
@@ -795,9 +794,9 @@ proc sceneDepthFadeZero(b: Backend; now: float64) =
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
   # Faded all the way to alpha 0: render_line returns before projecting.
-  bLine(b, dd3(-4, 2, -8),
-    dd3(4, 2, -8))
-  bLabel(b, dd3(0, 3, -8), "gone")
+  bLine(b, vec3(-4, 2, -8),
+    vec3(4, 2, -8))
+  bLabel(b, vec3(0, 3, -8), "gone")
   bEndFrame(b)
 
 proc sceneDepthFadeOff(b: Backend; now: float64) =
@@ -805,8 +804,8 @@ proc sceneDepthFadeOff(b: Backend; now: float64) =
   bEnableDepthFade(b, false)
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
-  bLine(b, dd3(-4, 2, -8),
-    dd3(4, 2, -8))
+  bLine(b, vec3(-4, 2, -8),
+    vec3(4, 2, -8))
   bEndFrame(b)
 
 proc sceneStyle(b: Backend; now: float64) =
@@ -815,52 +814,52 @@ proc sceneStyle(b: Backend; now: float64) =
   bBeginFrame(b, now, W, H)
   bSetStyle(b, Style(thickness: 3))
   bColor(b, DdRed)
-  bLine(b, dd3(-4, 0, 0),
-    dd3(4, 0, 0))
-  bBox(b, dd3(0, 1, 0),
-    dd3(0.5, 0.5, 0.5))
+  bLine(b, vec3(-4, 0, 0),
+    vec3(4, 0, 0))
+  bBox(b, vec3(0, 1, 0),
+    vec3(0.5, 0.5, 0.5))
   bSetStyle(b, Style(stipple: DdStippleDash))
   bColor(b, DdCyan)
-  bLine(b, dd3(-4, 1, 0),
-    dd3(4, 1, 0))
-  bBox(b, dd3(2, 2, 0),
-    dd3(0.4, 0.4, 0.4))
+  bLine(b, vec3(-4, 1, 0),
+    vec3(4, 1, 0))
+  bBox(b, vec3(2, 2, 0),
+    vec3(0.4, 0.4, 0.4))
   bSetStyle(b, Style(thickness: 2, stipple: DdStippleDot, stipplePx: 12,
     stippleSpeed: 8))
   bColor(b, DdYellow)
-  bLine(b, dd3(-4, 2, 0),
-    dd3(4, 2, 0))
+  bLine(b, vec3(-4, 2, 0),
+    vec3(4, 2, 0))
   bSetStyle(b, Style(thickness: 4, stipple: DdStippleDashDot, stipplePx: 20,
     stippleSpeed: -6))
   bColor(b, DdMagenta)
-  bCircle(b, dd3(0, 1, 1),
-    dd3(0, 1, 0), 1, 16)
+  bCircle(b, vec3(0, 1, 1),
+    vec3(0, 1, 0), 1, 16)
   bSetStyle(b, Style(thickness: 0, stipple: 0,
     stipplePx: 0, stippleSpeed: 0))
   bColor(b, DdWhite)
-  bLine(b, dd3(-4, -1, 0),
-    dd3(4, -1, 0))
-  bLine(b, dd3(0, 0, 0),
-    dd3(0.001, 0, 0))
+  bLine(b, vec3(-4, -1, 0),
+    vec3(4, -1, 0))
+  bLine(b, vec3(0, 0, 0),
+    vec3(0.001, 0, 0))
   bResetStyle(b)
   bColor(b, DdGreen)
-  bLine(b, dd3(-4, -2, 0),
-    dd3(4, -2, 0))
+  bLine(b, vec3(-4, -2, 0),
+    vec3(4, -2, 0))
   bEndFrame(b)
 
 proc sceneText(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bColor(b, DdYellow)
-  bLabel(b, dd3(0, 1, 0), "hello dd label")
+  bLabel(b, vec3(0, 1, 0), "hello dd label")
   bColor(b, DdCyan)
-  bLabelTimed(b, dd3(0, 0, 0), 10,
+  bLabelTimed(b, vec3(0, 0, 0), 10,
     "timed hello")
   bColor(b, DdWhite)
-  bLabel(b, dd3(0, 2, 0),
+  bLabel(b, vec3(0, 2, 0),
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@$%^&*()_+-=[]{}|;:',.<>/?`~ more text to exceed one hundred twenty eight chars total and be truncated")
   bColor(b, DdLime)
-  bLabel3d(b, dd3(-3, 3, 0), 0.02, "hello\ndd3d v5")
+  bLabel3d(b, vec3(-3, 3, 0), 0.02, "hello\ndd3d v5")
   bColor(b, DdWhite)
   let all = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
   assert all.len == 95
@@ -875,13 +874,13 @@ proc sceneText(b: Backend; now: float64) =
     while k < endp:
       chunk.add all[k]
       inc k
-    bLabel3d(b, dd3(-4, 2 - float32(row) * 0.35, 0),
+    bLabel3d(b, vec3(-4, 2 - float32(row) * 0.35, 0),
       0.015, chunk)
     start = endp
     inc row
   # KIT truncates 3D labels to 255 characters; the port draws the full string,
   # checked separately below.
-  bLabel3dTimed(b, dd3(1, 3, 0), 0.01, 10,
+  bLabel3dTimed(b, vec3(1, 3, 0), 0.01, 10,
     "timed 3d")
   bEndFrame(b)
 
@@ -895,35 +894,35 @@ proc sceneClipping(b: Backend; now: float64) =
   bBeginFrame(b, now, W, H)
   bColor(b, DdWhite)
   # Inside to inside.
-  bLine(b, dd3(-1, -1, 0),
-    dd3(1, 1, 0))
+  bLine(b, vec3(-1, -1, 0),
+    vec3(1, 1, 0))
   # Crosses the near plane (one endpoint behind the camera).
-  bLine(b, dd3(0, 0, 6),
-    dd3(0, 0, 0))
+  bLine(b, vec3(0, 0, 6),
+    vec3(0, 0, 0))
   # Entirely behind the camera.
-  bLine(b, dd3(-1, 0, 6),
-    dd3(1, 0, 7))
+  bLine(b, vec3(-1, 0, 6),
+    vec3(1, 0, 7))
   # Crosses the far plane.
-  bLine(b, dd3(0, 0.5, 0),
-    dd3(0, 0.5, -10))
+  bLine(b, vec3(0, 0.5, 0),
+    vec3(0, 0.5, -10))
   # Entirely beyond the far plane.
-  bLine(b, dd3(-1, -0.5, -12),
-    dd3(1, -0.5, -15))
+  bLine(b, vec3(-1, -0.5, -12),
+    vec3(1, -0.5, -15))
   # Outside the right plane, both endpoints.
-  bLine(b, dd3(100, 0, 0),
-    dd3(120, 0, 0))
+  bLine(b, vec3(100, 0, 0),
+    vec3(120, 0, 0))
   # Crosses the right plane.
-  bLine(b, dd3(100, 0, 0),
-    dd3(0, 0, 0))
+  bLine(b, vec3(100, 0, 0),
+    vec3(0, 0, 0))
   # Outside the left/top planes.
-  bLine(b, dd3(-100, 100, 0),
-    dd3(-120, 120, 0))
+  bLine(b, vec3(-100, 100, 0),
+    vec3(-120, 120, 0))
   # Crosses near and right planes together.
-  bLine(b, dd3(10, 0, 6),
-    dd3(0, 0, 0))
+  bLine(b, vec3(10, 0, 6),
+    vec3(0, 0, 0))
   # Exactly on the near plane threshold.
-  bLine(b, dd3(-1, 0, 4.5),
-    dd3(1, 0, 4.5))
+  bLine(b, vec3(-1, 0, 4.5),
+    vec3(1, 0, 4.5))
   bEndFrame(b)
 
 proc sceneCapLines(b: Backend; now: float64) =
@@ -932,8 +931,8 @@ proc sceneCapLines(b: Backend; now: float64) =
   bColor(b, DdRed)
   var i = 0
   while i < DdLineCapacity + 4:
-    bLine(b, dd3(1000, 0, 0),
-      dd3(1001, 0, 0))
+    bLine(b, vec3(1000, 0, 0),
+      vec3(1001, 0, 0))
     inc i
   bEndFrame(b)
 
@@ -943,8 +942,8 @@ proc sceneCapTimed(b: Backend; now: float64) =
   bColor(b, DdCyan)
   var i = 0
   while i < DdTimedCapacity + 4:
-    bLineTimed(b, dd3(1000, 0, 0),
-      dd3(1001, 0, 0), 10)
+    bLineTimed(b, vec3(1000, 0, 0),
+      vec3(1001, 0, 0), 10)
     inc i
   bEndFrame(b)
 
@@ -954,7 +953,7 @@ proc sceneCapLabels(b: Backend; now: float64) =
   bColor(b, DdWhite)
   var i = 0
   while i < DdLabelCapacity + 4:
-    bLabel(b, dd3(0, 0, 0), "x")
+    bLabel(b, vec3(0, 0, 0), "x")
     inc i
   bEndFrame(b)
 
@@ -964,7 +963,7 @@ proc sceneCapTimedLabels(b: Backend; now: float64) =
   bColor(b, DdWhite)
   var i = 0
   while i < DdTLabelCapacity + 4:
-    bLabelTimed(b, dd3(0, 0, 0), 10, "y")
+    bLabelTimed(b, vec3(0, 0, 0), 10, "y")
     inc i
   bEndFrame(b)
 
@@ -1069,29 +1068,29 @@ proc checkMath() =
   # identity
   var cF = default(array[16, float32])
   cM4Identity(addr cF[0])
-  checkMatFlat("m4Identity", cF, m4Identity())
+  checkMatFlat("Mat4Identity", cF, Mat4Identity)
 
   # lookat
   let eyes = [
-    dd3(5, 4, 5),
-    dd3(8, 5, -4),
-    dd3(0, 0, 5),
-    dd3(-1.5, 2.25, 3.5)]
+    vec3(5, 4, 5),
+    vec3(8, 5, -4),
+    vec3(0, 0, 5),
+    vec3(-1.5, 2.25, 3.5)]
   let targets = [
-    dd3(0, 0, 0),
-    dd3(0, 0, 0),
-    dd3(0, 0, 0),
-    dd3(0.5, -1, 2)]
+    vec3(0, 0, 0),
+    vec3(0, 0, 0),
+    vec3(0, 0, 0),
+    vec3(0.5, -1, 2)]
   let ups = [
-    dd3(0, 1, 0),
-    dd3(0, 1, 0),
-    dd3(0, 1, 0),
-    dd3(0.20000000298023224, 0.9797959, 0)]
+    vec3(0, 1, 0),
+    vec3(0, 1, 0),
+    vec3(0, 1, 0),
+    vec3(0.20000000298023224, 0.9797959, 0)]
   for i in 0 ..< eyes.len:
     var cLook = default(array[16, float32])
     cM4Lookat(toC(eyes[i]), toC(targets[i]), toC(ups[i]), addr cLook[0])
-    checkMatFlat(&("m4Lookat/", i), cLook,
-      m4Lookat(eyes[i], targets[i], ups[i]))
+    checkMatFlat(&("lookAt/", i), cLook,
+      lookAt(eyes[i], targets[i], ups[i]))
 
   # perspective
   let fovs = [60'f32, 45, 90, 30]
@@ -1101,18 +1100,18 @@ proc checkMath() =
   for i in 0 ..< fovs.len:
     var cP = default(array[16, float32])
     cM4Perspective(fovs[i], aspects[i], nears[i], fars[i], addr cP[0])
-    checkMatFlat(&("m4Perspective/", i), cP,
-      m4Perspective(fovs[i], aspects[i], nears[i], fars[i]))
+    checkMatFlat(&("perspective/", i), cP,
+      perspective(fovs[i], aspects[i], nears[i], fars[i]))
 
   # multiply and transform
-  let la = m4Lookat(eyes[1], targets[1], ups[1])
-  let pa = m4Perspective(60, 1.7770001, 0.1, 1000)
+  let la = lookAt(eyes[1], targets[1], ups[1])
+  let pa = perspective(60, 1.7770001, 0.1, 1000)
   let laF = matToFlat(la)
   let paF = matToFlat(pa)
   var cMul = default(array[16, float32])
   cM4Mul(addr paF[0], addr laF[0], addr cMul[0])
-  let nMul = m4Mul(pa, la)
-  checkMatFlat("m4Mul", cMul, nMul)
+  let nMul = pa * la
+  checkMatFlat("Mat4 * Mat4", cMul, nMul)
 
   let vecs = [
     Vec4(x: 0, y: 0, z: 0, w: 1),
@@ -1124,8 +1123,8 @@ proc checkMath() =
     var cv = CVec4(x: v.x, y: v.y, z: v.z, w: v.w)
     var co = CVec4(x: 0, y: 0, z: 0, w: 0)
     cM4MulVec4(addr cMul[0], cv, addr co)
-    let nv = m4MulVec4(flatToMat(cMul), v)
-    checkVec4(&("m4MulVec4/", i), Vec4(x: co.x, y: co.y, z: co.z, w: co.w),
+    let nv = flatToMat(cMul) * v
+    checkVec4(&("Mat4 * Vec4/", i), Vec4(x: co.x, y: co.y, z: co.z, w: co.w),
       nv)
 
 proc checkProjection(now: float64) =
@@ -1135,11 +1134,11 @@ proc checkProjection(now: float64) =
   bBeginFrame(C, now, W, H)
   bBeginFrame(Nim, now, W, H)
   let points = [
-    dd3(0, 0, 0),
-    dd3(1, 2, -3),
-    dd3(-4, 1.5, 8),
-    dd3(5, 4, 4.9),
-    dd3(5, 4, 5.1)]
+    vec3(0, 0, 0),
+    vec3(1, 2, -3),
+    vec3(-4, 1.5, 8),
+    vec3(5, 4, 4.9),
+    vec3(5, 4, 5.1)]
   for i in 0 ..< points.len:
     var co = CVec4(x: 0, y: 0, z: 0, w: 0)
     cProject(toC(points[i]), addr co)
@@ -1178,13 +1177,13 @@ proc checkTimedLabelFade() =
   setDepthFade(DepthFade(enabled: true, fadeNear: 0, fadeFar: 1, minAlpha: 0))
   enableDepthFade(true)
   beginFrame(0, W, H)
-  labelTimed(dd3(0, 0, -5), 10, "far timed")
+  labelTimed(vec3(0, 0, -5), 10, "far timed")
   endFrame()
   assert ctx.stats.labelsDrawn == 0
   setDepthFade(DepthFade(enabled: true, fadeNear: 100, fadeFar: 200,
     minAlpha: 255))
   beginFrame(1, W, H)
-  labelTimed(dd3(0, 0, -5), 10, "near timed")
+  labelTimed(vec3(0, 0, -5), 10, "near timed")
   endFrame()
   assert ctx.stats.labelsDrawn >= 1
   clearTimed()
@@ -1197,7 +1196,7 @@ proc checkLongLabel3d() =
   for i in 0 ..< 140:
     longStr.add "ab"
   beginFrame(0, W, H)
-  label3d(dd3(0, 3.5, 0), 0.01, longStr)
+  label3d(vec3(0, 3.5, 0), 0.01, longStr)
   endFrame()
   let fullLines = ctx.stats.linesSubmitted
   var prefix = ""
@@ -1206,16 +1205,16 @@ proc checkLongLabel3d() =
     prefix.add longStr[i]
     inc i
   beginFrame(1, W, H)
-  label3d(dd3(0, 3.5, 0), 0.01, prefix)
+  label3d(vec3(0, 3.5, 0), 0.01, prefix)
   endFrame()
   let shortLines = ctx.stats.linesSubmitted
   assert fullLines > shortLines
   beginFrame(2, W, H)
-  label3d(dd3(0, 3.5, 0), 0.01, "a\0b")
+  label3d(vec3(0, 3.5, 0), 0.01, "a\0b")
   endFrame()
   let nulLines = ctx.stats.linesSubmitted
   beginFrame(3, W, H)
-  label3d(dd3(0, 3.5, 0), 0.01, "ab")
+  label3d(vec3(0, 3.5, 0), 0.01, "ab")
   endFrame()
   assert nulLines == ctx.stats.linesSubmitted
   pairEnd()
@@ -1224,7 +1223,7 @@ proc checkBoidVertical() =
   pairBegin()
   setupCommon(Nim)
   beginFrame(0, W, H)
-  ddcore.boid(dd3(0, 0, 0), dd3(0, 1, 0))
+  ddcore.boid(vec3(0, 0, 0), vec3(0, 1, 0))
   assert ctx.lineCount == 4
   # fixed right vector is (1, 0, 0): left2 = back - rt * 0.5
   assert ctx.lines[0].b.x == -0.5
@@ -1236,11 +1235,11 @@ proc checkPrismSegments() =
   pairBegin()
   setupCommon(Nim)
   beginFrame(0, W, H)
-  ddcore.prism(dd3(0, 0, 0), 1, 0, dd3(0, 1, 0), 255)
+  ddcore.prism(vec3(0, 0, 0), 1, 0, vec3(0, 1, 0), 255)
   endFrame()
   let segs255 = ctx.stats.linesSubmitted
   beginFrame(1, W, H)
-  ddcore.prism(dd3(0, 0, 0), 1, 0, dd3(0, 1, 0), 300)
+  ddcore.prism(vec3(0, 0, 0), 1, 0, vec3(0, 1, 0), 300)
   endFrame()
   let segs300 = ctx.stats.linesSubmitted
   assert segs255 == 255

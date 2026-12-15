@@ -362,7 +362,7 @@ proc demo(ev: Event) =
         haveLast = true
         last = boxes[i].colliding
         color(if last: DdRed else: DdGreen)
-      aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
+      aabb(vec3(sx, sy, sz), vec3(ex, ey, ez))
     endFrame()
     let t5 = getMonoTime().ticks
     renderMs = float64(t5 - t4) * 1e-6

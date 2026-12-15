@@ -24,11 +24,10 @@ proc orbitalToDd(oc: OrbitalCamera; cam: var Camera) =
   let y = oc.yaw * (DdPi / 180)
   let p = oc.pitch * (DdPi / 180)
   let d = oc.distance
-  cam.position.x = oc.target.x + d * cos(p) * sin(y)
-  cam.position.y = oc.target.y + d * sin(p)
-  cam.position.z = oc.target.z + d * cos(p) * cos(y)
+  cam.position = oc.target + vec3(d * cos(p) * sin(y), d * sin(p),
+    d * cos(p) * cos(y))
   cam.target = oc.target
-  cam.up = dd3(0, 1, 0)
+  cam.up = vec3(0, 1, 0)
   cam.fovY = 60
   cam.nearZ = 0.1
   cam.farZ = 500
@@ -37,9 +36,7 @@ func fmt1(v: float32): string =
   result = formatFloat(float64(v), ffDecimal, 1)
 
 proc rod(v, k: Vec3; c, s: float32): Vec3 =
-  result = add3(
-    add3(scale3(v, c), scale3(cross3(k, v), s)),
-    scale3(k, dot3(k, v) * (1 - c)))
+  result = v * c + cross(k, v) * s + k * (dot(k, v) * (1 - c))
 
 # -------------------------------------------------------------------------
 # Scene drawing
@@ -49,21 +46,21 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   # ---- Ground grid ----
   # Two-pass grid: major lines every 1 unit, 4 minor subdivisions.
   # Axes are drawn automatically at grid extent, on top of the grid.
-  grid(dd3(0, 0, 0), cellSize = 1, cells = 20,
+  grid(vec3(0, 0, 0), cellSize = 1, cells = 20,
     majorColor = rgba(100'u8, 100'u8, 100'u8, 255'u8),
     minorColor = rgba(50'u8, 50'u8, 50'u8, 255'u8), subdivisions = 4)
 
   # ---- Static AABB ----
   color(DdCyan)
-  aabb(dd3(-5, 0, -2), dd3(-3, 2, 0))
+  aabb(vec3(-5, 0, -2), vec3(-3, 2, 0))
 
   # ---- v5: Group 1 = "physics" - toggle with P key ----
   setGroup(1)
-  label(dd3(-5, 2.5, -2), "[physics group]")
+  label(vec3(-5, 2.5, -2), "[physics group]")
   setGroup(0)
 
   # ---- Animated sphere ----
-  let spherePos = dd3(
+  let spherePos = vec3(
     2 * cos(t * 0.8),
     1 + 0.5 * sin(t * 1.3),
     2 * sin(t * 0.8))
@@ -74,65 +71,65 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
 
   # v5: label on the sphere
   color(DdYellow)
-  label(add3(spherePos, dd3(0, 0.8, 0)),
+  label(spherePos + vec3(0, 0.8, 0),
     &("sphere (", fmt1(spherePos.x), ", ", fmt1(spherePos.y), ", ",
       fmt1(spherePos.z), ")"))
 
   # ---- Capsule ----
   color(DdLime)
-  capsule(dd3(3, -0.5, 3), dd3(3, 1.5, 3), 0.4)
-  label(dd3(3, 2.1, 3), "capsule")
+  capsule(vec3(3, -0.5, 3), vec3(3, 1.5, 3), 0.4)
+  label(vec3(3, 2.1, 3), "capsule")
 
   # ---- OBB (rotates) ----
   color(DdOrange)
   let a = t * 0.5
-  let obbAx = dd3(cos(a), 0, -sin(a))
-  let obbAy = dd3(0, 1, 0)
-  let obbAz = dd3(sin(a), 0, cos(a))
-  obb(dd3(-2, 1, 3),
-    scale3(obbAx, 1),
-    scale3(obbAy, 0.5),
-    scale3(obbAz, 0.7))
+  let obbAx = vec3(cos(a), 0, -sin(a))
+  let obbAy = vec3(0, 1, 0)
+  let obbAz = vec3(sin(a), 0, cos(a))
+  obb(vec3(-2, 1, 3),
+    obbAx * 1,
+    obbAy * 0.5,
+    obbAz * 0.7)
 
   # ---- Cone / ray ----
   color(rgba(180'u8, 255'u8, 80'u8, 255'u8))
-  cone(dd3(0, 3, 0), dd3(0, 0, 0), 1.5, 16)
+  cone(vec3(0, 3, 0), vec3(0, 0, 0), 1.5, 16)
   # v5: timed label at cone apex — stays 2 seconds, re-triggered each frame
   color(rgba(180'u8, 255'u8, 80'u8, 255'u8))
-  label(dd3(0, 3.3, 0), "cone apex")
+  label(vec3(0, 3.3, 0), "cone apex")
 
-  let rayDir = dd3(cos(t * 0.4), 0.4, sin(t * 0.4))
+  let rayDir = vec3(cos(t * 0.4), 0.4, sin(t * 0.4))
   color(DdRed)
-  ray(dd3(0, 0.05, 0), rayDir, 4)
+  ray(vec3(0, 0.05, 0), rayDir, 4)
 
   # ---- Triangle ----
   color(rgba(255'u8, 180'u8, 80'u8, 255'u8))
   triangle(
-    dd3(-1, 0, -3),
-    dd3(1, 0, -3),
-    dd3(0, 2, -3))
+    vec3(-1, 0, -3),
+    vec3(1, 0, -3),
+    vec3(0, 2, -3))
 
   # ---- Circle in XZ plane ----
   color(DdCyan)
-  circle(dd3(5, 0.01, -2), dd3(0, 1, 0), 1.2, 32)
+  circle(vec3(5, 0.01, -2), vec3(0, 1, 0), 1.2, 32)
 
   # ---- Bouncing box for fun ----
   color(DdGreen)
   let bh = 0.5 + 0.5 * abs(sin(t * 1.8))
-  box(dd3(-3, bh, 4), dd3(0.4, bh, 0.4))
+  box(vec3(-3, bh, 4), vec3(0.4, bh, 0.4))
 
   # ---- Frustum of a secondary camera ----
   let secCam = Camera(
-    position: dd3(8, 5, -4),
-    target: dd3(0, 0, 0),
-    up: dd3(0, 1, 0),
+    position: vec3(8, 5, -4),
+    target: vec3(0, 0, 0),
+    up: vec3(0, 1, 0),
     fovY: 45,
     nearZ: 0.5,
     farZ: 15)
-  let sv = m4Lookat(secCam.position, secCam.target, secCam.up)
-  let sp = m4Perspective(secCam.fovY, 1.777, secCam.nearZ,
+  let sv = lookAt(secCam.position, secCam.target, secCam.up)
+  let sp = perspective(secCam.fovY, 1.777, secCam.nearZ,
     secCam.farZ)
-  let svp = m4Mul(sp, sv)
+  let svp = sp * sv
 
   # Gauss-Jordan 4x4 inversion
   var src = default(array[4, array[8, float32]])
@@ -170,80 +167,80 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   # ---- v5.1 new primitives ----
   # Camera body
   color(rgba(200'u8, 200'u8, 50'u8, 255'u8))
-  camera(dd3(8, 5, -4), dd3(-8, -5, 4), dd3(0, 1, 0))
+  camera(vec3(8, 5, -4), vec3(-8, -5, 4), vec3(0, 1, 0))
 
   # AABB corner ticks
   color(DdOrange)
-  aabbCorners(dd3(5, 0, 3), dd3(7, 2, 5))
-  label(dd3(6, 2.3, 4), "corners")
+  aabbCorners(vec3(5, 0, 3), vec3(7, 2, 5))
+  label(vec3(6, 2.3, 4), "corners")
 
   # Diamond marker
   color(DdCyan)
-  diamond(dd3(-4, 1, -4), dd3(0, 1, 0), 0.4)
-  label(dd3(-4, 1.8, -4), "diamond")
+  diamond(vec3(-4, 1, -4), vec3(0, 1, 0), 0.4)
+  label(vec3(-4, 1.8, -4), "diamond")
 
   # Boid
   color(DdMagenta)
-  boid(dd3(6, 0.1, 0), dd3(-1, 0, -0.5))
+  boid(vec3(6, 0.1, 0), vec3(-1, 0, -0.5))
 
   # Position marker
   color(rgba(255'u8, 160'u8, 80'u8, 200'u8))
-  position(dd3(-6, 3, 2), 0.6)
-  position(dd3(-8, -3, 2), 0.6)
+  position(vec3(-6, 3, 2), 0.6)
+  position(vec3(-8, -3, 2), 0.6)
 
   # Prism variants
   color(DdPurple)
-  prism(dd3(4, 0, -4), 0.8, 0, dd3(0, 1, 0), 5) # pentagon
+  prism(vec3(4, 0, -4), 0.8, 0, vec3(0, 1, 0), 5) # pentagon
   color(DdCyan)
-  prism(dd3(6, 0, -4), 0.8, 0, dd3(0, 1, 0), 6) # hexagon
+  prism(vec3(6, 0, -4), 0.8, 0, vec3(0, 1, 0), 6) # hexagon
   color(DdGreen)
-  prism(dd3(5, 0, -6), 0.6, -1.5, dd3(0, 1, 0), 6) # hex prism
+  prism(vec3(5, 0, -6), 0.6, -1.5, vec3(0, 1, 0), 6) # hex prism
 
   # 3-D world text
   color(rgba(180'u8, 255'u8, 80'u8, 255'u8))
-  label3d(dd3(-1, 4.2, 0), 0.012, "hello\ndd3d v5")
-  label3d(dd3(-4, 0.1, -6), 0.010, "text3d = world space")
+  label3d(vec3(-1, 4.2, 0), 0.012, "hello\ndd3d v5")
+  label3d(vec3(-4, 0.1, -6), 0.010, "text3d = world space")
 
   # ---- v6: thickness + stipple showcase ----
   setStyle(Style(thickness: 3))
   color(rgba(255'u8, 100'u8, 100'u8, 255'u8))
-  box(dd3(6, 1, -8), dd3(1, 1, 1))
+  box(vec3(6, 1, -8), vec3(1, 1, 1))
   color(DdWhite)
-  label(dd3(6, 2.5, -8), "thick")
+  label(vec3(6, 2.5, -8), "thick")
 
   setStyle(Style(stipple: DdStippleDash))
   color(rgba(100'u8, 200'u8, 255'u8, 255'u8))
-  box(dd3(9, 1, -8), dd3(1, 1, 1))
+  box(vec3(9, 1, -8), vec3(1, 1, 1))
   color(DdWhite)
-  label(dd3(9, 2.5, -8), "dash")
+  label(vec3(9, 2.5, -8), "dash")
 
   setStyle(Style(stipple: DdStippleDot, stipplePx: 12))
   color(rgba(100'u8, 255'u8, 150'u8, 255'u8))
-  sphere(dd3(12, 1, -8), 1)
+  sphere(vec3(12, 1, -8), 1)
   color(DdWhite)
-  label(dd3(12, 2.5, -8), "dot")
+  label(vec3(12, 2.5, -8), "dot")
 
   # Animated: marching ants — speed=8 means one full rotation/sec
   setStyle(Style(thickness: 2, stipple: DdStippleDash, stippleSpeed: 8))
   color(DdYellow)
-  box(dd3(15, 1, -8), dd3(1, 1, 1))
+  box(vec3(15, 1, -8), vec3(1, 1, 1))
   color(DdWhite)
-  label(dd3(15, 2.5, -8), "marching")
+  label(vec3(15, 2.5, -8), "marching")
 
   # Animated thick dash-dot
   setStyle(Style(thickness: 4, stipple: DdStippleDashDot, stipplePx: 20,
     stippleSpeed: 4))
   color(DdMagenta)
-  circle(dd3(18, 1, -8), dd3(0, 1, 0), 1, 32)
+  circle(vec3(18, 1, -8), vec3(0, 1, 0), 1, 32)
   color(DdWhite)
-  label(dd3(18, 2.5, -8), "anim+thick")
+  label(vec3(18, 2.5, -8), "anim+thick")
 
   # Reverse direction
   setStyle(Style(stipple: DdStippleDash, stippleSpeed: -6))
   color(DdCyan)
-  circle(dd3(21, 1, -8), dd3(0, 1, 0), 1, 32)
+  circle(vec3(21, 1, -8), vec3(0, 1, 0), 1, 32)
   color(DdWhite)
-  label(dd3(21, 2.5, -8), "reverse")
+  label(vec3(21, 2.5, -8), "reverse")
 
   resetStyle()
   # Run update BEFORE draw so hot_axis is set for the draw call
@@ -260,10 +257,10 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   # ---- Static visual-only gizmo on the rotating OBB ----
   let a2 = t * 0.5
   let go = GizmoDesc(
-    origin: dd3(-2, 1, 3),
-    axisX: dd3(cos(a2), 0, sin(a2)),
-    axisY: dd3(0, 1, 0),
-    axisZ: dd3(-sin(a2), 0, cos(a2)),
+    origin: vec3(-2, 1, 3),
+    axisX: vec3(cos(a2), 0, sin(a2)),
+    axisY: vec3(0, 1, 0),
+    axisZ: vec3(-sin(a2), 0, cos(a2)),
     screenSize: 80,
     scale: 0,
     scaleX: 0,
@@ -284,7 +281,7 @@ var renderCtx: nil ptr Context = nil
 var W = 1280
 var H = 720
 var orbit = OrbitalCamera(yaw: 35, pitch: 25,
-  distance: 18, target: dd3(0, 0, 0))
+  distance: 18, target: vec3(0, 0, 0))
 var running = true
 var mouseDown = false
 var mousePressed = false
@@ -299,10 +296,10 @@ var t0: int64 = 0
 var gizmoMode = GizmoKind.Translate
 # Interactive gizmo state — caller owns the transform
 var gw = GizmoDesc(
-  origin: dd3(-6, 0, -5),
-  axisX: dd3(1, 0, 0),
-  axisY: dd3(0, 1, 0),
-  axisZ: dd3(0, 0, 1),
+  origin: vec3(-6, 0, -5),
+  axisX: vec3(1, 0, 0),
+  axisY: vec3(0, 1, 0),
+  axisZ: vec3(0, 0, 1),
   screenSize: 110,
   scale: 1,
   scaleX: 1,
@@ -434,7 +431,7 @@ proc demo(ev: Event) =
     # Apply delta to the gizmo's own transform
     if delta.active:
       # Translation
-      gw.origin = add3(gw.origin, delta.translate)
+      gw.origin = gw.origin + delta.translate
 
       # Rotation: Rodrigues around the dragged axis
       if delta.rotate != 0:
@@ -443,7 +440,7 @@ proc demo(ev: Event) =
           if delta.part == X: gw.axisX
           elif delta.part == Y: gw.axisY
           elif delta.part == Z: gw.axisZ
-          else: norm3(sub3(gw.origin, cam.position)) # View
+          else: normalize(gw.origin - cam.position) # View
         let c = cos(delta.rotate)
         let ss = sin(delta.rotate)
         gw.axisX = rod(gw.axisX, k, c, ss)

@@ -32,8 +32,8 @@ proc main() =
   assert created != nil
   beginFrame(0, 320, 240)
   color(DdRed)
-  line(dd3(0, 0, 0), dd3(1, 1, 1))
-  box(dd3(0, 0, 0), dd3(1, 1, 1))
+  line(vec3(0, 0, 0), vec3(1, 1, 1))
+  box(vec3(0, 0, 0), vec3(1, 1, 1))
   endFrame()
   assert ctx.stats.linesSubmitted > 0
   destroyContext(created)

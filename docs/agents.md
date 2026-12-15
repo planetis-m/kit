@@ -89,4 +89,5 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w12-enums` | 100 | 408,272 | 157,212 | 39,417,856 | 0.55 |
 | `w13-sets-options` (first start stopped before editing; includes both runs) | 62 | 298,574 | 97,298 | 16,470,016 | 0.31 |
 | `w14-accessors` | 103 | 407,457 | 110,488 | 37,312,640 | 0.48 |
-| **total** | 2,623 | 8,497,503 | 4,036,712 | 641,876,096 | **11.27** |
+| `w16-vecmath` | 49 | 269,975 | 97,805 | 12,684,544 | 0.27 |
+| **total** | 2,672 | 8,767,478 | 4,134,517 | 654,560,640 | **11.54** |
