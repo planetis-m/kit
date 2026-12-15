@@ -5,7 +5,6 @@
 
 import std/paths
 import kit/ffi/[sdl_core, sdl_input, sdl_video]
-import kit/types
 
 type
   WindowState* {.pure.} = enum
@@ -158,29 +157,27 @@ proc aspect*(minRatio, maxRatio: float32) =
     discard SDL_SetWindowAspectRatio(windowHandle, minRatio, maxRatio)
     discard SDL_SyncWindow(windowHandle)
 
-proc position*(): Float2 =
+proc position*(): tuple[x, y: int] =
   var wx = cint(0)
   var wy = cint(0)
   discard SDL_GetWindowPosition(windowHandle, addr wx, addr wy)
-  result = float2(wx, wy)
+  result = (int(wx), int(wy))
 
-proc position*(x, y: int): Float2 =
+proc position*(x, y: int) =
   if x >= 0 and y >= 0:
     discard SDL_SetWindowPosition(windowHandle, cint(x), cint(y))
     discard SDL_SyncWindow(windowHandle)
-  result = position()
 
-proc size*(): Float2 =
+proc size*(): tuple[w, h: int] =
   var ww = cint(0)
   var wh = cint(0)
   discard SDL_GetWindowSize(windowHandle, addr ww, addr wh)
-  result = float2(ww, wh)
+  result = (int(ww), int(wh))
 
-proc size*(w, h: int): Float2 =
+proc size*(w, h: int) =
   if w > 0 and h > 0:
     discard SDL_SetWindowSize(windowHandle, cint(w), cint(h))
     discard SDL_SyncWindow(windowHandle)
-  result = size()
 
 proc maximize*(): WindowState =
   discard SDL_SyncWindow(windowHandle)

@@ -23,7 +23,7 @@ var wheelY: float32 = 0
 var textStr = ""
 var prev: float32 = 0
 var counter = 0
-var rects: seq[Float4] = @[]
+var rects: seq[Vec4] = @[]
 var names: seq[string] = @[]
 var scripts: seq[string] = @[]
 var seen: seq[int] = @[]
@@ -131,10 +131,10 @@ proc demo(ev: Event) =
     let lit0 = luma("10MMMMMMMMKKLLLL")
     prev = lit0 * 0.05 + prev * 0.95
     let lit = prev
-    let tint = float4(lit, lit, lit, 1)
+    let tint = vec4(lit, lit, lit, 1)
 
-    sprite(uint32(tex), float2(0, 0), float2(WindowWidth, WindowHeight),
-      float2(0, 0), tint, 1)
+    sprite(uint32(tex), vec2(0, 0), vec2(float32(WindowWidth), float32(WindowHeight)),
+      vec2(0, 0), tint, 1)
 
     counter = int(clock.seconds())
     # Dead code in KIT skipped: if(0) sprite_blit(mou, ...)
@@ -144,13 +144,13 @@ proc demo(ev: Event) =
 
     if not initialized:
       initialized = true
-      rects.add float4(1105, 497, 1149, 555)
+      rects.add vec4(1105, 497, 1149, 555)
       names.add "Lamp|This is my beloved lamp" # if(seen==0) say(Lamp) else say(This is my beloved lamp)
       scripts.add ""
       seen.add 0
       used.add 0
 
-      rects.add float4(920, 510, 1018, 539)
+      rects.add vec4(920, 510, 1018, 539)
       names.add "Hi-Fi" # info = used ? Oops, the play button is broken now... : Hi-Fi; if(used==1) say(Oh Yeah!), play(bgm)
       scripts.add "My vintage Hi-Fi... with a play button|Oh yeah!|Oops, the play button is broken now..."
       seen.add 0

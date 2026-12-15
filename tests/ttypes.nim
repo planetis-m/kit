@@ -7,73 +7,58 @@ assert MiB == 1024 * 1024
 assert GiB == 1024 * 1024 * 1024
 
 # constructors and value fields
-let i2 = int2(1, 2)
-assert i2.x == 1 and i2.y == 2
-let i2f = int2(3.9, -4.9)
-assert i2f.x == 3 and i2f.y == -4
-
-let f2 = float2(1, 2.5)
-assert f2.x == 1 and f2.y == 2.5
-let f3 = float3(1, 2.5, -3.25)
-assert f3.x == 1 and f3.y == 2.5 and f3.z == -3.25
-let f4 = float4(1, 2, 3, 4.5)
-assert f4.x == 1 and f4.y == 2 and f4.z == 3 and
-  f4.w == 4.5
+let v2 = vec2(1, 2.5)
+assert v2.x == 1 and v2.y == 2.5
+let v3 = vec3(1, 2.5, -3.25)
+assert v3.x == 1 and v3.y == 2.5 and v3.z == -3.25
+let v4 = vec4(1, 2, 3, 4.5)
+assert v4.x == 1 and v4.y == 2 and v4.z == 3 and v4.w == 4.5
 let r = rect(1, 2, 3, 4)
 assert r.x == 1 and r.y == 2 and r.w == 3 and r.h == 4
 let q = quat(1, 2, 3, 4)
 assert q.x == 1 and q.y == 2 and q.z == 3 and q.w == 4
 
-# union aliases
-var a2 = float2(1, 2)
-assert a2.r == 1 and a2.g == 2
-assert a2.w == 1 and a2.h == 2
-a2.r = 7
-assert a2.x == 7
-a2.h = 9
-assert a2.y == 9
+# component arithmetic (Vec2/3/4 carry std/deps/avoidtemps)
+let v2s = v2 * 2
+assert v2s.x == 2 and v2s.y == 5
+assert (2 * v2).x == 2 and (2 * v2).y == 5
+assert (v2 / 2).x == 0.5 and (v2 / 2).y == 1.25
+assert (v2 + vec2(1, 1)).x == 2 and (v2 - vec2(1, 1)).y == 1.5
+assert (-v2).x == -1 and (-v2).y == -2.5
+var v2v = v2
+v2v *= 4
+v2v /= 2
+v2v += vec2(1, 1)
+v2v -= vec2(1, 1)
+assert v2v.x == 2 and v2v.y == 5
 
-var a3 = float3(1, 2, 3)
-assert a3.r == 1 and a3.g == 2 and a3.b == 3
-assert a3.w == 1 and a3.h == 2 and a3.d == 3
-a3.b = 8
-assert a3.z == 8
-a3.d = 11
-assert a3.z == 11
+let v3s = v3 * 2
+assert v3s.x == 2 and v3s.z == -6.5
+assert (2 * v3).y == 5 and (v3 / 2).z == -1.625
+assert (v3 + vec3(1, 1, 1)).z == -2.25
+assert (v3 - vec3(1, 1, 1)).y == 1.5
+assert (-v3).z == 3.25
+var v3v = v3
+v3v *= 2
+v3v /= 2
+v3v += vec3(1, 1, 1)
+v3v -= vec3(1, 1, 1)
+assert v3v.x == 1 and v3v.z == -3.25
 
-var a4 = float4(1, 2, 3, 4)
-assert a4.r == 1 and a4.g == 2 and a4.b == 3 and
-  a4.a == 4
-a4.a = 12
-assert a4.w == 12
-
-# component arithmetic (Float2/Float4 carry std/deps/avoidtemps)
-let f2s = f2 * 2
-assert f2s.x == 2 and f2s.y == 5
-assert (2 * f2).x == 2 and (f2 / 2).y == 1.25
-assert (f2 + float2(1, 1)).x == 2 and (f2 - float2(1, 1)).y == 1.5
-assert (-f2).x == -1 and (-f2).y == -2.5
-var f2v = f2
-f2v *= 4
-f2v /= 2
-f2v += float2(1, 1)
-f2v -= float2(1, 1)
-assert f2v.x == 2 and f2v.y == 5
-
-let f4s = f4 * 2
-assert f4s.x == 2 and f4s.w == 9
-assert (2 * f4).x == 2 and (f4 / 2).w == 2.25
-assert (f4 + float4(1, 1, 1, 1)).z == 4
-assert (f4 - float4(1, 1, 1, 1)).w == 3.5
-assert (f4 / float4(2, 2, 2, 2)).y == 1
-assert (-f4).z == -3
-var f4v = f4
-f4v *= 2
-f4v /= 2
-f4v += float4(1, 1, 1, 1)
-f4v -= float4(1, 1, 1, 1)
-f4v /= float4(2, 2, 2, 2)
-assert f4v.x == 0.5 and f4v.w == 2.25
+let v4s = v4 * 2
+assert v4s.x == 2 and v4s.w == 9
+assert (2 * v4).x == 2 and (v4 / 2).w == 2.25
+assert (v4 + vec4(1, 1, 1, 1)).z == 4
+assert (v4 - vec4(1, 1, 1, 1)).w == 3.5
+assert (v4 / vec4(2, 2, 2, 2)).y == 1
+assert (-v4).z == -3
+var v4v = v4
+v4v *= 2
+v4v /= 2
+v4v += vec4(1, 1, 1, 1)
+v4v -= vec4(1, 1, 1, 1)
+v4v /= vec4(2, 2, 2, 2)
+assert v4v.x == 0.5 and v4v.w == 2.25
 
 # 24/53-bit integer aliases and maxima
 assert Uint24Max == 0xFFFFFF

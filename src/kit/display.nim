@@ -80,9 +80,9 @@ proc scale*(monitor: int): float32 =
 proc dpi*(monitor: int): float32 =
   result = scale(monitor) * 160
 
-proc workarea*(monitor: int): Float4 =
-  var rect {.noinit.}: SDL_Rect
-  if SDL_GetDisplayUsableBounds(displayId(monitor), addr rect):
-    result = float4(rect.x, rect.y, rect.w, rect.h)
+proc workarea*(monitor: int): Rect =
+  var bounds {.noinit.}: SDL_Rect
+  if SDL_GetDisplayUsableBounds(displayId(monitor), addr bounds):
+    result = rect(bounds.x, bounds.y, bounds.w, bounds.h)
   else:
-    result = float4(0, 0, 0, 0)
+    result = rect(0, 0, 0, 0)

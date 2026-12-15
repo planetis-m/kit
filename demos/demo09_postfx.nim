@@ -58,11 +58,9 @@ proc demo(ev: Event) =
     # vhs:      u[0] = { time, noise_str, jitter, color_bleed }
     # vignette: u[0] = { radius, softness, strength, _ }
     # fxaa:     u[0] = { 1/w, 1/h, _, _ }  (updated per frame)
-    let vhsUniform: array[4, float32] = [0, 0.05, 0.005,
-      0.003]
+    let vhsUniform = vec4(0, 0.05, 0.005, 0.003)
     fx.setUniform(vhsPass, vhsUniform)
-    let vignetteUniform: array[4, float32] = [0.75, 0.45, 0.8,
-      0]
+    let vignetteUniform = vec4(0.75, 0.45, 0.8, 0)
     fx.setUniform(vignettePass, vignetteUniform)
 
     discard fx.enable(fxaaPass, false) # off by default; toggle with F
@@ -95,12 +93,11 @@ proc demo(ev: Event) =
 
     # update time for VHS (u[0].x)
     var vhsU = fx.uniform(vhsPass)
-    vhsU[0] = elapsedSec
+    vhsU.x = elapsedSec
     fx.setUniform(vhsPass, vhsU)
 
     # update inv_resolution for FXAA (u[0].xy)
-    let fxaaUniform: array[4, float32] = [1 / sz.w, 1 / sz.h,
-      0, 0]
+    let fxaaUniform = vec4(1 / float32(sz.w), 1 / float32(sz.h), 0, 0)
     fx.setUniform(fxaaPass, fxaaUniform)
 
     # --- render

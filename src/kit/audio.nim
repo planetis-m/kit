@@ -184,7 +184,7 @@ proc close*(s: var Sound) =
     alDeleteBuffers(1, addr bid))
   s = Sound(0)
 
-proc initSpeaker(hasPosition: bool; position: array[3, float32]): Speaker =
+proc initSpeaker(hasPosition: bool; position: Vec3): Speaker =
   var sid: ALuint = 0
   alGenSources(1, addr sid)
   if alGetError() != AL_NONE:
@@ -195,21 +195,20 @@ proc initSpeaker(hasPosition: bool; position: array[3, float32]): Speaker =
     alCheck("al_speaker_new", "alSourcef(sid, AL_MAX_GAIN, 1.0f)",
       alSourcef(sid, AL_MAX_GAIN, 1))
     let audio3d = hasPosition and
-      (position[0] > 1 or position[0] < -1 or
-       position[1] > 1 or position[1] < -1 or
-       position[2] > 1 or position[2] < -1)
+      (position.x > 1 or position.x < -1 or
+       position.y > 1 or position.y < -1 or
+       position.z > 1 or position.z < -1)
     let relativePos: cint = if audio3d: 0 else: 1
     alSourcei(sid, AL_SOURCE_RELATIVE, relativePos)
     if hasPosition:
-      var p = position
-      alSourcefv(sid, AL_POSITION, addr p[0])
+      alSourcefv(sid, AL_POSITION, addr position.x)
     result = Speaker(sid)
 
-proc newSpeaker*(position: array[3, float32]): Speaker =
+proc newSpeaker*(position: Vec3): Speaker =
   result = initSpeaker(true, position)
 
 proc newSpeaker*(): Speaker =
-  result = initSpeaker(false, [0'f32, 0, 0])
+  result = initSpeaker(false, vec3(0, 0, 0))
 
 proc setRange*(s: Speaker; minDistance: float32 = 1;
     maxDistance: float32 = high(float32); rollOff: float32 = 1) =
@@ -225,17 +224,14 @@ proc `relative=`*(s: Speaker; relativePos: bool) =
   let value: cint = if relativePos: 1 else: 0
   alSourcei(ALuint(uint32(s)), AL_SOURCE_RELATIVE, value)
 
-proc `position=`*(s: Speaker; p: array[3, float32]) =
-  var v = p
-  alSourcefv(ALuint(uint32(s)), AL_POSITION, addr v[0])
+proc `position=`*(s: Speaker; p: Vec3) =
+  alSourcefv(ALuint(uint32(s)), AL_POSITION, addr p.x)
 
-proc `velocity=`*(s: Speaker; v: array[3, float32]) =
-  var copy = v
-  alSourcefv(ALuint(uint32(s)), AL_VELOCITY, addr copy[0])
+proc `velocity=`*(s: Speaker; v: Vec3) =
+  alSourcefv(ALuint(uint32(s)), AL_VELOCITY, addr v.x)
 
-proc `direction=`*(s: Speaker; d: array[3, float32]) =
-  var copy = d
-  alSourcefv(ALuint(uint32(s)), AL_DIRECTION, addr copy[0])
+proc `direction=`*(s: Speaker; d: Vec3) =
+  alSourcefv(ALuint(uint32(s)), AL_DIRECTION, addr d.x)
 
 proc `looping=`*(s: Speaker; on: bool) =
   let value: cint = if on: 1 else: 0
@@ -318,21 +314,19 @@ proc setListenerVolume*(v: float32) =
     "alListenerf( AL_GAIN, volume <= 0 ? 1e-5f : volume >= 1 ? 1.f : volume )",
     alListenerf(AL_GAIN, value))
 
-proc setListenerPosition*(p: array[3, float32]) =
-  var v = p
+proc setListenerPosition*(p: Vec3) =
   alCheck("al_listener_position", "alListenerfv( AL_POSITION, position )",
-    alListenerfv(AL_POSITION, addr v[0]))
+    alListenerfv(AL_POSITION, addr p.x))
 
-proc setListenerVelocity*(v: array[3, float32]) =
-  var copy = v
+proc setListenerVelocity*(v: Vec3) =
   alCheck("al_listener_velocity", "alListenerfv( AL_VELOCITY, velocity )",
-    alListenerfv(AL_VELOCITY, addr copy[0]))
+    alListenerfv(AL_VELOCITY, addr v.x))
 
-proc setListenerOrientation*(normDir, normUp: array[3, float32]) =
+proc setListenerOrientation*(normDir, normUp: Vec3) =
   # KIT negates the up vector.
   var orientation6: array[6, float32] = [
-    normDir[0], normDir[1], normDir[2],
-    normUp[0], normUp[1], normUp[2]
+    normDir.x, normDir.y, normDir.z,
+    normUp.x, normUp.y, normUp.z
   ]
   alCheck("al_listener_orientation",
     "alListenerfv( AL_ORIENTATION, orientation6 )",

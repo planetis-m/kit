@@ -5,7 +5,7 @@
 
 import std/[colors, math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
-import kit/[imgui, input, keyboard, mouse]
+import kit/[imgui, input, keyboard, mouse, types]
 import kit/dialog as kitdialog
 
 const
@@ -64,11 +64,9 @@ var panelItems = 0
 var demoInteger = 42
 var demoBoolean = true
 var demoFloating: float32 = 3.14159
-var demoFloat2: array[2, float32] = [1, 2]
-var demoFloat3: array[3, float32] = [1, 2, 3]
-var demoFloat4: array[4, float32] = [1, 2, 3, 4]
-var demoRgbF: array[3, float32] = [0.84, 0.67, 0.17]
-var demoRgbaF: array[4, float32] = [0.67, 0.90, 0.12, 0.5]
+var demoVec2 = vec2(1, 2)
+var demoVec3 = vec3(1, 2, 3)
+var demoVec4 = vec4(1, 2, 3, 4)
 var demoRgb = Color(0x88664422'u32)
 var demoRgba = Color(0x22446688)
 var demoSlider: float32 = 0.5
@@ -574,25 +572,25 @@ proc floating*(label: string; value: var float32): bool =
   else:
     result = false
 
-proc float2*(label: string; value: var array[2, float32]): bool =
+proc vec2*(label: string; value: var Vec2): bool =
   if label1Of2(label):
-    let changed = igDragFloat2("##", addr value[0], 0.005, 0,
+    let changed = igDragFloat2("##", addr value.x, 0.005, 0,
       0, "%.3f", 0)
     result = label2Of2(changed)
   else:
     result = false
 
-proc float3*(label: string; value: var array[3, float32]): bool =
+proc vec3*(label: string; value: var Vec3): bool =
   if label1Of2(label):
-    let changed = igDragFloat3("##", addr value[0], 0.005, 0,
+    let changed = igDragFloat3("##", addr value.x, 0.005, 0,
       0, "%.3f", 0)
     result = label2Of2(changed)
   else:
     result = false
 
-proc float4*(label: string; value: var array[4, float32]): bool =
+proc vec4*(label: string; value: var Vec4): bool =
   if label1Of2(label):
-    let changed = igDragFloat4("##", addr value[0], 0.005, 0,
+    let changed = igDragFloat4("##", addr value.x, 0.005, 0,
       0, "%.3f", 0)
     result = label2Of2(changed)
   else:
@@ -613,70 +611,53 @@ proc ivec3*(label: string; value: var array[3, int]): bool =
   value[1] = int(cast[int32](tmp[1]))
   value[2] = int(cast[int32](tmp[2]))
 
-proc vec2*(label: string; value: var array[2, float32]): bool =
-  result = float2(label, value)
-
-proc vec3*(label: string; value: var array[3, float32]): bool =
-  result = float3(label, value)
-
-proc vec4*(label: string; value: var array[4, float32]): bool =
-  result = float4(label, value)
-
 proc mat33*(label: string; m: var array[9, float32]): bool =
   # KIT ORs the label's 1 into changed, so the matrix widgets always return 1.
   discard labelWidget(label)
   var changed = false
-  var row: array[3, float32] = [m[0], m[1], m[2]]
-  changed = changed or float3("[0,1,2]", row)
-  m[0] = row[0]; m[1] = row[1]; m[2] = row[2]
-  row = [m[3], m[4], m[5]]
-  changed = changed or float3("[3,4,5]", row)
-  m[3] = row[0]; m[4] = row[1]; m[5] = row[2]
-  row = [m[6], m[7], m[8]]
-  changed = changed or float3("[6,7,8]", row)
-  m[6] = row[0]; m[7] = row[1]; m[8] = row[2]
+  var row = vec3(m[0], m[1], m[2])
+  changed = changed or vec3("[0,1,2]", row)
+  m[0] = row.x; m[1] = row.y; m[2] = row.z
+  row = vec3(m[3], m[4], m[5])
+  changed = changed or vec3("[3,4,5]", row)
+  m[3] = row.x; m[4] = row.y; m[5] = row.z
+  row = vec3(m[6], m[7], m[8])
+  changed = changed or vec3("[6,7,8]", row)
+  m[6] = row.x; m[7] = row.y; m[8] = row.z
   result = changed
 
 proc mat34*(label: string; m: var array[12, float32]): bool =
   # KIT ORs the label's 1 into changed, so the matrix widgets always return 1.
   discard labelWidget(label)
   var changed = false
-  var row: array[4, float32] = [m[0], m[1], m[2], m[3]]
-  changed = changed or float4("[0,1,2,3]", row)
-  m[0] = row[0]; m[1] = row[1]; m[2] = row[2]; m[3] = row[3]
-  row = [m[4], m[5], m[6], m[7]]
-  changed = changed or float4("[4,5,6,7]", row)
-  m[4] = row[0]; m[5] = row[1]; m[6] = row[2]; m[7] = row[3]
-  row = [m[8], m[9], m[10], m[11]]
-  changed = changed or float4("[8,9,A,B]", row)
-  m[8] = row[0]; m[9] = row[1]; m[10] = row[2]; m[11] = row[3]
+  var row = vec4(m[0], m[1], m[2], m[3])
+  changed = changed or vec4("[0,1,2,3]", row)
+  m[0] = row.x; m[1] = row.y; m[2] = row.z; m[3] = row.w
+  row = vec4(m[4], m[5], m[6], m[7])
+  changed = changed or vec4("[4,5,6,7]", row)
+  m[4] = row.x; m[5] = row.y; m[6] = row.z; m[7] = row.w
+  row = vec4(m[8], m[9], m[10], m[11])
+  changed = changed or vec4("[8,9,A,B]", row)
+  m[8] = row.x; m[9] = row.y; m[10] = row.z; m[11] = row.w
   result = changed
 
 proc mat44*(label: string; m: var array[16, float32]): bool =
   # KIT ORs the label's 1 into changed, so the matrix widgets always return 1.
   discard labelWidget(label)
   var changed = false
-  var row: array[4, float32] = [m[0], m[1], m[2], m[3]]
-  changed = changed or float4("[0,1,2,3]", row)
-  m[0] = row[0]; m[1] = row[1]; m[2] = row[2]; m[3] = row[3]
-  row = [m[4], m[5], m[6], m[7]]
-  changed = changed or float4("[4,5,6,7]", row)
-  m[4] = row[0]; m[5] = row[1]; m[6] = row[2]; m[7] = row[3]
-  row = [m[8], m[9], m[10], m[11]]
-  changed = changed or float4("[8,9,A,B]", row)
-  m[8] = row[0]; m[9] = row[1]; m[10] = row[2]; m[11] = row[3]
-  row = [m[12], m[13], m[14], m[15]]
-  changed = changed or float4("[C,D,E,F]", row)
-  m[12] = row[0]; m[13] = row[1]; m[14] = row[2]; m[15] = row[3]
+  var row = vec4(m[0], m[1], m[2], m[3])
+  changed = changed or vec4("[0,1,2,3]", row)
+  m[0] = row.x; m[1] = row.y; m[2] = row.z; m[3] = row.w
+  row = vec4(m[4], m[5], m[6], m[7])
+  changed = changed or vec4("[4,5,6,7]", row)
+  m[4] = row.x; m[5] = row.y; m[6] = row.z; m[7] = row.w
+  row = vec4(m[8], m[9], m[10], m[11])
+  changed = changed or vec4("[8,9,A,B]", row)
+  m[8] = row.x; m[9] = row.y; m[10] = row.z; m[11] = row.w
+  row = vec4(m[12], m[13], m[14], m[15])
+  changed = changed or vec4("[C,D,E,F]", row)
+  m[12] = row.x; m[13] = row.y; m[14] = row.z; m[15] = row.w
   result = changed
-
-proc color3f*(label: string; color: var array[3, float32]): bool =
-  if label1Of2(label):
-    let changed = igColorEdit3("##", addr color[0],
-      ImGuiColorEditFlags_Float)
-    result = label2Of2(changed)
-  else:
-    result = false
 
 func imU32ToColor(v: uint32): Color =
   result = rgba(uint8(v and 0xFF), uint8((v shr 8) and 0xFF),
@@ -687,32 +668,27 @@ func colorToImU32(c: Color): uint32 =
     (uint32(b(c)) shl 16) or (uint32(a(c)) shl 24)
 
 proc color3*(label: string; color: var Color): bool =
-  var c = igColorConvertU32ToFloat4(colorToImU32(color))
-  var rgb: array[3, float32] = [c.x, c.y, c.z]
-  let touched = color3f(label, rgb)
-  if touched:
-    c.x = rgb[0]; c.y = rgb[1]; c.z = rgb[2]
-    color = imU32ToColor(igColorConvertFloat4ToU32(c))
-  result = touched
-
-proc color4f*(label: string; color: var array[4, float32]): bool =
   if label1Of2(label):
-    let flags = ImGuiColorEditFlags_Float or
-      ImGuiColorEditFlags_AlphaPreviewHalf or ImGuiColorEditFlags_AlphaBar
-    let changed = igColorEdit4("##", addr color[0], flags)
+    var c = igColorConvertU32ToFloat4(colorToImU32(color))
+    let changed = igColorEdit3("##", addr c.x,
+      ImGuiColorEditFlags_Float)
+    if changed:
+      color = imU32ToColor(igColorConvertFloat4ToU32(c))
     result = label2Of2(changed)
   else:
     result = false
 
 proc color4*(label: string; color: var Color): bool =
-  var c = igColorConvertU32ToFloat4(colorToImU32(color))
-  var rgbaVals: array[4, float32] = [c.x, c.y, c.z, c.w]
-  let touched = color4f(label, rgbaVals)
-  if touched:
-    c.x = rgbaVals[0]; c.y = rgbaVals[1]; c.z = rgbaVals[2]
-    c.w = rgbaVals[3]
-    color = imU32ToColor(igColorConvertFloat4ToU32(c))
-  result = touched
+  if label1Of2(label):
+    var c = igColorConvertU32ToFloat4(colorToImU32(color))
+    let flags = ImGuiColorEditFlags_Float or
+      ImGuiColorEditFlags_AlphaPreviewHalf or ImGuiColorEditFlags_AlphaBar
+    let changed = igColorEdit4("##", addr c.x, flags)
+    if changed:
+      color = imU32ToColor(igColorConvertFloat4ToU32(c))
+    result = label2Of2(changed)
+  else:
+    result = false
 
 proc button*(label: string): bool =
   inc ui2GlobalId
@@ -1039,21 +1015,17 @@ proc demo*(doWindows: bool) =
       if show == 3:
         demoWindow3 = {Open}
     separator("Vectors")
-    if float2("my float2", demoFloat2):
+    if vec2("my float2", demoVec2):
       writeLine(stdout, "float2 changed")
-    if float3("my float3", demoFloat3):
+    if vec3("my float3", demoVec3):
       writeLine(stdout, "float3 changed")
-    if float4("my float4", demoFloat4):
+    if vec4("my float4", demoVec4):
       writeLine(stdout, "float4 changed")
     separator("Colors")
     if color3("my color3", demoRgb):
       writeLine(stdout, "color3 changed")
     if color4("my color4@this is a tooltip", demoRgba):
       writeLine(stdout, "color4 changed")
-    if color3f("my color3f", demoRgbF):
-      writeLine(stdout, "color3f changed")
-    if color4f("my color4f@this is a tooltip", demoRgbaF):
-      writeLine(stdout, "color4f changed")
     separator("Others")
     if bitmask("my bitmask", demoBitmask):
       writeLine(stdout, &("bitmask changed ",

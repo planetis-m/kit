@@ -16,7 +16,7 @@ block display_queries:
   assert display.scale(0) > 0
   assert display.dpi(0) == display.scale(0) * 160
   let wa = display.workarea(0)
-  assert wa.z >= 0 and wa.w >= 0
+  assert wa.w >= 0 and wa.h >= 0
 
 block display_index_rule:
   # 0 is the primary display; negative indices wrap by adding count, then

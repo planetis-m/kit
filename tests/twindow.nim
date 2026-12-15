@@ -17,7 +17,7 @@ block render_open:
   render.setHandle(r)
   assert render.handle() == r
   let sz = render.size()
-  assert sz.x > 0 and sz.y > 0
+  assert sz.w > 0 and sz.h > 0
 
 block window_setters_and_queries:
   # title round trip
@@ -36,13 +36,15 @@ block window_setters_and_queries:
   assert window.resizable()
 
   let sz0 = window.size()
-  assert sz0.x > 0 and sz0.y > 0
-  let sz1 = window.size(200, 150)
-  assert sz1.x == 200 and sz1.y == 150
+  assert sz0.w > 0 and sz0.h > 0
+  window.size(200, 150)
+  let sz1 = window.size()
+  assert sz1.w == 200 and sz1.h == 150
   let sz2 = window.size()
-  assert sz2.x == 200 and sz2.y == 150
+  assert sz2.w == 200 and sz2.h == 150
 
-  let pos1 = window.position(10, 20)
+  window.position(10, 20)
+  let pos1 = window.position()
   assert pos1.x == 10 and pos1.y == 20
   let pos2 = window.position()
   assert pos2.x == 10 and pos2.y == 20

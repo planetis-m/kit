@@ -17,10 +17,10 @@ proc demo(ev: Event) =
     render.clear(rgb(0, 0, 17))
 
     mesh.clear()
-    mesh.vertex(float2(0, 0), float4(1, 1, 1, 1), float2(0, 0)) # xy, tint, uv
-    mesh.vertex(float2(640, 0), float4(1, 1, 1, 1), float2(1, 0)) # xy, tint, uv
-    mesh.vertex(float2(0, 480), float4(1, 1, 1, 1), float2(0, 1)) # xy, tint, uv
-    mesh.vertex(float2(640, 480), float4(1, 1, 1, 1), float2(1, 1)) # xy, tint, uv
+    mesh.vertex(vec2(0, 0), vec4(1, 1, 1, 1), vec2(0, 0)) # xy, tint, uv
+    mesh.vertex(vec2(640, 0), vec4(1, 1, 1, 1), vec2(1, 0)) # xy, tint, uv
+    mesh.vertex(vec2(0, 480), vec4(1, 1, 1, 1), vec2(0, 1)) # xy, tint, uv
+    mesh.vertex(vec2(640, 480), vec4(1, 1, 1, 1), vec2(1, 1)) # xy, tint, uv
     mesh.quad(0, 1, 2, 3)
     mesh.push(uint32(tex)) # use texture from webcam capture
 

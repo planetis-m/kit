@@ -75,15 +75,15 @@ proc main() {.raises.} =
   assert logText.startsWith("Loading '" & $missingPath & "' failed!")
 
   # speaker lifecycle and property setters
-  var spk = newSpeaker([10'f32, 0, 10])
+  var spk = newSpeaker(vec3(10, 0, 10))
   assert spk != Speaker(0)
   var spk2 = newSpeaker()
   assert spk2 != Speaker(0)
   setRange(spk, minDistance = 1, maxDistance = 100, rollOff = 2)
   spk.relative = false
-  spk.position = [1'f32, 2, 3]
-  spk.velocity = [0'f32, 0, 0]
-  spk.direction = [0'f32, 0, -1]
+  spk.position = vec3(1, 2, 3)
+  spk.velocity = vec3(0, 0, 0)
+  spk.direction = vec3(0, 0, -1)
   spk.looping = true
   spk.volume = -1
   spk.pitch = 0
@@ -111,10 +111,9 @@ proc main() {.raises.} =
   setListenerVolume(0.5)
   setListenerVolume(-1)
   setListenerVolume(2)
-  setListenerPosition([0'f32, 0, 0])
-  setListenerVelocity([0'f32, 0, 0])
-  setListenerOrientation([0'f32, 0, -1],
-    [0'f32, 1, 0])
+  setListenerPosition(vec3(0, 0, 0))
+  setListenerVelocity(vec3(0, 0, 0))
+  setListenerOrientation(vec3(0, 0, -1), vec3(0, 1, 0))
   setListenerDoppler(1, 343.3)
   setListenerDoppler(-1, 343.3)
   setListenerModel(Inverse)

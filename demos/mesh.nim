@@ -12,7 +12,7 @@ proc clear*() =
   vertices = @[]
   indices = @[]
 
-proc vertex*(pos: Float2; col: Float4; uv: Float2) =
+proc vertex*(pos: Vec2; col: Vec4; uv: Vec2) =
   vertices.add SDL_Vertex(
     position: SDL_FPoint(x: pos.x, y: pos.y),
     color: SDL_FColor(r: col.x, g: col.y, b: col.z, a: col.w),

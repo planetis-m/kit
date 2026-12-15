@@ -7,6 +7,8 @@
 
 import std/[colors, math]
 import kit/ffi/[sdl_core, sdl_video]
+import kit/types
+export types
 
 # -----------------------------------------------------------------------------
 # Capacities and constants
@@ -34,12 +36,6 @@ const
 # Math types
 
 type
-  Vec2* {.plugin: "std/deps/avoidtemps".} = object
-    x*, y*: float32
-  Vec3* {.plugin: "std/deps/avoidtemps".} = object
-    x*, y*, z*: float32
-  Vec4* {.plugin: "std/deps/avoidtemps".} = object
-    x*, y*, z*, w*: float32
   Mat4* = object
     m*: array[4, array[4, float32]]   # column-major
 
@@ -162,86 +158,6 @@ var ctx*: unchecked ptr Context = nil
 
 # -----------------------------------------------------------------------------
 # Math helpers
-
-proc vec3*(x, y, z: float32): Vec3 {.inline.} =
-  result = Vec3(x: x, y: y, z: z)
-
-proc `+=`*(a: var Vec3; b: Vec3) {.inline.} =
-  a.x += b.x
-  a.y += b.y
-  a.z += b.z
-
-proc `-=`*(a: var Vec3; b: Vec3) {.inline.} =
-  a.x -= b.x
-  a.y -= b.y
-  a.z -= b.z
-
-proc `*=`*(a: var Vec3; s: float32) {.inline.} =
-  a.x *= s
-  a.y *= s
-  a.z *= s
-
-proc `/=`*(a: var Vec3; s: float32) {.inline.} =
-  a.x /= s
-  a.y /= s
-  a.z /= s
-
-proc `+`*(a, b: Vec3): Vec3 {.inline.} =
-  result = a
-  result += b
-
-proc `-`*(a, b: Vec3): Vec3 {.inline.} =
-  result = a
-  result -= b
-
-proc `*`*(a: Vec3; s: float32): Vec3 {.inline.} =
-  result = a
-  result *= s
-
-proc `*`*(s: float32; a: Vec3): Vec3 {.inline.} =
-  result = a
-  result *= s
-
-proc `/`*(a: Vec3; s: float32): Vec3 {.inline.} =
-  result = a
-  result /= s
-
-proc `-`*(a: Vec3): Vec3 {.inline.} =
-  result = Vec3(x: -a.x, y: -a.y, z: -a.z)
-
-proc `+=`*(a: var Vec4; b: Vec4) {.inline.} =
-  a.x += b.x
-  a.y += b.y
-  a.z += b.z
-  a.w += b.w
-
-proc `-=`*(a: var Vec4; b: Vec4) {.inline.} =
-  a.x -= b.x
-  a.y -= b.y
-  a.z -= b.z
-  a.w -= b.w
-
-proc `*=`*(a: var Vec4; s: float32) {.inline.} =
-  a.x *= s
-  a.y *= s
-  a.z *= s
-  a.w *= s
-
-proc `+`*(a, b: Vec4): Vec4 {.inline.} =
-  result = a
-  result += b
-
-proc `-`*(a, b: Vec4): Vec4 {.inline.} =
-  result = a
-  result -= b
-
-proc `*`*(a: Vec4; s: float32): Vec4 {.inline.} =
-  result = a
-  result *= s
-
-proc `*`*(s: float32; a: Vec4): Vec4 {.inline.} =
-  result = a
-  result *= s
 
 proc dot*(a, b: Vec3): float32 {.inline.} =
   result = a.x * b.x + a.y * b.y + a.z * b.z

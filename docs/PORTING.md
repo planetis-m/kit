@@ -824,6 +824,32 @@ card changed. `types` constants are gone; `Sound` replaces `Sample`.
 | `ui.color3` / `ui.color4` | take `var Color` |
 | `font.bake` fg/bg | `Color` |
 
+### w20v-vectors old → new
+
+One row per public name the one-vector-family card changed.
+
+| Old | New |
+|---|---|
+| `types.Float2`, `Float3`, `Float4` | deleted; `Vec2`, `Vec3`, `Vec4` |
+| `types.Float2/3/4` `r`/`g`/`b`/`a`/`w`/`h`/`d` aliases | deleted |
+| `types.float2`, `float3`, `float4` | deleted; `vec2`, `vec3`, `vec4` take `float32` |
+| `types.Int2`, `types.int2` | deleted; no integer-pair user |
+| `ddcore.Vec2`, `Vec3`, `Vec4` | moved to `types` (re-exported by `ddcore`/`dd`) |
+| `ddcore.vec3` | moved to `types`; `vec2` and `vec4` constructors added |
+| `Vec2`/`Vec3`/`Vec4` operators | moved to `types`; `Float2`/`Float4` operator sets folded into `Vec2`/`Vec4` |
+| `audio.newSpeaker(position)` | `newSpeaker(position: Vec3)` |
+| `speaker.position=`, `velocity=`, `direction=` | take `Vec3` |
+| `setListenerPosition`, `setListenerVelocity`, `setListenerOrientation` | take `Vec3` (`Orientation` two `Vec3`) |
+| `fx.uniform`, `fx.setUniform` | return/take `Vec4` |
+| `ui.float2`, `ui.float3`, `ui.float4` | deleted; use `ui.vec2`, `ui.vec3`, `ui.vec4` |
+| `ui.vec2`, `ui.vec3`, `ui.vec4` | take `var Vec2`, `Vec3`, `Vec4` |
+| `ui.color3f`, `ui.color4f` | deleted; `ui.color3`/`color4` on `Color` cover them |
+| `display.workarea` | returns `Rect` instead of `Float4` |
+| `window.position()` | returns `tuple[x, y: int]`; `window.position(x, y)` returns nothing |
+| `window.size()` | returns `tuple[w, h: int]`; `window.size(w, h)` returns nothing |
+| `render.size()` | returns `tuple[w, h: int]` instead of `Float2` |
+| `demos/mesh`, `demos/sprite`, `demo01_triangle`, `demo04_webcam`, `demo10_sprite` | `Vec2`/`Vec4` and `vec2`/`vec4` |
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
@@ -835,27 +861,34 @@ is wrong instead of changing it. `*` export marks are omitted for brevity.
 const KiB = 1024; MiB = 1024*KiB; GiB = 1024*MiB
 # KIT's colour constants are deleted (w20): use std/colors CSS names or rgb/rgba.
 type
-  Int2 = object  x, y: int32
-  Float2 {.plugin: "std/deps/avoidtemps".} = object  x, y: float32  # plus templates r,g / w,h
-  Float3 = object  x, y, z: float32       # plus r,g,b / w,h,d
-  Float4 {.plugin: "std/deps/avoidtemps".} = object  x, y, z, w: float32  # plus r,g,b,a
+  Vec2 {.plugin: "std/deps/avoidtemps".} = object  x, y: float32
+  Vec3 {.plugin: "std/deps/avoidtemps".} = object  x, y, z: float32
+  Vec4 {.plugin: "std/deps/avoidtemps".} = object  x, y, z, w: float32
   Rect = object  x, y, w, h: float32
   Quat = object  x, y, z, w: float32
   Uint24 = uint32;  Uint53 = uint64
   Texture = distinct uint32;  Font = distinct uint32
   Sound = distinct uint32;    Speaker = distinct uint32
 const Uint24Max: Uint24; Uint53Max: Uint53
-proc int2(x, y: SomeNumber): Int2   # likewise float2, float3, float4, rect, quat
-# Float2 and Float4 arithmetic (avoidtemps; in-place first, binary as
-# result = a; result op= b; all operators are {.inline.} (w19)):
-proc `+=`(a: var Float2; b: Float2);  proc `-=`(a: var Float2; b: Float2)
-proc `*=`(a: var Float2; s: float32);  proc `/=`(a: var Float2; s: float32)
-proc `+`(a, b: Float2): Float2;  proc `-`(a, b: Float2): Float2
-proc `-`(a: Float2): Float2
-proc `*`(a: Float2; s: float32): Float2;  proc `*`(s: float32; a: Float2): Float2
-proc `/`(a: Float2; s: float32): Float2
-# Float4 has the same scalar operators, plus vector `/` and `/=`
-proc `/=`(a: var Float4; b: Float4);  proc `/`(a, b: Float4): Float4
+proc vec2(x, y: float32): Vec2;  proc vec3(x, y, z: float32): Vec3
+proc vec4(x, y, z, w: float32): Vec4
+proc rect[TX: SomeNumber; TY: SomeNumber; TW: SomeNumber; TH: SomeNumber](
+    x: TX; y: TY; w: TW; h: TH): Rect
+proc quat[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber; TW: SomeNumber](
+    x: TX; y: TY; z: TZ; w: TW): Quat
+# Vector arithmetic (avoidtemps; in-place first, binary as result = a;
+# result op= b; all operators and constructors are {.inline.} (w19)):
+# Vec2 and Vec3: += -= *= /=, + - * / with scalar (both sides for `*`), unary -
+# Vec4: the same, plus vector `/` and `/=`
+proc `+=`(a: var Vec2; b: Vec2);  proc `-=`(a: var Vec2; b: Vec2)
+proc `*=`(a: var Vec2; s: float32);  proc `/=`(a: var Vec2; s: float32)
+proc `+`(a, b: Vec2): Vec2;  proc `-`(a, b: Vec2): Vec2
+proc `-`(a: Vec2): Vec2
+proc `*`(a: Vec2; s: float32): Vec2;  proc `*`(s: float32; a: Vec2): Vec2
+proc `/`(a: Vec2; s: float32): Vec2
+# Vec3 has the same operator set (with Vec3 and float32), and Vec4 the same
+# plus vector `/` and `/=`
+proc `/=`(a: var Vec4; b: Vec4);  proc `/`(a, b: Vec4): Vec4
 ```
 
 ### Layer 1 services (`w1-runtime`)
@@ -955,13 +988,13 @@ proc pongping(t01: float32; fn1, fn2: Ease): float32
 # (kit.c:112) and dies on failure
 proc loadSound(file: Path): Sound;  proc duration(s: Sound): int;  proc close(s: var Sound)
 # speaker  (resources are values; state uses `=` setters that return nothing)
-proc newSpeaker(position: array[3, float32]): Speaker;  proc newSpeaker(): Speaker
+proc newSpeaker(position: Vec3): Speaker;  proc newSpeaker(): Speaker
 proc setRange(s: Speaker; minDistance: float32 = 1;
     maxDistance: float32 = high(float32); rollOff: float32 = 1)
 proc `relative=`(s: Speaker; relativePos: bool)
-proc `position=`(s: Speaker; p: array[3, float32])
-proc `velocity=`(s: Speaker; v: array[3, float32])
-proc `direction=`(s: Speaker; d: array[3, float32])
+proc `position=`(s: Speaker; p: Vec3)
+proc `velocity=`(s: Speaker; v: Vec3)
+proc `direction=`(s: Speaker; d: Vec3)
 proc `looping=`(s: Speaker; on: bool);  proc `volume=`(s: Speaker; v: float32)
 proc `pitch=`(s: Speaker; p: float32)
 proc play(s: Speaker; sound: Sound);  proc pause(s: Speaker);  proc resume(s: Speaker)
@@ -973,9 +1006,9 @@ type DistanceModel {.pure.} = enum    # ordinals = OpenAL AL_* distance models
   None = 0, Inverse = 0xD001, InverseClamped = 0xD002,
   Linear = 0xD003, LinearClamped = 0xD004,
   Exponent = 0xD005, ExponentClamped = 0xD006
-proc setListenerVolume(v: float32);  proc setListenerPosition(p: array[3, float32])
-proc setListenerVelocity(v: array[3, float32])
-proc setListenerOrientation(normDir, normUp: array[3, float32])
+proc setListenerVolume(v: float32);  proc setListenerPosition(p: Vec3)
+proc setListenerVelocity(v: Vec3)
+proc setListenerOrientation(normDir, normUp: Vec3)
 proc setListenerDoppler(factor, speedOfSound: float32)
 proc setListenerModel(distanceModel: DistanceModel)
 ```
@@ -987,7 +1020,7 @@ proc setListenerModel(distanceModel: DistanceModel)
 proc count(): int;  proc name(monitor: int): string
 proc width(monitor: int): int;  proc height(monitor: int): int;  proc bpp(monitor: int): int
 proc hz(monitor: int): float32;  proc scale(monitor: int): float32;  proc dpi(monitor: int): float32
-proc workarea(monitor: int): Float4
+proc workarea(monitor: int): Rect
 # window
 type WindowState {.pure.} = enum Restored, Minimized, Maximized
 proc icon(pngfile: Path): Path
@@ -1002,8 +1035,8 @@ proc fullscreen(): bool;  proc fullscreen(on: bool): bool
 proc alpha(): float32;  proc alpha(percent: float32): float32
 proc progress(): float32;  proc progress(percent: float32): float32
 proc aspect(): float32;  proc aspect(minRatio, maxRatio: float32)
-proc position(): Float2;  proc position(x, y: int): Float2
-proc size(): Float2;  proc size(w, h: int): Float2
+proc position(): tuple[x, y: int];  proc position(x, y: int)
+proc size(): tuple[w, h: int];  proc size(w, h: int)
 proc maximize(): WindowState;  proc maximize(state: WindowState)
 proc handle(): nil ptr SDL_Window;  proc setHandle(w: nil ptr SDL_Window)
 # render
@@ -1020,7 +1053,7 @@ proc open(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool   # calle
 proc clear(color: Color)
 proc vsync(): int;  proc vsync(mode: VsyncMode): int   # returns SDL's current interval
 proc vsync(n: int): int   # every Nth frame through the limiter, as KIT allows
-proc fps(): int;  proc delta(): float32;  proc size(): Float2
+proc fps(): int;  proc delta(): float32;  proc size(): tuple[w, h: int]
 proc save(filePng: Path): bool;  proc present()
 proc handle(): nil ptr SDL_Renderer;  proc setHandle(r: nil ptr SDL_Renderer)
 # image (w1-media, merged image, texture and webcam in w20; texture.pitch is
@@ -1191,20 +1224,25 @@ proc boolean(label: string; b: var bool): bool
 proc windowEnd()
 proc alert(message: string; open: var AlertState): AlertState
 proc bitmask[T: SomeUnsignedInt](label: string; bits: var T): bool   # width from T
+proc vec2(label: string; value: var Vec2): bool
+proc vec3(label: string; value: var Vec3): bool
+proc vec4(label: string; value: var Vec4): bool
 proc color3(label: string; color: var Color): bool
 proc color4(label: string; color: var Color): bool
 # all other ui2_* result flags are bool too; buttons, toolbar, radio, dialog,
 # bitmask still return the chosen index (1..N or 0); notify, enable, hide,
 # separator, percent, link, demo and the *End calls return nothing
 # ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
+# ui.float2/float3/float4 and ui.color3f/color4f deleted in w20 (use vec2/3/4
+# and color3/color4)
 
 # fx (w2-fx): kits/kit.fx/kit.fx.h.
 proc open(): bool                                  # after render.open()
 proc addPass(fragSpv: Path): int;  proc addPass(fragSpv, vertSpv: Path): int  # add collides with std/paths.add
 proc enable(idx: int): bool
 proc enable(idx: int; on: bool): bool
-proc uniform(idx: int; slot = 0): array[4, float32]   # copy, zeros if invalid
-proc setUniform(idx: int; v: array[4, float32]; slot = 0)
+proc uniform(idx: int; slot = 0): Vec4   # copy, zeros if invalid
+proc setUniform(idx: int; v: Vec4; slot = 0)
 proc begin(): nil ptr SDL_GPUTexture
 proc finish()                                      # KIT fx.end
 proc close()
@@ -1250,8 +1288,10 @@ Mapping rules for `dd3d.h` (both owners):
   `updateTranslate(g: var GizmoDesc; inp: GizmoInput): GizmoDelta`
   (also `updateTranslate2D`, `updateRotate`, `updateRotate2D`,
   `updateScale`).
-- Math types and helpers (w16/w19): `Vec2`, `Vec3`, `Vec4` carry
-  `{.plugin: "std/deps/avoidtemps".}` and operators; `dd3` → `vec3`,
+- Math types and helpers (w16/w19; vectors moved to `types` in w20): `Vec2`,
+  `Vec3`, `Vec4` carry `{.plugin: "std/deps/avoidtemps".}`, and
+  `vec2`/`vec3`/`vec4` plus their operators are exported from `types`
+  (re-exported by `ddcore`/`dd`); `dd3` → `vec3`,
   `dot3`/`cross3`/`len3`/`norm3` → `dot`/`cross`/`length`/`normalize`
   plus `safeNormalize(v, fallback: Vec3; threshold: float32): Vec3`,
   `add3`/`sub3`/`scale3` → `+`/`-`/`*` (in-place `+= -= *= /=`, unary `-`),

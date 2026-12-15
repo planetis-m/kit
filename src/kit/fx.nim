@@ -9,6 +9,7 @@ import std/paths
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
 import kit/private/sdllog
 import kit/render
+import kit/types
 
 const
   MaxPasses = 32
@@ -157,11 +158,9 @@ const FullQuadSpv: array[1364, uint8] = [
 
 
 type
-  FxVec4 = array[4, float32]
-
   FxPass = object
     pipeline: nil ptr SDL_GPUGraphicsPipeline
-    u: array[MaxUniforms, FxVec4]
+    u: array[MaxUniforms, Vec4]
     ucount: int
     enabled: bool
 
@@ -264,8 +263,8 @@ proc fxInit(): bool =
   else:
     state.fmt = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
     let sz = render.size()
-    state.w = int(sz.x)
-    state.h = int(sz.y)
+    state.w = sz.w
+    state.h = sz.h
     state.rt[0] = makeRt(state.dev, state.w, state.h, state.fmt)
     state.rt[1] = makeRt(state.dev, state.w, state.h, state.fmt)
     if state.rt[0] == nil or state.rt[1] == nil:
@@ -289,8 +288,8 @@ proc fxInit(): bool =
 
 proc resizeIfNeeded() =
   let sz = render.size()
-  let w = int(sz.x)
-  let h = int(sz.y)
+  let w = sz.w
+  let h = sz.h
   if w != state.w or h != state.h:
     SDL_ReleaseGPUTexture(state.dev, state.rt[0])
     SDL_ReleaseGPUTexture(state.dev, state.rt[1])
@@ -506,13 +505,13 @@ proc enable*(idx: int; on: bool): bool =
       inc state.enabledCount
     result = on
 
-proc uniform*(idx: int; slot = 0): array[4, float32] =
+proc uniform*(idx: int; slot = 0): Vec4 =
   if idx >= 0 and idx < state.passCount and slot >= 0 and slot < MaxUniforms:
     result = state.passes[idx].u[slot]
   else:
-    result = default(array[4, float32])
+    result = default(Vec4)
 
-proc setUniform*(idx: int; v: array[4, float32]; slot = 0) =
+proc setUniform*(idx: int; v: Vec4; slot = 0) =
   if idx >= 0 and idx < state.passCount and slot >= 0 and slot < MaxUniforms:
     state.passes[idx].u[slot] = v
     if slot >= state.passes[idx].ucount:
@@ -562,8 +561,8 @@ proc finish*() =
         if ucount <= 0:
           ucount = 1
         SDL_PushGPUFragmentUniformData(cmdbuf, 0,
-          cast[nil pointer](addr state.passes[idx].u[0]),
-          uint32(ucount * sizeof(FxVec4)))
+          cast[nil pointer](addr state.passes[idx].u[0].x),
+          uint32(ucount * sizeof(Vec4)))
         SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0)
         SDL_EndGPURenderPass(rp)
         read = write

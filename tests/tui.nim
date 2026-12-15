@@ -1,6 +1,6 @@
 import std/[assertions, colors, math, syncio]
 import kit/ffi/cimgui
-import kit/[imgui, render, ui]
+import kit/[imgui, render, types, ui]
 
 block open:
   assert render.open(320, 240, area = 0.5)
@@ -14,19 +14,15 @@ var uintValue: uint32 = 0
 var uint2Value: array[2, uint32] = [0, 0]
 var uint3Value: array[3, uint32] = [0, 0, 0]
 var floatValue: float32 = 0
-var float2Value: array[2, float32] = [0, 0]
-var float3Value: array[3, float32] = [0, 0, 0]
-var float4Value: array[4, float32] =
-  [0, 0, 0, 0]
+var vec2Value = vec2(0, 0)
+var vec3Value = vec3(0, 0, 0)
+var vec4Value = vec4(0, 0, 0, 0)
 var ivec2Value: array[2, int] = [0, 0]
 var ivec3Value: array[3, int] = [0, 0, 0]
 var mat33Value: array[9, float32] = default(array[9, float32])
 var mat34Value: array[12, float32] = default(array[12, float32])
 var mat44Value: array[16, float32] = default(array[16, float32])
 var colorValue = Color(0)
-var color3fValue: array[3, float32] = [0, 0, 0]
-var color4fValue: array[4, float32] =
-  [0, 0, 0, 0]
 var bitmaskValue: uint8 = 0x55
 var bitmask16Value: uint16 = 0x55AA
 var bitmask32Value: uint32 = 0x12345678'u32
@@ -112,21 +108,16 @@ for frame in 0 ..< 7:
     ui.percent("Percent", 0.5)
     ui.percent("Percent NAN", float32(NaN))
     assert not ui.floating("Floating", floatValue)
-    assert not ui.float2("Float2", float2Value)
-    assert not ui.float3("Float3", float3Value)
-    assert not ui.float4("Float4", float4Value)
     assert not ui.ivec2("Ivec2", ivec2Value)
     assert not ui.ivec3("Ivec3", ivec3Value)
-    assert not ui.vec2("Vec2", float2Value)
-    assert not ui.vec3("Vec3", float3Value)
-    assert not ui.vec4("Vec4", float4Value)
+    assert not ui.vec2("Vec2", vec2Value)
+    assert not ui.vec3("Vec3", vec3Value)
+    assert not ui.vec4("Vec4", vec4Value)
     assert not ui.mat33("Mat33", mat33Value)
     assert not ui.mat34("Mat34", mat34Value)
     assert not ui.mat44("Mat44", mat44Value)
     assert not ui.color3("Color3", colorValue)
-    assert not ui.color3f("Color3f", color3fValue)
     assert not ui.color4("Color4", colorValue)
-    assert not ui.color4f("Color4f", color4fValue)
     assert ui.toolbar("Toolbar", "A", "B") == 0
     assert ui.radio("Radio", radioSel, "A", "B") == 0
     assert ui.dialog("Dialog", "text", choices = 2) == 0

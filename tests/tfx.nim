@@ -1,6 +1,6 @@
 import std/[assertions, paths, strutils, syncio]
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video, vendor]
-import kit/[fx, render]
+import kit/[fx, render, types]
 
 {.feature: "assumeSync".}
 
@@ -19,8 +19,8 @@ proc resetLog() =
   logCount = 0
   logLast = ""
 
-func isZero(v: array[4, float32]): bool =
-  result = v[0] == 0 and v[1] == 0 and v[2] == 0 and v[3] == 0
+func isZero(v: Vec4): bool =
+  result = v.x == 0 and v.y == 0 and v.z == 0 and v.w == 0
 
 # Before render/fx are opened, the service is closed and every member is safe.
 block closed_initial:
@@ -66,22 +66,22 @@ if opened:
   assert not fx.enable(-1, true)
   assert not fx.enable(1, true)
 
-  let vals: array[4, float32] = [1, 2, 3, 4]
+  let vals = vec4(1, 2, 3, 4)
   fx.setUniform(idx, vals)
   let p0 = fx.uniform(idx)
-  assert p0[0] == 1
-  assert p0[1] == 2
-  assert p0[2] == 3
-  assert p0[3] == 4
+  assert p0.x == 1
+  assert p0.y == 2
+  assert p0.z == 3
+  assert p0.w == 4
   var edited = p0
-  edited[2] = 9
+  edited.z = 9
   fx.setUniform(idx, edited)
   let q0 = fx.uniform(idx)
-  assert q0[2] == 9
-  let slotVals: array[4, float32] = [5, 6, 7, 8]
+  assert q0.z == 9
+  let slotVals = vec4(5, 6, 7, 8)
   fx.setUniform(idx, slotVals, slot = 7)
   let s7 = fx.uniform(idx, slot = 7)
-  assert s7[0] == 5 and s7[1] == 6 and s7[2] == 7 and s7[3] == 8
+  assert s7.x == 5 and s7.y == 6 and s7.z == 7 and s7.w == 8
   assert isZero(fx.uniform(idx, slot = 8))
   assert isZero(fx.uniform(idx, slot = -1))
   assert isZero(fx.uniform(-1))

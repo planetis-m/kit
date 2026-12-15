@@ -7,7 +7,7 @@ import std/[colors, strutils]
 import std/paths
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
 import kit/private/sdllog
-import kit/[display, os, types, window]
+import kit/[display, os, window]
 import kit/kitapi
 import kit/private/[sdlcheck, timing]
 
@@ -133,14 +133,14 @@ proc present*() =
   discard SDL_SetRenderScale(renderHandle, 1, 1)
   discard SDL_RenderPresent(renderHandle)
 
-proc size*(): Float2 =
+proc size*(): tuple[w, h: int] =
   var w = cint(0)
   var h = cint(0)
   discard SDL_GetWindowDisplayScale(window.handle())
   if not SDL_GetWindowSize(window.handle(), addr w, addr h):
     w = 0
     h = 0
-  result = float2(w, h)
+  result = (int(w), int(h))
 
 proc save*(filePng: Path): bool =
   var file = $filePng

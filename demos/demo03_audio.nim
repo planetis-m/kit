@@ -11,17 +11,17 @@ proc demo(ev: Event) =
   if sample == Sound(0):
     syncio.quit("cannot load audio file")
 
-  setListenerPosition([0'f32, 0, 0])
+  setListenerPosition(vec3(0, 0, 0))
 
-  var pos: array[3, float32] = [10, 0, 10]
+  var pos = vec3(10, 0, 10)
   var source = newSpeaker(pos)
   source.play(sample)
 
   var t = -clock.seconds()
 
   while source.playing:
-    pos[0] = float32(sin(clock.seconds()) * 10)
-    pos[2] = float32(cos(clock.seconds()) * 10)
+    pos.x = float32(sin(clock.seconds()) * 10)
+    pos.z = float32(cos(clock.seconds()) * 10)
     source.position = pos
     clock.sleep(initDuration(milliseconds = 16))
 

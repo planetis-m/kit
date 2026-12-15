@@ -25,20 +25,20 @@ proc demo(ev: Event) =
         discard window.fullscreen(not current) # on()
   if ev.tick > 0:
     let size = float32(h480 div 3)
-    let c = float2(w640 div 2, h480 div 2)
+    let c = vec2(float32(w640 div 2), float32(h480 div 2))
 
-    let up = c - float2(0, size * 0.60)
-    let left = c + float2(-(size * 0.75), size * 0.60)
-    let right = c + float2(size * 0.75, size * 0.60)
+    let up = c - vec2(0, size * 0.60)
+    let left = c + vec2(-(size * 0.75), size * 0.60)
+    let right = c + vec2(size * 0.75, size * 0.60)
 
     # Start with a dark blue transparent canvas.
     render.clear(rgba(0'u8, 0'u8, 17'u8, 187'u8))
 
     # Draw a single triangle with a different color at each vertex.
     mesh.clear()
-    mesh.vertex(up, float4(1, 0, 0, 1), float2(0, 0))
-    mesh.vertex(left, float4(0, 1, 0, 1), float2(0, 0))
-    mesh.vertex(right, float4(0, 0, 1, 1), float2(0, 0))
+    mesh.vertex(up, vec4(1, 0, 0, 1), vec2(0, 0))
+    mesh.vertex(left, vec4(0, 1, 0, 1), vec2(0, 0))
+    mesh.vertex(right, vec4(0, 0, 1, 1), vec2(0, 0))
     mesh.push(0)
 
     render.present()
