@@ -6,76 +6,76 @@
 {.passL: "-lSDL3".}
 
 const
-  sdlHeader = "<SDL3/SDL.h>"
-  sdlMainHeader = "<SDL3/SDL_main.h>"
+  SdlHeader = "<SDL3/SDL.h>"
+  SdlMainHeader = "<SDL3/SDL_main.h>"
 
 type
-  SDL_InitFlags* {.importc: "SDL_InitFlags", header: sdlHeader.} = uint32
-  SDL_Time* {.importc: "SDL_Time", header: sdlHeader.} = int64
-  SDL_WindowFlags* {.importc: "SDL_WindowFlags", header: sdlHeader.} = uint64
-  SDL_PixelFormat* {.importc: "SDL_PixelFormat", header: sdlHeader.} = uint32
-  SDL_EventType* {.importc: "SDL_EventType", header: sdlHeader.} = uint32
-  SDL_EventAction* {.importc: "SDL_EventAction", header: sdlHeader.} = uint32
-  SDL_LogPriority* {.importc: "SDL_LogPriority", header: sdlHeader.} = uint32
-  SDL_AppResult* {.importc: "SDL_AppResult", header: sdlHeader.} = uint32
-  SDL_PathType* {.importc: "SDL_PathType", header: sdlHeader.} = uint32
+  SDL_InitFlags* {.importc: "SDL_InitFlags", header: SdlHeader.} = uint32
+  SDL_Time* {.importc: "SDL_Time", header: SdlHeader.} = int64
+  SDL_WindowFlags* {.importc: "SDL_WindowFlags", header: SdlHeader.} = uint64
+  SDL_PixelFormat* {.importc: "SDL_PixelFormat", header: SdlHeader.} = uint32
+  SDL_EventType* {.importc: "SDL_EventType", header: SdlHeader.} = uint32
+  SDL_EventAction* {.importc: "SDL_EventAction", header: SdlHeader.} = uint32
+  SDL_LogPriority* {.importc: "SDL_LogPriority", header: SdlHeader.} = uint32
+  SDL_AppResult* {.importc: "SDL_AppResult", header: SdlHeader.} = uint32
+  SDL_PathType* {.importc: "SDL_PathType", header: SdlHeader.} = uint32
 
-  SDL_DisplayID* {.importc: "SDL_DisplayID", header: sdlHeader.} = uint32
-  SDL_WindowID* {.importc: "SDL_WindowID", header: sdlHeader.} = uint32
-  SDL_KeyboardID* {.importc: "SDL_KeyboardID", header: sdlHeader.} = uint32
-  SDL_MouseID* {.importc: "SDL_MouseID", header: sdlHeader.} = uint32
-  SDL_MouseButtonFlags* {.importc: "SDL_MouseButtonFlags", header: sdlHeader.} = uint32
-  SDL_MouseWheelDirection* {.importc: "SDL_MouseWheelDirection", header: sdlHeader.} = uint32
-  SDL_JoystickID* {.importc: "SDL_JoystickID", header: sdlHeader.} = uint32
-  SDL_TouchID* {.importc: "SDL_TouchID", header: sdlHeader.} = uint64
-  SDL_FingerID* {.importc: "SDL_FingerID", header: sdlHeader.} = uint64
-  SDL_Keycode* {.importc: "SDL_Keycode", header: sdlHeader.} = uint32
-  SDL_Scancode* {.importc: "SDL_Scancode", header: sdlHeader.} = uint32
-  SDL_Keymod* {.importc: "SDL_Keymod", header: sdlHeader.} = uint16
+  SDL_DisplayID* {.importc: "SDL_DisplayID", header: SdlHeader.} = uint32
+  SDL_WindowID* {.importc: "SDL_WindowID", header: SdlHeader.} = uint32
+  SDL_KeyboardID* {.importc: "SDL_KeyboardID", header: SdlHeader.} = uint32
+  SDL_MouseID* {.importc: "SDL_MouseID", header: SdlHeader.} = uint32
+  SDL_MouseButtonFlags* {.importc: "SDL_MouseButtonFlags", header: SdlHeader.} = uint32
+  SDL_MouseWheelDirection* {.importc: "SDL_MouseWheelDirection", header: SdlHeader.} = uint32
+  SDL_JoystickID* {.importc: "SDL_JoystickID", header: SdlHeader.} = uint32
+  SDL_TouchID* {.importc: "SDL_TouchID", header: SdlHeader.} = uint64
+  SDL_FingerID* {.importc: "SDL_FingerID", header: SdlHeader.} = uint64
+  SDL_Keycode* {.importc: "SDL_Keycode", header: SdlHeader.} = uint32
+  SDL_Scancode* {.importc: "SDL_Scancode", header: SdlHeader.} = uint32
+  SDL_Keymod* {.importc: "SDL_Keymod", header: SdlHeader.} = uint16
 
 # GAP: the log callback's `const char *` parameter uses SDL_ConstCString
 # rather than cstring, because Nimony emits cstring as NC8* (unsigned char*),
 # which C rejects as an incompatible function-pointer target for `const char*`.
 type
-  SDL_ConstCString* {.importc: "const char*", header: sdlHeader.} = ptr object
+  SDL_ConstCString* {.importc: "const char*", header: SdlHeader.} = ptr object
   SDL_Argv* = ptr UncheckedArray[ptr cchar]
 
 type
-  SDL_Window* {.importc: "SDL_Window", header: sdlHeader, incompleteStruct.} = object
-  SDL_Renderer* {.importc: "SDL_Renderer", header: sdlHeader, incompleteStruct.} = object
+  SDL_Window* {.importc: "SDL_Window", header: SdlHeader, incompleteStruct.} = object
+  SDL_Renderer* {.importc: "SDL_Renderer", header: SdlHeader, incompleteStruct.} = object
   WindowPtr = nil ptr SDL_Window
   RendererPtr = nil ptr SDL_Renderer
 
-  SDL_Texture* {.bycopy, importc: "SDL_Texture", header: sdlHeader.} = object
+  SDL_Texture* {.bycopy, importc: "SDL_Texture", header: SdlHeader.} = object
     format*: SDL_PixelFormat
     w*, h*: cint
     refcount*: cint
 
-  SDL_Surface* {.bycopy, importc: "SDL_Surface", header: sdlHeader.} = object
+  SDL_Surface* {.bycopy, importc: "SDL_Surface", header: SdlHeader.} = object
     flags*: uint32
     format*: SDL_PixelFormat
     w*, h*, pitch*: cint
     pixels*: nil pointer
 
-  SDL_Point* {.bycopy, importc: "SDL_Point", header: sdlHeader.} = object
+  SDL_Point* {.bycopy, importc: "SDL_Point", header: SdlHeader.} = object
     x*, y*: cint
 
-  SDL_FPoint* {.bycopy, importc: "SDL_FPoint", header: sdlHeader.} = object
+  SDL_FPoint* {.bycopy, importc: "SDL_FPoint", header: SdlHeader.} = object
     x*, y*: float32
 
-  SDL_Rect* {.bycopy, importc: "SDL_Rect", header: sdlHeader.} = object
+  SDL_Rect* {.bycopy, importc: "SDL_Rect", header: SdlHeader.} = object
     x*, y*, w*, h*: cint
 
-  SDL_FRect* {.bycopy, importc: "SDL_FRect", header: sdlHeader.} = object
+  SDL_FRect* {.bycopy, importc: "SDL_FRect", header: SdlHeader.} = object
     x*, y*, w*, h*: float32
 
-  SDL_Color* {.bycopy, importc: "SDL_Color", header: sdlHeader.} = object
+  SDL_Color* {.bycopy, importc: "SDL_Color", header: SdlHeader.} = object
     r*, g*, b*, a*: uint8
 
-  SDL_FColor* {.bycopy, importc: "SDL_FColor", header: sdlHeader.} = object
+  SDL_FColor* {.bycopy, importc: "SDL_FColor", header: SdlHeader.} = object
     r*, g*, b*, a*: float32
 
-  SDL_PathInfo* {.bycopy, importc: "SDL_PathInfo", header: sdlHeader.} = object
+  SDL_PathInfo* {.bycopy, importc: "SDL_PathInfo", header: SdlHeader.} = object
     `type`*: SDL_PathType
     size*: uint64
     create_time*: SDL_Time
@@ -83,19 +83,19 @@ type
     access_time*: SDL_Time
 
 type
-  SDL_CommonEvent* {.bycopy, importc: "SDL_CommonEvent", header: sdlHeader.} = object
+  SDL_CommonEvent* {.bycopy, importc: "SDL_CommonEvent", header: SdlHeader.} = object
     `type`*: uint32
     reserved*: uint32
     timestamp*: uint64
 
-  SDL_DisplayEvent* {.bycopy, importc: "SDL_DisplayEvent", header: sdlHeader.} = object
+  SDL_DisplayEvent* {.bycopy, importc: "SDL_DisplayEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
     displayID*: SDL_DisplayID
     data1*, data2*: int32
 
-  SDL_WindowEvent* {.bycopy, importc: "SDL_WindowEvent", header: sdlHeader.} = object
+  SDL_WindowEvent* {.bycopy, importc: "SDL_WindowEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -103,13 +103,13 @@ type
     data1*, data2*: int32
 
   SDL_KeyboardDeviceEvent* {.bycopy, importc: "SDL_KeyboardDeviceEvent",
-      header: sdlHeader.} = object
+      header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
     which*: SDL_KeyboardID
 
-  SDL_KeyboardEvent* {.bycopy, importc: "SDL_KeyboardEvent", header: sdlHeader.} = object
+  SDL_KeyboardEvent* {.bycopy, importc: "SDL_KeyboardEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -121,7 +121,7 @@ type
     raw*: uint16
     down*, repeat*: bool
 
-  SDL_TextEditingEvent* {.bycopy, importc: "SDL_TextEditingEvent", header: sdlHeader.} = object
+  SDL_TextEditingEvent* {.bycopy, importc: "SDL_TextEditingEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -129,20 +129,20 @@ type
     text*: nil cstring
     start*, length*: int32
 
-  SDL_TextInputEvent* {.bycopy, importc: "SDL_TextInputEvent", header: sdlHeader.} = object
+  SDL_TextInputEvent* {.bycopy, importc: "SDL_TextInputEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
     windowID*: SDL_WindowID
     text*: nil cstring
 
-  SDL_MouseDeviceEvent* {.bycopy, importc: "SDL_MouseDeviceEvent", header: sdlHeader.} = object
+  SDL_MouseDeviceEvent* {.bycopy, importc: "SDL_MouseDeviceEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
     which*: SDL_MouseID
 
-  SDL_MouseMotionEvent* {.bycopy, importc: "SDL_MouseMotionEvent", header: sdlHeader.} = object
+  SDL_MouseMotionEvent* {.bycopy, importc: "SDL_MouseMotionEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -151,7 +151,7 @@ type
     state*: SDL_MouseButtonFlags
     x*, y*, xrel*, yrel*: float32
 
-  SDL_MouseButtonEvent* {.bycopy, importc: "SDL_MouseButtonEvent", header: sdlHeader.} = object
+  SDL_MouseButtonEvent* {.bycopy, importc: "SDL_MouseButtonEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -163,7 +163,7 @@ type
     padding*: uint8
     x*, y*: float32
 
-  SDL_MouseWheelEvent* {.bycopy, importc: "SDL_MouseWheelEvent", header: sdlHeader.} = object
+  SDL_MouseWheelEvent* {.bycopy, importc: "SDL_MouseWheelEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -174,19 +174,19 @@ type
     mouse_x*, mouse_y*: float32
     integer_x*, integer_y*: int32
 
-  SDL_JoyDeviceEvent* {.bycopy, importc: "SDL_JoyDeviceEvent", header: sdlHeader.} = object
+  SDL_JoyDeviceEvent* {.bycopy, importc: "SDL_JoyDeviceEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
     which*: SDL_JoystickID
 
-  SDL_GamepadDeviceEvent* {.bycopy, importc: "SDL_GamepadDeviceEvent", header: sdlHeader.} = object
+  SDL_GamepadDeviceEvent* {.bycopy, importc: "SDL_GamepadDeviceEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
     which*: SDL_JoystickID
 
-  SDL_GamepadAxisEvent* {.bycopy, importc: "SDL_GamepadAxisEvent", header: sdlHeader.} = object
+  SDL_GamepadAxisEvent* {.bycopy, importc: "SDL_GamepadAxisEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -196,7 +196,7 @@ type
     value*: int16
     padding4*: uint16
 
-  SDL_GamepadButtonEvent* {.bycopy, importc: "SDL_GamepadButtonEvent", header: sdlHeader.} = object
+  SDL_GamepadButtonEvent* {.bycopy, importc: "SDL_GamepadButtonEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -206,7 +206,7 @@ type
     padding1*, padding2*: uint8
 
   SDL_GamepadTouchpadEvent* {.bycopy, importc: "SDL_GamepadTouchpadEvent",
-      header: sdlHeader.} = object
+      header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -214,7 +214,7 @@ type
     touchpad*, finger*: int32
     x*, y*, pressure*: float32
 
-  SDL_GamepadSensorEvent* {.bycopy, importc: "SDL_GamepadSensorEvent", header: sdlHeader.} = object
+  SDL_GamepadSensorEvent* {.bycopy, importc: "SDL_GamepadSensorEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -223,7 +223,7 @@ type
     data*: array[3, float32]
     sensor_timestamp*: uint64
 
-  SDL_TouchFingerEvent* {.bycopy, importc: "SDL_TouchFingerEvent", header: sdlHeader.} = object
+  SDL_TouchFingerEvent* {.bycopy, importc: "SDL_TouchFingerEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -232,14 +232,14 @@ type
     x*, y*, dx*, dy*, pressure*: float32
     windowID*: SDL_WindowID
 
-  SDL_PinchFingerEvent* {.bycopy, importc: "SDL_PinchFingerEvent", header: sdlHeader.} = object
+  SDL_PinchFingerEvent* {.bycopy, importc: "SDL_PinchFingerEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
     scale*: float32
     windowID*: SDL_WindowID
 
-  SDL_DropEvent* {.bycopy, importc: "SDL_DropEvent", header: sdlHeader.} = object
+  SDL_DropEvent* {.bycopy, importc: "SDL_DropEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
@@ -247,12 +247,12 @@ type
     x*, y*: float32
     source*, data*: nil cstring
 
-  SDL_QuitEvent* {.bycopy, importc: "SDL_QuitEvent", header: sdlHeader.} = object
+  SDL_QuitEvent* {.bycopy, importc: "SDL_QuitEvent", header: SdlHeader.} = object
     `type`*: SDL_EventType
     reserved*: uint32
     timestamp*: uint64
 
-  SDL_UserEvent* {.bycopy, importc: "SDL_UserEvent", header: sdlHeader.} = object
+  SDL_UserEvent* {.bycopy, importc: "SDL_UserEvent", header: SdlHeader.} = object
     `type`*: uint32
     reserved*: uint32
     timestamp*: uint64
@@ -260,7 +260,7 @@ type
     code*: int32
     data1*, data2*: nil pointer
 
-  SDL_Event* {.importc: "SDL_Event", header: sdlHeader, union.} = object
+  SDL_Event* {.importc: "SDL_Event", header: SdlHeader, union.} = object
     `type`*: uint32
     common*: SDL_CommonEvent
     display*: SDL_DisplayEvent
@@ -504,73 +504,73 @@ const
   SDL_WINDOW_NOT_FOCUSABLE* = 0x0000000080000000'u64
 
 # Init, errors and memory
-proc SDL_Init*(flags: SDL_InitFlags): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_InitSubSystem*(flags: SDL_InitFlags): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_QuitSubSystem*(flags: SDL_InitFlags) {.importc, header: sdlHeader, cdecl.}
-proc SDL_WasInit*(flags: SDL_InitFlags): SDL_InitFlags {.importc, header: sdlHeader, cdecl.}
-proc SDL_Quit*() {.importc, header: sdlHeader, cdecl.}
-proc SDL_GetError*(): nil cstring {.importc, header: sdlHeader, cdecl.}
-proc SDL_ClearError*(): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_free*(mem: nil pointer) {.importc, header: sdlHeader, cdecl.}
+proc SDL_Init*(flags: SDL_InitFlags): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_InitSubSystem*(flags: SDL_InitFlags): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_QuitSubSystem*(flags: SDL_InitFlags) {.importc, header: SdlHeader, cdecl.}
+proc SDL_WasInit*(flags: SDL_InitFlags): SDL_InitFlags {.importc, header: SdlHeader, cdecl.}
+proc SDL_Quit*() {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetError*(): nil cstring {.importc, header: SdlHeader, cdecl.}
+proc SDL_ClearError*(): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_free*(mem: nil pointer) {.importc, header: SdlHeader, cdecl.}
 
 # Logging
-proc SDL_Log*(fmt: cstring) {.importc, header: sdlHeader, cdecl, varargs.}
+proc SDL_Log*(fmt: cstring) {.importc, header: SdlHeader, cdecl, varargs.}
 proc SDL_LogMessage*(category: cint; priority: SDL_LogPriority; fmt: cstring)
-  {.importc, header: sdlHeader, cdecl, varargs.}
+  {.importc, header: SdlHeader, cdecl, varargs.}
 proc SDL_SetLogOutputFunction*(callback: SDL_LogOutputFunction; userdata: nil pointer)
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 
 # Hints and metadata
-proc SDL_SetHint*(name, value: cstring): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_GetHint*(name: cstring): nil cstring {.importc, header: sdlHeader, cdecl.}
+proc SDL_SetHint*(name, value: cstring): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetHint*(name: cstring): nil cstring {.importc, header: SdlHeader, cdecl.}
 proc SDL_SetAppMetadata*(appname, appversion, appidentifier: cstring): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_SetAppMetadataProperty*(name, value: cstring): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetAppMetadataProperty*(name: cstring): nil cstring
-  {.importc, header: sdlHeader, cdecl.}
-proc SDL_getenv*(name: cstring): nil cstring {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_getenv*(name: cstring): nil cstring {.importc, header: SdlHeader, cdecl.}
 
 # Events
-proc SDL_PumpEvents*() {.importc, header: sdlHeader, cdecl.}
+proc SDL_PumpEvents*() {.importc, header: SdlHeader, cdecl.}
 proc SDL_PeepEvents*(events: nil ptr SDL_Event; numevents: cint; action: SDL_EventAction;
-    minType, maxType: uint32): cint {.importc, header: sdlHeader, cdecl.}
-proc SDL_PollEvent*(event: nil ptr SDL_Event): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_PushEvent*(event: ptr SDL_Event): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_RegisterEvents*(numevents: cint): uint32 {.importc, header: sdlHeader, cdecl.}
+    minType, maxType: uint32): cint {.importc, header: SdlHeader, cdecl.}
+proc SDL_PollEvent*(event: nil ptr SDL_Event): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_PushEvent*(event: ptr SDL_Event): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_RegisterEvents*(numevents: cint): uint32 {.importc, header: SdlHeader, cdecl.}
 
 # Main callbacks
 proc SDL_EnterAppMainCallbacks*(argc: cint; argv: SDL_Argv;
     appinit: SDL_AppInit_func; appiter: SDL_AppIterate_func;
     appevent: SDL_AppEvent_func; appquit: SDL_AppQuit_func): cint
-  {.importc, header: sdlMainHeader, cdecl.}
+  {.importc, header: SdlMainHeader, cdecl.}
 
 # Time
-proc SDL_GetTicks*(): uint64 {.importc, header: sdlHeader, cdecl.}
-proc SDL_GetTicksNS*(): uint64 {.importc, header: sdlHeader, cdecl.}
-proc SDL_GetPerformanceCounter*(): uint64 {.importc, header: sdlHeader, cdecl.}
-proc SDL_GetPerformanceFrequency*(): uint64 {.importc, header: sdlHeader, cdecl.}
-proc SDL_Delay*(ms: uint32) {.importc, header: sdlHeader, cdecl.}
-proc SDL_DelayNS*(ns: uint64) {.importc, header: sdlHeader, cdecl.}
-proc SDL_DelayPrecise*(ns: uint64) {.importc, header: sdlHeader, cdecl.}
-proc SDL_GetCurrentTime*(ticks: ptr SDL_Time): bool {.importc, header: sdlHeader, cdecl.}
+proc SDL_GetTicks*(): uint64 {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetTicksNS*(): uint64 {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetPerformanceCounter*(): uint64 {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetPerformanceFrequency*(): uint64 {.importc, header: SdlHeader, cdecl.}
+proc SDL_Delay*(ms: uint32) {.importc, header: SdlHeader, cdecl.}
+proc SDL_DelayNS*(ns: uint64) {.importc, header: SdlHeader, cdecl.}
+proc SDL_DelayPrecise*(ns: uint64) {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetCurrentTime*(ticks: ptr SDL_Time): bool {.importc, header: SdlHeader, cdecl.}
 
 # Minimal window and renderer
 proc SDL_CreateWindowAndRenderer*(title: cstring; width, height: cint;
     window_flags: SDL_WindowFlags; window: ptr WindowPtr; renderer: ptr RendererPtr): bool
-  {.importc, header: sdlHeader, cdecl.}
-proc SDL_DestroyRenderer*(renderer: nil ptr SDL_Renderer) {.importc, header: sdlHeader, cdecl.}
-proc SDL_DestroyWindow*(window: nil ptr SDL_Window) {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_DestroyRenderer*(renderer: nil ptr SDL_Renderer) {.importc, header: SdlHeader, cdecl.}
+proc SDL_DestroyWindow*(window: nil ptr SDL_Window) {.importc, header: SdlHeader, cdecl.}
 proc SDL_SetRenderDrawColor*(renderer: nil ptr SDL_Renderer;
-    r, g, b, a: uint8): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_RenderClear*(renderer: nil ptr SDL_Renderer): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_RenderPresent*(renderer: nil ptr SDL_Renderer): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_DestroySurface*(surface: nil ptr SDL_Surface) {.importc, header: sdlHeader, cdecl.}
+    r, g, b, a: uint8): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_RenderClear*(renderer: nil ptr SDL_Renderer): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_RenderPresent*(renderer: nil ptr SDL_Renderer): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_DestroySurface*(surface: nil ptr SDL_Surface) {.importc, header: SdlHeader, cdecl.}
 
 # Minimal filesystem
 proc SDL_GetPathInfo*(path: cstring; info: ptr SDL_PathInfo): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_LoadFile*(file: cstring; datasize: nil ptr csize_t): nil pointer
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_SaveFile*(file: cstring; data: nil pointer; datasize: csize_t): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}

@@ -4,26 +4,26 @@
 import kit/ffi/sdl_core
 import kit/ffi/vendor
 
-{.passC: "-DAL_LIBTYPE_STATIC -DSTB_VORBIS_HEADER_ONLY -I" & kitDir & "/kits/kit.al".}
+{.passC: "-DAL_LIBTYPE_STATIC -DSTB_VORBIS_HEADER_ONLY -I" & KitDir & "/kits/kit.al".}
 {.passL: "-lm".}
-{.compile("c/mojoal.c", "-I" & kitDir & "/kits/kit.al").}
-{.compile("c/decoders.c", "-I" & kitDir & "/kits/kit.al").}
+{.compile("c/mojoal.c", "-I" & KitDir & "/kits/kit.al").}
+{.compile("c/decoders.c", "-I" & KitDir & "/kits/kit.al").}
 
 const
-  sdlHeader = "<SDL3/SDL.h>"
-  alHeader = "<AL/al.h>"
-  alcHeader = "<AL/alc.h>"
-  drWavHeader = "<3rd_dr_wav.h>"
-  drMp3Header = "<3rd_dr_mp3.h>"
-  drFlacHeader = "<3rd_dr_flac.h>"
-  stbVorbisHeader = "<3rd_stb_vorbis.c>"
+  SdlHeader = "<SDL3/SDL.h>"
+  AlHeader = "<AL/al.h>"
+  AlcHeader = "<AL/alc.h>"
+  DrWavHeader = "<3rd_dr_wav.h>"
+  DrMp3Header = "<3rd_dr_mp3.h>"
+  DrFlacHeader = "<3rd_dr_flac.h>"
+  StbVorbisHeader = "<3rd_stb_vorbis.c>"
 
 proc SDL_malloc*(size: csize_t): nil pointer
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 
 type
-  SDL_AudioFormat* {.importc: "SDL_AudioFormat", header: sdlHeader.} = uint32
-  SDL_AudioSpec* {.bycopy, importc: "SDL_AudioSpec", header: sdlHeader.} = object
+  SDL_AudioFormat* {.importc: "SDL_AudioFormat", header: SdlHeader.} = uint32
+  SDL_AudioSpec* {.bycopy, importc: "SDL_AudioSpec", header: SdlHeader.} = object
     format*: SDL_AudioFormat
     channels*, freq*: cint
 
@@ -42,20 +42,20 @@ else:
     SDL_AUDIO_F32* = 0x8120'u32
 
 type
-  ALenum* {.importc: "ALenum", header: alHeader.} = cint
-  ALuint* {.importc: "ALuint", header: alHeader.} = cuint
-  ALint* {.importc: "ALint", header: alHeader.} = cint
-  ALsizei* {.importc: "ALsizei", header: alHeader.} = cint
-  ALfloat* {.importc: "ALfloat", header: alHeader.} = float32
-  ALboolean* {.importc: "ALboolean", header: alHeader.} = cchar
+  ALenum* {.importc: "ALenum", header: AlHeader.} = cint
+  ALuint* {.importc: "ALuint", header: AlHeader.} = cuint
+  ALint* {.importc: "ALint", header: AlHeader.} = cint
+  ALsizei* {.importc: "ALsizei", header: AlHeader.} = cint
+  ALfloat* {.importc: "ALfloat", header: AlHeader.} = float32
+  ALboolean* {.importc: "ALboolean", header: AlHeader.} = cchar
 
-  ALCboolean* {.importc: "ALCboolean", header: alcHeader.} = cchar
-  ALCenum* {.importc: "ALCenum", header: alcHeader.} = cint
-  ALCint* {.importc: "ALCint", header: alcHeader.} = cint
-  ALCsizei* {.importc: "ALCsizei", header: alcHeader.} = cint
-  ALCdevice* {.importc: "ALCdevice", header: alcHeader,
+  ALCboolean* {.importc: "ALCboolean", header: AlcHeader.} = cchar
+  ALCenum* {.importc: "ALCenum", header: AlcHeader.} = cint
+  ALCint* {.importc: "ALCint", header: AlcHeader.} = cint
+  ALCsizei* {.importc: "ALCsizei", header: AlcHeader.} = cint
+  ALCdevice* {.importc: "ALCdevice", header: AlcHeader,
       incompleteStruct.} = object
-  ALCcontext* {.importc: "ALCcontext", header: alcHeader,
+  ALCcontext* {.importc: "ALCcontext", header: AlcHeader,
       incompleteStruct.} = object
 
 const
@@ -108,90 +108,90 @@ const
 
 # OpenAL context, state and listener
 proc alcOpenDevice*(devicename: nil cstring): nil ptr ALCdevice
-  {.importc, header: alcHeader, cdecl.}
+  {.importc, header: AlcHeader, cdecl.}
 proc alcCloseDevice*(device: nil ptr ALCdevice): ALCboolean
-  {.importc, header: alcHeader, cdecl.}
+  {.importc, header: AlcHeader, cdecl.}
 proc alcCreateContext*(device: nil ptr ALCdevice;
     attrlist: nil ptr ALCint): nil ptr ALCcontext
-  {.importc, header: alcHeader, cdecl.}
+  {.importc, header: AlcHeader, cdecl.}
 proc alcMakeContextCurrent*(context: nil ptr ALCcontext): ALCboolean
-  {.importc, header: alcHeader, cdecl.}
+  {.importc, header: AlcHeader, cdecl.}
 proc alcDestroyContext*(context: nil ptr ALCcontext)
-  {.importc, header: alcHeader, cdecl.}
+  {.importc, header: AlcHeader, cdecl.}
 
 proc alGetString*(param: ALenum): nil cstring
-  {.importc, header: alHeader, cdecl.}
-proc alGetError*(): ALenum {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
+proc alGetError*(): ALenum {.importc, header: AlHeader, cdecl.}
 proc alIsExtensionPresent*(extname: cstring): ALboolean
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alGetEnumValue*(ename: cstring): ALenum
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 
 proc alListenerf*(param: ALenum; value: ALfloat)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alListenerfv*(param: ALenum; values: ptr ALfloat)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alDopplerFactor*(value: ALfloat)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alSpeedOfSound*(value: ALfloat)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alDistanceModel*(value: ALenum)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 
 # OpenAL sources
 proc alGenSources*(n: ALsizei; sources: ptr ALuint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alDeleteSources*(n: ALsizei; sources: ptr ALuint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alSourcef*(source: ALuint; param: ALenum; value: ALfloat)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alSourcefv*(source: ALuint; param: ALenum; values: ptr ALfloat)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alSourcei*(source: ALuint; param: ALenum; value: ALint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alGetSourcei*(source: ALuint; param: ALenum; value: ptr ALint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alSourcePlay*(source: ALuint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alSourcePause*(source: ALuint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alSourceStop*(source: ALuint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 
 # OpenAL buffers
 proc alGenBuffers*(n: ALsizei; buffers: ptr ALuint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alDeleteBuffers*(n: ALsizei; buffers: ptr ALuint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alBufferData*(buffer: ALuint; format: ALenum; data: nil pointer;
     size: ALsizei; freq: ALsizei)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 proc alGetBufferi*(buffer: ALuint; param: ALenum; value: ptr ALint)
-  {.importc, header: alHeader, cdecl.}
+  {.importc, header: AlHeader, cdecl.}
 
 # Decoders: dr_wav, dr_mp3, dr_flac, stb_vorbis
 type
-  Drwav* {.bycopy, importc: "drwav", header: drWavHeader.} = object
+  Drwav* {.bycopy, importc: "drwav", header: DrWavHeader.} = object
     sampleRate*: uint32
     channels*: uint16
     totalPCMFrameCount*: uint64
 
-  DrMp3Config* {.bycopy, importc: "drmp3_config", header: drMp3Header.} = object
+  DrMp3Config* {.bycopy, importc: "drmp3_config", header: DrMp3Header.} = object
     channels*: uint32
     sampleRate*: uint32
 
-  DrMp3Uint64* {.importc: "drmp3_uint64", header: drMp3Header.} = uint64
+  DrMp3Uint64* {.importc: "drmp3_uint64", header: DrMp3Header.} = uint64
 
-  Drflac* {.bycopy, importc: "drflac", header: drFlacHeader.} = object
+  Drflac* {.bycopy, importc: "drflac", header: DrFlacHeader.} = object
     sampleRate*: uint32
     channels*: uint8
     totalPCMFrameCount*: uint64
 
-  StbVorbis* {.importc: "stb_vorbis", header: stbVorbisHeader,
+  StbVorbis* {.importc: "stb_vorbis", header: StbVorbisHeader,
       incompleteStruct.} = object
 
   StbVorbisInfo* {.bycopy, importc: "stb_vorbis_info",
-      header: stbVorbisHeader.} = object
+      header: StbVorbisHeader.} = object
     sample_rate*: uint32
     channels*: cint
     setup_memory_required*: uint32
@@ -201,39 +201,39 @@ type
 
 proc drwav_init_file*(pWav: ptr Drwav; filename: cstring;
     pAllocationCallbacks: nil pointer): uint32
-  {.importc, header: drWavHeader, cdecl.}
+  {.importc, header: DrWavHeader, cdecl.}
 proc drwav_read_pcm_frames_s16*(pWav: ptr Drwav; framesToRead: uint64;
     pBufferOut: ptr int16): uint64
-  {.importc, header: drWavHeader, cdecl.}
+  {.importc, header: DrWavHeader, cdecl.}
 proc drwav_uninit*(pWav: ptr Drwav): cint
-  {.importc, header: drWavHeader, cdecl.}
+  {.importc, header: DrWavHeader, cdecl.}
 
 proc drmp3_open_file_and_read_pcm_frames_s16*(filePath: cstring;
     pConfig: ptr DrMp3Config; pTotalFrameCount: ptr DrMp3Uint64;
     pAllocationCallbacks: nil pointer): nil ptr int16
-  {.importc, header: drMp3Header, cdecl.}
+  {.importc, header: DrMp3Header, cdecl.}
 
 proc drflac_open_file*(pFileName: cstring;
     pAllocationCallbacks: nil pointer): nil ptr Drflac
-  {.importc, header: drFlacHeader, cdecl.}
+  {.importc, header: DrFlacHeader, cdecl.}
 proc drflac_close*(pFlac: nil ptr Drflac)
-  {.importc, header: drFlacHeader, cdecl.}
+  {.importc, header: DrFlacHeader, cdecl.}
 proc drflac_read_pcm_frames_s16*(pFlac: nil ptr Drflac; framesToRead: uint64;
     pBufferOut: ptr int16): uint64
-  {.importc, header: drFlacHeader, cdecl.}
+  {.importc, header: DrFlacHeader, cdecl.}
 
 proc stb_vorbis_open_filename*(filename: cstring; error: nil ptr cint;
     alloc: nil pointer): nil ptr StbVorbis
-  {.importc, header: stbVorbisHeader, cdecl.}
+  {.importc, header: StbVorbisHeader, cdecl.}
 proc stb_vorbis_get_info*(f: nil ptr StbVorbis): StbVorbisInfo
-  {.importc, header: stbVorbisHeader, cdecl.}
+  {.importc, header: StbVorbisHeader, cdecl.}
 proc stb_vorbis_close*(f: nil ptr StbVorbis)
-  {.importc, header: stbVorbisHeader, cdecl.}
+  {.importc, header: StbVorbisHeader, cdecl.}
 proc stb_vorbis_stream_length_in_samples*(f: nil ptr StbVorbis): cuint
-  {.importc, header: stbVorbisHeader, cdecl.}
+  {.importc, header: StbVorbisHeader, cdecl.}
 proc stb_vorbis_get_samples_short_interleaved*(f: nil ptr StbVorbis;
     channels: cint; buffer: ptr int16; num_shorts: cint): cint
-  {.importc, header: stbVorbisHeader, cdecl.}
+  {.importc, header: StbVorbisHeader, cdecl.}
 
 proc alLogError(funcName, expr: string; err: ALenum) =
   var fn = funcName

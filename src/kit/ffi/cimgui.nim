@@ -5,22 +5,22 @@
 import kit/ffi/[sdl_core, vendor]
 
 {.passL: "-lstdc++ -lm".}
-{.compile("c/imgui_glue.cc", "-idirafter " & kitDir & " -idirafter " & kitDir & "/3rd").}
-{.compile("c/imgui_notify.c", "-idirafter " & kitDir & " -idirafter " & kitDir & "/3rd").}
+{.compile("c/imgui_glue.cc", "-idirafter " & KitDir & " -idirafter " & KitDir & "/3rd").}
+{.compile("c/imgui_notify.c", "-idirafter " & KitDir & " -idirafter " & KitDir & "/3rd").}
 
-const cimguiHeader = "<" & kitDir & "/3rd/hey_imgui.h>"
+const CimguiHeader = "<" & KitDir & "/3rd/hey_imgui.h>"
 
 type
-  ImVec2* {.bycopy, importc: "ImVec2_c", header: cimguiHeader.} = object
+  ImVec2* {.bycopy, importc: "ImVec2_c", header: CimguiHeader.} = object
     x*, y*: float32
 
-  ImVec4* {.bycopy, importc: "ImVec4_c", header: cimguiHeader.} = object
+  ImVec4* {.bycopy, importc: "ImVec4_c", header: CimguiHeader.} = object
     x*, y*, z*, w*: float32
 
-  ImColor* {.bycopy, importc: "ImColor_c", header: cimguiHeader.} = object
+  ImColor* {.bycopy, importc: "ImColor_c", header: CimguiHeader.} = object
     Value*: ImVec4
 
-  ImRect* {.bycopy, importc: "ImRect_c", header: cimguiHeader.} = object
+  ImRect* {.bycopy, importc: "ImRect_c", header: CimguiHeader.} = object
     Min*, Max*: ImVec2
 
   ImGuiID* = uint32
@@ -40,21 +40,21 @@ type
   ImGuiItemFlags* = cint
 
   ImVector_ImGuiWindowStackData* {.importc: "ImVector_ImGuiWindowStackData",
-      header: cimguiHeader.} = object
+      header: CimguiHeader.} = object
     Size*: cint
 
-  ImGuiContext* {.importc: "ImGuiContext", header: cimguiHeader.} = object
+  ImGuiContext* {.importc: "ImGuiContext", header: CimguiHeader.} = object
     CurrentWindowStack*: ImVector_ImGuiWindowStackData
-  ImFontAtlas* {.importc: "ImFontAtlas", header: cimguiHeader,
+  ImFontAtlas* {.importc: "ImFontAtlas", header: CimguiHeader,
       incompleteStruct.} = object
-  ImFont* {.importc: "ImFont", header: cimguiHeader,
+  ImFont* {.importc: "ImFont", header: CimguiHeader,
       incompleteStruct.} = object
-  ImDrawList* {.importc: "ImDrawList", header: cimguiHeader,
+  ImDrawList* {.importc: "ImDrawList", header: CimguiHeader,
       incompleteStruct.} = object
-  ImDrawData* {.importc: "ImDrawData", header: cimguiHeader,
+  ImDrawData* {.importc: "ImDrawData", header: CimguiHeader,
       incompleteStruct.} = object
 
-  ImFontConfig* {.importc: "ImFontConfig", header: cimguiHeader.} = object
+  ImFontConfig* {.importc: "ImFontConfig", header: CimguiHeader.} = object
     FontDataOwnedByAtlas*: bool
     MergeMode*: bool
     PixelSnapH*: bool
@@ -62,7 +62,7 @@ type
     RasterizerMultiply*: float32
     GlyphOffset*: ImVec2
 
-  ImGuiStyle* {.importc: "ImGuiStyle", header: cimguiHeader.} = object
+  ImGuiStyle* {.importc: "ImGuiStyle", header: CimguiHeader.} = object
     FontScaleDpi*: float32
     Alpha*: float32
     DisabledAlpha*: float32
@@ -105,7 +105,7 @@ type
     CircleTessellationMaxError*: float32
     Colors*: array[62, ImVec4]
 
-  ImGuiIO* {.importc: "ImGuiIO", header: cimguiHeader.} = object
+  ImGuiIO* {.importc: "ImGuiIO", header: CimguiHeader.} = object
     ConfigFlags*: cint
     DisplaySize*: ImVec2
     DisplayFramebufferScale*: ImVec2
@@ -114,13 +114,13 @@ type
     ConfigWindowsMoveFromTitleBarOnly*: bool
     Framerate*: float32
 
-  ImGuiViewport* {.importc: "ImGuiViewport", header: cimguiHeader.} = object
+  ImGuiViewport* {.importc: "ImGuiViewport", header: CimguiHeader.} = object
     ID*: uint32
     Flags*: cint
     Pos*, Size*, FramebufferScale*, WorkPos*, WorkSize*: ImVec2
 
   ImGuiInputTextCallbackData* {.importc: "ImGuiInputTextCallbackData",
-      header: cimguiHeader.} = object
+      header: CimguiHeader.} = object
     EventFlag*: cint
     UserData*: nil pointer
     Buf*: ptr cchar
@@ -131,20 +131,20 @@ type
   ImGuiTableColumnIdx* = int16
 
   ImSpan_ImGuiTableColumnIdx* {.bycopy,
-      importc: "ImSpan_ImGuiTableColumnIdx", header: cimguiHeader.} = object
+      importc: "ImSpan_ImGuiTableColumnIdx", header: CimguiHeader.} = object
     Data*: nil ptr ImGuiTableColumnIdx
     DataEnd*: nil ptr ImGuiTableColumnIdx
 
-  ImGuiTable* {.importc: "ImGuiTable", header: cimguiHeader.} = object
+  ImGuiTable* {.importc: "ImGuiTable", header: CimguiHeader.} = object
     DisplayOrderToIndex*: ImSpan_ImGuiTableColumnIdx
     BgClipRect*: ImRect
 
   ImGuiWindowTempData* {.importc: "ImGuiWindowTempData",
-      header: cimguiHeader.} = object
+      header: CimguiHeader.} = object
     CursorPos*: ImVec2
     CurrLineTextBaseOffset*: float32
 
-  ImGuiWindow* {.importc: "ImGuiWindow", header: cimguiHeader.} = object
+  ImGuiWindow* {.importc: "ImGuiWindow", header: CimguiHeader.} = object
     SkipItems*: bool
     DC*: ImGuiWindowTempData
     WorkRect*: ImRect
@@ -313,245 +313,245 @@ const
   ImGuiDataType_Float* = 8'i32
 
 proc igCreateContext*(sharedFontAtlas: nil ptr ImFontAtlas): nil ptr ImGuiContext
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igDestroyContext*(ctx: nil ptr ImGuiContext)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igGetIO_Nil*(): ptr ImGuiIO {.importc, header: cimguiHeader, cdecl.}
-proc igGetStyle*(): ptr ImGuiStyle {.importc, header: cimguiHeader, cdecl.}
-proc igNewFrame*() {.importc, header: cimguiHeader, cdecl.}
-proc igRender*() {.importc, header: cimguiHeader, cdecl.}
-proc igGetDrawData*(): ptr ImDrawData {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igGetIO_Nil*(): ptr ImGuiIO {.importc, header: CimguiHeader, cdecl.}
+proc igGetStyle*(): ptr ImGuiStyle {.importc, header: CimguiHeader, cdecl.}
+proc igNewFrame*() {.importc, header: CimguiHeader, cdecl.}
+proc igRender*() {.importc, header: CimguiHeader, cdecl.}
+proc igGetDrawData*(): ptr ImDrawData {.importc, header: CimguiHeader, cdecl.}
 proc igShowDemoWindow*(pOpen: nil ptr bool)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igStyleColorsDark*(dst: nil ptr ImGuiStyle)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igBegin*(name: cstring; pOpen: nil ptr bool; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
-proc igEnd*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igEnd*() {.importc, header: CimguiHeader, cdecl.}
 proc igGetWindowDrawList*(): ptr ImDrawList
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igSetNextWindowPos*(pos: ImVec2; cond: cint; pivot: ImVec2)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igSetNextWindowSize*(size: ImVec2; cond: cint)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igPushStyleColor_Vec4*(idx: cint; col: ImVec4)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igPushStyleColor_U32*(idx: cint; col: uint32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igPopStyleColor*(count: cint)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igPushItemWidth*(itemWidth: float32)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igPopItemWidth*() {.importc, header: cimguiHeader, cdecl.}
-proc igGetCursorScreenPos*(): ImVec2 {.importc, header: cimguiHeader, cdecl.}
-proc igGetCursorPosX*(): float32 {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igPopItemWidth*() {.importc, header: CimguiHeader, cdecl.}
+proc igGetCursorScreenPos*(): ImVec2 {.importc, header: CimguiHeader, cdecl.}
+proc igGetCursorPosX*(): float32 {.importc, header: CimguiHeader, cdecl.}
 proc igSetCursorPosX*(localX: float32)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igSeparator*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igSeparator*() {.importc, header: CimguiHeader, cdecl.}
 proc igSameLine*(offsetFromStartX, spacing: float32)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igNewLine*() {.importc, header: cimguiHeader, cdecl.}
-proc igDummy*(size: ImVec2) {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igNewLine*() {.importc, header: CimguiHeader, cdecl.}
+proc igDummy*(size: ImVec2) {.importc, header: CimguiHeader, cdecl.}
 
-proc igPushID_Int*(intId: cint) {.importc, header: cimguiHeader, cdecl.}
-proc igPopID*() {.importc, header: cimguiHeader, cdecl.}
+proc igPushID_Int*(intId: cint) {.importc, header: CimguiHeader, cdecl.}
+proc igPopID*() {.importc, header: CimguiHeader, cdecl.}
 
 # Varargs text helpers: always pass "%s" with a cstring, never user text as the
 # format; integer varargs must be `cint` (Nim `int` is 64-bit, C expects int).
 proc igText*(fmt: cstring)
-  {.importc, header: cimguiHeader, cdecl, varargs.}
+  {.importc, header: CimguiHeader, cdecl, varargs.}
 proc igTextColored*(col: ImVec4; fmt: cstring)
-  {.importc, header: cimguiHeader, cdecl, varargs.}
+  {.importc, header: CimguiHeader, cdecl, varargs.}
 proc igTextDisabled*(fmt: cstring)
-  {.importc, header: cimguiHeader, cdecl, varargs.}
+  {.importc, header: CimguiHeader, cdecl, varargs.}
 
 proc igButton*(label: cstring; size: ImVec2): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igSmallButton*(label: cstring): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igCheckbox*(label: cstring; v: ptr bool): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igProgressBar*(fraction: float32; sizeArg: ImVec2; overlay: nil cstring)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igSliderFloat*(label: cstring; v: ptr float32; vMin, vMax: float32;
     format: cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igColorEdit4*(label: cstring; col: ptr float32; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igSetTooltip*(fmt: cstring)
-  {.importc, header: cimguiHeader, cdecl, varargs.}
+  {.importc, header: CimguiHeader, cdecl, varargs.}
 
 proc igColumns*(count: cint; id: cstring; borders: bool)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igNextColumn*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igNextColumn*() {.importc, header: CimguiHeader, cdecl.}
 proc igSetNextItemAllowOverlap*()
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igIsItemHovered*(flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igGetMainViewport*(): ptr ImGuiViewport
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImGuiViewport_GetCenter*(self: ptr ImGuiViewport): ImVec2
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igColorConvertRGBtoHSV*(r, g, b: float32; outH, outS, outV: ptr float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igColorConvertHSVtoRGB*(h, s, v: float32; outR, outG, outB: ptr float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igItemSize_Vec2*(size: ImVec2; textBaselineY: float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igItemAdd*(bb: ImRect; id: uint32; navBb: nil ptr ImRect;
     extraFlags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igRenderText*(pos: ImVec2; text: cstring; textEnd: nil cstring;
     hideTextAfterHash: bool)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igGetItemRectMin*(): ImVec2 {.importc, header: cimguiHeader, cdecl.}
-proc igGetItemRectMax*(): ImVec2 {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igGetItemRectMin*(): ImVec2 {.importc, header: CimguiHeader, cdecl.}
+proc igGetItemRectMax*(): ImVec2 {.importc, header: CimguiHeader, cdecl.}
 proc igGetColorU32_Col*(idx: cint; alphaMul: float32): uint32
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igCalcTextSize*(text: cstring; textEnd: nil cstring;
     hideTextAfterDoubleHash: bool; wrapWidth: float32): ImVec2
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igBeginTable*(strId: cstring; columns: cint; flags: cint;
     outerSize: ImVec2; innerWidth: float32): bool
-  {.importc, header: cimguiHeader, cdecl.}
-proc igEndTable*() {.importc, header: cimguiHeader, cdecl.}
-proc igTableNextColumn*(): bool {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igEndTable*() {.importc, header: CimguiHeader, cdecl.}
+proc igTableNextColumn*(): bool {.importc, header: CimguiHeader, cdecl.}
 proc igTableSetColumnIndex*(columnN: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igGetCurrentTable*(): ptr ImGuiTable
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igGetCurrentWindow*(): ptr ImGuiWindow
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igPushClipRect*(clipRectMin, clipRectMax: ImVec2;
     intersectWithCurrentClipRect: bool)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igPopClipRect*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igPopClipRect*() {.importc, header: CimguiHeader, cdecl.}
 proc igRenderFrame*(pMin, pMax: ImVec2; fillCol: uint32; borders: bool;
     rounding: float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc igSliderInt*(label: cstring; v: ptr cint; vMin, vMax: cint;
     format: cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImGuiStyle_ScaleAllSizes*(self: ptr ImGuiStyle; scaleFactor: float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc ImFontConfig_ImFontConfig*(): ptr ImFontConfig
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImFontConfig_destroy*(self: nil ptr ImFontConfig)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImFontAtlas_AddFontDefault*(self: nil ptr ImFontAtlas;
     fontCfg: nil ptr ImFontConfig): nil ptr ImFont
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImFontAtlas_AddFontFromMemoryTTF*(self: nil ptr ImFontAtlas;
     fontData: nil pointer; fontDataSize: cint; sizePixels: float32;
     fontCfg: nil ptr ImFontConfig; glyphRanges: nil ptr ImWchar): nil ptr ImFont
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImColor_HSV*(h, s, v, a: float32): ImColor
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
 proc ImDrawList_AddRect*(self: ptr ImDrawList; pMin, pMax: ImVec2;
     col: uint32; rounding: float32; flags: cint; thickness: float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImDrawList_AddCircleFilled*(self: ptr ImDrawList; center: ImVec2;
     radius: float32; col: uint32; numSegments: cint)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 
-proc igGetFontSize*(): float32 {.importc, header: cimguiHeader, cdecl.}
+proc igGetFontSize*(): float32 {.importc, header: CimguiHeader, cdecl.}
 proc igGetStyleColorVec4*(idx: cint): ptr ImVec4
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igGetColorU32_Vec4*(col: ImVec4): uint32
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igSetNextWindowViewport*(viewportId: uint32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igSetNextWindowCollapsed*(collapsed: bool; cond: cint)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igGetTime*(): float64 {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igGetTime*(): float64 {.importc, header: CimguiHeader, cdecl.}
 proc igBeginDisabled*(disabled: bool)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igEndDisabled*() {.importc, header: cimguiHeader, cdecl.}
-proc igIsAnyItemHovered*(): bool {.importc, header: cimguiHeader, cdecl.}
-proc igIsAnyItemActive*(): bool {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igEndDisabled*() {.importc, header: CimguiHeader, cdecl.}
+proc igIsAnyItemHovered*(): bool {.importc, header: CimguiHeader, cdecl.}
+proc igIsAnyItemActive*(): bool {.importc, header: CimguiHeader, cdecl.}
 proc igIsWindowHovered*(flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igGetCurrentContext*(): ptr ImGuiContext
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igIndent*(indentWidth: float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igTreeNodeEx_StrStr*(strId: cstring; flags: cint; fmt: cstring): bool
-  {.importc, header: cimguiHeader, cdecl, varargs.}
+  {.importc, header: CimguiHeader, cdecl, varargs.}
 proc igBeginPopupModal*(name: cstring; pOpen: nil ptr bool; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igOpenPopup_Str*(strId: cstring; popupFlags: cint)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igCloseCurrentPopup*() {.importc, header: cimguiHeader, cdecl.}
-proc igEndPopup*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igCloseCurrentPopup*() {.importc, header: CimguiHeader, cdecl.}
+proc igEndPopup*() {.importc, header: CimguiHeader, cdecl.}
 proc igTextLinkOpenURL*(label, url: cstring): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igPushStyleVar_Float*(idx: cint; value: float32)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igPopStyleVar*(count: cint)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igPushFont*(font: nil ptr ImFont; fontSizeBaseUnscaled: float32)
-  {.importc, header: cimguiHeader, cdecl.}
-proc igPopFont*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igPopFont*() {.importc, header: CimguiHeader, cdecl.}
 proc igGetContentRegionAvail*(): ImVec2
-  {.importc, header: cimguiHeader, cdecl.}
-proc igGetMousePos*(): ImVec2 {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igGetMousePos*(): ImVec2 {.importc, header: CimguiHeader, cdecl.}
 proc igDragScalarN*(label: cstring; dataType: cint; pData: pointer;
     components: cint; vSpeed: float32; pMin, pMax: nil pointer;
     format: nil cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igDragFloat*(label: cstring; v: ptr float32; vSpeed, vMin, vMax: float32;
     format: cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igDragFloat2*(label: cstring; v: ptr float32; vSpeed, vMin, vMax: float32;
     format: cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igDragFloat3*(label: cstring; v: ptr float32; vSpeed, vMin, vMax: float32;
     format: cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igDragFloat4*(label: cstring; v: ptr float32; vSpeed, vMin, vMax: float32;
     format: cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igInputText*(label: cstring; buf: ptr cchar; bufSize: csize_t;
     flags: cint; callback: nil ImGuiInputTextCallback;
     userData: nil pointer): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igInputTextMultiline*(label: cstring; buf: ptr cchar; bufSize: csize_t;
     size: ImVec2; flags: cint; callback: nil ImGuiInputTextCallback;
     userData: nil pointer): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igColorEdit3*(label: cstring; col: ptr float32; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igColorConvertU32ToFloat4*(value: uint32): ImVec4
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igColorConvertFloat4ToU32*(value: ImVec4): uint32
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igListBox_Str_arr*(label: cstring; currentItem: ptr cint;
     items: nil pointer; itemsCount, heightInItems: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
-proc igBeginMainMenuBar*(): bool {.importc, header: cimguiHeader, cdecl.}
-proc igEndMainMenuBar*() {.importc, header: cimguiHeader, cdecl.}
-proc igBeginMenuBar*(): bool {.importc, header: cimguiHeader, cdecl.}
-proc igEndMenuBar*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igBeginMainMenuBar*(): bool {.importc, header: CimguiHeader, cdecl.}
+proc igEndMainMenuBar*() {.importc, header: CimguiHeader, cdecl.}
+proc igBeginMenuBar*(): bool {.importc, header: CimguiHeader, cdecl.}
+proc igEndMenuBar*() {.importc, header: CimguiHeader, cdecl.}
 proc igBeginMenu*(label: cstring; enabled: bool): bool
-  {.importc, header: cimguiHeader, cdecl.}
-proc igEndMenu*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc igEndMenu*() {.importc, header: CimguiHeader, cdecl.}
 proc igMenuItemEx*(label: cstring; icon, shortcut: nil cstring;
     selected, enabled: bool): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igCollapsingHeader_TreeNodeFlags*(label: cstring; flags: cint): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igSeparatorText*(label: cstring)
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc igNotify*(typ: cchar; timeoutSs: float64; title, body: cstring)
   {.importc: "igNotify", cdecl.}
 proc KitNotify_BuildDate*(): cstring {.importc, cdecl.}
@@ -569,11 +569,11 @@ proc KitNotify_SetOsDie*(fn: KitNotifyOsDieFn) {.importc, cdecl.}
 
 proc ImGui_ImplSDL3_InitForSDLRenderer*(window: nil ptr SDL_Window;
     renderer: nil ptr SDL_Renderer): bool
-  {.importc, header: cimguiHeader, cdecl.}
-proc ImGui_ImplSDL3_Shutdown*() {.importc, header: cimguiHeader, cdecl.}
-proc ImGui_ImplSDL3_NewFrame*() {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
+proc ImGui_ImplSDL3_Shutdown*() {.importc, header: CimguiHeader, cdecl.}
+proc ImGui_ImplSDL3_NewFrame*() {.importc, header: CimguiHeader, cdecl.}
 proc ImGui_ImplSDL3_ProcessEvent*(event: ptr SDL_Event): bool
-  {.importc, header: cimguiHeader, cdecl.}
+  {.importc, header: CimguiHeader, cdecl.}
 proc ImGui_ImplSDLRenderer3_Init*(renderer: nil ptr SDL_Renderer): bool
   {.importc, cdecl.}
 proc ImGui_ImplSDLRenderer3_Shutdown*() {.importc, cdecl.}

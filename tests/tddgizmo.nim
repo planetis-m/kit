@@ -12,44 +12,44 @@ import kit/[ddcore, ddgizmo]
 {.feature: "assumeSync".}
 
 const
-  glueHeader = kitDir & "/../kit-nimony/tests/c/tddgizmo_glue.h"
+  GlueHeader = KitDir & "/../kit-nimony/tests/c/tddgizmo_glue.h"
 
-{.passC: "-I" & kitDir & "/kits/kit.dd".}
+{.passC: "-I" & KitDir & "/kits/kit.dd".}
 {.compile: "c/tddgizmo_glue.c".}
 {.passL: "-lm".}
 
 const
   W = 320
   H = 240
-  screenSize = 120.0'f32
-  vpX = 12.0'f32
-  vpY = 7.0'f32
+  ScreenSize = 120.0'f32
+  VpX = 12.0'f32
+  VpY = 7.0'f32
 
 type
-  TddRenderer {.importc: "TddgizmoRenderer", header: glueHeader,
+  TddRenderer {.importc: "TddgizmoRenderer", header: GlueHeader,
       incompleteStruct.} = object
-  CCtx {.importc: "dd_context", header: glueHeader, incompleteStruct.} = object
+  CCtx {.importc: "dd_context", header: GlueHeader, incompleteStruct.} = object
 
-  CVec3 {.bycopy, importc: "dd_vec3", header: glueHeader.} = object
+  CVec3 {.bycopy, importc: "dd_vec3", header: GlueHeader.} = object
     x*, y*, z*: float32
 
-  CCamera {.bycopy, importc: "dd_camera_t", header: glueHeader.} = object
+  CCamera {.bycopy, importc: "dd_camera_t", header: GlueHeader.} = object
     position*, target*, up*: CVec3
     fov_y*, near_z*, far_z*: float32
 
-  CGizmoDesc {.bycopy, importc: "dd_gizmoDesc", header: glueHeader.} = object
+  CGizmoDesc {.bycopy, importc: "dd_gizmoDesc", header: GlueHeader.} = object
     origin*: CVec3
     axis_x*, axis_y*, axis_z*: CVec3
     screen_size*: float32
     scale*, scale_x*, scale_y*, scale_z*: float32
     hot_axis*: int32
 
-  CGizmoInput {.bycopy, importc: "dd_gizmoInput", header: glueHeader.} = object
+  CGizmoInput {.bycopy, importc: "dd_gizmoInput", header: GlueHeader.} = object
     mouse_x*, mouse_y*: float32
     mouse_down*, mouse_pressed*, mouse_released*: bool
     vp_x*, vp_y*: float32
 
-  CGizmoDelta {.bycopy, importc: "dd_gizmoDelta", header: glueHeader.} = object
+  CGizmoDelta {.bycopy, importc: "dd_gizmoDelta", header: GlueHeader.} = object
     active*: bool
     part*: int32
     translate*: CVec3
@@ -80,40 +80,40 @@ proc rendererRead(r: nil ptr TddRenderer; pixels: ptr uint8; capacity: cint): ci
 
 # C reference API (dd3d.h).
 proc cCreateContext(renderer: nil ptr SDL_Renderer): nil ptr CCtx
-  {.importc: "dd_createContext", header: glueHeader, cdecl.}
+  {.importc: "dd_createContext", header: GlueHeader, cdecl.}
 proc cDestroyContext(ctx: nil ptr CCtx)
-  {.importc: "dd_destroyContext", header: glueHeader, cdecl.}
+  {.importc: "dd_destroyContext", header: GlueHeader, cdecl.}
 proc cSetCamera(cam: ptr CCamera)
-  {.importc: "dd_setCamera", header: glueHeader, cdecl.}
+  {.importc: "dd_setCamera", header: GlueHeader, cdecl.}
 proc cSetViewport(w, h: cint)
-  {.importc: "dd_setViewport", header: glueHeader, cdecl.}
+  {.importc: "dd_setViewport", header: GlueHeader, cdecl.}
 proc cBeginFrame(now: cdouble; width, height: cint)
-  {.importc: "dd_beginFrame", header: glueHeader, cdecl.}
+  {.importc: "dd_beginFrame", header: GlueHeader, cdecl.}
 proc cEndFrame()
-  {.importc: "dd_endFrame", header: glueHeader, cdecl.}
+  {.importc: "dd_endFrame", header: GlueHeader, cdecl.}
 proc cGizmoUpdateTranslate(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
     delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateTranslate", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoUpdateTranslate", header: GlueHeader, cdecl.}
 proc cGizmoUpdateTranslate2D(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
     delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateTranslate2D", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoUpdateTranslate2D", header: GlueHeader, cdecl.}
 proc cGizmoUpdateRotate(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
     delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateRotate", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoUpdateRotate", header: GlueHeader, cdecl.}
 proc cGizmoUpdateRotate2D(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
     delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateRotate2D", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoUpdateRotate2D", header: GlueHeader, cdecl.}
 proc cGizmoUpdateScale(g: ptr CGizmoDesc; inp: ptr CGizmoInput;
     delta: ptr CGizmoDelta)
-  {.importc: "dd_gizmoUpdateScale", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoUpdateScale", header: GlueHeader, cdecl.}
 proc cGizmoTranslate(g: ptr CGizmoDesc)
-  {.importc: "dd_gizmoTranslate", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoTranslate", header: GlueHeader, cdecl.}
 proc cGizmoRotate(g: ptr CGizmoDesc)
-  {.importc: "dd_gizmoRotate", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoRotate", header: GlueHeader, cdecl.}
 proc cGizmoScale(g: ptr CGizmoDesc)
-  {.importc: "dd_gizmoScale", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoScale", header: GlueHeader, cdecl.}
 proc cGizmoIsDragging(): bool
-  {.importc: "dd_gizmoIsDragging", header: glueHeader, cdecl.}
+  {.importc: "dd_gizmoIsDragging", header: GlueHeader, cdecl.}
 
 var rendererC: nil ptr TddRenderer = nil
 var rendererN: nil ptr TddRenderer = nil
@@ -160,7 +160,7 @@ proc sameBits(a, b: float32): bool =
 
 proc makeInput(x, y: float32; down, pressed, released: bool): GizmoInput =
   result = GizmoInput(mouseX: x, mouseY: y, mouseDown: down,
-    mousePressed: pressed, mouseReleased: released, vpX: vpX, vpY: vpY)
+    mousePressed: pressed, mouseReleased: released, vpX: VpX, vpY: VpY)
 
 proc compareDelta(cdelta: CGizmoDelta; ndelta: GizmoDelta) =
   assert cdelta.active == ndelta.active
@@ -321,7 +321,7 @@ proc testWorldScale(origin: Vec3; size: float32): float32 =
   var d = len3(to)
   if d < 0.001'f32:
     d = 0.001'f32
-  let tanHalf = tan(cam.fovY * (ddPi / 180.0'f32) * 0.5'f32)
+  let tanHalf = tan(cam.fovY * (DdPi / 180.0'f32) * 0.5'f32)
   let ppu = float32(vpH) / (2.0'f32 * d * tanHalf)
   result = size / ppu
 
@@ -335,13 +335,13 @@ proc projectPoint(p: Vec3): ScreenPos =
   let up = cross3(right, fwd)
   let d = sub3(p, cam.position)
   let z = dot3(d, fwd)
-  let tanHalf = tan(cam.fovY * (ddPi / 180.0'f32) * 0.5'f32)
+  let tanHalf = tan(cam.fovY * (DdPi / 180.0'f32) * 0.5'f32)
   let aspect = float32(vpW) / float32(vpH)
   let px = dot3(d, right) / (z * aspect * tanHalf)
   let py = dot3(d, up) / (z * tanHalf)
   result = ScreenPos(
-    x: (px * 0.5'f32 + 0.5'f32) * float32(vpW) + vpX,
-    y: (-py * 0.5'f32 + 0.5'f32) * float32(vpH) + vpY)
+    x: (px * 0.5'f32 + 0.5'f32) * float32(vpW) + VpX,
+    y: (-py * 0.5'f32 + 0.5'f32) * float32(vpH) + VpY)
 
 proc axisOf(id: GizmoAxis): Vec3 =
   case id
@@ -381,7 +381,7 @@ proc main() =
   setCamera(cam)
 
   let origin = Vec3()
-  let s = testWorldScale(origin, screenSize)
+  let s = testWorldScale(origin, ScreenSize)
   let center = projectPoint(origin)
 
   let baseDesc = GizmoDesc(
@@ -389,7 +389,7 @@ proc main() =
     axisX: dd3(1.0'f32, 0.0'f32, 0.0'f32),
     axisY: dd3(0.0'f32, 1.0'f32, 0.0'f32),
     axisZ: dd3(0.0'f32, 0.0'f32, 1.0'f32),
-    screenSize: screenSize,
+    screenSize: ScreenSize,
     scale: 1.0'f32,
     scaleX: 1.0'f32,
     scaleY: 1.0'f32,
@@ -473,7 +473,7 @@ proc main() =
   block rotate_2d:
     var cdesc = toC(baseDesc)
     var ndesc = baseDesc
-    let radius = screenSize * 0.54'f32
+    let radius = ScreenSize * 0.54'f32
     scriptPart(ukRotate2D, ddGizmoAxisView,
       circlePoint(center, radius, 0.0'f32),
       circlePoint(center, radius, 0.4'f32),

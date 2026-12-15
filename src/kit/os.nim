@@ -112,8 +112,8 @@ proc die*(msg: string) {.noreturn.} =
   fatal(msg)
   quit(-1)
 
-const ansiColors: array[8, int] = [0, 34, 31, 35, 32, 36, 33, 0]
-const hexDigits = "0123456789abcdef"
+const AnsiColors: array[8, int] = [0, 34, 31, 35, 32, 36, 33, 0]
+const HexDigits = "0123456789abcdef"
 
 func ansiEscape(code: int): string =
   result = "\e["
@@ -122,10 +122,10 @@ func ansiEscape(code: int): string =
 
 func hex4(v: uint64): string =
   result = ""
-  result.add hexDigits[int((v shr 12) and 0xF'u64)]
-  result.add hexDigits[int((v shr 8) and 0xF'u64)]
-  result.add hexDigits[int((v shr 4) and 0xF'u64)]
-  result.add hexDigits[int(v and 0xF'u64)]
+  result.add HexDigits[int((v shr 12) and 0xF'u64)]
+  result.add HexDigits[int((v shr 8) and 0xF'u64)]
+  result.add HexDigits[int((v shr 4) and 0xF'u64)]
+  result.add HexDigits[int(v and 0xF'u64)]
 
 func formatTimestamp(clk: float64): string =
   let s = formatFloat(clk, ffDecimal, 2)
@@ -159,7 +159,7 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
   if span > 0:
     def = ord(raw[span - 1])
   var line = ""
-  line.add ansiEscape(ansiColors[def])
+  line.add ansiEscape(AnsiColors[def])
   var pos = span
   if pos < raw.len and raw[pos] == '!':
     line.add trace(16)
@@ -173,11 +173,11 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
   while i < raw.len:
     let c = raw[i]
     if c >= '\1' and c <= '\7':
-      line.add ansiEscape(ansiColors[ord(c)])
+      line.add ansiEscape(AnsiColors[ord(c)])
     else:
       line.add c
     inc i
-  line.add ansiEscape(ansiColors[7])
+  line.add ansiEscape(AnsiColors[7])
   line.add '\n'
   write(stdout, line)
 

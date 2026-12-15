@@ -12,7 +12,7 @@ proc main() =
   assert keyboard.down("escape") == 0.0'f32
   assert render.open(320, 240, 0.5'f32, 0'u64)
   assert display.count() >= 1
-  render.clear(kitBlack)
+  render.clear(Black)
   render.present()
   assert kit.loop(true)
   assert SDL_EVENT_QUIT == 0x100'u32
@@ -22,7 +22,7 @@ proc main() =
   assert fx.handle() == nil
   assert imgui.open()
   imgui.begin()
-  var flags = uiOpen
+  var flags = UiOpen
   if ui.window("tkit", flags) != 0:
     assert ui.button("b") == 0
     discard ui.windowEnd()
@@ -31,7 +31,7 @@ proc main() =
   let ctx = createContext(render.handle())
   assert ctx != nil
   beginFrame(0.0, 320, 240)
-  color(ddRed)
+  color(DdRed)
   dd.line(dd3(0, 0, 0), dd3(1, 1, 1))
   debugdraw.box(dd3(0, 0, 0), dd3(1, 1, 1))
   endFrame()

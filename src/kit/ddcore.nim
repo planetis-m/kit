@@ -12,24 +12,24 @@ import kit/ffi/[sdl_core, sdl_runtime, sdl_video]
 # Capacities and constants
 
 const
-  ddLineCapacity* = 65536   ## per-frame lines
-  ddTimedCapacity* = 16384  ## persistent lines
-  ddLabelCapacity* = 1024   ## per-frame labels
-  ddTLabelCapacity* = 512   ## persistent labels
-  ddLabelMaxLen* = 128      ## chars per label
-  ddColorCapacity* = 128    ## number of stacked colors
-  ddGroupCount* = 64        ## bitmask group slots
-  ddGroupAll* = 0xFFFFFFFFFFFFFFFF'u64
+  DdLineCapacity* = 65536   ## per-frame lines
+  DdTimedCapacity* = 16384  ## persistent lines
+  DdLabelCapacity* = 1024   ## per-frame labels
+  DdTLabelCapacity* = 512   ## persistent labels
+  DdLabelMaxLen* = 128      ## chars per label
+  DdColorCapacity* = 128    ## number of stacked colors
+  DdGroupCount* = 64        ## bitmask group slots
+  DdGroupAll* = 0xFFFFFFFFFFFFFFFF'u64
 
-  ddPi* = 3.14159265358979'f32
-  ddTau* = 6.28318530717959'f32
+  DdPi* = 3.14159265358979'f32
+  DdTau* = 6.28318530717959'f32
 
-  ddStippleSparse* = 0x88'u8
-  ddStippleDot* = 0xAA'u8
-  ddStippleDash* = 0xF0'u8
-  ddStippleDashDot* = 0xE4'u8
-  ddStippleDashDot2* = 0xF4'u8
-  ddStippleSolid* = 0xFF'u8
+  DdStippleSparse* = 0x88'u8
+  DdStippleDot* = 0xAA'u8
+  DdStippleDash* = 0xF0'u8
+  DdStippleDashDot* = 0xE4'u8
+  DdStippleDashDot2* = 0xF4'u8
+  DdStippleSolid* = 0xFF'u8
 
 # -----------------------------------------------------------------------------
 # Math types
@@ -69,27 +69,27 @@ proc rgba*(r, g, b, a: uint8): Rgba =
   result = Rgba(r: r, g: g, b: b, a: a)
 
 const
-  ddBlack* = Rgba(r: 0'u8, g: 0'u8, b: 24'u8, a: 255'u8)
-  ddBlue* = Rgba(r: 0'u8, g: 51'u8, b: 225'u8, a: 255'u8)
-  ddRed* = Rgba(r: 140'u8, g: 15'u8, b: 0'u8, a: 255'u8)
-  ddBrown1* = Rgba(r: 140'u8, g: 15'u8, b: 0'u8, a: 255'u8)
-  ddBrown2* = Rgba(r: 216'u8, g: 146'u8, b: 1'u8, a: 255'u8)
-  ddLime* = Rgba(r: 164'u8, g: 233'u8, b: 0'u8, a: 255'u8)
-  ddGreen2* = Rgba(r: 164'u8, g: 233'u8, b: 0'u8, a: 255'u8)
-  ddGreen* = Rgba(r: 16'u8, g: 180'u8, b: 20'u8, a: 255'u8)
-  ddCyan* = Rgba(r: 0'u8, g: 152'u8, b: 196'u8, a: 255'u8)
-  ddBlue2* = Rgba(r: 0'u8, g: 152'u8, b: 196'u8, a: 255'u8)
-  ddWhite* = Rgba(r: 230'u8, g: 230'u8, b: 255'u8, a: 255'u8)
-  ddGray* = Rgba(r: 230'u8, g: 230'u8, b: 255'u8, a: 255'u8)
-  ddGray2* = Rgba(r: 145'u8, g: 145'u8, b: 145'u8, a: 255'u8)
-  ddPurple* = Rgba(r: 120'u8, g: 0'u8, b: 200'u8, a: 255'u8)
-  ddMagenta* = Rgba(r: 185'u8, g: 0'u8, b: 83'u8, a: 255'u8)
-  ddOrange* = Rgba(r: 240'u8, g: 75'u8, b: 0'u8, a: 255'u8)
-  ddYellow* = Rgba(r: 243'u8, g: 232'u8, b: 1'u8, a: 255'u8)
-  ddTurquoise* = Rgba(r: 0'u8, g: 232'u8, b: 145'u8, a: 255'u8)
-  ddCyan2* = Rgba(r: 0'u8, g: 200'u8, b: 255'u8, a: 255'u8)
-  ddWhite2* = Rgba(r: 255'u8, g: 255'u8, b: 200'u8, a: 255'u8)
-  ddYellow2* = Rgba(r: 255'u8, g: 255'u8, b: 200'u8, a: 255'u8)
+  DdBlack* = Rgba(r: 0'u8, g: 0'u8, b: 24'u8, a: 255'u8)
+  DdBlue* = Rgba(r: 0'u8, g: 51'u8, b: 225'u8, a: 255'u8)
+  DdRed* = Rgba(r: 140'u8, g: 15'u8, b: 0'u8, a: 255'u8)
+  DdBrown1* = Rgba(r: 140'u8, g: 15'u8, b: 0'u8, a: 255'u8)
+  DdBrown2* = Rgba(r: 216'u8, g: 146'u8, b: 1'u8, a: 255'u8)
+  DdLime* = Rgba(r: 164'u8, g: 233'u8, b: 0'u8, a: 255'u8)
+  DdGreen2* = Rgba(r: 164'u8, g: 233'u8, b: 0'u8, a: 255'u8)
+  DdGreen* = Rgba(r: 16'u8, g: 180'u8, b: 20'u8, a: 255'u8)
+  DdCyan* = Rgba(r: 0'u8, g: 152'u8, b: 196'u8, a: 255'u8)
+  DdBlue2* = Rgba(r: 0'u8, g: 152'u8, b: 196'u8, a: 255'u8)
+  DdWhite* = Rgba(r: 230'u8, g: 230'u8, b: 255'u8, a: 255'u8)
+  DdGray* = Rgba(r: 230'u8, g: 230'u8, b: 255'u8, a: 255'u8)
+  DdGray2* = Rgba(r: 145'u8, g: 145'u8, b: 145'u8, a: 255'u8)
+  DdPurple* = Rgba(r: 120'u8, g: 0'u8, b: 200'u8, a: 255'u8)
+  DdMagenta* = Rgba(r: 185'u8, g: 0'u8, b: 83'u8, a: 255'u8)
+  DdOrange* = Rgba(r: 240'u8, g: 75'u8, b: 0'u8, a: 255'u8)
+  DdYellow* = Rgba(r: 243'u8, g: 232'u8, b: 1'u8, a: 255'u8)
+  DdTurquoise* = Rgba(r: 0'u8, g: 232'u8, b: 145'u8, a: 255'u8)
+  DdCyan2* = Rgba(r: 0'u8, g: 200'u8, b: 255'u8, a: 255'u8)
+  DdWhite2* = Rgba(r: 255'u8, g: 255'u8, b: 200'u8, a: 255'u8)
+  DdYellow2* = Rgba(r: 255'u8, g: 255'u8, b: 200'u8, a: 255'u8)
 
 # -----------------------------------------------------------------------------
 # Depth fade and style
@@ -108,7 +108,7 @@ type
     stippleSpeed*: float32
 
 const
-  ddStyleDefault* = Style(thickness: 1.0'f32, stipple: ddStippleSolid,
+  DdStyleDefault* = Style(thickness: 1.0'f32, stipple: DdStippleSolid,
     stipplePx: 16'u8, stippleSpeed: 0.0'f32)
 
 # -----------------------------------------------------------------------------
@@ -131,7 +131,7 @@ type
     color*: Rgba
     group*: uint8
     expire*: float64
-    text*: array[ddLabelMaxLen, char]
+    text*: array[DdLabelMaxLen, char]
 
   Stats* = object
     linesSubmitted*: int
@@ -142,7 +142,7 @@ type
     labelsDrawn*: int
 
   Context* = object
-    ddColors*: array[ddColorCapacity, Rgba]
+    ddColors*: array[DdColorCapacity, Rgba]
     ddColorInuse*: ptr Rgba
     renderer*: nil ptr SDL_Renderer
     vpW*, vpH*: int
@@ -268,10 +268,10 @@ proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
   else:
     let c = cast[ptr Context](rawCtx)
     c.renderer = renderer
-    let rawLines = alloc0(sizeof(Line) * ddLineCapacity)
-    let rawTimed = alloc0(sizeof(Line) * ddTimedCapacity)
-    let rawLabels = alloc0(sizeof(Label) * ddLabelCapacity)
-    let rawTlabels = alloc0(sizeof(Label) * ddTLabelCapacity)
+    let rawLines = alloc0(sizeof(Line) * DdLineCapacity)
+    let rawTimed = alloc0(sizeof(Line) * DdTimedCapacity)
+    let rawLabels = alloc0(sizeof(Label) * DdLabelCapacity)
+    let rawTlabels = alloc0(sizeof(Label) * DdTLabelCapacity)
     if rawLines == nil or rawTimed == nil or rawLabels == nil or
         rawTlabels == nil:
       if rawLines != nil:
@@ -289,11 +289,11 @@ proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
       c.timed = cast[ptr UncheckedArray[Line]](rawTimed)
       c.labels = cast[ptr UncheckedArray[Label]](rawLabels)
       c.tlabels = cast[ptr UncheckedArray[Label]](rawTlabels)
-      c.timedCap = ddTimedCapacity
-      c.tlabelCap = ddTLabelCapacity
-      c.groupMask = ddGroupAll
+      c.timedCap = DdTimedCapacity
+      c.tlabelCap = DdTLabelCapacity
+      c.groupMask = DdGroupAll
       c.curGroup = 0'u8
-      c.curStyle = ddStyleDefault
+      c.curStyle = DdStyleDefault
       c.depthFade.enabled = false
       c.depthFade.fadeNear = 5.0'f32
       c.depthFade.fadeFar = 200.0'f32
@@ -307,7 +307,7 @@ proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
       c.view = m4Lookat(c.cam.position, c.cam.target, c.cam.up)
       c.proj = m4Perspective(c.cam.fovY, 1.0'f32, c.cam.nearZ, c.cam.farZ)
       c.vp = m4Mul(c.proj, c.view)
-      c.ddColors[0] = ddWhite
+      c.ddColors[0] = DdWhite
       c.ddColorInuse = addr c.ddColors[0]
       ctx = c
       result = c
@@ -371,7 +371,7 @@ proc setGroupVisible*(groupId: int; visible: bool) =
 
 proc setAllGroupsVisible*(visible: bool) =
   if visible:
-    ctx.groupMask = ddGroupAll
+    ctx.groupMask = DdGroupAll
   else:
     ctx.groupMask = 0'u64
 
@@ -385,11 +385,11 @@ proc setStyle*(style: Style) =
   if s.stipplePx == 0'u8:
     s.stipplePx = 16'u8
   if s.stipple == 0'u8:
-    s.stipple = ddStippleSolid
+    s.stipple = DdStippleSolid
   ctx.curStyle = s
 
 proc resetStyle*() =
-  ctx.curStyle = ddStyleDefault
+  ctx.curStyle = DdStyleDefault
 
 proc color*(c: Rgba) =
   ctx.ddColorInuse[] = c
@@ -398,7 +398,7 @@ proc pushColor*(c: Rgba) =
   let base = cast[uint](addr ctx.ddColors[0])
   let cur = cast[uint](ctx.ddColorInuse)
   let idx = int((cur - base) div uint(sizeof(Rgba)))
-  if idx < ddColorCapacity - 1:
+  if idx < DdColorCapacity - 1:
     ctx.ddColorInuse = addr ctx.ddColors[idx + 1]
     ctx.ddColorInuse[] = c
   else:
@@ -628,7 +628,7 @@ proc renderLine(l: Line) =
           let sa = ndcToScreen(nax, nay)
           let sb = ndcToScreen(nbx, nby)
           discard SDL_SetRenderDrawColor(ctx.renderer, c.r, c.g, c.b, c.a)
-          let solid = l.stipple == ddStippleSolid
+          let solid = l.stipple == DdStippleSolid
           let hairline = l.thickness <= 1.5'f32
           if solid and hairline:
             discard SDL_RenderLine(ctx.renderer, sa.x, sa.y, sb.x, sb.y)
@@ -695,7 +695,7 @@ proc endFrame*() =
   for i in 0..<ctx.tlabelCount:
     let lb = ctx.tlabels[i]
     if lb.expire > ctx.now:
-      if ctx.labelCount < ddLabelCapacity:
+      if ctx.labelCount < DdLabelCapacity:
         if (ctx.groupMask and (1'u64 shl uint64(lb.group))) != 0'u64:
           let clip = project(lb.pos)
           if clip.w > 0.001'f32:
@@ -723,7 +723,7 @@ proc getStats*(): Stats =
 # Internal push helpers
 
 proc push*(a, b: Vec3) =
-  if ctx.lineCount < ddLineCapacity:
+  if ctx.lineCount < DdLineCapacity:
     let l = addr ctx.lines[ctx.lineCount]
     inc ctx.lineCount
     l.a = a
@@ -738,7 +738,7 @@ proc push*(a, b: Vec3) =
     l.expire = 0.0'f64
 
 proc pushNc*(a, b: Vec3) =
-  if ctx.lineCount < ddLineCapacity:
+  if ctx.lineCount < DdLineCapacity:
     let l = addr ctx.lines[ctx.lineCount]
     inc ctx.lineCount
     l.a = a
@@ -769,7 +769,7 @@ proc pushTimed*(a, b: Vec3; lifetimeSeconds: float32) =
 
 proc setLabelText(lb: ptr Label; s: string) =
   var i = 0
-  while i < ddLabelMaxLen - 1 and i < s.len and s[i] != '\0':
+  while i < DdLabelMaxLen - 1 and i < s.len and s[i] != '\0':
     lb.text[i] = s[i]
     inc i
   lb.text[i] = '\0'
@@ -785,7 +785,7 @@ proc pushLabel*(pos: Vec3; expire: float64; text: string) =
       lb.expire = expire
       setLabelText(lb, text)
   else:
-    if ctx.labelCount < ddLabelCapacity:
+    if ctx.labelCount < DdLabelCapacity:
       let lb = addr ctx.labels[ctx.labelCount]
       inc ctx.labelCount
       lb.pos = pos
@@ -866,7 +866,7 @@ proc ring(ctr, right, up: Vec3; r: float32; segs: int) =
   var prev = add3(ctr, scale3(right, r))
   var i = 1
   while i <= segs:
-    let t = float32(i) / float32(segs) * ddTau
+    let t = float32(i) / float32(segs) * DdTau
     let cur = add3(ctr, add3(scale3(right, SDL_cosf(t) * r),
       scale3(up, SDL_sinf(t) * r)))
     push(prev, cur)
@@ -908,7 +908,7 @@ proc silhouetteHalf(pole: Vec3; r: float32; outAx: Vec3; segs: int) =
     var prev = add3(sc, scale3(rt, rp))
     var i = 1
     while i <= segs:
-      let t = float32(i) / float32(segs) * ddTau
+      let t = float32(i) / float32(segs) * DdTau
       let cur = add3(sc, add3(scale3(rt, SDL_cosf(t) * rp),
         scale3(up, SDL_sinf(t) * rp)))
       let mid = dd3(0.5'f32 * (prev.x + cur.x),
@@ -946,7 +946,7 @@ proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
   ring(baseCenter, rt, up, radius, segments)
   var i = 0
   while i < segments:
-    let t = float32(i) / float32(segments) * ddTau
+    let t = float32(i) / float32(segments) * DdTau
     let bp = add3(baseCenter, add3(scale3(rt, SDL_cosf(t) * radius),
       scale3(up, SDL_sinf(t) * radius)))
     push(apex, bp)
@@ -961,7 +961,7 @@ proc capsule*(base, tip: Vec3; radius: float32) =
   let up = cross3(ax, rt)
   var i = 0
   while i < 8:
-    let t = float32(i) / 8.0'f32 * ddTau
+    let t = float32(i) / 8.0'f32 * DdTau
     let off = add3(scale3(rt, SDL_cosf(t) * radius),
       scale3(up, SDL_sinf(t) * radius))
     push(add3(base, off), add3(tip, off))
@@ -974,13 +974,13 @@ proc capsule*(base, tip: Vec3; radius: float32) =
     let dir = if side != 0: 1.0'f32 else: -1.0'f32
     var arc = 0
     while arc < 4:
-      let phi = float32(arc) / 4.0'f32 * ddTau
+      let phi = float32(arc) / 4.0'f32 * DdTau
       let rv = add3(scale3(rt, SDL_cosf(phi)), scale3(up, SDL_sinf(phi)))
       var prev2 = add3(pole, scale3(rv, radius))
       let hs = segs div 2
       var j = 1
       while j <= hs:
-        let theta = float32(j) / float32(hs) * (ddPi * 0.5'f32)
+        let theta = float32(j) / float32(hs) * (DdPi * 0.5'f32)
         let cur = add3(pole, add3(scale3(rv, SDL_cosf(theta) * radius),
           scale3(ax, SDL_sinf(theta) * radius * dir)))
         push(prev2, cur)
@@ -1060,7 +1060,7 @@ proc label*(worldPos: Vec3; s: string) =
 proc labelTimed*(worldPos: Vec3; lifetimeSeconds: float32; s: string) =
   pushLabel(worldPos, ctx.now + float64(lifetimeSeconds), s)
 
-const hershey: array[95, string] = [
+const Hershey: array[95, string] = [
   "AQ",
   "IKFVFH@@FCEBFAGBFC",
   "FQEVEO@@MVMO",
@@ -1160,7 +1160,7 @@ const hershey: array[95, string] = [
 proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
   result = 0.0'f32
   if ord(ch) >= 32 and ord(ch) <= 126:
-    let g = hershey[ord(ch) - 32]
+    let g = Hershey[ord(ch) - 32]
     let nverts = int(ord(g[0]) - 65)
     let advance = float32(ord(g[1]) - 65)
     var penDown = false
@@ -1187,7 +1187,7 @@ proc label3d*(worldPos: Vec3; scale: float32; s: string) =
   let camUp = cross3(camRt, camFwd)
   let rightW = scale3(camRt, scale)
   let upW = scale3(camUp, scale)
-  let lineH = float32(ord(hershey[ord('W') - 32][1]) - 65) * 1.35'f32
+  let lineH = float32(ord(Hershey[ord('W') - 32][1]) - 65) * 1.35'f32
   var lineStart = worldPos
   var cursor = lineStart
   var limit = s.len
@@ -1232,15 +1232,15 @@ proc lineDashed*(a, b: Vec3) =
       pos += dash + gap
 
 proc axes*(origin, axisX, axisY, axisZ: Vec3; length: float32) =
-  pushColor(ddMagenta)
+  pushColor(DdMagenta)
   ray(origin, axisX, length)
   ctx.ddColorInuse[].a = 128'u8
   lineDashed(origin, add3(origin, scale3(axisX, -length)))
-  color(ddGreen)
+  color(DdGreen)
   ray(origin, axisY, length)
   ctx.ddColorInuse[].a = 128'u8
   lineDashed(origin, add3(origin, scale3(axisY, -length)))
-  color(ddBlue)
+  color(DdBlue)
   ray(origin, axisZ, length)
   ctx.ddColorInuse[].a = 128'u8
   lineDashed(origin, add3(origin, scale3(axisZ, -length)))
@@ -1303,7 +1303,7 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     segs = 255
   var i = 0
   while i < segs:
-    let t = float32(i) / float32(segs) * ddTau
+    let t = float32(i) / float32(segs) * DdTau
     pts[i] = add3(center, add3(scale3(rt, SDL_cosf(t) * radius),
       scale3(up2, SDL_sinf(t) * radius)))
     inc i
@@ -1380,7 +1380,7 @@ proc camera*(position, forward, up: Vec3) =
     let centre = camPt(dd3(0.0'f32, 0.5'f32, rz0), position, fwd, rt, u)
     var fromPos = centre
     for i in 0..(reelDet div 2):
-      let theta = float32(i) / float32(reelDet div 2) * ddPi
+      let theta = float32(i) / float32(reelDet div 2) * DdPi
       let ex = -SDL_cosf(theta)
       let why = SDL_sinf(theta)
       let to = camPt(dd3(0.0'f32, 0.5'f32 + why * reelR * 2.0'f32,
@@ -1425,7 +1425,7 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
   var first = true
   var i = 0
   while i <= segs - skip:
-    let t = float32(i + skip div 2) / float32(segs) * ddTau
+    let t = float32(i + skip div 2) / float32(segs) * DdTau
     let cur = add3(center, add3(scale3(rt, SDL_cosf(t) * radius),
       scale3(up2, SDL_sinf(t) * radius)))
     if not first:
@@ -1435,7 +1435,7 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
     inc i
 
 proc positionDir*(pos, dir: Vec3; radius: float32) =
-  pushColor(if pos.y > 0.0'f32: ddCyan else: ddMagenta)
+  pushColor(if pos.y > 0.0'f32: DdCyan else: DdMagenta)
   point(pos, 1.0'f32)
   let ground = dd3(pos.x, 0.0'f32, pos.z)
   push(ground, pos)

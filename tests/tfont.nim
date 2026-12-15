@@ -2,8 +2,8 @@ import std/[assertions, syncio]
 import kit/ffi/[sdl_core, ttf, vendor]
 import kit/[font, types]
 
-let regular = kitDir & "/demos/res/B612Regular.ttf"
-let boldItalic = kitDir & "/demos/res/B612BoldItalic.ttf"
+let regular = KitDir & "/demos/res/B612Regular.ttf"
+let boldItalic = KitDir & "/demos/res/B612BoldItalic.ttf"
 
 assert TTF_Version() > 0
 

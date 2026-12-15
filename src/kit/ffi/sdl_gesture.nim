@@ -6,14 +6,14 @@
 import kit/ffi/sdl_core
 import kit/ffi/vendor
 
-const sdlHeader = "<SDL3/SDL.h>"
+const SdlHeader = "<SDL3/SDL.h>"
 
 # -idirafter keeps the system SDL3 headers first; KIT's 3rd/ also carries a
 # vendored SDL3 copy and is only needed for headers the system lacks.
-{.compile("c/sdl_gesture.c", "-idirafter " & kitDir & "/3rd").}
+{.compile("c/sdl_gesture.c", "-idirafter " & KitDir & "/3rd").}
 
 type
-  SDL_IOStream* {.importc: "SDL_IOStream", header: sdlHeader,
+  SDL_IOStream* {.importc: "SDL_IOStream", header: SdlHeader,
       incompleteStruct.} = object
 
   Gesture_ID* = int64
@@ -59,6 +59,6 @@ proc Kit_GestureProcessEvent*(e: ptr SDL_Event) {.importc, cdecl.}
 
 # SDL IOStream, used by gesture.save/load as in KIT
 proc SDL_IOFromFile*(file, mode: cstring): nil ptr SDL_IOStream
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_CloseIO*(context: nil ptr SDL_IOStream): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}

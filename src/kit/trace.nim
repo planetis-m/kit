@@ -12,14 +12,14 @@ func pad3(n: int): string =
   result.addInt n
 
 func hexLower(v: uint64): string =
-  const digits = "0123456789abcdef"
+  const Digits = "0123456789abcdef"
   if v == 0'u64:
     result = "0"
   else:
     result = ""
     var x = v
     while x != 0'u64:
-      result.add digits[int(x and 0xF'u64)]
+      result.add Digits[int(x and 0xF'u64)]
       x = x shr 4
     var i = 0
     var j = result.len - 1
@@ -48,16 +48,16 @@ proc appendEntry(buf: var string; number: int; frame: nil pointer; sym: ptr ccha
 proc trace*(depth: int): string =
   result = ""
   when defined(linux):
-    const maxTraces = 96
+    const MaxTraces = 96
     var traces = depth
     var reverse = false
     if traces < 0:
       traces = -traces
       reverse = true
     if traces != 0:
-      if traces > maxTraces:
-        traces = maxTraces
-      var stacks = default(array[maxTraces + 1, nil pointer])
+      if traces > MaxTraces:
+        traces = MaxTraces
+      var stacks = default(array[MaxTraces + 1, nil pointer])
       let actual = int(backtrace(addr stacks[0], cint(traces)))
       if actual > 0:
         let symbols = backtrace_symbols(addr stacks[0], cint(actual))

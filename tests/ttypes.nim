@@ -6,22 +6,22 @@ import kit/ffi/sdl_runtime
 assert KiB == 1024
 assert MiB == 1024 * 1024
 assert GiB == 1024 * 1024 * 1024
-assert kitBlack == 0xFF000000'u32
-assert kitGray1 == 0xFF505050'u32
-assert kitGray2 == 0xFFB0B0B0'u32
-assert kitWhite == 0xFFCCF5FF'u32
-assert kitNavy == 0xFF773724'u32
-assert kitPurple == 0xFF8C0089'u32
-assert kitTeal == 0xFF508700'u32
-assert kitBrown == 0xFF001E80'u32
-assert kitBlue == 0xFFCC0000'u32
-assert kitRed == 0xFF0000CC'u32
-assert kitGreen == 0xFF00CC00'u32
-assert kitOrange == 0xFF0080FF'u32
-assert kitCyan == 0xFFFF8800'u32
-assert kitPink == 0xFF5000FF'u32
-assert kitAqua == 0xFF84F000'u32
-assert kitYellow == 0xFF00E6FF'u32
+assert Black == 0xFF000000'u32
+assert Gray1 == 0xFF505050'u32
+assert Gray2 == 0xFFB0B0B0'u32
+assert White == 0xFFCCF5FF'u32
+assert Navy == 0xFF773724'u32
+assert Purple == 0xFF8C0089'u32
+assert Teal == 0xFF508700'u32
+assert Brown == 0xFF001E80'u32
+assert Blue == 0xFFCC0000'u32
+assert Red == 0xFF0000CC'u32
+assert Green == 0xFF00CC00'u32
+assert Orange == 0xFF0080FF'u32
+assert Cyan == 0xFFFF8800'u32
+assert Pink == 0xFF5000FF'u32
+assert Aqua == 0xFF84F000'u32
+assert Yellow == 0xFF00E6FF'u32
 
 # constructors and value fields
 let i2 = int2(1, 2)
@@ -65,10 +65,10 @@ a4.a = 12.0'f32
 assert a4.w == 12.0'f32
 
 # 24/53-bit integers
-assert uint24Max == 0xFFFFFF'u32
+assert Uint24Max == 0xFFFFFF'u32
 assert uint24(0x123456'u64) == 0x123456'u32
 assert uint24(0xFFFFFFFF'u64) == 0xFFFFFF'u32
-assert uint53Max == 0x1FFFFFFFFFFFFF'u64
+assert Uint53Max == 0x1FFFFFFFFFFFFF'u64
 assert uint53(0x123456789ABC'u64) == 0x123456789ABC'u64
 assert uint53(0xFFFFFFFFFFFFFFFF'u64) == 0x1FFFFFFFFFFFFF'u64
 

@@ -7,22 +7,22 @@ const
 
 # KIT's P(0xRRGGBB): alpha 0xFF, then R in the low byte, G, B.
 const
-  kitBlack* = 0xFF000000'u32
-  kitGray1* = 0xFF505050'u32
-  kitGray2* = 0xFFB0B0B0'u32
-  kitWhite* = 0xFFCCF5FF'u32
-  kitNavy* = 0xFF773724'u32
-  kitPurple* = 0xFF8C0089'u32
-  kitTeal* = 0xFF508700'u32
-  kitBrown* = 0xFF001E80'u32
-  kitBlue* = 0xFFCC0000'u32
-  kitRed* = 0xFF0000CC'u32
-  kitGreen* = 0xFF00CC00'u32
-  kitOrange* = 0xFF0080FF'u32
-  kitCyan* = 0xFFFF8800'u32
-  kitPink* = 0xFF5000FF'u32
-  kitAqua* = 0xFF84F000'u32
-  kitYellow* = 0xFF00E6FF'u32
+  Black* = 0xFF000000'u32
+  Gray1* = 0xFF505050'u32
+  Gray2* = 0xFFB0B0B0'u32
+  White* = 0xFFCCF5FF'u32
+  Navy* = 0xFF773724'u32
+  Purple* = 0xFF8C0089'u32
+  Teal* = 0xFF508700'u32
+  Brown* = 0xFF001E80'u32
+  Blue* = 0xFFCC0000'u32
+  Red* = 0xFF0000CC'u32
+  Green* = 0xFF00CC00'u32
+  Orange* = 0xFF0080FF'u32
+  Cyan* = 0xFFFF8800'u32
+  Pink* = 0xFF5000FF'u32
+  Aqua* = 0xFF84F000'u32
+  Yellow* = 0xFF00E6FF'u32
 
 type
   Int2* = object
@@ -84,8 +84,8 @@ template a*(v: Float4): float32 = v.w
 template `a=`*(v: var Float4; value: float32) = v.w = value
 
 const
-  uint24Max*: Uint24 = 0xFFFFFF'u32
-  uint53Max*: Uint53 = 0x1FFFFFFFFFFFFF'u64
+  Uint24Max*: Uint24 = 0xFFFFFF'u32
+  Uint53Max*: Uint53 = 0x1FFFFFFFFFFFFF'u64
 
 proc uint24*(v: uint64): Uint24 =
   result = uint32(v and 0xFFFFFF'u64)

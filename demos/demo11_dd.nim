@@ -21,8 +21,8 @@ type
     target: Vec3
 
 proc orbitalToDd(oc: OrbitalCamera; cam: var Camera) =
-  let y = oc.yaw * (ddPi / 180.0'f32)
-  let p = oc.pitch * (ddPi / 180.0'f32)
+  let y = oc.yaw * (DdPi / 180.0'f32)
+  let p = oc.pitch * (DdPi / 180.0'f32)
   let d = oc.distance
   cam.position.x = oc.target.x + d * SDL_cosf(p) * SDL_sinf(y)
   cam.position.y = oc.target.y + d * SDL_sinf(p)
@@ -54,7 +54,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
     rgba(50'u8, 50'u8, 50'u8, 255'u8), 4)
 
   # ---- Static AABB ----
-  color(ddCyan)
+  color(DdCyan)
   dd.aabb(dd3(-5, 0, -2), dd3(-3, 2, 0))
 
   # ---- v5: Group 1 = "physics" - toggle with P key ----
@@ -67,24 +67,24 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
     2.0'f32 * SDL_cosf(t * 0.8'f32),
     1.0'f32 + 0.5'f32 * SDL_sinf(t * 1.3'f32),
     2.0'f32 * SDL_sinf(t * 0.8'f32))
-  color(ddYellow)
+  color(DdYellow)
   dd.sphere(spherePos, 0.6'f32)
-  color(ddWhite)
+  color(DdWhite)
   dd.point(spherePos, 0.15'f32)
 
   # v5: label on the sphere
-  color(ddYellow)
+  color(DdYellow)
   label(add3(spherePos, dd3(0, 0.8'f32, 0)),
     &("sphere (", fmt1(spherePos.x), ", ", fmt1(spherePos.y), ", ",
       fmt1(spherePos.z), ")"))
 
   # ---- Capsule ----
-  color(ddLime)
+  color(DdLime)
   dd.capsule(dd3(3, -0.5'f32, 3), dd3(3, 1.5'f32, 3), 0.4'f32)
   label(dd3(3, 2.1'f32, 3), "capsule")
 
   # ---- OBB (rotates) ----
-  color(ddOrange)
+  color(DdOrange)
   let a = t * 0.5'f32
   let obbAx = dd3(SDL_cosf(a), 0, -SDL_sinf(a))
   let obbAy = dd3(0, 1, 0)
@@ -102,7 +102,7 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   label(dd3(0, 3.3'f32, 0), "cone apex")
 
   let rayDir = dd3(SDL_cosf(t * 0.4'f32), 0.4'f32, SDL_sinf(t * 0.4'f32))
-  color(ddRed)
+  color(DdRed)
   dd.ray(dd3(0, 0.05'f32, 0), rayDir, 4.0'f32)
 
   # ---- Triangle ----
@@ -113,11 +113,11 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
     dd3(0, 2, -3))
 
   # ---- Circle in XZ plane ----
-  color(ddCyan)
+  color(DdCyan)
   dd.circle(dd3(5, 0.01'f32, -2), dd3(0, 1, 0), 1.2'f32, 32)
 
   # ---- Bouncing box for fun ----
-  color(ddGreen)
+  color(DdGreen)
   let bh = 0.5'f32 + 0.5'f32 * abs(SDL_sinf(t * 1.8'f32))
   dd.box(dd3(-3, bh, 4), dd3(0.4'f32, bh, 0.4'f32))
 
@@ -173,17 +173,17 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   dd.camera(dd3(8, 5, -4), dd3(-8, -5, 4), dd3(0, 1, 0))
 
   # AABB corner ticks
-  color(ddOrange)
+  color(DdOrange)
   dd.aabbCorners(dd3(5, 0, 3), dd3(7, 2, 5))
   label(dd3(6, 2.3'f32, 4), "corners")
 
   # Diamond marker
-  color(ddCyan)
+  color(DdCyan)
   dd.diamond(dd3(-4, 1, -4), dd3(0, 1, 0), 0.4'f32)
   label(dd3(-4, 1.8'f32, -4), "diamond")
 
   # Boid
-  color(ddMagenta)
+  color(DdMagenta)
   dd.boid(dd3(6, 0.1'f32, 0), dd3(-1, 0, -0.5'f32))
 
   # Position marker
@@ -192,11 +192,11 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   dd.position(dd3(-8, -3, 2), 0.6'f32)
 
   # Prism variants
-  color(ddPurple)
+  color(DdPurple)
   dd.prism(dd3(4, 0, -4), 0.8'f32, 0.0'f32, dd3(0, 1, 0), 5) # pentagon
-  color(ddCyan)
+  color(DdCyan)
   dd.prism(dd3(6, 0, -4), 0.8'f32, 0.0'f32, dd3(0, 1, 0), 6) # hexagon
-  color(ddGreen)
+  color(DdGreen)
   dd.prism(dd3(5, 0, -6), 0.6'f32, -1.5'f32, dd3(0, 1, 0), 6) # hex prism
 
   # 3-D world text
@@ -205,49 +205,49 @@ proc drawScene(t: float32; gizmoMode: int; gw: var GizmoDesc;
   label3d(dd3(-4, 0.1'f32, -6), 0.010'f32, "text3d = world space")
 
   # ---- v6: thickness + stipple showcase ----
-  setStyle(Style(thickness: 3.0'f32, stipple: ddStippleSolid,
+  setStyle(Style(thickness: 3.0'f32, stipple: DdStippleSolid,
     stipplePx: 16'u8, stippleSpeed: 0.0'f32))
   color(rgba(255'u8, 100'u8, 100'u8, 255'u8))
   dd.box(dd3(6, 1, -8), dd3(1, 1, 1))
-  color(ddWhite)
+  color(DdWhite)
   label(dd3(6, 2.5'f32, -8), "thick")
 
-  setStyle(Style(thickness: 1.0'f32, stipple: ddStippleDash,
+  setStyle(Style(thickness: 1.0'f32, stipple: DdStippleDash,
     stipplePx: 16'u8, stippleSpeed: 0.0'f32))
   color(rgba(100'u8, 200'u8, 255'u8, 255'u8))
   dd.box(dd3(9, 1, -8), dd3(1, 1, 1))
-  color(ddWhite)
+  color(DdWhite)
   label(dd3(9, 2.5'f32, -8), "dash")
 
-  setStyle(Style(thickness: 1.0'f32, stipple: ddStippleDot,
+  setStyle(Style(thickness: 1.0'f32, stipple: DdStippleDot,
     stipplePx: 12'u8, stippleSpeed: 0.0'f32))
   color(rgba(100'u8, 255'u8, 150'u8, 255'u8))
   dd.sphere(dd3(12, 1, -8), 1.0'f32)
-  color(ddWhite)
+  color(DdWhite)
   label(dd3(12, 2.5'f32, -8), "dot")
 
   # Animated: marching ants — speed=8 means one full rotation/sec
-  setStyle(Style(thickness: 2.0'f32, stipple: ddStippleDash,
+  setStyle(Style(thickness: 2.0'f32, stipple: DdStippleDash,
     stipplePx: 16'u8, stippleSpeed: 8.0'f32))
-  color(ddYellow)
+  color(DdYellow)
   dd.box(dd3(15, 1, -8), dd3(1, 1, 1))
-  color(ddWhite)
+  color(DdWhite)
   label(dd3(15, 2.5'f32, -8), "marching")
 
   # Animated thick dash-dot
-  setStyle(Style(thickness: 4.0'f32, stipple: ddStippleDashDot,
+  setStyle(Style(thickness: 4.0'f32, stipple: DdStippleDashDot,
     stipplePx: 20'u8, stippleSpeed: 4.0'f32))
-  color(ddMagenta)
+  color(DdMagenta)
   dd.circle(dd3(18, 1, -8), dd3(0, 1, 0), 1.0'f32, 32)
-  color(ddWhite)
+  color(DdWhite)
   label(dd3(18, 2.5'f32, -8), "anim+thick")
 
   # Reverse direction
-  setStyle(Style(thickness: 1.0'f32, stipple: ddStippleDash,
+  setStyle(Style(thickness: 1.0'f32, stipple: DdStippleDash,
     stipplePx: 16'u8, stippleSpeed: -6.0'f32))
-  color(ddCyan)
+  color(DdCyan)
   dd.circle(dd3(21, 1, -8), dd3(0, 1, 0), 1.0'f32, 32)
-  color(ddWhite)
+  color(DdWhite)
   label(dd3(21, 2.5'f32, -8), "reverse")
 
   resetStyle()
@@ -315,7 +315,7 @@ var gw = GizmoDesc(
 var gwAngle = 0.0'f32 # accumulated rotation angle (radians)
 var gwScale = 1.0'f32 # accumulated scale factor
 var physVisible = true
-const modeNames = ["TRANSLATE", "ROTATE", "SCALE"]
+const ModeNames = ["TRANSLATE", "ROTATE", "SCALE"]
 
 proc demo(ev: Event) =
   # KIT bug: W and H are non-static locals in main(), so a window resize is
@@ -489,7 +489,7 @@ proc demo(ev: Event) =
     let st = getStats()
     var hud = &("dd3d v5 - lines:", st.linesDrawn, "/", st.linesSubmitted,
       " timed:", st.timedLinesActive, " labels:", st.labelsDrawn,
-      " - SPC=[", modeNames[gizmoMode],
+      " - SPC=[", ModeNames[gizmoMode],
       "]  P=physics-group  LMB=drag/orbit  Scroll=zoom  R=reset")
     discard SDL_SetWindowTitle(window.handle(), toCString(hud))
 

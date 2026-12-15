@@ -32,7 +32,7 @@ block closed_initial:
 
 assert render.open(64, 64, 0.5'f32, 0'u64)
 SDL_SetLogOutputFunction(captureLog, nil)
-let passthrough = kitDir & "/demos/art/fx/passthrough.frag.spv"
+let passthrough = KitDir & "/demos/art/fx/passthrough.frag.spv"
 let missingPath = "nimcache/w2-fx/tmp/no_such_shader.spv"
 
 resetLog()

@@ -34,7 +34,7 @@ var textValue = ""
 var listSel = 0
 var radioSel = 0
 var alertState = 0
-var toggleFlags = ui.uiOpen
+var toggleFlags = ui.UiOpen
 let listItems = ["one", "two", "three"]
 
 for frame in 0 ..< 7:
@@ -46,9 +46,9 @@ for frame in 0 ..< 7:
   else:
     assert ui.demo(0) == 0
 
-  var openFlags = ui.uiOpen
+  var openFlags = ui.UiOpen
   assert ui.window("Open", openFlags) == 1
-  assert (openFlags and ui.uiOpen) != 0
+  assert (openFlags and ui.UiOpen) != 0
   assert ui.boolean("Bool", boolValue) == 0
   assert not boolValue
   assert ui.boolean("Bool@tip", boolValue) == 0
@@ -64,17 +64,17 @@ for frame in 0 ..< 7:
   assert ui.window("Closed", closedFlags) == 0
   assert closedFlags == 0
 
-  var menuFlags = ui.uiOpen or ui.uiMenus or ui.uiTransparent
+  var menuFlags = ui.UiOpen or ui.UiMenus or ui.UiTransparent
   assert ui.window("Menu", menuFlags) == 1
-  assert (menuFlags and ui.uiOpen) != 0
-  assert (menuFlags and ui.uiMenus) != 0
-  assert (menuFlags and ui.uiTransparent) != 0
+  assert (menuFlags and ui.UiOpen) != 0
+  assert (menuFlags and ui.UiMenus) != 0
+  assert (menuFlags and ui.UiTransparent) != 0
   assert ui.windowEnd() == 1
 
-  var fullFlags = ui.uiOpen or ui.uiFullscreen
+  var fullFlags = ui.UiOpen or ui.UiFullscreen
   assert ui.window("Full", fullFlags) == 1
-  assert (fullFlags and ui.uiOpen) != 0
-  assert (fullFlags and ui.uiFullscreen) != 0
+  assert (fullFlags and ui.UiOpen) != 0
+  assert (fullFlags and ui.UiFullscreen) != 0
   assert ui.windowEnd() == 1
 
   if frame == 0:
@@ -87,9 +87,9 @@ for frame in 0 ..< 7:
     assert ui.windowEnd() == 1
 
   if frame == 5:
-    var widgetFlags = ui.uiOpen or ui.uiMenus
+    var widgetFlags = ui.UiOpen or ui.UiMenus
     assert ui.window("Widgets", widgetFlags) == 1
-    assert (widgetFlags and ui.uiOpen) != 0
+    assert (widgetFlags and ui.UiOpen) != 0
 
     assert ui.label("Label") == 1
     assert ui.label2("Label2", "value") == 1

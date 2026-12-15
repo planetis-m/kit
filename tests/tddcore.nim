@@ -13,9 +13,9 @@ import kit/[ddcore, debugdraw]
 {.feature: "assumeSync".}
 
 const
-  glueHeader = kitDir & "/../kit-nimony/tests/c/tddcore_glue.h"
+  GlueHeader = KitDir & "/../kit-nimony/tests/c/tddcore_glue.h"
 
-{.passC: "-I" & kitDir & "/kits/kit.dd".}
+{.passC: "-I" & KitDir & "/kits/kit.dd".}
 {.compile: "c/tddcore_glue.c".}
 {.passL: "-lm".}
 
@@ -24,171 +24,171 @@ const
   H = 256
 
 type
-  TddRenderer {.importc: "TddcoreRenderer", header: glueHeader,
+  TddRenderer {.importc: "TddcoreRenderer", header: GlueHeader,
       incompleteStruct.} = object
-  CCtx {.importc: "dd_context", header: glueHeader, incompleteStruct.} = object
+  CCtx {.importc: "dd_context", header: GlueHeader, incompleteStruct.} = object
 
-  CVec2 {.bycopy, importc: "dd_vec2", header: glueHeader.} = object
+  CVec2 {.bycopy, importc: "dd_vec2", header: GlueHeader.} = object
     x*, y*: float32
-  CVec3 {.bycopy, importc: "dd_vec3", header: glueHeader.} = object
+  CVec3 {.bycopy, importc: "dd_vec3", header: GlueHeader.} = object
     x*, y*, z*: float32
-  CVec4 {.bycopy, importc: "dd_vec4", header: glueHeader.} = object
+  CVec4 {.bycopy, importc: "dd_vec4", header: GlueHeader.} = object
     x*, y*, z*, w*: float32
-  CCamera {.bycopy, importc: "dd_camera_t", header: glueHeader.} = object
+  CCamera {.bycopy, importc: "dd_camera_t", header: GlueHeader.} = object
     position*, target*, up*: CVec3
     fov_y*, near_z*, far_z*: float32
-  CDepthFade {.bycopy, importc: "dd_depthFade", header: glueHeader.} = object
+  CDepthFade {.bycopy, importc: "dd_depthFade", header: GlueHeader.} = object
     enabled*: bool
     fade_near*, fade_far*: float32
     min_alpha*: uint8
-  CStyle {.bycopy, importc: "dd_style", header: glueHeader.} = object
+  CStyle {.bycopy, importc: "dd_style", header: GlueHeader.} = object
     thickness*: float32
     stipple*: uint8
     stipple_px*: uint8
     stipple_speed*: float32
-  CRgba {.bycopy, importc: "dd_rgba", header: glueHeader.} = object
+  CRgba {.bycopy, importc: "dd_rgba", header: GlueHeader.} = object
     r*, g*, b*, a*: uint8
-  CStats {.bycopy, importc: "dd_stats", header: glueHeader.} = object
+  CStats {.bycopy, importc: "dd_stats", header: GlueHeader.} = object
     lines_submitted*, lines_drawn*, lines_clipped*, lines_culled*: cint
     timed_lines_active*, labels_drawn*: cint
 
 # Renderer helpers from the C glue (also compiles dd3d.h for the C reference).
 proc rendererNew(width, height: cint): nil ptr TddRenderer
-  {.importc: "tddcore_renderer_new", header: glueHeader, cdecl.}
+  {.importc: "tddcore_renderer_new", header: GlueHeader, cdecl.}
 proc rendererFree(r: nil ptr TddRenderer)
-  {.importc: "tddcore_renderer_free", header: glueHeader, cdecl.}
+  {.importc: "tddcore_renderer_free", header: GlueHeader, cdecl.}
 proc rendererHandle(r: nil ptr TddRenderer): nil ptr SDL_Renderer
-  {.importc: "tddcore_renderer_handle", header: glueHeader, cdecl.}
+  {.importc: "tddcore_renderer_handle", header: GlueHeader, cdecl.}
 proc rendererClear(r: nil ptr TddRenderer; cr, cg, cb, ca: uint8)
-  {.importc: "tddcore_renderer_clear", header: glueHeader, cdecl.}
+  {.importc: "tddcore_renderer_clear", header: GlueHeader, cdecl.}
 proc rendererRead(r: nil ptr TddRenderer; pixels: ptr uint8; capacity: cint): cint
-  {.importc: "tddcore_renderer_read", header: glueHeader, cdecl.}
+  {.importc: "tddcore_renderer_read", header: GlueHeader, cdecl.}
 
 # C reference API (dd3d.h).
 proc cCreateContext(renderer: nil ptr SDL_Renderer): nil ptr CCtx
-  {.importc: "dd_createContext", header: glueHeader, cdecl.}
+  {.importc: "dd_createContext", header: GlueHeader, cdecl.}
 proc cDestroyContext(ctx: nil ptr CCtx)
-  {.importc: "dd_destroyContext", header: glueHeader, cdecl.}
+  {.importc: "dd_destroyContext", header: GlueHeader, cdecl.}
 proc cSetCamera(cam: ptr CCamera)
-  {.importc: "dd_setCamera", header: glueHeader, cdecl.}
+  {.importc: "dd_setCamera", header: GlueHeader, cdecl.}
 proc cGetCamera(): ptr CCamera
-  {.importc: "dd_getCamera", header: glueHeader, cdecl.}
+  {.importc: "dd_getCamera", header: GlueHeader, cdecl.}
 proc cSetViewport(w, h: cint)
-  {.importc: "dd_setViewport", header: glueHeader, cdecl.}
+  {.importc: "dd_setViewport", header: GlueHeader, cdecl.}
 proc cGetViewport(w, h: ptr cint)
-  {.importc: "dd_getViewport", header: glueHeader, cdecl.}
+  {.importc: "dd_getViewport", header: GlueHeader, cdecl.}
 proc cSetGroup(id: cint)
-  {.importc: "dd_setGroup", header: glueHeader, cdecl.}
+  {.importc: "dd_setGroup", header: GlueHeader, cdecl.}
 proc cSetGroupVisible(id: cint; visible: bool)
-  {.importc: "dd_setGroupVisible", header: glueHeader, cdecl.}
+  {.importc: "dd_setGroupVisible", header: GlueHeader, cdecl.}
 proc cSetAllGroupsVisible(visible: bool)
-  {.importc: "dd_setAllGroupsVisible", header: glueHeader, cdecl.}
+  {.importc: "dd_setAllGroupsVisible", header: GlueHeader, cdecl.}
 proc cSetDepthFade(settings: CDepthFade)
-  {.importc: "dd_setDepthFade", header: glueHeader, cdecl.}
+  {.importc: "dd_setDepthFade", header: GlueHeader, cdecl.}
 proc cEnableDepthFade(enable: bool)
-  {.importc: "dd_enableDepthFade", header: glueHeader, cdecl.}
+  {.importc: "dd_enableDepthFade", header: GlueHeader, cdecl.}
 proc cSetStyle(style: CStyle)
-  {.importc: "dd_setStyle", header: glueHeader, cdecl.}
+  {.importc: "dd_setStyle", header: GlueHeader, cdecl.}
 proc cResetStyle()
-  {.importc: "dd_resetStyle", header: glueHeader, cdecl.}
+  {.importc: "dd_resetStyle", header: GlueHeader, cdecl.}
 proc cBeginFrame(now: float64; width, height: cint)
-  {.importc: "dd_beginFrame", header: glueHeader, cdecl.}
+  {.importc: "dd_beginFrame", header: GlueHeader, cdecl.}
 proc cEndFrame()
-  {.importc: "dd_endFrame", header: glueHeader, cdecl.}
+  {.importc: "dd_endFrame", header: GlueHeader, cdecl.}
 proc cColor(c: CRgba)
-  {.importc: "dd_color", header: glueHeader, cdecl.}
+  {.importc: "dd_color", header: GlueHeader, cdecl.}
 proc cPushColor(c: CRgba)
-  {.importc: "dd_pushColor", header: glueHeader, cdecl.}
+  {.importc: "dd_pushColor", header: GlueHeader, cdecl.}
 proc cPopColors(num: cint)
-  {.importc: "dd_popColors", header: glueHeader, cdecl.}
+  {.importc: "dd_popColors", header: GlueHeader, cdecl.}
 proc cLine(a, b: CVec3)
-  {.importc: "dd_line", header: glueHeader, cdecl.}
+  {.importc: "dd_line", header: GlueHeader, cdecl.}
 proc cLineDashed(a, b: CVec3)
-  {.importc: "dd_lineDashed", header: glueHeader, cdecl.}
+  {.importc: "dd_lineDashed", header: GlueHeader, cdecl.}
 proc cPoint(p: CVec3; size: float32)
-  {.importc: "dd_point", header: glueHeader, cdecl.}
+  {.importc: "dd_point", header: GlueHeader, cdecl.}
 proc cAabb(mn, mx: CVec3)
-  {.importc: "dd_aabb", header: glueHeader, cdecl.}
+  {.importc: "dd_aabb", header: GlueHeader, cdecl.}
 proc cBox(center, half: CVec3)
-  {.importc: "dd_box", header: glueHeader, cdecl.}
+  {.importc: "dd_box", header: GlueHeader, cdecl.}
 proc cObb(center, axisX, axisY, axisZ: CVec3)
-  {.importc: "dd_obb", header: glueHeader, cdecl.}
+  {.importc: "dd_obb", header: GlueHeader, cdecl.}
 proc cSphere(center: CVec3; radius: float32)
-  {.importc: "dd_sphere", header: glueHeader, cdecl.}
+  {.importc: "dd_sphere", header: GlueHeader, cdecl.}
 proc cSphereEx(center: CVec3; radius: float32; segments: cint)
-  {.importc: "dd_sphereEx", header: glueHeader, cdecl.}
+  {.importc: "dd_sphereEx", header: GlueHeader, cdecl.}
 proc cCapsule(base, tip: CVec3; radius: float32)
-  {.importc: "dd_capsule", header: glueHeader, cdecl.}
+  {.importc: "dd_capsule", header: GlueHeader, cdecl.}
 proc cCone(apex, baseCenter: CVec3; radius: float32; segments: cint)
-  {.importc: "dd_cone", header: glueHeader, cdecl.}
+  {.importc: "dd_cone", header: GlueHeader, cdecl.}
 proc cCircle(center, normal: CVec3; radius: float32; segments: cint)
-  {.importc: "dd_circle", header: glueHeader, cdecl.}
+  {.importc: "dd_circle", header: GlueHeader, cdecl.}
 proc cRay(origin, direction: CVec3; length: float32)
-  {.importc: "dd_ray", header: glueHeader, cdecl.}
+  {.importc: "dd_ray", header: GlueHeader, cdecl.}
 proc cTriangle(a, b, c: CVec3)
-  {.importc: "dd_triangle", header: glueHeader, cdecl.}
+  {.importc: "dd_triangle", header: GlueHeader, cdecl.}
 proc cNormal(pos, normal: CVec3)
-  {.importc: "dd_normal", header: glueHeader, cdecl.}
+  {.importc: "dd_normal", header: GlueHeader, cdecl.}
 proc cAxes(origin, axisX, axisY, axisZ: CVec3; length: float32)
-  {.importc: "dd_axes", header: glueHeader, cdecl.}
+  {.importc: "dd_axes", header: GlueHeader, cdecl.}
 proc cGrid(center: CVec3; cellSize: float32; cells: cint;
     majorColor, minorColor: CRgba; subdivisions: cint)
-  {.importc: "dd_grid", header: glueHeader, cdecl.}
+  {.importc: "dd_grid", header: GlueHeader, cdecl.}
 proc cPrism(center: CVec3; radius, height: float32; normal: CVec3;
     segments: cint)
-  {.importc: "dd_prism", header: glueHeader, cdecl.}
+  {.importc: "dd_prism", header: GlueHeader, cdecl.}
 proc cAabbCorners(mn, mx: CVec3)
-  {.importc: "dd_aabbCorners", header: glueHeader, cdecl.}
+  {.importc: "dd_aabbCorners", header: GlueHeader, cdecl.}
 proc cCamera(position, forward, up: CVec3)
-  {.importc: "dd_camera", header: glueHeader, cdecl.}
+  {.importc: "dd_camera", header: GlueHeader, cdecl.}
 proc cPosition(pos: CVec3; radius: float32)
-  {.importc: "dd_position", header: glueHeader, cdecl.}
+  {.importc: "dd_position", header: GlueHeader, cdecl.}
 proc cPositionDir(pos, dir: CVec3; radius: float32)
-  {.importc: "dd_positionDir", header: glueHeader, cdecl.}
+  {.importc: "dd_positionDir", header: GlueHeader, cdecl.}
 proc cBoid(position, dir: CVec3)
-  {.importc: "dd_boid", header: glueHeader, cdecl.}
+  {.importc: "dd_boid", header: GlueHeader, cdecl.}
 proc cDiamond(center, up: CVec3; size: float32)
-  {.importc: "dd_diamond", header: glueHeader, cdecl.}
+  {.importc: "dd_diamond", header: GlueHeader, cdecl.}
 proc cLineTimed(a, b: CVec3; lifetimeSeconds: float32)
-  {.importc: "dd_lineTimed", header: glueHeader, cdecl.}
+  {.importc: "dd_lineTimed", header: GlueHeader, cdecl.}
 proc cPointTimed(p: CVec3; size, lifetimeSeconds: float32)
-  {.importc: "dd_pointTimed", header: glueHeader, cdecl.}
+  {.importc: "dd_pointTimed", header: GlueHeader, cdecl.}
 proc cSphereTimed(center: CVec3; radius, lifetimeSeconds: float32)
-  {.importc: "dd_sphereTimed", header: glueHeader, cdecl.}
+  {.importc: "dd_sphereTimed", header: GlueHeader, cdecl.}
 proc cBoxTimed(center, half: CVec3; lifetimeSeconds: float32)
-  {.importc: "dd_boxTimed", header: glueHeader, cdecl.}
+  {.importc: "dd_boxTimed", header: GlueHeader, cdecl.}
 proc cRayTimed(origin, dir: CVec3; length, lifetimeSeconds: float32)
-  {.importc: "dd_rayTimed", header: glueHeader, cdecl.}
+  {.importc: "dd_rayTimed", header: GlueHeader, cdecl.}
 proc cClearTimed()
-  {.importc: "dd_clearTimed", header: glueHeader, cdecl.}
+  {.importc: "dd_clearTimed", header: GlueHeader, cdecl.}
 proc cGetStats(): ptr CStats
-  {.importc: "dd_getStats", header: glueHeader, cdecl.}
+  {.importc: "dd_getStats", header: GlueHeader, cdecl.}
 
 # Variadic text wrappers and static inline math helpers.
 proc cLabel(pos: CVec3; text: cstring)
-  {.importc: "ddc_label", header: glueHeader, cdecl.}
+  {.importc: "ddc_label", header: GlueHeader, cdecl.}
 proc cLabelTimed(pos: CVec3; lifetimeSeconds: float32; text: cstring)
-  {.importc: "ddc_labelTimed", header: glueHeader, cdecl.}
+  {.importc: "ddc_labelTimed", header: GlueHeader, cdecl.}
 proc cLabel3d(pos: CVec3; scale: float32; text: cstring)
-  {.importc: "ddc_label3d", header: glueHeader, cdecl.}
+  {.importc: "ddc_label3d", header: GlueHeader, cdecl.}
 proc cLabel3dTimed(pos: CVec3; scale, lifetimeSeconds: float32; text: cstring)
-  {.importc: "ddc_label3dTimed", header: glueHeader, cdecl.}
+  {.importc: "ddc_label3dTimed", header: GlueHeader, cdecl.}
 proc cM4Identity(outMat: ptr float32)
-  {.importc: "ddc_m4_identity", header: glueHeader, cdecl.}
+  {.importc: "ddc_m4_identity", header: GlueHeader, cdecl.}
 proc cM4MulVec4(m: ptr float32; v: CVec4; out4: ptr CVec4)
-  {.importc: "ddc_m4_mul_vec4", header: glueHeader, cdecl.}
+  {.importc: "ddc_m4_mul_vec4", header: GlueHeader, cdecl.}
 proc cM4Mul(a, b: ptr float32; outMat: ptr float32)
-  {.importc: "ddc_m4_mul", header: glueHeader, cdecl.}
+  {.importc: "ddc_m4_mul", header: GlueHeader, cdecl.}
 proc cM4Lookat(eye, target, up: CVec3; outMat: ptr float32)
-  {.importc: "ddc_m4_lookat", header: glueHeader, cdecl.}
+  {.importc: "ddc_m4_lookat", header: GlueHeader, cdecl.}
 proc cM4Perspective(fovYDeg, aspect, nearZ, farZ: float32; outMat: ptr float32)
-  {.importc: "ddc_m4_perspective", header: glueHeader, cdecl.}
+  {.importc: "ddc_m4_perspective", header: GlueHeader, cdecl.}
 proc cFrustum(inv: ptr float32)
-  {.importc: "ddc_frustum", header: glueHeader, cdecl.}
+  {.importc: "ddc_frustum", header: GlueHeader, cdecl.}
 proc cProject(p: CVec3; out4: ptr CVec4)
-  {.importc: "ddc_project", header: glueHeader, cdecl.}
+  {.importc: "ddc_project", header: GlueHeader, cdecl.}
 proc cNdcToScreen(nx, ny: float32; out2: ptr CVec2)
-  {.importc: "ddc_ndc_to_screen", header: glueHeader, cdecl.}
+  {.importc: "ddc_ndc_to_screen", header: GlueHeader, cdecl.}
 
 proc toC(v: Vec3): CVec3 =
   result = CVec3(x: v.x, y: v.y, z: v.z)
@@ -558,56 +558,56 @@ proc defaultDepthFade(): DepthFade =
 proc scenePrimitives(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bSetStyle(b, ddStyleDefault)
+  bSetStyle(b, DdStyleDefault)
   bSetDepthFade(b, defaultDepthFade())
   bEnableDepthFade(b, false)
   bSetAllGroupsVisible(b, true)
   bSetGroup(b, 0)
 
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLine(b, dd3(-4.0'f32, 0.0'f32, 0.0'f32), dd3(4.0'f32, 0.0'f32, 0.0'f32))
   bLineDashed(b, dd3(-4.0'f32, 0.0'f32, 1.0'f32),
     dd3(4.0'f32, 0.5'f32, 1.0'f32))
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bPoint(b, dd3(0.0'f32, 1.0'f32, 0.0'f32), 0.3'f32)
-  bColor(b, ddRed)
+  bColor(b, DdRed)
   bAabb(b, dd3(-3.0'f32, 0.0'f32, -2.0'f32),
     dd3(-1.0'f32, 2.0'f32, 0.0'f32))
-  bColor(b, ddOrange)
+  bColor(b, DdOrange)
   bAabbCorners(b, dd3(1.0'f32, 0.0'f32, -2.0'f32),
     dd3(3.0'f32, 2.0'f32, 0.0'f32))
-  bColor(b, ddGreen)
+  bColor(b, DdGreen)
   bBox(b, dd3(0.0'f32, 1.5'f32, 2.0'f32),
     dd3(0.5'f32, 0.5'f32, 0.5'f32))
   bObb(b, dd3(-2.0'f32, 1.0'f32, 2.0'f32),
     dd3(1.0'f32, 0.0'f32, 0.0'f32),
     dd3(0.0'f32, 0.5'f32, 0.0'f32),
     dd3(0.0'f32, 0.0'f32, 0.7'f32))
-  bColor(b, ddYellow)
+  bColor(b, DdYellow)
   bSphere(b, dd3(2.0'f32, 1.0'f32, 1.0'f32), 0.6'f32)
   bSphereEx(b, dd3(-1.0'f32, 1.0'f32, 4.0'f32), 0.5'f32, 12)
-  bColor(b, ddLime)
+  bColor(b, DdLime)
   bCapsule(b, dd3(3.0'f32, -0.5'f32, 3.0'f32),
     dd3(3.0'f32, 1.5'f32, 3.0'f32), 0.4'f32)
-  bColor(b, ddBlue)
+  bColor(b, DdBlue)
   bCone(b, dd3(0.0'f32, 3.0'f32, 0.0'f32),
     dd3(0.0'f32, 0.0'f32, 0.0'f32), 1.0'f32, 12)
   bCircle(b, dd3(5.0'f32, 0.01'f32, -2.0'f32),
     dd3(0.0'f32, 1.0'f32, 0.0'f32), 1.0'f32, 24)
-  bColor(b, ddMagenta)
+  bColor(b, DdMagenta)
   bRay(b, dd3(0.0'f32, 0.1'f32, 0.0'f32),
     dd3(1.0'f32, 0.4'f32, 1.0'f32), 3.0'f32)
   let fr = m4Mul(m4Perspective(45.0'f32, 1.0'f32, 0.5'f32, 20.0'f32),
     m4Lookat(dd3(8.0'f32, 5.0'f32, -4.0'f32),
       dd3(0.0'f32, 0.0'f32, 0.0'f32),
       dd3(0.0'f32, 1.0'f32, 0.0'f32)))
-  bColor(b, ddPurple)
+  bColor(b, DdPurple)
   bFrustum(b, fr)
-  bColor(b, ddTurquoise)
+  bColor(b, DdTurquoise)
   bTriangle(b, dd3(-3.0'f32, 0.2'f32, -3.0'f32),
     dd3(-1.0'f32, 0.2'f32, -3.0'f32),
     dd3(-2.0'f32, 2.0'f32, -3.0'f32))
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bNormal(b, dd3(1.0'f32, 0.0'f32, 0.0'f32),
     dd3(0.0'f32, 1.0'f32, 0.0'f32))
   bAxes(b, dd3(0.0'f32, 0.0'f32, -4.0'f32),
@@ -616,19 +616,19 @@ proc scenePrimitives(b: Backend; now: float64) =
     dd3(0.0'f32, 0.0'f32, 1.0'f32), 1.5'f32)
   bGrid(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), 1.0'f32, 4,
     rgb(100, 100, 100), rgb(50, 50, 50), 2)
-  bColor(b, ddPurple)
+  bColor(b, DdPurple)
   bPrism(b, dd3(4.0'f32, 0.0'f32, -4.0'f32), 0.8'f32, 0.0'f32,
     dd3(0.0'f32, 1.0'f32, 0.0'f32), 5)
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bPrism(b, dd3(6.0'f32, 0.0'f32, -4.0'f32), 0.8'f32, 0.0'f32,
     dd3(0.0'f32, 1.0'f32, 0.0'f32), 6)
-  bColor(b, ddGreen)
+  bColor(b, DdGreen)
   bPrism(b, dd3(5.0'f32, 0.0'f32, -6.0'f32), 0.6'f32, -1.5'f32,
     dd3(0.0'f32, 1.0'f32, 0.0'f32), 6)
-  bColor(b, ddYellow2)
+  bColor(b, DdYellow2)
   bPrism(b, dd3(1.0'f32, 0.0'f32, -6.0'f32), 0.6'f32, 1.0'f32,
     dd3(0.0'f32, 1.0'f32, 0.0'f32), 6)
-  bColor(b, ddOrange)
+  bColor(b, DdOrange)
   bCamera(b, dd3(8.0'f32, 5.0'f32, -4.0'f32),
     dd3(-8.0'f32, -5.0'f32, 4.0'f32),
     dd3(0.0'f32, 1.0'f32, 0.0'f32))
@@ -636,17 +636,17 @@ proc scenePrimitives(b: Backend; now: float64) =
   bPosition(b, dd3(-6.0'f32, 3.0'f32, 2.0'f32), 0.6'f32)
   bPositionDir(b, dd3(-8.0'f32, -3.0'f32, 2.0'f32),
     dd3(1.0'f32, 0.0'f32, 0.0'f32), 0.5'f32)
-  bColor(b, ddMagenta)
+  bColor(b, DdMagenta)
   bBoid(b, dd3(6.0'f32, 0.1'f32, 0.0'f32),
     dd3(-1.0'f32, 0.0'f32, -0.5'f32))
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bDiamond(b, dd3(-4.0'f32, 1.0'f32, -4.0'f32),
     dd3(0.0'f32, 1.0'f32, 0.0'f32), 0.4'f32)
 
-  bPushColor(b, ddRed)
+  bPushColor(b, DdRed)
   bLine(b, dd3(-4.0'f32, 2.0'f32, 0.0'f32),
     dd3(-3.0'f32, 2.0'f32, 0.0'f32))
-  bColor(b, ddGreen)
+  bColor(b, DdGreen)
   bLine(b, dd3(-4.0'f32, 2.2'f32, 0.0'f32),
     dd3(-3.0'f32, 2.2'f32, 0.0'f32))
   bPopColors(b, 1)
@@ -657,27 +657,27 @@ proc scenePrimitives(b: Backend; now: float64) =
 proc sceneTimedDraw(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddYellow)
+  bColor(b, DdYellow)
   bLineTimed(b, dd3(-3.0'f32, 1.0'f32, 0.0'f32),
     dd3(3.0'f32, 1.0'f32, 0.0'f32), 0.5'f32)
   bLineTimed(b, dd3(-3.0'f32, 1.5'f32, 0.0'f32),
     dd3(3.0'f32, 1.5'f32, 0.0'f32), 0.2'f32)
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bPointTimed(b, dd3(0.0'f32, 2.0'f32, 0.0'f32), 0.4'f32, 0.5'f32)
-  bColor(b, ddRed)
+  bColor(b, DdRed)
   bSphereTimed(b, dd3(1.0'f32, 1.0'f32, 0.0'f32), 0.5'f32, 0.5'f32)
-  bColor(b, ddGreen)
+  bColor(b, DdGreen)
   bBoxTimed(b, dd3(-1.0'f32, 1.0'f32, 1.0'f32),
     dd3(0.3'f32, 0.3'f32, 0.3'f32), 0.5'f32)
-  bColor(b, ddBlue)
+  bColor(b, DdBlue)
   bRayTimed(b, dd3(0.0'f32, 0.0'f32, 0.0'f32),
     dd3(1.0'f32, 0.0'f32, 0.0'f32), 2.0'f32, 0.5'f32)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLabelTimed(b, dd3(0.0'f32, 2.5'f32, 0.0'f32), 0.5'f32, "timed label")
   bLabelTimed(b, dd3(0.0'f32, 2.8'f32, 0.0'f32), 0.2'f32, "short timed")
-  bColor(b, ddMagenta)
+  bColor(b, DdMagenta)
   bLabel3dTimed(b, dd3(1.0'f32, 3.0'f32, 0.0'f32), 0.02'f32, 0.5'f32, "T3D")
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLine(b, dd3(-2.0'f32, 0.0'f32, 0.0'f32),
     dd3(2.0'f32, 0.0'f32, 0.0'f32))
   bEndFrame(b)
@@ -685,7 +685,7 @@ proc sceneTimedDraw(b: Backend; now: float64) =
 proc sceneTimedMid(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bLine(b, dd3(-2.0'f32, -1.0'f32, 0.0'f32),
     dd3(2.0'f32, -1.0'f32, 0.0'f32))
   bEndFrame(b)
@@ -698,7 +698,7 @@ proc sceneTimedExpire(b: Backend; now: float64) =
 proc sceneTimedClear(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLineTimed(b, dd3(-2.0'f32, 0.0'f32, 0.0'f32),
     dd3(2.0'f32, 0.0'f32, 0.0'f32), 5.0'f32)
   bLabelTimed(b, dd3(0.0'f32, 1.0'f32, 0.0'f32), 5.0'f32, "will clear")
@@ -709,16 +709,16 @@ proc sceneGroupsA(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
   bSetGroup(b, 0)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLine(b, dd3(-2.0'f32, 0.0'f32, 0.0'f32),
     dd3(2.0'f32, 0.0'f32, 0.0'f32))
   bSetGroup(b, 1)
-  bColor(b, ddRed)
+  bColor(b, DdRed)
   bLine(b, dd3(-2.0'f32, 1.0'f32, 0.0'f32),
     dd3(2.0'f32, 1.0'f32, 0.0'f32))
   bLabel(b, dd3(0.0'f32, 1.5'f32, 0.0'f32), "g1 label")
   bSetGroup(b, 2)
-  bColor(b, ddGreen)
+  bColor(b, DdGreen)
   bLine(b, dd3(-2.0'f32, 2.0'f32, 0.0'f32),
     dd3(2.0'f32, 2.0'f32, 0.0'f32))
   bSetGroup(b, 0)
@@ -727,7 +727,7 @@ proc sceneGroupsA(b: Backend; now: float64) =
   bLine(b, dd3(-2.0'f32, 1.2'f32, 0.0'f32),
     dd3(2.0'f32, 1.2'f32, 0.0'f32))
   bSetGroup(b, 3)
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bLine(b, dd3(-2.0'f32, 3.0'f32, 0.0'f32),
     dd3(2.0'f32, 3.0'f32, 0.0'f32))
   bSetGroupVisible(b, 3, false)
@@ -739,7 +739,7 @@ proc sceneGroupsAllOff(b: Backend; now: float64) =
   bBeginFrame(b, now, W, H)
   bSetAllGroupsVisible(b, false)
   bSetGroup(b, 0)
-  bColor(b, ddYellow)
+  bColor(b, DdYellow)
   bLine(b, dd3(-2.0'f32, 0.5'f32, 0.0'f32),
     dd3(2.0'f32, 0.5'f32, 0.0'f32))
   bLabel(b, dd3(0.0'f32, 0.8'f32, 0.0'f32), "hidden")
@@ -755,14 +755,14 @@ proc sceneGroupsRestore(b: Backend; now: float64) =
   bSetAllGroupsVisible(b, true)
   bSetGroupVisible(b, 1, false)
   bSetGroup(b, 0)
-  bColor(b, ddMagenta)
+  bColor(b, DdMagenta)
   bLine(b, dd3(-2.0'f32, -0.5'f32, 0.0'f32),
     dd3(2.0'f32, -0.5'f32, 0.0'f32))
   bSetGroup(b, 1)
   bLine(b, dd3(-2.0'f32, 1.0'f32, 0.0'f32),
     dd3(2.0'f32, 1.0'f32, 0.0'f32))
   bSetGroup(b, 4)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLine(b, dd3(-1.0'f32, 1.0'f32, 0.0'f32),
     dd3(1.0'f32, 1.0'f32, 0.0'f32))
   bSetGroup(b, 0)
@@ -774,7 +774,7 @@ proc sceneDepthFade(b: Backend; now: float64) =
     fadeFar: 8.0'f32, minAlpha: 30'u8))
   bEnableDepthFade(b, true)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLine(b, dd3(-3.0'f32, 0.0'f32, 3.0'f32),
     dd3(3.0'f32, 0.0'f32, 3.0'f32))
   bLine(b, dd3(-4.0'f32, 2.0'f32, -8.0'f32),
@@ -793,7 +793,7 @@ proc sceneDepthFadeZero(b: Backend; now: float64) =
     fadeFar: 1.0'f32, minAlpha: 0'u8))
   bEnableDepthFade(b, true)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   # Faded all the way to alpha 0: render_line returns before projecting.
   bLine(b, dd3(-4.0'f32, 2.0'f32, -8.0'f32),
     dd3(4.0'f32, 2.0'f32, -8.0'f32))
@@ -804,7 +804,7 @@ proc sceneDepthFadeOff(b: Backend; now: float64) =
   setupCommon(b)
   bEnableDepthFade(b, false)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLine(b, dd3(-4.0'f32, 2.0'f32, -8.0'f32),
     dd3(4.0'f32, 2.0'f32, -8.0'f32))
   bEndFrame(b)
@@ -813,39 +813,39 @@ proc sceneStyle(b: Backend; now: float64) =
   setupCommon(b)
   bEnableDepthFade(b, false)
   bBeginFrame(b, now, W, H)
-  bSetStyle(b, Style(thickness: 3.0'f32, stipple: ddStippleSolid,
+  bSetStyle(b, Style(thickness: 3.0'f32, stipple: DdStippleSolid,
     stipplePx: 16'u8, stippleSpeed: 0.0'f32))
-  bColor(b, ddRed)
+  bColor(b, DdRed)
   bLine(b, dd3(-4.0'f32, 0.0'f32, 0.0'f32),
     dd3(4.0'f32, 0.0'f32, 0.0'f32))
   bBox(b, dd3(0.0'f32, 1.0'f32, 0.0'f32),
     dd3(0.5'f32, 0.5'f32, 0.5'f32))
-  bSetStyle(b, Style(thickness: 1.0'f32, stipple: ddStippleDash,
+  bSetStyle(b, Style(thickness: 1.0'f32, stipple: DdStippleDash,
     stipplePx: 16'u8, stippleSpeed: 0.0'f32))
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bLine(b, dd3(-4.0'f32, 1.0'f32, 0.0'f32),
     dd3(4.0'f32, 1.0'f32, 0.0'f32))
   bBox(b, dd3(2.0'f32, 2.0'f32, 0.0'f32),
     dd3(0.4'f32, 0.4'f32, 0.4'f32))
-  bSetStyle(b, Style(thickness: 2.0'f32, stipple: ddStippleDot,
+  bSetStyle(b, Style(thickness: 2.0'f32, stipple: DdStippleDot,
     stipplePx: 12'u8, stippleSpeed: 8.0'f32))
-  bColor(b, ddYellow)
+  bColor(b, DdYellow)
   bLine(b, dd3(-4.0'f32, 2.0'f32, 0.0'f32),
     dd3(4.0'f32, 2.0'f32, 0.0'f32))
-  bSetStyle(b, Style(thickness: 4.0'f32, stipple: ddStippleDashDot,
+  bSetStyle(b, Style(thickness: 4.0'f32, stipple: DdStippleDashDot,
     stipplePx: 20'u8, stippleSpeed: -6.0'f32))
-  bColor(b, ddMagenta)
+  bColor(b, DdMagenta)
   bCircle(b, dd3(0.0'f32, 1.0'f32, 1.0'f32),
     dd3(0.0'f32, 1.0'f32, 0.0'f32), 1.0'f32, 16)
   bSetStyle(b, Style(thickness: 0.0'f32, stipple: 0'u8,
     stipplePx: 0'u8, stippleSpeed: 0.0'f32))
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLine(b, dd3(-4.0'f32, -1.0'f32, 0.0'f32),
     dd3(4.0'f32, -1.0'f32, 0.0'f32))
   bLine(b, dd3(0.0'f32, 0.0'f32, 0.0'f32),
     dd3(0.001'f32, 0.0'f32, 0.0'f32))
   bResetStyle(b)
-  bColor(b, ddGreen)
+  bColor(b, DdGreen)
   bLine(b, dd3(-4.0'f32, -2.0'f32, 0.0'f32),
     dd3(4.0'f32, -2.0'f32, 0.0'f32))
   bEndFrame(b)
@@ -853,17 +853,17 @@ proc sceneStyle(b: Backend; now: float64) =
 proc sceneText(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddYellow)
+  bColor(b, DdYellow)
   bLabel(b, dd3(0.0'f32, 1.0'f32, 0.0'f32), "hello dd label")
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   bLabelTimed(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), 10.0'f32,
     "timed hello")
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   bLabel(b, dd3(0.0'f32, 2.0'f32, 0.0'f32),
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@$%^&*()_+-=[]{}|;:',.<>/?`~ more text to exceed one hundred twenty eight chars total and be truncated")
-  bColor(b, ddLime)
+  bColor(b, DdLime)
   bLabel3d(b, dd3(-3.0'f32, 3.0'f32, 0.0'f32), 0.02'f32, "hello\ndd3d v5")
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   let all = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
   assert all.len == 95
   var start = 0
@@ -897,7 +897,7 @@ proc sceneClipping(b: Backend; now: float64) =
     fovY: 60.0'f32, nearZ: 0.5'f32, farZ: 10.0'f32)
   bSetCamera(b, cam)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   # Inside to inside.
   bLine(b, dd3(-1.0'f32, -1.0'f32, 0.0'f32),
     dd3(1.0'f32, 1.0'f32, 0.0'f32))
@@ -933,9 +933,9 @@ proc sceneClipping(b: Backend; now: float64) =
 proc sceneCapLines(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddRed)
+  bColor(b, DdRed)
   var i = 0
-  while i < ddLineCapacity + 4:
+  while i < DdLineCapacity + 4:
     bLine(b, dd3(1000.0'f32, 0.0'f32, 0.0'f32),
       dd3(1001.0'f32, 0.0'f32, 0.0'f32))
     inc i
@@ -944,9 +944,9 @@ proc sceneCapLines(b: Backend; now: float64) =
 proc sceneCapTimed(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddCyan)
+  bColor(b, DdCyan)
   var i = 0
-  while i < ddTimedCapacity + 4:
+  while i < DdTimedCapacity + 4:
     bLineTimed(b, dd3(1000.0'f32, 0.0'f32, 0.0'f32),
       dd3(1001.0'f32, 0.0'f32, 0.0'f32), 10.0'f32)
     inc i
@@ -955,9 +955,9 @@ proc sceneCapTimed(b: Backend; now: float64) =
 proc sceneCapLabels(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   var i = 0
-  while i < ddLabelCapacity + 4:
+  while i < DdLabelCapacity + 4:
     bLabel(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), "x")
     inc i
   bEndFrame(b)
@@ -965,9 +965,9 @@ proc sceneCapLabels(b: Backend; now: float64) =
 proc sceneCapTimedLabels(b: Backend; now: float64) =
   setupCommon(b)
   bBeginFrame(b, now, W, H)
-  bColor(b, ddWhite)
+  bColor(b, DdWhite)
   var i = 0
-  while i < ddTLabelCapacity + 4:
+  while i < DdTLabelCapacity + 4:
     bLabelTimed(b, dd3(0.0'f32, 0.0'f32, 0.0'f32), 10.0'f32, "y")
     inc i
   bEndFrame(b)
@@ -1246,25 +1246,25 @@ proc main() =
   # Capacities.
   pairBegin()
   pairStep(sceneCapLines, "capacity/lines", 65.0'f64)
-  assert gLastCStats.linesSubmitted == ddLineCapacity
-  assert gLastCStats.linesCulled == ddLineCapacity
+  assert gLastCStats.linesSubmitted == DdLineCapacity
+  assert gLastCStats.linesCulled == DdLineCapacity
   pairEnd()
 
   pairBegin()
   pairStep(sceneCapTimed, "capacity/timed", 66.0'f64)
   assert gLastCStats.linesSubmitted == 0
-  assert gLastCStats.timedLinesActive == ddTimedCapacity
-  assert gLastCStats.linesCulled == ddTimedCapacity
+  assert gLastCStats.timedLinesActive == DdTimedCapacity
+  assert gLastCStats.linesCulled == DdTimedCapacity
   pairEnd()
 
   pairBegin()
   pairStep(sceneCapLabels, "capacity/labels", 67.0'f64)
-  assert gLastCStats.labelsDrawn == ddLabelCapacity
+  assert gLastCStats.labelsDrawn == DdLabelCapacity
   pairEnd()
 
   pairBegin()
   pairStep(sceneCapTimedLabels, "capacity/timed-labels", 68.0'f64)
-  assert gLastCStats.labelsDrawn == ddTLabelCapacity
+  assert gLastCStats.labelsDrawn == DdTLabelCapacity
   pairEnd()
 
   # Point projection bit checks need an active context pair.

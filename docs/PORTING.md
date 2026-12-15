@@ -112,7 +112,11 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   `language.load`; `json.string`/`xml.string` → `json.str`/`xml.str`; event
   field `type` → `kind`; `imgui.end`/`fx.end` → `imgui.finish`/`fx.finish`
   (`end` is a keyword; `begin` stays).
-- Types are PascalCase (`Float2`, `Event`), constants camelCase (`kitBlack`).
+- Variables and procs are camelCase; types and constants are PascalCase
+  (`Float2`, `Event`, `MaxPasses`, `DdCyan`). KIT's `kit` colour prefix is
+  dropped (`kitBlack` → `Black`); other prefixes stay (`ddCyan` → `DdCyan`,
+  `uiOpen` → `UiOpen`). Enum values and FFI constants keep their names
+  (`ddGizmoAxisX`, `SDL_INIT_VIDEO`).
 - Callers that also need `std/os`, `std/random` or `std/json` import them
   with `as` (`import std/os as stdos`).
 
@@ -143,6 +147,15 @@ program start in import order (for example `elapsed` starts its clock and
 - Counts and sizes are `int`; colours are `uint32` (KIT's RGBA as
   `r | g<<8 | b<<16 | a<<24`); KIT `float` → `float32`, `double` → `float64`.
 - `float[3]` parameters become `array[3, float32]`.
+- Literals: no suffix where the type is already known from a declared type,
+  a parameter, a field or the other operand (`let x: float32 = 45`,
+  `open(640, 480, 0.75, 0)`, `Rgba(r: 0, g: 51, b: 225, a: 255)`,
+  `lineThick*0.5`). Write whole numbers without `.0` (`45`, not `45.0`).
+  Keep `'f32` (or `float32(x)`) where the literal alone decides the type, so
+  it would otherwise be float64 (`let half = 0.5'f32`, an untyped `const`,
+  the first element of an inferred array); likewise `'u32`/`'u8` on untyped
+  constants. Nimony converts literals implicitly but not float64 variables,
+  so a float64 value needs `float32(x)`. Never write C suffixes (`0.0f`).
 - Handles stay KIT's 1-based indices with 0 meaning none: `Texture`, `Font`,
   `Sample` and `Speaker` are `distinct uint32` declared in `types.nim` (with
   `==` and `$`). `close` takes `var` and sets the handle to 0, as KIT does.
@@ -276,9 +289,9 @@ is wrong instead of changing it. `*` export marks are omitted for brevity.
 
 ```nim
 const KiB = 1024; MiB = 1024*KiB; GiB = 1024*MiB
-const kitBlack, kitGray1, kitGray2, kitWhite, kitNavy, kitPurple, kitTeal,
-      kitBrown, kitBlue, kitRed, kitGreen, kitOrange, kitCyan, kitPink,
-      kitAqua, kitYellow: uint32          # KIT's P(0xRRGGBB) values
+const Black, Gray1, Gray2, White, Navy, Purple, Teal,
+      Brown, Blue, Red, Green, Orange, Cyan, Pink,
+      Aqua, Yellow: uint32          # KIT's P(0xRRGGBB) values
 type
   Int2 = object  x, y: int32
   Float2 = object  x, y: float32          # plus templates r,g / w,h
@@ -289,7 +302,7 @@ type
   Uint24 = uint32;  Uint53 = uint64
   Texture = distinct uint32;  Font = distinct uint32
   Sample = distinct uint32;   Speaker = distinct uint32
-const uint24Max: Uint24; uint53Max: Uint53
+const Uint24Max: Uint24; Uint53Max: Uint53
 proc uint24(v: uint64): Uint24;  proc uint53(v: uint64): Uint53
 proc int2(x, y: SomeNumber): Int2   # likewise float2, float3, float4, rect, quat
 ```
@@ -532,7 +545,7 @@ proc finish()                                      # KIT imgui.end
 proc close(): bool
 
 # ui (w2-ui): only the members KIT assigns (kit.c 914–920, kit.ui2.h)
-const uiOpen* = 1; uiMenus* = 2; uiTransparent* = 8; uiFullscreen* = 16   # UI2_* flags
+const UiOpen* = 1; UiMenus* = 2; UiTransparent* = 8; UiFullscreen* = 16   # UI2_* flags
 proc window(label: string; flags: var int): int
 proc button(label: string): int
 proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)

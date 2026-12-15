@@ -1,7 +1,7 @@
 import std/[syncio, assertions]
 import kit/json
 
-const json5Doc = "  /* json5 */ // comment\n" &
+const Json5Doc = "  /* json5 */ // comment\n" &
   "  abc: 42.67, def: true, integer:0x100 \n" &
   "  huge: 2.2239333e5, \n" &
   "  hello: 'world /*comment in string*/ //again', \n" &
@@ -9,7 +9,7 @@ const json5Doc = "  /* json5 */ // comment\n" &
   "  array: [+1,2,-3,4,5],    \n" &
   "  invalids : [ nan, NaN, -nan, -NaN, inf, Infinity, -inf, -Infinity ],"
 
-const strictDoc = "{\n" &
+const StrictDoc = "{\n" &
   "  \"abc\": 42.67,\n" &
   "  \"def\": true,\n" &
   "  \"integer\": 256,\n" &
@@ -24,7 +24,7 @@ block json5_gap:
   # GAP: std/json rejects JSON5 unquoted keys, single-quoted strings, hex and
   # leading-plus numbers, NaN/Infinity and braceless objects, so KIT's JSON5
   # AUTOTEST document is refused.
-  assert not json.push(json5Doc)
+  assert not json.push(Json5Doc)
   assert not json.node("/abc")
   assert json.integer("/abc") == 0
   assert json.floating("/abc") == 0.0
@@ -32,7 +32,7 @@ block json5_gap:
   assert json.count("/abc") == 0
 
 block kit_autotest_strict:
-  assert json.push(strictDoc)
+  assert json.push(StrictDoc)
   assert json.floating("/abc") == 42.67
   assert json.integer("/def") == 1
   assert json.integer("/integer") == 0x100

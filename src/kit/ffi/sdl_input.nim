@@ -4,20 +4,20 @@
 
 import kit/ffi/sdl_core
 
-const sdlHeader = "<SDL3/SDL.h>"
+const SdlHeader = "<SDL3/SDL.h>"
 
 type
-  SDL_Gamepad* {.importc: "SDL_Gamepad", header: sdlHeader,
+  SDL_Gamepad* {.importc: "SDL_Gamepad", header: SdlHeader,
       incompleteStruct.} = object
-  SDL_Haptic* {.importc: "SDL_Haptic", header: sdlHeader,
+  SDL_Haptic* {.importc: "SDL_Haptic", header: SdlHeader,
       incompleteStruct.} = object
-  SDL_Cursor* {.importc: "SDL_Cursor", header: sdlHeader,
+  SDL_Cursor* {.importc: "SDL_Cursor", header: SdlHeader,
       incompleteStruct.} = object
 
-  SDL_HapticID* {.importc: "SDL_HapticID", header: sdlHeader.} = uint32
-  SDL_SystemCursor* {.importc: "SDL_SystemCursor", header: sdlHeader.} = uint32
-  SDL_GamepadButton* {.importc: "SDL_GamepadButton", header: sdlHeader.} = uint32
-  SDL_GamepadAxis* {.importc: "SDL_GamepadAxis", header: sdlHeader.} = uint32
+  SDL_HapticID* {.importc: "SDL_HapticID", header: SdlHeader.} = uint32
+  SDL_SystemCursor* {.importc: "SDL_SystemCursor", header: SdlHeader.} = uint32
+  SDL_GamepadButton* {.importc: "SDL_GamepadButton", header: SdlHeader.} = uint32
+  SDL_GamepadAxis* {.importc: "SDL_GamepadAxis", header: SdlHeader.} = uint32
 
 const
   SDL_SCANCODE_UNKNOWN* = 0'u32
@@ -346,61 +346,61 @@ proc SDL_BUTTON_MASK*(x: uint32): uint32 {.inline.} =
 
 # Keyboard names
 proc SDL_GetScancodeFromName*(name: cstring): SDL_Scancode
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetKeyFromName*(name: cstring): SDL_Keycode
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetScancodeFromKey*(key: SDL_Keycode; modstate: nil ptr SDL_Keymod):
-    SDL_Scancode {.importc, header: sdlHeader, cdecl.}
+    SDL_Scancode {.importc, header: SdlHeader, cdecl.}
 
 # Events, window coordinates for mouse motion
 proc SDL_GetWindowFromEvent*(event: ptr SDL_Event): nil ptr SDL_Window
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetWindowSize*(window: nil ptr SDL_Window; w, h: nil ptr cint): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 
 # Cursor
 proc SDL_CreateSystemCursor*(id: SDL_SystemCursor): nil ptr SDL_Cursor
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_SetCursor*(cursor: nil ptr SDL_Cursor): bool
-  {.importc, header: sdlHeader, cdecl.}
-proc SDL_ShowCursor*(): bool {.importc, header: sdlHeader, cdecl.}
-proc SDL_HideCursor*(): bool {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_ShowCursor*(): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_HideCursor*(): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_SetWindowRelativeMouseMode*(window: nil ptr SDL_Window;
-    enabled: bool): bool {.importc, header: sdlHeader, cdecl.}
+    enabled: bool): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetWindowRelativeMouseMode*(window: nil ptr SDL_Window): bool
-  {.importc, header: sdlHeader, cdecl.}
-proc SDL_CursorVisible*(): bool {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_CursorVisible*(): bool {.importc, header: SdlHeader, cdecl.}
 
 # Gamepad and joystick
 proc SDL_GetGamepads*(count: ptr cint): nil ptr SDL_JoystickID
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_OpenGamepad*(instance_id: SDL_JoystickID): nil ptr SDL_Gamepad
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_CloseGamepad*(gamepad: nil ptr SDL_Gamepad)
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetGamepadID*(gamepad: nil ptr SDL_Gamepad): SDL_JoystickID
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_RumbleGamepad*(gamepad: nil ptr SDL_Gamepad;
     low_frequency_rumble, high_frequency_rumble: uint16;
-    duration_ms: uint32): bool {.importc, header: sdlHeader, cdecl.}
+    duration_ms: uint32): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_RumbleGamepadTriggers*(gamepad: nil ptr SDL_Gamepad;
     left_rumble, right_rumble: uint16; duration_ms: uint32): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetJoysticks*(count: ptr cint): nil ptr SDL_JoystickID
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 
 # Haptic
 proc SDL_GetHaptics*(count: ptr cint): nil ptr SDL_HapticID
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_OpenHaptic*(instance_id: SDL_HapticID): nil ptr SDL_Haptic
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_InitHapticRumble*(haptic: nil ptr SDL_Haptic): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_PlayHapticRumble*(haptic: nil ptr SDL_Haptic; strength: float32;
-    length: uint32): bool {.importc, header: sdlHeader, cdecl.}
+    length: uint32): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_StopHapticRumble*(haptic: nil ptr SDL_Haptic): bool
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}
 
 # Touch devices
 proc SDL_GetTouchDevices*(count: ptr cint): nil ptr SDL_TouchID
-  {.importc, header: sdlHeader, cdecl.}
+  {.importc, header: SdlHeader, cdecl.}

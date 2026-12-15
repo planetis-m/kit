@@ -108,7 +108,7 @@ proc demo(ev: Event) =
     discard fx.uniform(fxaaPass, 0, addr fxaaUniform)
 
     # --- render
-    render.clear(kitBlack)
+    render.clear(Black)
 
     # 1. get scene render target (NULL if all passes disabled)
     let sceneRt = fx.begin()

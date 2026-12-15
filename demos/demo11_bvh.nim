@@ -358,7 +358,7 @@ proc demo(ev: Event) =
 
       if boxes[i].colliding != last:
         last = boxes[i].colliding
-        color(if last != 0: ddRed else: ddGreen)
+        color(if last != 0: DdRed else: DdGreen)
       dd.aabb(dd3(sx, sy, sz), dd3(ex, ey, ez))
     endFrame()
     let t5 = SDL_GetTicksNS()

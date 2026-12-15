@@ -91,7 +91,7 @@ block window_setters_and_queries:
 
   # icon returns the file name; missing files are ignored, valid ones load
   assert window.icon("missing-icon.png") == "missing-icon.png"
-  let fixture = kitDir & "/demos/art/tray.png"
+  let fixture = KitDir & "/demos/art/tray.png"
   assert window.icon(fixture) == fixture
 
 block frame_loop:

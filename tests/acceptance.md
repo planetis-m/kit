@@ -17,22 +17,22 @@ through the façade module `kit` (owned by the lead).
 | `types.KiB` | w1-runtime | | | | const = 1024 |
 | `types.MiB` | w1-runtime | | | | const = 1024*KiB |
 | `types.GiB` | w1-runtime | | | | const = 1024*MiB |
-| `types.kitBlack` | w1-runtime | | | | const uint32 |
-| `types.kitGray1` | w1-runtime | | | | const uint32 |
-| `types.kitGray2` | w1-runtime | | | | const uint32 |
-| `types.kitWhite` | w1-runtime | | | | const uint32 |
-| `types.kitNavy` | w1-runtime | | | | const uint32 |
-| `types.kitPurple` | w1-runtime | | | | const uint32 |
-| `types.kitTeal` | w1-runtime | | | | const uint32 |
-| `types.kitBrown` | w1-runtime | | | | const uint32 |
-| `types.kitBlue` | w1-runtime | | | | const uint32 |
-| `types.kitRed` | w1-runtime | | | | const uint32 |
-| `types.kitGreen` | w1-runtime | | | | const uint32 |
-| `types.kitOrange` | w1-runtime | | | | const uint32 |
-| `types.kitCyan` | w1-runtime | | | | const uint32 |
-| `types.kitPink` | w1-runtime | | | | const uint32 |
-| `types.kitAqua` | w1-runtime | | | | const uint32 |
-| `types.kitYellow` | w1-runtime | | | | const uint32 |
+| `types.Black` | w1-runtime | | | | const uint32 |
+| `types.Gray1` | w1-runtime | | | | const uint32 |
+| `types.Gray2` | w1-runtime | | | | const uint32 |
+| `types.White` | w1-runtime | | | | const uint32 |
+| `types.Navy` | w1-runtime | | | | const uint32 |
+| `types.Purple` | w1-runtime | | | | const uint32 |
+| `types.Teal` | w1-runtime | | | | const uint32 |
+| `types.Brown` | w1-runtime | | | | const uint32 |
+| `types.Blue` | w1-runtime | | | | const uint32 |
+| `types.Red` | w1-runtime | | | | const uint32 |
+| `types.Green` | w1-runtime | | | | const uint32 |
+| `types.Orange` | w1-runtime | | | | const uint32 |
+| `types.Cyan` | w1-runtime | | | | const uint32 |
+| `types.Pink` | w1-runtime | | | | const uint32 |
+| `types.Aqua` | w1-runtime | | | | const uint32 |
+| `types.Yellow` | w1-runtime | | | | const uint32 |
 | `types.Int2` | w1-runtime | | | | type object x, y: int32 |
 | `types.Float2` | w1-runtime | | | | type object x, y: float32 |
 | `types.Float2.r` | w1-runtime | | | | template alias for x |
@@ -59,8 +59,8 @@ through the façade module `kit` (owned by the lead).
 | `types.Font` | w1-runtime | | | | distinct uint32 handle |
 | `types.Sample` | w1-runtime | | | | distinct uint32 handle |
 | `types.Speaker` | w1-runtime | | | | distinct uint32 handle |
-| `types.uint24Max` | w1-runtime | | | | const Uint24 |
-| `types.uint53Max` | w1-runtime | | | | const Uint53 |
+| `types.Uint24Max` | w1-runtime | | | | const Uint24 |
+| `types.Uint53Max` | w1-runtime | | | | const Uint53 |
 | `types.uint24` | w1-runtime | | | | proc uint24(v: uint64): Uint24 |
 | `types.uint53` | w1-runtime | | | | proc uint53(v: uint64): Uint53 |
 | `types.int2` | w1-runtime | | | | proc int2(x, y: SomeNumber): Int2 |

@@ -9,14 +9,14 @@ import kit/imgui
 import kit/os
 
 const
-  uiOpen* = 1
-  uiMenus* = 2
-  uiTransparent* = 8
-  uiFullscreen* = 16
+  UiOpen* = 1
+  UiMenus* = 2
+  UiTransparent* = 8
+  UiFullscreen* = 16
 
-  uiCenter = 4
-  negFltMin = -1.1754943508222875e-38'f32
-  ui2SliderFlags = 0'i32
+  UiCenter = 4
+  NegFltMin = -1.1754943508222875e-38'f32
+  Ui2SliderFlags = 0'i32
 
 type
   InputTextUser = object
@@ -238,7 +238,7 @@ proc button2(text: string; align: ImVec2): int =
 proc adjustNextPanel(label: string; flags: int): bool =
   if uiFrame <= 2'u64:
     result = false
-  elif uiFrame == 3'u64 and (flags and uiOpen) != 0:
+  elif uiFrame == 3'u64 and (flags and UiOpen) != 0:
     result = false
   else:
     let counter = panelSet.getOrDefault(label, 0)
@@ -265,8 +265,8 @@ proc adjustNextPanel(label: string; flags: int): bool =
         x: float32(float64(workSize.x) * 0.33'f64),
         y: workSize.y - windowPos.y + viewport.WorkPos.y), ImGuiCond_Once)
       igSetNextWindowViewport(viewport.ID)
-      igSetNextWindowCollapsed((flags and uiOpen) == 0, ImGuiCond_Once)
-    if (flags and uiCenter) != 0:
+      igSetNextWindowCollapsed((flags and UiOpen) == 0, ImGuiCond_Once)
+    if (flags and UiCenter) != 0:
       let center = ImGuiViewport_GetCenter(igGetMainViewport())
       igSetNextWindowPos(center, ImGuiCond_FirstUseEver,
         ImVec2(x: 0.5'f32, y: 0.5'f32))
@@ -279,11 +279,11 @@ proc panel*(label: string; flags: int): int =
     inc ui2GlobalId
     igPushID_Int(cint(ui2GlobalId))
     var igFlags: cint = ImGuiWindowFlags_NoDocking
-    if (flags and uiMenus) != 0:
+    if (flags and UiMenus) != 0:
       igFlags = igFlags or ImGuiWindowFlags_MenuBar
     var labelBuf = label
     discard igBegin(toCString(labelBuf), nil, igFlags)
-    igPushItemWidth(negFltMin)
+    igPushItemWidth(NegFltMin)
     result = 1
 
 proc panelEnd*(): int =
@@ -297,14 +297,14 @@ proc filterBar() =
     ImGuiWindowFlags_NoSavedSettings or ImGuiWindowFlags_NoNav
   let viewport = igGetMainViewport()
   if filterbarLocation >= 0:
-    const pad = 10.0'f32
+    const Pad = 10.0'f32
     let workPos = viewport.WorkPos
     let workSize = viewport.WorkSize
     let windowPos = ImVec2(
-      x: if (filterbarLocation and 1) != 0: workPos.x + workSize.x - pad
-        else: workPos.x + pad,
-      y: if (filterbarLocation and 2) != 0: workPos.y + workSize.y - pad
-        else: workPos.y + pad)
+      x: if (filterbarLocation and 1) != 0: workPos.x + workSize.x - Pad
+        else: workPos.x + Pad,
+      y: if (filterbarLocation and 2) != 0: workPos.y + workSize.y - Pad
+        else: workPos.y + Pad)
     let pivot = ImVec2(
       x: if (filterbarLocation and 1) != 0: 1.0'f32 else: 0.0'f32,
       y: if (filterbarLocation and 2) != 0: 1.0'f32 else: 0.0'f32)
@@ -343,7 +343,7 @@ proc windowShown*(name: string): int =
   if windowFlagsMap.hasKey(name):
     let p = windowFlagsMap.getOrDefault(name)
     if p != nil:
-      result = if (p[] and uiOpen) != 0: 1 else: 0
+      result = if (p[] and UiOpen) != 0: 1 else: 0
     else:
       result = 0
   else:
@@ -354,14 +354,14 @@ proc windowShow*(name: string; vis: int): int =
     let p = windowFlagsMap.getOrDefault(name)
     if p != nil:
       if vis != 0:
-        p[] = p[] or uiOpen
+        p[] = p[] or UiOpen
       else:
-        p[] = p[] and not uiOpen
+        p[] = p[] and not UiOpen
   result = if vis != 0: 1 else: 0
 
 proc window*(label: string; flags: var int): int =
   windowFlagsMap[label] = addr flags
-  var wopen = (flags and uiOpen) != 0
+  var wopen = (flags and UiOpen) != 0
   if wopen:
     inc ui2GlobalId
     igPushID_Int(cint(ui2GlobalId))
@@ -371,15 +371,15 @@ proc window*(label: string; flags: var int): int =
 
     # KIT bug: the center branch tests UI2_OPEN (always true here) where the
     # comment and flag table say UI2_CENTER, so every open window is centered.
-    if (flags and uiOpen) != 0:
+    if (flags and UiOpen) != 0:
       let center = ImGuiViewport_GetCenter(igGetMainViewport())
       igSetNextWindowPos(center, ImGuiCond_FirstUseEver,
         ImVec2(x: 0.5'f32, y: 0.5'f32))
 
     var igFlags: cint = 0
-    if (flags and uiMenus) != 0:
+    if (flags and UiMenus) != 0:
       igFlags = igFlags or ImGuiWindowFlags_MenuBar
-    if (flags and uiFullscreen) != 0:
+    if (flags and UiFullscreen) != 0:
       igFlags = igFlags or ImGuiWindowFlags_NoDecoration
       igFlags = igFlags or ImGuiWindowFlags_NoMove or
         ImGuiWindowFlags_NoSavedSettings
@@ -387,7 +387,7 @@ proc window*(label: string; flags: var int): int =
       igSetNextWindowPos(viewport.WorkPos, ImGuiCond_Always,
         ImVec2(x: 0.0'f32, y: 0.0'f32))
       igSetNextWindowSize(viewport.WorkSize, ImGuiCond_Always)
-    if (flags and uiTransparent) != 0:
+    if (flags and UiTransparent) != 0:
       igFlags = igFlags or ImGuiWindowFlags_NoDecoration
       igFlags = igFlags or ImGuiWindowFlags_NoBackground
       igFlags = igFlags or ImGuiWindowFlags_NoTitleBar
@@ -396,8 +396,8 @@ proc window*(label: string; flags: var int): int =
 
     var labelBuf = label
     discard igBegin(toCString(labelBuf), addr wopen, igFlags)
-    igPushItemWidth(negFltMin)
-    flags = (flags and not uiOpen) or (if wopen: uiOpen else: 0)
+    igPushItemWidth(NegFltMin)
+    flags = (flags and not UiOpen) or (if wopen: UiOpen else: 0)
     result = 1
   else:
     result = 0
@@ -534,7 +534,7 @@ proc clampi*(label: string; value: var int; mini, maxi: int): int =
   if label1Of2(label):
     var v = cint(value)
     let changed = igSliderInt("##", addr v, cint(mini), cint(maxi), "%d",
-      ui2SliderFlags)
+      Ui2SliderFlags)
     value = int(v)
     result = label2Of2(if changed: 1 else: 0)
   else:
@@ -543,7 +543,7 @@ proc clampi*(label: string; value: var int; mini, maxi: int): int =
 proc clampf*(label: string; value: var float32; minf, maxf: float32): int =
   if label1Of2(label):
     let changed = igSliderFloat("##", addr value, minf, maxf, "%.3f",
-      ui2SliderFlags)
+      Ui2SliderFlags)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
@@ -1028,7 +1028,7 @@ proc active*(): int =
 proc slider*(label: string; value: var float32): int =
   if label1Of2(label):
     let changed = igSliderFloat("##", addr value, 0.0'f32, 1.0'f32, "%.2f",
-      ui2SliderFlags)
+      Ui2SliderFlags)
     result = label2Of2(if changed: 1 else: 0)
   else:
     result = 0
@@ -1084,7 +1084,7 @@ proc collapseEnd*(): int =
 
 proc demo*(doWindows: int): int =
   result = 0
-  if panel("UI", uiMenus) != 0:
+  if panel("UI", UiMenus) != 0:
     if tray() != 0:
       if menu("File") != 0:
         discard caseItem("Some menu item", false)

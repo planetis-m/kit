@@ -1,7 +1,7 @@
 import std/[syncio, assertions]
 import kit/xml
 
-const xmldoc = "<!-- XML representation of a person record -->" &
+const Xmldoc = "<!-- XML representation of a person record -->" &
   "<person created=\"2006-11-11T19:23\" modified=\"2006-12-31T23:59\">" &
   "    <firstName>Robert</firstName>" &
   "    <lastName>Smith</lastName>" &
@@ -13,14 +13,14 @@ const xmldoc = "<!-- XML representation of a person record -->" &
   "    </address>" &
   "</person>"
 
-const numdoc = "<root>" &
+const Numdoc = "<root>" &
   "<item>first</item><item>second</item><item>third</item>" &
   "<num>42</num><dec>12.5xyz</dec><sci>1.5e2</sci>" &
   "<ent>a &amp; b</ent><empty/>" &
   "</root>"
 
 block kit_autotest:
-  assert xml.push(xmldoc)
+  assert xml.push(Xmldoc)
   assert xml.str("/person/firstName/$") == "Robert"
   assert xml.str("/person/lastName/$") == "Smith"
   assert xml.str("/person/address/@type") == "home"
@@ -28,7 +28,7 @@ block kit_autotest:
   xml.pop()
 
 block paths_and_counts:
-  assert xml.push(numdoc)
+  assert xml.push(Numdoc)
   assert xml.str("/root/item/$") == "first"
   assert xml.str("/root/item[0]/$") == "first"
   assert xml.str("/root/item[1]/$") == "second"
@@ -62,8 +62,8 @@ block missing_paths:
   assert xml.count("/root/nope") == 0
 
 block stack_behaviour:
-  assert xml.push(xmldoc)
-  assert xml.push(numdoc)
+  assert xml.push(Xmldoc)
+  assert xml.push(Numdoc)
   assert xml.str("/root/item/$") == "first"
   xml.pop()
   assert xml.str("/person/firstName/$") == "Robert"

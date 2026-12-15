@@ -2,6 +2,6 @@
 
 {.passL: "-lSDL3_net".}
 
-const netHeader = "<SDL3_net/SDL_net.h>"
+const NetHeader = "<SDL3_net/SDL_net.h>"
 
-proc NET_Version*(): cint {.importc, header: netHeader, cdecl.}
+proc NET_Version*(): cint {.importc, header: NetHeader, cdecl.}

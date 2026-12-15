@@ -9,11 +9,11 @@ import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
 import kit/render
 
 const
-  maxPasses = 32
-  maxUniforms = 8
+  MaxPasses = 32
+  MaxUniforms = 8
 
 # Built-in fullscreen-triangle vertex shader SPIR-V from KIT's kit.fx.h.
-const fullQuadSpv: array[1364, uint8] = [
+const FullQuadSpv: array[1364, uint8] = [
   0x03'u8, 0x02'u8, 0x23'u8, 0x07'u8, 0x00'u8, 0x00'u8, 0x01'u8, 0x00'u8, 0x0b'u8, 0x00'u8,
   0x0d'u8, 0x00'u8, 0x31'u8, 0x00'u8, 0x00'u8, 0x00'u8, 0x00'u8, 0x00'u8, 0x00'u8, 0x00'u8,
   0x11'u8, 0x00'u8, 0x02'u8, 0x00'u8, 0x01'u8, 0x00'u8, 0x00'u8, 0x00'u8, 0x0b'u8, 0x00'u8,
@@ -159,7 +159,7 @@ type
 
   FxPass = object
     pipeline: nil ptr SDL_GPUGraphicsPipeline
-    u: array[maxUniforms, FxVec4]
+    u: array[MaxUniforms, FxVec4]
     ucount: int
     enabled: bool
 
@@ -170,7 +170,7 @@ type
     src: int
     w, h: int
     fmt: SDL_GPUTextureFormat
-    passes: array[maxPasses, FxPass]
+    passes: array[MaxPasses, FxPass]
     passCount: int
     enabledCount: int
     sdlTex: nil ptr SDL_Texture
@@ -214,14 +214,14 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: string;
     var codePtr: nil ptr uint8 = nil
     var codeSize = 0
     if useBuiltin:
-      codePtr = cast[nil ptr uint8](addr fullQuadSpv[0])
-      codeSize = fullQuadSpv.len
+      codePtr = cast[nil ptr uint8](addr FullQuadSpv[0])
+      codeSize = FullQuadSpv.len
     elif data.len > 0:
       codePtr = cast[nil ptr uint8](readRawData(data))
       codeSize = data.len
     else:
       # KIT passes the non-null pointer SDL_malloc(0) returns on glibc.
-      codePtr = cast[nil ptr uint8](addr fullQuadSpv[0])
+      codePtr = cast[nil ptr uint8](addr FullQuadSpv[0])
       codeSize = 0
     var ci = default(SDL_GPUShaderCreateInfo)
     ci.code = codePtr
@@ -406,7 +406,7 @@ proc open*(): bool =
     handleValue = state.dev
 
 proc add*(fragSpv: string; vertSpv = ""): int =
-  if state.passCount >= maxPasses:
+  if state.passCount >= MaxPasses:
     SDL_Log("[kit.fx] too many passes")
     result = -1
   else:
@@ -473,7 +473,7 @@ proc uniform*(idx, slot: int;
     v: nil ptr array[4, float32] = nil): nil ptr array[4, float32] =
   if idx < 0 or idx >= state.passCount:
     result = nil
-  elif slot < 0 or slot >= maxUniforms:
+  elif slot < 0 or slot >= MaxUniforms:
     result = nil
   else:
     if v != nil:
@@ -492,7 +492,7 @@ proc begin*(): nil ptr SDL_GPUTexture =
 
 proc finish*() =
   if state.enabledCount != 0:
-    var ei = default(array[maxPasses, int])
+    var ei = default(array[MaxPasses, int])
     var ec = 0
     var i = 0
     while i < state.passCount:

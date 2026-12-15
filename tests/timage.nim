@@ -6,7 +6,7 @@ import kit/image
 proc main() {.raises.} =
   # image.open prefixes paths with SDL_GetBasePath(), so pass the fixture
   # path relative to the running executable's directory.
-  let fixture = kitDir & "/demos/art/tray.png"
+  let fixture = KitDir & "/demos/art/tray.png"
   let rel = $relativePath(path(fixture), path(getAppDir()))
 
   var w = 0

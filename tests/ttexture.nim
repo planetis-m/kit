@@ -67,7 +67,7 @@ block streaming_texture:
   assert closed == Texture(0'u32)
 
 block open_image_texture:
-  let fixture = kitDir & "/demos/art/tray.png"
+  let fixture = KitDir & "/demos/art/tray.png"
   var rel = ""
   try:
     rel = $relativePath(path(fixture), path(getAppDir()))
