@@ -495,8 +495,10 @@ returns the type, `x op= y` exists, and `x op y` means
 Floating-point results stay bit-identical to KIT (`tddcore` compares with
 KIT's C): rewrite each call as the same operations in the same order, never
 reassociated. `scale3(a, 1 / l)` becomes `a * (1 / l)`, not `a / l`.
-`std/vectors` itself is not used: it has no vector-by-scalar operators, and
-`let e = a + b` on its `Vec3` fails to compile today.
+`std/vectors` itself is not used: it has no vector-by-scalar operators
+(`v * 2.0` does not compile), its fields are private where KIT's are plain
+`x, y, z`, and its operators only resolve when the caller also imports
+`std/math`.
 
 ## API manifest (Waves 1–3)
 
