@@ -134,6 +134,12 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   a compile error, not a key that never fires. Where a KIT caller passes a name SDL does
   not know (`"enter"`, `"Alt"`), the port writes the key KIT meant.
   User-chosen names (gesture names, translation keys) stay strings.
+- Since w12: a parameter, field or result that holds one of a few named
+  choices is a `{.pure.}` enum, whatever KIT uses (an `int`, a `char`, a
+  string whose first letter counts, a sign bit); a yes/no is a `bool`, not
+  `1`/`0`. An integer stays an integer only when it counts, sizes or
+  indexes something. Where the value crosses into C, the enum's ordinals
+  equal the C constants. *Enums and bools (w12)* lists the known sites.
 - Callers that also need `std/os` or `std/random` import them
   with `as` (`import std/os as stdos`).
 
@@ -386,6 +392,19 @@ drops differential cases whose names changed, with a comment.
 | `input` exports engine state (`pumpEvent`, `nextFrame`, `keyboardState`, `mouseState`, `gamepadState`, `gamepadHandler`, `inputFrameNumber`, `inputGestureState`, `stateDelta`, `fingerAt`, `fingerCount`, `gestureTouches`, `beginDollarRecord`, `keyboardAny`, `mouseAny`, `gamepadAny`, `gamepadIsConnected`) | moved to `src/kit/private/`; `input` exports the input enums only |
 | `debugdraw` (24 one-line forwarders into `ddcore`) | deleted; programs call `dd`'s procs |
 | `ddgizmo.gizmoTranslate`, `gizmoUpdateRotate2D`, `gizmoIsDragging`, … | prefix dropped: `translate`, `updateRotate2D`, `isDragging`, … (overloads pick by `GizmoDesc`) |
+
+## Enums and bools (w12)
+
+| Where | Before | After |
+|---|---|---|
+| `app` `Event.kind` | SDL event type as `uint32`, so programs need `kit/sdl` to see `SDL_EVENT_QUIT` | `EventKind` pure enum, ordinals = `SDL_EventType` (holey, like `Key`): `ev.kind == Quit` |
+| `ddgizmo` `GizmoDesc.gizmoType`; `demo11_dd` `gizmoMode` | `int` (`0=translate … 4=scale`) | `GizmoKind` enum; the demo's mode an enum |
+| `font.align`, `direction`, `hinting` | `(f; mode = ""): char`, first letter of `mode` picks | `Align`, `Direction`, `Hinting`; getter `align(f): Align` and setter `align(f; a: Align)` |
+| `font.bake(quality03: int)` | `0..3` | a quality enum |
+| `listener.model(distanceModel: string)` | substring search for `lin`/`inv`/`exp`/`clamp` | `DistanceModel` enum (`None`, `Inverse`, `InverseClamped`, `Linear`, `LinearClamped`, `Exponent`, `ExponentClamped`) |
+| `imgui` theme `shape0123` | `0..3` | a shape enum |
+| `ui` procs returning `if x: 1 else: 0`; `fx.enable(idx, on: int)` | `int` | `bool` (a proc returning which button stays `int`) |
+| `dialog.prompt(head, body; buttons: int; labels)` | `buttons` is the count (= `labels.len`) and, negative, the severity; a leading `!` in a text adds the call stack | `prompt(title, message: string; labels: varargs[string]; severity = Info; callstack = false): int`, severity an enum |
 
 ## API manifest (Waves 1–3)
 
