@@ -35,7 +35,7 @@ import kit
 
 proc game(ev: Event) =
   if ev.init:
-    echo kitBackends()  # SDL3-3.4.20 NET-3.2.0 TTF-3.2.2 AL-1.1 MOJOAL 2.9.9
+    echo kitBackends()  # the linked library versions
     if not openRender(640, 480, area = 0.75):  # 640x480 logical units, window 75% of the screen
       quitApp(QuitFailure)
     windowTitle("hello kit")
