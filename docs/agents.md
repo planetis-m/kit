@@ -24,6 +24,8 @@ and grouped by the role and wave below. Costs there are pi's estimates
 | `w3-dd` | debug draw core and the debugdraw service | 3A | `ddcore`, `debugdraw`, differential test vs KIT C | 2026-12-14 |
 | `w3-gizmo` | debug draw gizmos | 3A | `ddgizmo`, differential test vs KIT C | 2026-12-14 |
 | `w3-demos` | debug draw demos | 3B | `demos/demo11_dd`, `demo11_bvh`, `ddconsole`, `meshdemo`, `run3.sh` | 2026-12-14 |
+| `w4-unqualify-demos` | drop needless `dd.` qualifiers | 4 | `demos/demo11_dd`, `demo11_bvh`, `ddconsole`, `meshdemo` | 2026-12-15 |
+| `w4-unqualify-tests` | drop needless `dd.`/`ddcore.` qualifiers | 4 | `tests/tkit`, `tddcore`, `tddgizmo` | 2026-12-15 |
 
 ## Cost by session (pi workers, deepseek-flash)
 

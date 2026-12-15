@@ -96,6 +96,13 @@ from `ffi/stb.nim`, `texture.open` uses `image.open`, and `kit.backends()` uses
   `keyboard.down("escape")`. A service member is a plain exported proc in the
   service's module. Do not add tag objects or singleton constants: a constant
   named like its module is shadowed by the module.
+- Qualify a name only where KIT itself qualifies it (its service structs:
+  `render.open`, `mesh.vertex`, `debugdraw.box`), where the unqualified call
+  is an "ambiguous call" because two imported modules export it, or where a
+  line contrasts two modules on purpose (`ddcore.line` beside
+  `debugdraw.line` in `tddcore`). Everything else is written unqualified,
+  as `nim-style-guide` says: types, constants, helpers and procs that only
+  one imported module exports.
 - Member names follow KIT, converted to camelCase (`delta_x` → `deltaX`,
   `window_end` → `windowEnd`, `swipe_left` → `swipeLeft`).
 - Renamed because the KIT name is taken in Nim: service `string` → module
@@ -560,8 +567,11 @@ façade like the SDL bindings.
 
 KIT exposes all of `dd3d.h` to programs (`kit.h` → `kits/kit.h` →
 `kit.dd/kit.h`), and the demos call `dd_*` directly. The port keeps that as
-module `dd`: `dd_line(a, b)` → `dd.line(a, b)`, `dd_gizmoTranslate(&g)` →
-`dd.gizmoTranslate(g)`. `dd.nim` (lead) is `import ddcore, ddgizmo; export
+module `dd`: `dd_gizmoTranslate(&g)` → `gizmoTranslate(g)`, `dd_vec3` →
+`Vec3`, `DD_CYAN` → `ddCyan`, `dd3(…)` → `dd3(…)`, all unqualified. The
+exception is the 24 draw procs that the `debugdraw` service also exports
+with the same signatures (`line`, `grid`, `aabb`, `sphere`, …): unqualified
+they are ambiguous, so programs write `dd_line(a, b)` → `dd.line(a, b)`. `dd.nim` (lead) is `import ddcore, ddgizmo; export
 ddcore, ddgizmo`; programs calling `dd.*` add `import kit/dd` to `import kit`
 (Gaps table: Nimony loses `dd`'s re-exports when `dd` arrives through the
 façade); nobody imports `ddcore`/`ddgizmo` from outside except
