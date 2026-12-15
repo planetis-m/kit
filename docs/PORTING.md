@@ -671,8 +671,8 @@ and `anyKeyPressed()` (one consistent verb set for every device; map KIT's
 `mouseDelta(): Float2`, `mouseWheel()`, `mouseCursor()`/`setMouseCursor`.
 Gamepads: `gamepad(i): Gamepad` value; `pad.connected`, `pad.pressed(b)`,
 …, `pad.axis(GamepadAxis.LeftX)`, `pad.rumble(lo, hi, ms)`,
-`pad.rumbleTriggers(l, r, ms)`. Touch: `touches(): seq[Touch]` (fields `id,
-x, y, pressure, dx, dy`, plus the verbs on a `Touch`), `pinchDelta()`,
+`pad.rumbleTriggers(l, r, ms)`. Touch: `touches(): seq[Touch]` (fields `id`,
+`position`, `delta` (`Vec2`), `pressure`, plus the verbs on a `Touch`), `pinchDelta()`,
 `rotationDelta()`. Gestures: `swipedUp()` …, `tappedWith(fingers)`,
 `doubleTappedWith(fingers)`, `recordGesture(name)`, `gestureScore(name)`,
 `saveGestures(path)`, `loadGestures(path)`. Device rumble: `rumble(amount,
@@ -849,6 +849,87 @@ One row per public name the one-vector-family card changed.
 | `window.size()` | returns `tuple[w, h: int]`; `window.size(w, h)` returns nothing |
 | `render.size()` | returns `tuple[w, h: int]` instead of `Float2` |
 | `demos/mesh`, `demos/sprite`, `demo01_triangle`, `demo04_webcam`, `demo10_sprite` | `Vec2`/`Vec4` and `vec2`/`vec4` |
+
+### w20b-input old → new
+
+`keyboard`, `mouse`, `gamepad`, `rumble`, `touch` and `gesture` are merged
+into `input`; their files are deleted. KIT's `down`/`up`/`held`/`tapped`/
+`repeat` verbs map to `pressed`/`released`/`held`/`tapped`/`repeated` on
+every device; `idle` is kept as the expression `not held and not released`
+(no proc). `get` maps to `held` on buttons and to the analog accessors
+(`mousePosition`, `mouseDelta`, `mouseWheel`, `pad.axis`) elsewhere. The
+`any` queries are device-named (`anyKeyPressed`, `anyMousePressed`,
+`pad.anyPressed`).
+
+| Old | New |
+|---|---|
+| module `keyboard` | merged into `input` |
+| module `mouse` | merged into `input` |
+| module `gamepad` | merged into `input` |
+| module `rumble` | merged into `input` |
+| module `touch` | merged into `input` |
+| module `gesture` | merged into `input` |
+| `input.Key` | `Key` (unchanged) |
+| `mouse.Cursor` | `Cursor` (unchanged, in `input`) |
+| `input.MouseInput` | `MouseButton` (`Left`, `Middle`, `Right`, `X1`, `X2`); `X`/`Y` → `mousePosition()`/`mouseDelta()` (`Vec2`), `Wheel` → `mouseWheel()` |
+| `input.GamepadInput` | `GamepadButton` (`South` … `Right`) and `GamepadAxis` (`LeftX`, `LeftY`, `RightX`, `RightY`, `LeftTrigger`, `RightTrigger`); old `LX`/`LY`/`RX`/`RY`/`L2`/`R2` become the axis names |
+| `keyboard.get` | `held(k)` |
+| `keyboard.up` | `released(k)` |
+| `keyboard.down` | `pressed(k)` |
+| `keyboard.idle` | deleted; `not held(k) and not released(k)` |
+| `keyboard.held` | `held(k)` |
+| `keyboard.tapped` | `tapped(k)` |
+| `keyboard.repeat` | `repeated(k, frames)` |
+| `keyboard.any` | `anyKeyPressed()` |
+| `mouse.get` | buttons: `held(m)`; X/Y: `mousePosition(): Vec2`; Wheel: `mouseWheel()` |
+| `mouse.delta` | X/Y: `mouseDelta(): Vec2`; Wheel: `mouseWheel()`; buttons dropped (use `pressed`/`released`) |
+| `mouse.up` | `released(m)` |
+| `mouse.down` | `pressed(m)` |
+| `mouse.idle` | deleted; `not held(m) and not released(m)` |
+| `mouse.held` | `held(m)` |
+| `mouse.tapped` | `tapped(m)` |
+| `mouse.repeat` | `repeated(m, frames)` |
+| `mouse.any` | `anyMousePressed()` |
+| `mouse.cursor()` | `mouseCursor()` |
+| `mouse.cursor(shape)` | `setMouseCursor(shape)` (returns nothing) |
+| `gamepad.connected` | `gamepad(i).connected()` |
+| `gamepad.get` | buttons: `gamepad(i).held(b)`; axes: `gamepad(i).axis(GamepadAxis)` |
+| `gamepad.delta` | axes: `gamepad(i).axisDelta(GamepadAxis)`; buttons dropped (use `pressed`/`released`) |
+| `gamepad.up` | `gamepad(i).released(b)` |
+| `gamepad.down` | `gamepad(i).pressed(b)` |
+| `gamepad.idle` | deleted; `not held(b) and not released(b)` on the `Gamepad` |
+| `gamepad.held` | `gamepad(i).held(b)` |
+| `gamepad.tapped` | `gamepad(i).tapped(b)` |
+| `gamepad.repeat` | `gamepad(i).repeated(b, frames)` |
+| `gamepad.any` | `gamepad(i).anyPressed()` |
+| `rumble.device` | `rumble(amount, ms)` |
+| `rumble.motors` | `gamepad(i).rumble(lo, hi, ms)` |
+| `rumble.triggers` | `gamepad(i).rumbleTriggers(l, r, ms)` |
+| `touch.count` | `touches().len` |
+| `touch.x` | `Touch.x` (from `touches()`) |
+| `touch.y` | `Touch.y` (from `touches()`) |
+| `touch.pressure` | `Touch.pressure` (from `touches()`) |
+| `touch.deltaX` | `Touch.dx` (from `touches()`) |
+| `touch.deltaY` | `Touch.dy` (from `touches()`) |
+| `touch.down` | `pressed(t: Touch)` |
+| `touch.up` | `released(t: Touch)` |
+| `touch.held` | `held(t: Touch)` |
+| `touch.tapped` | `tapped(t: Touch)` |
+| `touch.any` | `touches().len > 0` |
+| `touch.swipeX` | `Touch.dx` (from `touches()`) |
+| `touch.swipeY` | `Touch.dy` (from `touches()`) |
+| `touch.pinch` | `pinchDelta()` |
+| `touch.rotate` | `rotationDelta()` |
+| `gesture.record` | `recordGesture(name)` |
+| `gesture.save` | `saveGestures(file)` |
+| `gesture.load` | `loadGestures(file)` |
+| `gesture.recognized` | `gestureScore(name)` |
+| `gesture.swipeUp` | `swipedUp()` |
+| `gesture.swipeDown` | `swipedDown()` |
+| `gesture.swipeLeft` | `swipedLeft()` |
+| `gesture.swipeRight` | `swipedRight()` |
+| `gesture.tap` | `tappedWith(fingers)` |
+| `gesture.doubleTap` | `doubleTappedWith(fingers)` |
 
 ## API manifest (Waves 1–3)
 
@@ -1100,60 +1181,75 @@ proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
 # sdl_video, sdl_input, sdl_gesture, sdl_gpu, ttf, net); one that calls cimgui
 # imports `kit/ffi/cimgui`.
 
-# input (w1-input, enums w6-input-enums): input identifiers only; the engine
-# state (pumpEvent, nextFrame, state tables, gesture state) lives in
-# `src/kit/private/inputstate.nim`
+# input (w1-input; merged keyboard, mouse, gamepad, rumble, touch and gesture
+# in w20). The engine state (pumpEvent, nextFrame, state tables, gesture
+# state) lives in `src/kit/private/inputstate.nim`
 type
   Key {.pure.} = enum          # ordinal == SDL_Scancode; one value per SDL_SCANCODE_*
                                # except UNKNOWN, RESERVED and COUNT, named after the C
                                # suffix in PascalCase: A, Digit1 (top-row `1`), Return,
                                # Escape, Space, F11, LeftCtrl, RightAlt, LeftBracket,
                                # CapsLock, Kp1, KpEnter
-  MouseInput {.pure.} = enum   # ordinal == slot in the mouse state table
-    Left = 0, Middle = 1, Right = 2, X1 = 3, X2 = 4, X = 8, Y = 9, Wheel = 10
-  GamepadInput {.pure.} = enum # ordinal == SDL_GamepadButton; axes start at 32 + SDL_GamepadAxis
+  MouseButton {.pure.} = enum  # ordinal == slot in the mouse state table
+    Left = 0, Middle = 1, Right = 2, X1 = 3, X2 = 4
+  GamepadButton {.pure.} = enum # ordinal == SDL_GamepadButton
     South = 0, East, West, North, Back, Guide, Start,
-    L3, R3, L1, R1, Up, Down, Left, Right,
-    LX = 32, LY, RX, RY, L2, R2
-# keyboard: every query is yes/no
-proc get(k: Key): bool;  proc up(k: Key): bool;  proc down(k: Key): bool
-proc idle(k: Key): bool;  proc held(k: Key): bool;  proc tapped(k: Key): bool
-proc repeat(k: Key; delayFrames: int): bool;  proc any(): bool
-# mouse: `get` and `delta` stay float32 because X/Y/wheel are analog
-type Cursor {.pure.} = enum   # ordinals = SDL_SystemCursor; Hidden = -1 hides the cursor
-  Hidden = -1, Default = 0, Text = 1, Wait = 2, Crosshair = 3, Progress = 4,
-  NwseResize = 5, NeswResize = 6, EwResize = 7, NsResize = 8, Move = 9,
-  NotAllowed = 10, Pointer = 11, NwResize = 12, NResize = 13, NeResize = 14,
-  EResize = 15, SeResize = 16, SResize = 17, SwResize = 18, WResize = 19
-proc get(m: MouseInput): float32;  proc delta(m: MouseInput): float32
-proc up(m: MouseInput): bool;  proc down(m: MouseInput): bool
-proc idle(m: MouseInput): bool;  proc held(m: MouseInput): bool
-proc tapped(m: MouseInput): bool;  proc repeat(m: MouseInput; delayFrames: int): bool
-proc any(): bool;  proc cursor(): Cursor;  proc cursor(shape: Cursor): Cursor
-# gamepad: `get` and `delta` stay float32 (sticks and triggers are analog)
-proc connected(gid: int): bool
-proc get(gid: int; b: GamepadInput): float32;  proc delta(gid: int; b: GamepadInput): float32
-proc up(gid: int; b: GamepadInput): bool;  proc down(gid: int; b: GamepadInput): bool
-proc idle(gid: int; b: GamepadInput): bool;  proc held(gid: int; b: GamepadInput): bool
-proc tapped(gid: int; b: GamepadInput): bool
-proc repeat(gid: int; b: GamepadInput; delayFrames: int): bool
-proc any(gid: int): bool
-# rumble
-proc device(amount01: float32; ms: int): bool
-proc motors(gid: int; lo01, hi01: float32; ms: int): bool
-proc triggers(gid: int; left01, right01: float32; ms: int): bool
-# touch: positions, deltas, pressure, pinch and rotate stay float32
-proc count(): int;  proc x(id: int): float32;  proc y(id: int): float32
-proc pressure(id: int): float32;  proc deltaX(id: int): float32;  proc deltaY(id: int): float32
-proc down(id: int): bool;  proc up(id: int): bool;  proc held(id: int): bool
-proc tapped(id: int): bool;  proc any(): bool
-proc swipeX(id: int): float32;  proc swipeY(id: int): float32
-proc pinch(): float32;  proc rotate(): float32
-# gesture: `recognized` stays the analog 0..1 match score
-proc record(name: string): bool;  proc save(file: Path): bool;  proc load(file: Path): bool
-proc recognized(name: string): float32
-proc swipeUp(): bool;  proc swipeDown(): bool;  proc swipeLeft(): bool;  proc swipeRight(): bool
-proc tap(fingers: int): bool;  proc doubleTap(fingers: int): bool
+    L3, R3, L1, R1, Up, Down, Left, Right
+  GamepadAxis {.pure.} = enum   # ordinal == SDL_GamepadAxis
+    LeftX = 0, LeftY, RightX, RightY, LeftTrigger, RightTrigger
+  Gamepad = object
+    id: int
+  Touch = object
+    id: int
+    position, delta: Vec2
+    pressure: float32
+  Cursor {.pure.} = enum   # ordinals = SDL_SystemCursor; Hidden = -1 hides the cursor
+    Hidden = -1, Default = 0, Text = 1, Wait = 2, Crosshair = 3, Progress = 4,
+    NwseResize = 5, NeswResize = 6, EwResize = 7, NsResize = 8, Move = 9,
+    NotAllowed = 10, Pointer = 11, NwResize = 12, NResize = 13, NeResize = 14,
+    EResize = 15, SeResize = 16, SResize = 17, SwResize = 18, WResize = 19
+# keyboard: KIT down/up/held/idle/tapped/repeat -> pressed/released/held/(not
+# held and not released)/tapped/repeated; every query is yes/no
+proc pressed(k: Key): bool;  proc released(k: Key): bool
+proc held(k: Key): bool;  proc tapped(k: Key): bool
+proc repeated(k: Key; frames: int): bool;  proc anyKeyPressed(): bool
+# mouse: buttons use the same verbs; position, delta and wheel stay analog
+proc pressed(m: MouseButton): bool;  proc released(m: MouseButton): bool
+proc held(m: MouseButton): bool;  proc tapped(m: MouseButton): bool
+proc repeated(m: MouseButton; frames: int): bool
+proc anyMousePressed(): bool
+proc mousePosition(): Vec2;  proc mouseDelta(): Vec2
+proc mouseWheel(): float32
+proc mouseCursor(): Cursor;  proc setMouseCursor(shape: Cursor)   # setter returns nothing
+# gamepad: methods on the value returned by gamepad(i); axis and axisDelta
+# stay float32 (sticks and triggers are analog)
+proc gamepad(i: int): Gamepad
+proc connected(pad: Gamepad): bool
+proc pressed(pad: Gamepad; b: GamepadButton): bool
+proc released(pad: Gamepad; b: GamepadButton): bool
+proc held(pad: Gamepad; b: GamepadButton): bool
+proc tapped(pad: Gamepad; b: GamepadButton): bool
+proc repeated(pad: Gamepad; b: GamepadButton; frames: int): bool
+proc anyPressed(pad: Gamepad): bool
+proc axis(pad: Gamepad; a: GamepadAxis): float32
+proc axisDelta(pad: Gamepad; a: GamepadAxis): float32
+proc rumble(pad: Gamepad; lo, hi: float32; ms: int): bool
+proc rumbleTriggers(pad: Gamepad; l, r: float32; ms: int): bool
+# device rumble
+proc rumble(amount: float32; ms: int): bool
+# touch: one Touch per live finger (active or released this frame); position,
+# pressure and deltas stay float32
+proc touches(): seq[Touch]
+proc pressed(t: Touch): bool;  proc released(t: Touch): bool
+proc held(t: Touch): bool;  proc tapped(t: Touch): bool
+proc pinchDelta(): float32;  proc rotationDelta(): float32
+# gesture: gestureScore stays the analog 0..1 match score
+proc recordGesture(name: string): bool
+proc saveGestures(file: Path): bool;  proc loadGestures(file: Path): bool
+proc gestureScore(name: string): float32
+proc swipedUp(): bool;  proc swipedDown(): bool
+proc swipedLeft(): bool;  proc swipedRight(): bool
+proc tappedWith(fingers: int): bool;  proc doubleTappedWith(fingers: int): bool
 ```
 
 ### Layer 4: `app` (`kit.c` 13–66, 1048–1089)

@@ -104,10 +104,10 @@ proc demo(ev: Event) =
         app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
       # KIT asks for "enter" and "Alt", which SDL does not know.
-      if keyboard.down(F11) or
-          (keyboard.down(Return) and
-           (keyboard.held(LeftAlt) or
-            keyboard.held(RightAlt))):
+      if pressed(F11) or
+          (pressed(Return) and
+           (held(LeftAlt) or
+            held(RightAlt))):
         let current = window.fullscreen()
         discard window.fullscreen(not current) # on()
       echo &(int(emitPtr.key.key), " ", int(emitPtr.key.scancode))
@@ -140,7 +140,7 @@ proc demo(ev: Event) =
     # Dead code in KIT skipped: if(0) sprite_blit(mou, ...)
     discard counter
 
-    discard mouse.cursor(Crosshair)
+    setMouseCursor(Crosshair)
 
     if not initialized:
       initialized = true
@@ -162,9 +162,10 @@ proc demo(ev: Event) =
     discard SDL_SetRenderDrawColor(render.handle(), 255, 255, 255,
       5)
     var item = -1
-    let mx = int(mouse.get(X))
-    let my = int(mouse.get(Y))
-    let lmb = mouse.get(Left) > 0
+    let mousePos = mousePosition()
+    let mx = int(mousePos.x)
+    let my = int(mousePos.y)
+    let lmb = held(MouseButton.Left)
     var i = 0
     while i < rects.len:
       if float32(mx) > rects[i].x and float32(mx) < rects[i].z:

@@ -17,10 +17,10 @@ proc demo(ev: Event) =
       app.quit(0) # end the program, reporting success to the OS.
     if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
       # KIT asks for "enter" and "Alt", which SDL does not know.
-      if keyboard.down(F11) or
-          (keyboard.down(Return) and
-           (keyboard.held(LeftAlt) or
-            keyboard.held(RightAlt))):
+      if pressed(F11) or
+          (pressed(Return) and
+           (held(LeftAlt) or
+            held(RightAlt))):
         let current = window.fullscreen()
         discard window.fullscreen(not current) # on()
   if ev.tick > 0:

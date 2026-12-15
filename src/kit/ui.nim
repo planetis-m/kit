@@ -5,7 +5,7 @@
 
 import std/[colors, math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
-import kit/[imgui, input, keyboard, mouse, types]
+import kit/[imgui, input, types]
 import kit/dialog as kitdialog
 
 const
@@ -311,9 +311,9 @@ proc tick*() =
       panelEnd()
   # KIT's key_down/key_held macros are stubbed to 0, so the filter toolbar
   # can never be opened.
-  if keyboard.down(F) and keyboard.held(LeftCtrl):
+  if pressed(F) and held(LeftCtrl):
     uiFilterOpen = not uiFilterOpen
-  if keyboard.down(Escape):
+  if pressed(Escape):
     uiFilterOpen = false
   if uiFilterOpen:
     filterBar()
@@ -924,7 +924,7 @@ proc slider2*(label: string; pct: var float32; caption: string): bool =
     var ret = false
     var caption = caption
     igProgressBar(pct, ImVec2(x: -1, y: 0), toCString(caption))
-    if igIsItemHovered(0) and mouse.held(Left):
+    if igIsItemHovered(0) and held(MouseButton.Left):
       let click = igGetMousePos()
       let src = igGetItemRectMin()
       pct = (click.x - src.x) / (area.x - 2)

@@ -1,5 +1,13 @@
-## Input identifier enums from KIT's `kits/kit.io/kit.input.h` (without its
-## Lua parts). The engine state lives in `kit/private/inputstate`.
+## Input service: keyboard, mouse, gamepad, touch, gestures and device
+## rumble from KIT's `kits/kit.io/kit.input.h` without its Lua parts. The
+## engine state lives in `kit/private/inputstate`.
+
+import std/paths
+import kit/[types, window]
+import kit/ffi/[sdl_core, sdl_input, sdl_gesture]
+import kit/private/inputstate
+
+{.feature: "assumeSync".}
 
 type
   Key* {.pure.} = enum
@@ -65,9 +73,367 @@ type
     AcSearch = 280, AcHome = 281, AcBack = 282, AcForward = 283,
     AcStop = 284, AcRefresh = 285, AcBookmarks = 286, SoftLeft = 287,
     SoftRight = 288, Call = 289, EndCall = 290,
-  MouseInput* {.pure.} = enum
-    Left = 0, Middle = 1, Right = 2, X1 = 3, X2 = 4, X = 8, Y = 9, Wheel = 10
-  GamepadInput* {.pure.} = enum
+  MouseButton* {.pure.} = enum
+    Left = 0, Middle = 1, Right = 2, X1 = 3, X2 = 4
+  GamepadButton* {.pure.} = enum
     South = 0, East, West, North, Back, Guide, Start,
-    L3, R3, L1, R1, Up, Down, Left, Right,
-    LX = 32, LY, RX, RY, L2, R2
+    L3, R3, L1, R1, Up, Down, Left, Right
+  GamepadAxis* {.pure.} = enum
+    LeftX = 0, LeftY, RightX, RightY, LeftTrigger, RightTrigger
+  Gamepad* = object
+    id*: int
+  Touch* = object
+    id*: int
+    position*, delta*: Vec2  ## normalized 0..1; delta since last frame
+    pressure*: float32
+  Cursor* {.pure.} = enum
+    ## SDL system cursors; ordinals equal SDL_SystemCursor, plus Hidden.
+    Hidden = -1
+    Default = 0
+    Text = 1
+    Wait = 2
+    Crosshair = 3
+    Progress = 4
+    NwseResize = 5
+    NeswResize = 6
+    EwResize = 7
+    NsResize = 8
+    Move = 9
+    NotAllowed = 10
+    Pointer = 11
+    NwResize = 12
+    NResize = 13
+    NeResize = 14
+    EResize = 15
+    SeResize = 16
+    SResize = 17
+    SwResize = 18
+    WResize = 19
+
+const
+  MouseXSlot = 8
+  MouseYSlot = 9
+  MouseWheelSlot = 10
+  SystemCursorCount = int(SDL_SYSTEM_CURSOR_COUNT)
+
+var mouseLast: Cursor = Cursor.Default
+var mouseCursors: array[SystemCursorCount, nil ptr SDL_Cursor] =
+  default(array[SystemCursorCount, nil ptr SDL_Cursor])
+var mouseCursorsCreated = false
+var haptic: nil ptr SDL_Haptic = nil
+
+# ---------------------------------------------------------------------------
+# keyboard
+
+proc pressed*(k: Key): bool =
+  result = stateDown(keyboardState(ord(k))[])
+
+proc released*(k: Key): bool =
+  result = stateUp(keyboardState(ord(k))[])
+
+proc held*(k: Key): bool =
+  result = stateHeld(keyboardState(ord(k))[])
+
+proc tapped*(k: Key): bool =
+  result = stateTapped(keyboardState(ord(k))[])
+
+proc repeated*(k: Key; frames: int): bool =
+  result = stateRepeat(keyboardState(ord(k))[], frames)
+
+proc anyKeyPressed*(): bool =
+  result = keyboardAny()
+
+# ---------------------------------------------------------------------------
+# mouse
+
+proc pressed*(m: MouseButton): bool =
+  result = stateDown(mouseState(ord(m))[])
+
+proc released*(m: MouseButton): bool =
+  result = stateUp(mouseState(ord(m))[])
+
+proc held*(m: MouseButton): bool =
+  result = stateHeld(mouseState(ord(m))[])
+
+proc tapped*(m: MouseButton): bool =
+  result = stateTapped(mouseState(ord(m))[])
+
+proc repeated*(m: MouseButton; frames: int): bool =
+  result = stateRepeat(mouseState(ord(m))[], frames)
+
+proc anyMousePressed*(): bool =
+  result = mouseAny()
+
+proc mousePosition*(): Vec2 =
+  result = vec2(stateRead(mouseState(MouseXSlot)[]),
+    stateRead(mouseState(MouseYSlot)[]))
+
+proc mouseDelta*(): Vec2 =
+  result = vec2(stateDelta(mouseState(MouseXSlot)[]),
+    stateDelta(mouseState(MouseYSlot)[]))
+
+proc mouseWheel*(): float32 =
+  result = stateRead(mouseState(MouseWheelSlot)[])
+
+proc mouseCursor*(): Cursor =
+  result = mouseLast
+
+proc setMouseCursor*(shape: Cursor) =
+  if shape != mouseLast:
+    if not mouseCursorsCreated:
+      mouseCursorsCreated = true
+      for i in 0 ..< SystemCursorCount:
+        mouseCursors[i] = SDL_CreateSystemCursor(SDL_SystemCursor(i))
+    if shape == Hidden:
+      discard SDL_SetWindowRelativeMouseMode(window.handle(), true)
+      discard SDL_HideCursor()
+    else:
+      discard SDL_SetCursor(mouseCursors[int(ord(shape))])
+      discard SDL_SetWindowRelativeMouseMode(window.handle(), false)
+      discard SDL_ShowCursor()
+  mouseLast = shape
+
+# ---------------------------------------------------------------------------
+# gamepad
+
+proc gamepad*(i: int): Gamepad {.inline.} =
+  result = Gamepad(id: i)
+
+proc gamepadButtonState(pad: Gamepad; b: GamepadButton): nil ptr InputState =
+  result = gamepadState(pad.id, ord(b))
+
+proc gamepadAxisState(pad: Gamepad; a: GamepadAxis): nil ptr InputState =
+  result = gamepadState(pad.id, GamepadAxisOfs + ord(a))
+
+proc connected*(pad: Gamepad): bool =
+  result = gamepadIsConnected(pad.id)
+
+proc pressed*(pad: Gamepad; b: GamepadButton): bool =
+  let s = gamepadButtonState(pad, b)
+  if s != nil:
+    result = stateDown(s[])
+  else:
+    result = false
+
+proc released*(pad: Gamepad; b: GamepadButton): bool =
+  let s = gamepadButtonState(pad, b)
+  if s != nil:
+    result = stateUp(s[])
+  else:
+    result = false
+
+proc held*(pad: Gamepad; b: GamepadButton): bool =
+  let s = gamepadButtonState(pad, b)
+  if s != nil:
+    result = stateHeld(s[])
+  else:
+    result = false
+
+proc tapped*(pad: Gamepad; b: GamepadButton): bool =
+  let s = gamepadButtonState(pad, b)
+  if s != nil:
+    result = stateTapped(s[])
+  else:
+    result = false
+
+proc repeated*(pad: Gamepad; b: GamepadButton; frames: int): bool =
+  let s = gamepadButtonState(pad, b)
+  if s != nil:
+    result = stateRepeat(s[], frames)
+  else:
+    result = false
+
+proc anyPressed*(pad: Gamepad): bool =
+  result = gamepadAny(pad.id)
+
+proc axis*(pad: Gamepad; a: GamepadAxis): float32 =
+  let s = gamepadAxisState(pad, a)
+  if s != nil:
+    result = stateRead(s[])
+  else:
+    result = 0
+
+proc axisDelta*(pad: Gamepad; a: GamepadAxis): float32 =
+  let s = gamepadAxisState(pad, a)
+  if s != nil:
+    result = stateDelta(s[])
+  else:
+    result = 0
+
+proc rumble*(pad: Gamepad; lo, hi: float32; ms: int): bool =
+  let handler = gamepadHandler(pad.id)
+  if handler == nil:
+    result = false
+  else:
+    result = SDL_RumbleGamepad(handler,
+      uint16(lo * 65535), uint16(hi * 65535), uint32(ms))
+
+proc rumbleTriggers*(pad: Gamepad; l, r: float32; ms: int): bool =
+  let handler = gamepadHandler(pad.id)
+  if handler == nil:
+    result = false
+  else:
+    result = SDL_RumbleGamepadTriggers(handler,
+      uint16(l * 65535), uint16(r * 65535), uint32(ms))
+
+# ---------------------------------------------------------------------------
+# device rumble
+
+proc hapticInit() =
+  if haptic == nil:
+    var count = cint(0)
+    let ids = SDL_GetHaptics(addr count)
+    if ids != nil and count > 0:
+      let arr = cast[ptr UncheckedArray[SDL_HapticID]](ids)
+      haptic = SDL_OpenHaptic(arr[0])
+      if haptic != nil:
+        discard SDL_InitHapticRumble(haptic)
+      SDL_free(ids)
+
+proc rumble*(amount: float32; ms: int): bool =
+  hapticInit()
+  if haptic == nil:
+    result = false
+  elif amount <= 0 or ms == 0:
+    result = SDL_StopHapticRumble(haptic)
+  else:
+    result = SDL_PlayHapticRumble(haptic, amount, uint32(ms))
+
+# ---------------------------------------------------------------------------
+# touch
+
+proc touches*(): seq[Touch] =
+  result = @[]
+  for i in 0 ..< InputMaxFingers:
+    let f = fingerAt(i)
+    if f != nil and (f[].active or f[].wasActive or
+        (f[].used and f[].downFrame == inputFrameNumber() and
+         f[].upFrame == inputFrameNumber())):
+      result.add Touch(id: i, position: vec2(f[].x, f[].y),
+        delta: vec2(f[].x - f[].px, f[].y - f[].py), pressure: f[].pressure)
+
+proc pressed*(t: Touch): bool =
+  let f = fingerAt(t.id)
+  if f != nil and f[].active and not f[].wasActive:
+    result = true
+  else:
+    result = false
+
+proc released*(t: Touch): bool =
+  let f = fingerAt(t.id)
+  if f != nil and not f[].active and f[].wasActive:
+    result = true
+  else:
+    result = false
+
+proc held*(t: Touch): bool =
+  let f = fingerAt(t.id)
+  if f != nil and f[].active and f[].wasActive:
+    result = true
+  else:
+    result = false
+
+proc tapped*(t: Touch): bool =
+  let f = fingerAt(t.id)
+  if f != nil and not f[].active and f[].wasActive and
+      f[].upFrame == inputFrameNumber() and f[].downFrame >= 0:
+    result = true
+  else:
+    result = false
+
+proc pinchDelta*(): float32 =
+  result = touchPinchDelta()
+
+proc rotationDelta*(): float32 =
+  result = touchRotateDelta()
+
+# ---------------------------------------------------------------------------
+# gestures
+
+proc recordGesture*(name: string): bool =
+  # KIT ignores Gesture_RecordGesture's result and always reports success.
+  if Gesture_RecordGesture(high(SDL_TouchID)) != 0:
+    beginDollarRecord(name)
+    result = true
+  else:
+    result = false
+
+proc saveGestures*(file: Path): bool =
+  var fileName = $file
+  let rw = SDL_IOFromFile(toCString(fileName), "wb")
+  if rw == nil:
+    result = false
+  else:
+    let ok = Gesture_SaveAllDollarTemplates(rw)
+    discard SDL_CloseIO(rw)
+    result = ok != 0
+
+proc loadGestures*(file: Path): bool =
+  var fileName = $file
+  # KIT's -1 for all touches becomes high(SDL_TouchID) with the unsigned
+  # SDL3 touch id, so the vendored loader never finds a touch.
+  var ids = gestureTouches()
+  var count = cint(0)
+  let devices = SDL_GetTouchDevices(addr count)
+  if devices != nil:
+    let arr = cast[ptr UncheckedArray[SDL_TouchID]](devices)
+    var i = 0
+    while i < int(count):
+      var seen = false
+      for existing in ids:
+        if existing == arr[i]:
+          seen = true
+      if not seen:
+        ids.add arr[i]
+      inc i
+    SDL_free(cast[nil pointer](devices))
+  var loaded = 0
+  for id in ids:
+    let rw = SDL_IOFromFile(toCString(fileName), "rb")
+    if rw != nil:
+      let n = Gesture_LoadDollarTemplates(id, rw)
+      discard SDL_CloseIO(rw)
+      if n > 0:
+        loaded += int(n)
+  result = loaded > 0
+
+proc gestureScore*(name: string): float32 =
+  result = takeDollarScore(name)
+
+proc swipedUp*(): bool =
+  let g = inputGestureState()
+  let v = g[].swipeUp
+  g[].swipeUp = false
+  result = v
+
+proc swipedDown*(): bool =
+  let g = inputGestureState()
+  let v = g[].swipeDown
+  g[].swipeDown = false
+  result = v
+
+proc swipedLeft*(): bool =
+  let g = inputGestureState()
+  let v = g[].swipeLeft
+  g[].swipeLeft = false
+  result = v
+
+proc swipedRight*(): bool =
+  let g = inputGestureState()
+  let v = g[].swipeRight
+  g[].swipeRight = false
+  result = v
+
+proc tappedWith*(fingers: int): bool =
+  let g = inputGestureState()
+  if (fingers == 1 and g[].tap1) or (fingers == 2 and g[].tap2):
+    result = true
+  else:
+    result = false
+
+proc doubleTappedWith*(fingers: int): bool =
+  let g = inputGestureState()
+  if (fingers == 1 and g[].dtap1) or (fingers == 2 and g[].dtap2):
+    result = true
+  else:
+    result = false

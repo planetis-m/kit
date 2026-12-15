@@ -1,10 +1,8 @@
 ## Raw input engine state: event pumping, frame advance and the state tables
-## behind the input service modules. Ported from KIT's
-## `kits/kit.io/kit.input.h` without its Lua parts; `kit/input` exports the
-## identifier enums.
+## behind the input service. Ported from KIT's `kits/kit.io/kit.input.h`
+## without its Lua parts; `kit/input` exports the public API.
 
 import std/[strutils, monotimes]
-import kit/input
 import kit/ffi/[sdl_core, sdl_input, sdl_gesture]
 
 {.feature: "assumeSync".}
@@ -29,6 +27,7 @@ type
     x*, y*, px*, py*, pressure*: float32
     downFrame*, upFrame*: int
     active*, wasActive*: bool
+    used*: bool
     sdlId*: SDL_FingerID
 
   GestureState* = object
@@ -52,7 +51,6 @@ var mice: array[InputMaxMs, InputState] =
   default(array[InputMaxMs, InputState])
 var fingers: array[InputMaxFingers, Finger] =
   default(array[InputMaxFingers, Finger])
-var fingersCount = 0
 var inputPinchDelta: float32 = 0
 var inputRotateDelta: float32 = 0
 # KIT starts last_tap_ms at 0, so its first tap within 300 ms counts as a
@@ -125,7 +123,7 @@ proc stateRepeat*(s: InputState; delayFrames: int): bool =
       result = false
 
 # ---------------------------------------------------------------------------
-# state access used by the sibling service modules
+# state access used by the input service
 
 proc keyboardAny*(): bool =
   result = false
@@ -149,25 +147,22 @@ proc gamepadAny*(gid: int): bool =
         result = true
         break
 
-proc keyboardState*(k: Key): ptr InputState =
-  result = addr keyboards[int(k)]
+proc keyboardState*(slot: int): ptr InputState =
+  result = addr keyboards[slot]
 
-proc mouseState*(m: MouseInput): ptr InputState =
-  result = addr mice[int(m)]
+proc mouseState*(slot: int): ptr InputState =
+  result = addr mice[slot]
 
-proc gamepadState*(gid: int; b: GamepadInput): nil ptr InputState =
+proc gamepadState*(gid, slot: int): nil ptr InputState =
   result = nil
   if gid >= 0 and gid < InputMaxGamepads:
-    result = addr gamepads[gid][int(b)]
+    result = addr gamepads[gid][slot]
 
 proc fingerAt*(id: int): nil ptr Finger =
   if id >= 0 and id < InputMaxFingers:
     result = addr fingers[id]
   else:
     result = nil
-
-proc fingerCount*(): int =
-  result = fingersCount
 
 proc touchPinchDelta*(): float32 =
   result = inputPinchDelta
@@ -345,6 +340,7 @@ proc pumpEvent*(e: ptr SDL_Event) =
     let slot = allocFinger(e.tfinger.fingerID)
     if slot >= 0:
       let f = addr fingers[slot]
+      f[].used = true
       f[].active = true
       f[].wasActive = false
       f[].x = e.tfinger.x
@@ -447,13 +443,10 @@ proc nextFrame*() =
   for i in 0 ..< InputMaxMs:
     mice[i].prev = mice[i].now
 
-  fingersCount = 0
   for i in 0 ..< InputMaxFingers:
     fingers[i].wasActive = fingers[i].active
     fingers[i].px = fingers[i].x
     fingers[i].py = fingers[i].y
-    if fingers[i].active:
-      inc fingersCount
 
   inputPinchDelta = 0
   inputRotateDelta = 0
