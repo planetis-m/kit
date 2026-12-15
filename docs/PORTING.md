@@ -190,6 +190,10 @@ The port behaves like Nimony code written from KIT's intent, not like C:
   NUL-terminated handling of Nim strings, no truncation to C buffer sizes,
   no reproduced unsigned wraparound, macro double evaluation or
   modulo-wrapped indices.
+  A fixed size that is a design choice stays: bounded per-frame storage
+  such as `ddcore`'s inline 2D label text (`DdLabelMaxLen`) keeps a hot path
+  free of allocations. What goes is truncation that only existed because C
+  copied the data into a stack buffer.
 - C undefined behaviour in KIT (out-of-bounds reads, freed memory, NULL
   dereferences) gets the nearest defined behaviour and a row in *C
   undefined behaviour* below.
