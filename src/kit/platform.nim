@@ -280,14 +280,14 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
 
 var loggerInstalled = false
 
-proc emit(level: LogLevel; args: openArray[string]; withStack: bool) =
+proc emit(level: LogLevel; args: openArray[string]; trace: bool) =
   if not loggerInstalled:
     loggerInstalled = true
     SDL_SetLogOutputFunction(osLogger, nil)
   var text = ""
   for a in args:
     text.add a
-  if withStack:
+  if trace:
     text.add '\n'
     text.add stacktrace.trace(16)
     text.setLen text.len - 1
@@ -298,11 +298,11 @@ proc log*(level: LogLevel; args: varargs[string, `$`]) =
   ## Prints the arguments on KIT's console log: thread id, seconds since
   ## start, and the text in `level`'s colour. Shaped like `std/logging`'s
   ## `log(level, args)`; `info`, `warn` … are the per-level forms.
-  emit(level, args, withStack = false)
+  emit(level, args, trace = false)
 
 proc logWithStack*(level: LogLevel; args: varargs[string, `$`]) =
   ## `log` followed by the call stack.
-  emit(level, args, withStack = true)
+  emit(level, args, trace = true)
 
 template verbose*(args: varargs[string, `$`]) = log(LogLevel.Verbose, args)
 template debug*(args: varargs[string, `$`]) = log(LogLevel.Debug, args)
