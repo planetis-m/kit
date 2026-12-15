@@ -34,11 +34,11 @@ MIT-0 (see KIT's `LICENSE.μ`); these files are used here under those terms.
 
 | File | Bytes | Origin | License |
 |---|---:|---|---|
-| `3rd/3rd_stb_image.h` | 283010 | stb_image v2.30, Sean Barrett, https://github.com/nothings/stb | Dual MIT / Public Domain (Unlicense) |
-| `3rd/3rd_stb_image_write.h` | 71221 | stb_image_write v1.16, Sean Barrett, https://github.com/nothings/stb | Dual MIT / Public Domain (Unlicense) |
-| `3rd/3rd_koi_image.h` | 44832 | koi_image v1.02, Marceli Antosik, https://github.com/Muppetsg2/koi | Dual MIT / Public Domain (Unlicense) |
-| `3rd/3rd_tiny_webp.h` | 196236 | tiny_webp by justus2510 (https://github.com/justus2510/tiny-webp), derived from Google's WebP spec code | BSD 3-Clause (Copyright (c) 2010, 2011 Google Inc.; Copyright (c) 2025 justus2510) |
-| `3rd/3rd_sdl_gesture.h` | 29934 | SDL2 gesture implementation adapted by KIT for SDL3 (Copyright (C) 1997-2022 Sam Lantinga) | zlib license |
+| `3rd/3rd_stb_image.h` | 278442 | stb_image v2.34, Sean Barrett, https://github.com/nothings/stb | Dual MIT / Public Domain (Unlicense) |
+| `3rd/3rd_stb_image_write.h` | 80947 | stb_image_write v1.19, Sean Barrett, https://github.com/nothings/stb | Dual MIT / Public Domain (Unlicense) |
+| `3rd/3rd_koi_image.h` | 49303 | koi_image v1.05, Marceli Antosik, https://github.com/Muppetsg2/koi | Dual MIT / Public Domain (Unlicense) |
+| `3rd/3rd_tiny_webp.h` | 195926 | tiny_webp by justus2510 (https://github.com/justus2510/tiny-webp), derived from Google's WebP spec code | BSD 3-Clause (Copyright (c) 2010, 2011 Google Inc.; Copyright (c) 2025 justus2510) |
+| `3rd/3rd_sdl_gesture.h` | 29934 | SDL_gesture, https://github.com/libsdl-org/SDL_gesture (Copyright (C) 1997-2022 Sam Lantinga) | zlib license |
 
 ## Dear ImGui and cimgui
 
@@ -80,10 +80,10 @@ individual files in `imgui_draw.cpp` carry their own MIT notices.
 | `kits/kit.al/3rd_mojoal.c` | 192278 | MojoAL, Ryan C. Gordon, https://github.com/icculus/mojoal (VBAP code is CC0/public domain) | zlib license |
 | `kits/kit.al/AL/al.h` | 25957 | OpenAL API header bundled with KIT's MojoAL copy | No license notice in the file |
 | `kits/kit.al/AL/alc.h` | 8796 | OpenAL API header bundled with KIT's MojoAL copy | No license notice in the file |
-| `kits/kit.al/3rd_dr_wav.h` | 366404 | dr_wav v0.14.6, David Reid, https://github.com/mackron/dr_libs | Dual Public Domain (Unlicense) / MIT-0 |
-| `kits/kit.al/3rd_dr_mp3.h` | 208336 | dr_mp3 v0.7.4, David Reid, https://github.com/mackron/dr_libs | Dual Public Domain (Unlicense) / MIT-0 |
-| `kits/kit.al/3rd_dr_flac.h` | 530202 | dr_flac v0.13.4, David Reid, https://github.com/mackron/dr_libs | Dual Public Domain (Unlicense) / MIT-0 |
-| `kits/kit.al/3rd_stb_vorbis.c` | 192820 | stb_vorbis v1.22, Sean Barrett, https://github.com/nothings/stb | Dual MIT / Public Domain (Unlicense) |
+| `kits/kit.al/3rd_dr_wav.h` | 347697 | dr_wav v0.14.7, David Reid, https://github.com/mackron/dr_libs | Dual Public Domain (Unlicense) / MIT-0 |
+| `kits/kit.al/3rd_dr_mp3.h` | 204532 | dr_mp3 v0.7.5, David Reid, https://github.com/mackron/dr_libs | Dual Public Domain (Unlicense) / MIT-0 |
+| `kits/kit.al/3rd_dr_flac.h` | 549743 | dr_flac v0.13.5, David Reid, https://github.com/mackron/dr_libs | Dual Public Domain (Unlicense) / MIT-0 |
+| `kits/kit.al/3rd_stb_vorbis.c` | 199371 | stb_vorbis v1.25, Sean Barrett, https://github.com/nothings/stb | Dual MIT / Public Domain (Unlicense) |
 
 ## Demo assets
 
