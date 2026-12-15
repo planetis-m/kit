@@ -22,7 +22,7 @@ layout, grid/ring/sphere generation), `src/kit/private/inputstate.nim`
 (per-frame key/button/touch state arrays), `src/kit/ui.nim` and
 `src/kit/imgui.nim` (per-frame widget arrays, bitmask loop), `src/kit/fx.nim`
 (passes and uniforms), `src/kit/image.nim` (pixel and channel loops),
-`src/kit/ddgizmo.nim`, `src/kit/trace.nim`, `demos/demo11_bvh.nim`,
+`src/kit/ddgizmo.nim`, `src/kit/private/trace.nim`, `demos/demo11_bvh.nim`,
 `demos/demo10_sprite.nim`. Check every other module for loops over arrays
 or strings too, and include what you find.
 
