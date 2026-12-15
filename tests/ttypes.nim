@@ -60,14 +60,6 @@ v4v -= vec4(1, 1, 1, 1)
 v4v /= vec4(2, 2, 2, 2)
 assert v4v.x == 0.5 and v4v.w == 2.25
 
-# 24/53-bit integer aliases and maxima
-assert Uint24Max == 0xFFFFFF
-let mask24: Uint24 = Uint24Max
-assert mask24 == 0xFFFFFF
-assert Uint53Max == 0x1FFFFFFFFFFFFF'u64
-let mask53: Uint53 = Uint53Max
-assert mask53 == 0x1FFFFFFFFFFFFF'u64
-
 # handles: equality and text
 let t1 = Texture(1)
 let t2 = Texture(2)
@@ -80,5 +72,7 @@ let s = Sound(4)
 assert s == Sound(4) and s != Sound(5) and $s == "4"
 let sp = Speaker(5)
 assert sp == Speaker(5) and sp != Speaker(6) and $sp == "5"
+assert int(Pass(7)) == 7
+assert int(Pass(-1)) == -1
 
 echo "ok"

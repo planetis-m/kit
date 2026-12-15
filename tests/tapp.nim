@@ -1,4 +1,4 @@
-import std/[assertions, strutils, dirs, paths, files]
+import std/[assertions, dirs, files, paths, strutils]
 import std/syncio as io
 import std/posix/posix as posix
 import kit/app
@@ -33,11 +33,11 @@ proc maybeQuit() =
   if not quitting and sawInit and tickCount >= 11 and stepCount >= 1 and
       sawUserEmit:
     quitting = true
-    app.quit(0)
+    quitApp(QuitSuccess)
 
 proc handleEvent(id: int; ev: Event) =
   assert SortedIds[SortedIds.len - 1] == id,
-    "app.main default selection mismatch"
+    "registerApp default selection mismatch"
   if ev.init:
     assert not sawInit
     assert ev.frame == 0
@@ -105,7 +105,7 @@ proc handleEvent(id: int; ev: Event) =
     if isTickEvent:
       maybeQuit()
       if quitting:
-        assert not ev.quit, "app.quit must not overwrite the dispatched event"
+        assert not ev.quit, "quitApp must not overwrite the dispatched event"
         quitCalledFromTick = true
 
 proc entry0(ev: Event) = handleEvent(0, ev)
@@ -114,25 +114,25 @@ proc entry2(ev: Event) = handleEvent(2, ev)
 proc entry3(ev: Event) = handleEvent(3, ev)
 
 proc main() {.raises.} =
-  # No entry point registered yet: app.run returns 0.
-  assert app.run() == 0
+  # No entry point registered yet: runApp returns 0.
+  assert runApp() == 0
 
-  app.main(entry0, "z.c")
-  app.main(entry1, "a.c")
-  app.main(entry2, "m.c")
-  app.main(entry3, "a.c")
+  registerApp(entry0, "z.c")
+  registerApp(entry1, "a.c")
+  registerApp(entry2, "m.c")
+  registerApp(entry3, "a.c")
 
   # Out-of-range entry indices log a message and return 1 without running.
   SDL_SetLogOutputFunction(captureLog, nil)
-  assert app.run(entry = 4) == 1
+  assert runApp(entry = 4) == 1
   assert logged.find("entry index 4") >= 0 and
     logged.find("out of range") >= 0
   logged = ""
-  assert app.run(entry = -5) == 1
+  assert runApp(entry = -5) == 1
   assert logged.find("entry index -5") >= 0 and
     logged.find("out of range") >= 0
 
-  let rc = app.run(
+  let rc = runApp(
     "SDL_HINT_NO_SIGNAL_HANDLERS=1\r\nSDL.app.metadata.name=TappMeta\n")
   assert rc == 0
   assert sawInit and sawQuit and sawUserEmit
@@ -141,11 +141,11 @@ proc main() {.raises.} =
   assert quitting
   assert quitCalledFromTick
   assert quitCount == 1
-  let lastEvent = app.event
+  let lastEvent = event
   assert lastEvent.quit and not lastEvent.init
   assert lastEvent.emit == nil
 
-  # app.run registered the ANSI reset exit handler. Run the exit handlers once
+  # runApp registered the ANSI reset exit handler. Run the exit handlers once
   # here while capturing stdout so the reset is asserted and the test's final
   # line remains "ok".
   io.flushFile(io.stdout)

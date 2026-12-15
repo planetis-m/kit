@@ -302,7 +302,7 @@ proc destroyContext*(context: nil ptr Context) =
 # -----------------------------------------------------------------------------
 # Camera / viewport
 
-proc setCamera*(cam: Camera) =
+proc cameraState*(cam: Camera) =
   let ratio = float32(ctx.vpW) /
     float32(ctx.vpH + (if ctx.vpH == 0: 1 else: 0))
   ctx.cam = cam
@@ -310,29 +310,29 @@ proc setCamera*(cam: Camera) =
   ctx.proj = perspective(cam.fovY, ratio, cam.nearZ, cam.farZ)
   ctx.vp = ctx.proj * ctx.view
 
-proc setViewport*(w, h: int) =
+proc viewportSize*(w, h: int) =
   let ratio = float32(w) / float32(h + (if h == 0: 1 else: 0))
   ctx.vpW = w
   ctx.vpH = h
   ctx.proj = perspective(ctx.cam.fovY, ratio, ctx.cam.nearZ, ctx.cam.farZ)
   ctx.vp = ctx.proj * ctx.view
 
-proc getViewport*(): tuple[w, h: int] =
+proc viewportSize*(): tuple[w, h: int] =
   result = (ctx.vpW, ctx.vpH)
 
 # -----------------------------------------------------------------------------
 # Groups
 
-proc setGroup*(groupId: GroupId) =
+proc selectGroup*(groupId: GroupId) =
   ctx.curGroup = groupId
 
-proc setGroupVisible*(groupId: GroupId; visible: bool) =
+proc groupVisible*(groupId: GroupId; visible: bool) =
   if visible:
     ctx.groupMask.incl groupId
   else:
     ctx.groupMask.excl groupId
 
-proc setAllGroupsVisible*(visible: bool) =
+proc groupsVisible*(visible: bool) =
   if visible:
     ctx.groupMask = DdGroupAll
   else:
@@ -341,7 +341,7 @@ proc setAllGroupsVisible*(visible: bool) =
 # -----------------------------------------------------------------------------
 # Style
 
-proc setStyle*(style: Style) =
+proc lineStyle*(style: Style) =
   ## Values that would draw nothing or divide by zero are clamped, as KIT
   ## does.
   var s = style
@@ -384,7 +384,7 @@ proc popColors*(num: int) =
 # -----------------------------------------------------------------------------
 # Depth fade
 
-proc setDepthFade*(settings: DepthFade) =
+proc depthFade*(settings: DepthFade) =
   ctx.depthFade = settings
 
 proc enableDepthFade*(enable: bool) =
@@ -408,7 +408,7 @@ proc beginFrame*(nowSeconds: float64; width, height: int) =
 # -----------------------------------------------------------------------------
 # Projection helpers
 
-proc project*(p: Vec3): Vec4 =
+proc projectPoint*(p: Vec3): Vec4 =
   let v = Vec4(x: p.x, y: p.y, z: p.z, w: 1)
   result = ctx.vp * v
 
@@ -571,8 +571,8 @@ proc renderLine(l: Line) =
   if l.group in ctx.groupMask:
     let c = fade(l.color, l.a, l.b)
     if c.a != 0:
-      var ca = project(l.a)
-      var cb = project(l.b)
+      var ca = projectPoint(l.a)
+      var cb = projectPoint(l.b)
       if not clipLine(ca, cb):
         ctx.stats.linesCulled += 1
       else:
@@ -604,7 +604,7 @@ proc renderLine(l: Line) =
 
 proc renderLabel(lb: Label) =
   if lb.group in ctx.groupMask:
-    let clip = project(lb.pos)
+    let clip = projectPoint(lb.pos)
     if clip.w > 0.001:
       let nx = clip.x / clip.w
       let ny = clip.y / clip.w
@@ -668,7 +668,7 @@ proc endFrame*() =
 # -----------------------------------------------------------------------------
 # Internal push helpers
 
-proc push*(a, b: Vec3) =
+proc pushLine*(a, b: Vec3) =
   if ctx.lineCount < DdLineCapacity:
     let l = addr ctx.lines[ctx.lineCount]
     inc ctx.lineCount
@@ -683,7 +683,7 @@ proc push*(a, b: Vec3) =
     l.stippleSpeed = ctx.curStyle.stippleSpeed
     l.expire = 0
 
-proc pushNc*(a, b: Vec3) =
+proc pushLineNc*(a, b: Vec3) =
   if ctx.lineCount < DdLineCapacity:
     let l = addr ctx.lines[ctx.lineCount]
     inc ctx.lineCount
@@ -698,7 +698,7 @@ proc pushNc*(a, b: Vec3) =
     l.stippleSpeed = ctx.curStyle.stippleSpeed
     l.expire = 0
 
-proc pushTimed*(a, b: Vec3; lifetimeSeconds: float32) =
+proc pushLineTimed*(a, b: Vec3; lifetimeSeconds: float32) =
   if ctx.timedCount < ctx.timedCap:
     let l = addr ctx.timed[ctx.timedCount]
     inc ctx.timedCount
@@ -762,28 +762,28 @@ proc clearTimed*() =
 # Primitives
 
 proc line*(a, b: Vec3) =
-  push(a, b)
+  pushLine(a, b)
 
 proc point*(p: Vec3; size: float32) =
   let s = size * 0.25
   let h = s * 0.5
-  push(vec3(p.x - h, p.y, p.z), vec3(p.x + h, p.y, p.z))
-  push(vec3(p.x, p.y - h, p.z), vec3(p.x, p.y + h, p.z))
-  push(vec3(p.x, p.y, p.z - h), vec3(p.x, p.y, p.z + h))
+  pushLine(vec3(p.x - h, p.y, p.z), vec3(p.x + h, p.y, p.z))
+  pushLine(vec3(p.x, p.y - h, p.z), vec3(p.x, p.y + h, p.z))
+  pushLine(vec3(p.x, p.y, p.z - h), vec3(p.x, p.y, p.z + h))
 
 proc aabb*(mn, mx: Vec3) =
-  push(vec3(mn.x, mn.y, mn.z), vec3(mx.x, mn.y, mn.z))
-  push(vec3(mx.x, mn.y, mn.z), vec3(mx.x, mn.y, mx.z))
-  push(vec3(mx.x, mn.y, mx.z), vec3(mn.x, mn.y, mx.z))
-  push(vec3(mn.x, mn.y, mx.z), vec3(mn.x, mn.y, mn.z))
-  push(vec3(mn.x, mx.y, mn.z), vec3(mx.x, mx.y, mn.z))
-  push(vec3(mx.x, mx.y, mn.z), vec3(mx.x, mx.y, mx.z))
-  push(vec3(mx.x, mx.y, mx.z), vec3(mn.x, mx.y, mx.z))
-  push(vec3(mn.x, mx.y, mx.z), vec3(mn.x, mx.y, mn.z))
-  push(vec3(mn.x, mn.y, mn.z), vec3(mn.x, mx.y, mn.z))
-  push(vec3(mx.x, mn.y, mn.z), vec3(mx.x, mx.y, mn.z))
-  push(vec3(mx.x, mn.y, mx.z), vec3(mx.x, mx.y, mx.z))
-  push(vec3(mn.x, mn.y, mx.z), vec3(mn.x, mx.y, mx.z))
+  pushLine(vec3(mn.x, mn.y, mn.z), vec3(mx.x, mn.y, mn.z))
+  pushLine(vec3(mx.x, mn.y, mn.z), vec3(mx.x, mn.y, mx.z))
+  pushLine(vec3(mx.x, mn.y, mx.z), vec3(mn.x, mn.y, mx.z))
+  pushLine(vec3(mn.x, mn.y, mx.z), vec3(mn.x, mn.y, mn.z))
+  pushLine(vec3(mn.x, mx.y, mn.z), vec3(mx.x, mx.y, mn.z))
+  pushLine(vec3(mx.x, mx.y, mn.z), vec3(mx.x, mx.y, mx.z))
+  pushLine(vec3(mx.x, mx.y, mx.z), vec3(mn.x, mx.y, mx.z))
+  pushLine(vec3(mn.x, mx.y, mx.z), vec3(mn.x, mx.y, mn.z))
+  pushLine(vec3(mn.x, mn.y, mn.z), vec3(mn.x, mx.y, mn.z))
+  pushLine(vec3(mx.x, mn.y, mn.z), vec3(mx.x, mx.y, mn.z))
+  pushLine(vec3(mx.x, mn.y, mx.z), vec3(mx.x, mx.y, mx.z))
+  pushLine(vec3(mn.x, mn.y, mx.z), vec3(mn.x, mx.y, mx.z))
 
 proc box*(center, half: Vec3) =
   aabb(center - half, center + half)
@@ -800,12 +800,12 @@ proc obb*(center, axisX, axisY, axisZ: Vec3) =
     [0, 2], [1, 3], [4, 6], [5, 7],
     [0, 4], [1, 5], [2, 6], [3, 7]]
   for e in 0..<12:
-    push(corners[edges[e][0]], corners[edges[e][1]])
+    pushLine(corners[edges[e][0]], corners[edges[e][1]])
 
 proc triangle*(a, b, c: Vec3) =
-  push(a, b)
-  push(b, c)
-  push(c, a)
+  pushLine(a, b)
+  pushLine(b, c)
+  pushLine(c, a)
 
 proc ring(ctr, right, up: Vec3; r: float32; segs: int) =
   var prev = ctr + right * r
@@ -813,7 +813,7 @@ proc ring(ctr, right, up: Vec3; r: float32; segs: int) =
   while i <= segs:
     let t = float32(i) / float32(segs) * DdTau
     let cur = ctr + (right * (cos(t) * r) + up * (sin(t) * r))
-    push(prev, cur)
+    pushLine(prev, cur)
     prev = cur
     inc i
 
@@ -856,7 +856,7 @@ proc silhouetteHalf(pole: Vec3; r: float32; outAx: Vec3; segs: int) =
       let cur = sc + (rt * (cos(t) * rp) + up * (sin(t) * rp))
       let mid = 0.5 * (prev + cur)
       if dot(mid - pole, outAx) >= 0:
-        push(prev, cur)
+        pushLine(prev, cur)
       prev = cur
       inc i
 
@@ -890,11 +890,11 @@ proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
   while i < segments:
     let t = float32(i) / float32(segments) * DdTau
     let bp = baseCenter + (rt * (cos(t) * radius) + up * (sin(t) * radius))
-    push(apex, bp)
+    pushLine(apex, bp)
     inc i
 
 proc capsule*(base, tip: Vec3; radius: float32) =
-  let segs = 20
+  const Segs = 20
   let ax = safeNormalize(tip - base, vec3(0, 1, 0), 1e-8)
   let refVec = if abs(ax.x) < 0.9: vec3(1, 0, 0)
     else: vec3(0, 1, 0)
@@ -904,10 +904,10 @@ proc capsule*(base, tip: Vec3; radius: float32) =
   while i < 8:
     let t = float32(i) / 8 * DdTau
     let off = rt * (cos(t) * radius) + up * (sin(t) * radius)
-    push(base + off, tip + off)
+    pushLine(base + off, tip + off)
     inc i
-  ring(base, rt, up, radius, segs)
-  ring(tip, rt, up, radius, segs)
+  ring(base, rt, up, radius, Segs)
+  ring(tip, rt, up, radius, Segs)
   var side = 0
   while side < 2:
     let pole = if side != 0: tip else: base
@@ -917,23 +917,23 @@ proc capsule*(base, tip: Vec3; radius: float32) =
       let phi = float32(arc) / 4 * DdTau
       let rv = rt * cos(phi) + up * sin(phi)
       var prev2 = pole + rv * radius
-      let hs = segs div 2
+      let hs = Segs div 2
       var j = 1
       while j <= hs:
         let theta = float32(j) / float32(hs) * (DdPi * 0.5)
         let cur = pole + (rv * (cos(theta) * radius) + ax * (sin(theta) * radius * dir))
-        push(prev2, cur)
+        pushLine(prev2, cur)
         prev2 = cur
         inc j
       inc arc
     inc side
-  silhouetteHalf(base, radius, -ax, segs)
-  silhouetteHalf(tip, radius, ax, segs)
+  silhouetteHalf(base, radius, -ax, Segs)
+  silhouetteHalf(tip, radius, ax, Segs)
 
 proc ray*(origin, direction: Vec3; length: float32) =
   let d = safeNormalize(direction, vec3(0, 1, 0), 1e-8)
   let endp = origin + d * length
-  push(origin, endp)
+  pushLine(origin, endp)
   let head = length * 0.12
   let rad = head * 0.35
   let base = origin + d * (length - head)
@@ -956,15 +956,15 @@ proc frustum*(invViewProj: Mat4) =
     let iw = if abs(r.w) > 1e-8: 1 / r.w else: 0
     wp[i] = vec3(r.x * iw, r.y * iw, r.z * iw)
   for i in 0..<4:
-    push(wp[i], wp[(i + 1) mod 4])
-    push(wp[i + 4], wp[(i + 1) mod 4 + 4])
-    push(wp[i], wp[i + 4])
+    pushLine(wp[i], wp[(i + 1) mod 4])
+    pushLine(wp[i + 4], wp[(i + 1) mod 4 + 4])
+    pushLine(wp[i], wp[i + 4])
 
 # -----------------------------------------------------------------------------
 # Timed primitives
 
 proc lineTimed*(a, b: Vec3; lifetimeSeconds: float32) =
-  pushTimed(a, b, lifetimeSeconds)
+  pushLineTimed(a, b, lifetimeSeconds)
 
 proc pointTimed*(p: Vec3; size, lifetimeSeconds: float32) =
   let base = ctx.lineCount
@@ -1113,7 +1113,7 @@ proc hersheyGlyph(origin, rightW, upW: Vec3; ch: char): float32 =
       else:
         let cur = origin + (rightW * float32(gx) + upW * float32(gy))
         if penDown:
-          push(prev3, cur)
+          pushLine(prev3, cur)
         penDown = true
         prev3 = cur
       inc i
@@ -1157,15 +1157,15 @@ proc lineDashed*(a, b: Vec3) =
   let len = length(diff)
   if len >= 1e-6:
     let unit = diff * (1 / len)
-    let dash: float32 = 0.5
-    let gap: float32 = 0.5
+    const Dash: float32 = 0.5
+    const Gap: float32 = 0.5
     var pos: float32 = 0
     while pos < len:
-      var endp = pos + dash
+      var endp = pos + Dash
       if endp > len:
         endp = len
-      push(a + unit * pos, a + unit * endp)
-      pos += dash + gap
+      pushLine(a + unit * pos, a + unit * endp)
+      pos += Dash + Gap
 
 proc axes*(origin, axisX, axisY, axisZ: Vec3; length: float32) =
   pushColor(DdMagenta)
@@ -1194,9 +1194,9 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
       let rem = (t + half) / cellSize
       let frac = rem - floor(rem)
       if not (frac < 1e-4 or frac > 1'f32 - 1e-4):
-        pushNc(vec3(center.x - half, center.y, center.z + t),
+        pushLineNc(vec3(center.x - half, center.y, center.z + t),
           vec3(center.x + half, center.y, center.z + t))
-        pushNc(vec3(center.x + t, center.y, center.z - half),
+        pushLineNc(vec3(center.x + t, center.y, center.z - half),
           vec3(center.x + t, center.y, center.z + half))
       t += sub
     ctx.ddColorInuse[] = bak
@@ -1205,9 +1205,9 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
   var i = 0
   while i <= cells:
     let t = -half + float32(i) * cellSize
-    pushNc(vec3(center.x - half, center.y, center.z + t),
+    pushLineNc(vec3(center.x - half, center.y, center.z + t),
       vec3(center.x + half, center.y, center.z + t))
-    pushNc(vec3(center.x + t, center.y, center.z - half),
+    pushLineNc(vec3(center.x + t, center.y, center.z - half),
       vec3(center.x + t, center.y, center.z + half))
     inc i
   ctx.ddColorInuse[] = bak
@@ -1224,7 +1224,7 @@ proc grid*(center: Vec3; cellSize: float32; cells: int;
     half)
 
 proc normal*(pos, dir: Vec3) =
-  push(pos, pos + dir)
+  pushLine(pos, pos + dir)
 
 proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     segments: int) =
@@ -1243,14 +1243,14 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
     inc i
   i = 0
   while i < segs:
-    push(pts[i], pts[(i + 1) mod segs])
+    pushLine(pts[i], pts[(i + 1) mod segs])
     inc i
   if abs(height) > 1e-6:
     if height > 0:
       let apex = center + n * height
       i = 0
       while i < segs:
-        push(pts[i], apex)
+        pushLine(pts[i], apex)
         inc i
     else:
       var pts2 = newSeq[Vec3](segs)
@@ -1260,8 +1260,8 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
         inc i
       i = 0
       while i < segs:
-        push(pts2[i], pts2[(i + 1) mod segs])
-        push(pts[i], pts2[i])
+        pushLine(pts2[i], pts2[(i + 1) mod segs])
+        pushLine(pts[i], pts2[i])
         inc i
 
 proc aabbCorners*(mn, mx: Vec3) =
@@ -1282,8 +1282,8 @@ proc aabbCorners*(mn, mx: Vec3) =
     let a = pts[edges[e][0]]
     let b = pts[edges[e][1]]
     let ab = safeNormalize(b - a, vec3(0, 1, 0), 1e-8) * 0.5
-    push(a, a + ab)
-    push(b, b - ab)
+    pushLine(a, a + ab)
+    pushLine(b, b - ab)
 
 proc camPt(local, pos, fwd, rt, up3: Vec3): Vec3 =
   result = pos + (rt * local.x + up3 * local.y + fwd * local.z)
@@ -1302,49 +1302,49 @@ proc camera*(position, forward, up: Vec3) =
   p[6] = camPt(vec3(-0.5, -0.5, -1), position, fwd, rt, u)
   p[7] = camPt(vec3(-0.5, -0.5, 1), position, fwd, rt, u)
   for i in 0..<4:
-    push(p[i], p[(i + 1) mod 4])
-    push(p[i + 4], p[(i + 1) mod 4 + 4])
-    push(p[i], p[i + 4])
+    pushLine(p[i], p[(i + 1) mod 4])
+    pushLine(p[i + 4], p[(i + 1) mod 4 + 4])
+    pushLine(p[i], p[i + 4])
 
-  let reelR: float32 = 0.25
-  let reelDet = 32
+  const ReelR: float32 = 0.25
+  const ReelDet = 32
   for reel in 0..<2:
     let rz0 = -0.5 + 1 * float32(reel)
     let centre = camPt(vec3(0, 0.5, rz0), position, fwd, rt, u)
     var fromPos = centre
-    for i in 0..(reelDet div 2):
-      let theta = float32(i) / float32(reelDet div 2) * DdPi
+    for i in 0..(ReelDet div 2):
+      let theta = float32(i) / float32(ReelDet div 2) * DdPi
       let ex = -cos(theta)
       let why = sin(theta)
-      let to = camPt(vec3(0, 0.5 + why * reelR * 2,
-        rz0 + ex * reelR * 2), position, fwd, rt, u)
-      push(fromPos, to)
+      let to = camPt(vec3(0, 0.5 + why * ReelR * 2,
+        rz0 + ex * ReelR * 2), position, fwd, rt, u)
+      pushLine(fromPos, to)
       fromPos = to
-    push(fromPos, centre)
+    pushLine(fromPos, centre)
 
-  let lo: float32 = 0.2
-  let loz: float32 = 0.4
-  let loff: float32 = 0.3
+  const Lo: float32 = 0.2
+  const Loz: float32 = 0.4
+  const Loff: float32 = 0.3
   let v0 = camPt(vec3(0.5, 0.5, 1), position, fwd, rt, u)
   let v1 = camPt(vec3(-0.5, 0.5, 1), position, fwd, rt, u)
   let v2 = camPt(vec3(-0.5, -0.5, 1), position, fwd, rt, u)
   let v3 = camPt(vec3(0.5, -0.5, 1), position, fwd, rt, u)
-  let l0 = camPt(vec3(0.5 + lo, 0.5 + loff, 1 + loz),
+  let l0 = camPt(vec3(0.5 + Lo, 0.5 + Loff, 1 + Loz),
     position, fwd, rt, u)
-  let l1 = camPt(vec3(-0.5 - lo, 0.5 + loff, 1 + loz),
+  let l1 = camPt(vec3(-0.5 - Lo, 0.5 + Loff, 1 + Loz),
     position, fwd, rt, u)
-  let l2 = camPt(vec3(-0.5 - lo, -0.5 - loff, 1 + loz),
+  let l2 = camPt(vec3(-0.5 - Lo, -0.5 - Loff, 1 + Loz),
     position, fwd, rt, u)
-  let l3 = camPt(vec3(0.5 + lo, -0.5 - loff, 1 + loz),
+  let l3 = camPt(vec3(0.5 + Lo, -0.5 - Loff, 1 + Loz),
     position, fwd, rt, u)
-  push(l0, l1)
-  push(l1, l2)
-  push(l2, l3)
-  push(l3, l0)
-  push(v0, l0)
-  push(v1, l1)
-  push(v2, l2)
-  push(v3, l3)
+  pushLine(l0, l1)
+  pushLine(l1, l2)
+  pushLine(l2, l3)
+  pushLine(l3, l0)
+  pushLine(v0, l0)
+  pushLine(v1, l1)
+  pushLine(v2, l2)
+  pushLine(v3, l3)
 
 proc orientedRing(center, dir: Vec3; radius: float32) =
   let n = normalize(dir)
@@ -1352,16 +1352,16 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
     else: vec3(0, 1, 0)
   let rt = normalize(cross(refVec, n))
   let up2 = cross(n, rt)
-  let segs = 32
-  let skip = 3
+  const Segs = 32
+  const Skip = 3
   var prev3 = Vec3()
   var first = true
   var i = 0
-  while i <= segs - skip:
-    let t = float32(i + skip div 2) / float32(segs) * DdTau
+  while i <= Segs - Skip:
+    let t = float32(i + Skip div 2) / float32(Segs) * DdTau
     let cur = center + (rt * (cos(t) * radius) + up2 * (sin(t) * radius))
     if not first:
-      push(prev3, cur)
+      pushLine(prev3, cur)
     first = false
     prev3 = cur
     inc i
@@ -1370,7 +1370,7 @@ proc positionDir*(pos, dir: Vec3; radius: float32) =
   pushColor(if pos.y > 0: DdCyan else: DdMagenta)
   point(pos, 1)
   let ground = vec3(pos.x, 0, pos.z)
-  push(ground, pos)
+  pushLine(ground, pos)
   let h = abs(pos.y)
   var rings = int(h) + 1
   if rings > 10:
@@ -1405,10 +1405,10 @@ proc boid*(position, dir: Vec3) =
   let back = position + fwd * (-0.25)
   let right2 = back + rt * 0.5
   let left2 = back + rt * (-0.5)
-  push(front, left2)
-  push(left2, position)
-  push(position, right2)
-  push(right2, front)
+  pushLine(front, left2)
+  pushLine(left2, position)
+  pushLine(position, right2)
+  pushLine(right2, front)
 
 proc diamond*(center, up: Vec3; size: float32) =
   let u = safeNormalize(up, vec3(0, 1, 0), 1e-8)
@@ -1422,15 +1422,15 @@ proc diamond*(center, up: Vec3; size: float32) =
   let b = center - fwd
   let cr = center + rt
   let d = center - rt
-  push(a, cr)
-  push(cr, b)
-  push(b, d)
-  push(d, a)
-  push(a, top)
-  push(cr, top)
-  push(b, top)
-  push(d, top)
-  push(a, bot)
-  push(cr, bot)
-  push(b, bot)
-  push(d, bot)
+  pushLine(a, cr)
+  pushLine(cr, b)
+  pushLine(b, d)
+  pushLine(d, a)
+  pushLine(a, top)
+  pushLine(cr, top)
+  pushLine(b, top)
+  pushLine(d, top)
+  pushLine(a, bot)
+  pushLine(cr, bot)
+  pushLine(b, bot)
+  pushLine(d, bot)

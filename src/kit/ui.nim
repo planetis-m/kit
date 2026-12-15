@@ -5,8 +5,7 @@
 
 import std/[colors, math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
-import kit/[imgui, input, types]
-import kit/dialog
+import kit/[dialog, imgui, input, types]
 
 const
   NegFltMin: float32 = -1.1754943508222875e-38
@@ -37,7 +36,7 @@ type
 proc allocCBuffer(n: int): ptr UncheckedArray[char] =
   let raw = alloc0(n)
   if raw == nil:
-    fatal("!Error: no memory enough.")
+    fatalDialog("!Error: no memory enough.")
   else:
     result = cast[ptr UncheckedArray[char]](raw)
 
@@ -242,11 +241,11 @@ proc adjustNextPanel(label: string; flags: set[UiFlag]): bool =
         let style = igGetStyle()
         style.DisplayWindowPadding.y = 0
         style.DisplaySafeAreaPadding.y = 0
-      let spacing = 16
+      const Spacing = 16
       let pad = if hasMenubar: ImVec2(x: 2, y: 5)
         else: ImVec2(x: 0, y: 0)
       let windowPos = ImVec2(x: workPos.x + pad.x,
-        y: workPos.y + pad.y + float32(spacing * panelItems))
+        y: workPos.y + pad.y + float32(Spacing * panelItems))
       inc panelItems
       igSetNextWindowPos(windowPos, ImGuiCond_Once, pivot)
       igSetNextWindowSize(ImVec2(
@@ -311,9 +310,9 @@ proc tick*() =
       panelEnd()
   # KIT's key_down/key_held macros are stubbed to 0, so the filter toolbar
   # can never be opened.
-  if pressed(F) and held(LeftCtrl):
+  if keyDown(F) and keyHeld(LeftCtrl):
     uiFilterOpen = not uiFilterOpen
-  if pressed(Escape):
+  if keyDown(Escape):
     uiFilterOpen = false
   if uiFilterOpen:
     filterBar()
@@ -698,7 +697,7 @@ proc button*(label: string): bool =
 
 proc buttons*(labels: varargs[string]): int =
   if labels.len >= 16:
-    fatal("ui2_buttons() capacity exceeded")
+    fatalDialog("ui2_buttons() capacity exceeded")
   inc ui2GlobalId
   igPushID_Int(cint(ui2GlobalId))
   var touched = 0
@@ -730,7 +729,7 @@ proc toolbar*(label: string; labels: varargs[string]): int =
     result = 0
   else:
     if labels.len >= 16:
-      fatal("ui2_toolbar() capacity exceeded")
+      fatalDialog("ui2_toolbar() capacity exceeded")
     igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0)
     var icon = 0
     for i in 0 ..< labels.len:
@@ -746,7 +745,7 @@ proc radio*(label: string; selected: var int; labels: varargs[string]): int =
     result = 0
   else:
     if labels.len >= 16:
-      fatal("ui2_radio() capacity exceeded")
+      fatalDialog("ui2_radio() capacity exceeded")
     igPushStyleVar_Float(ImGuiStyleVar_FrameRounding, 0)
     var icon = 0
     for i in 0 ..< labels.len:
@@ -789,7 +788,7 @@ proc dialog*(label: string; text: string; choices: int): int =
     igEndPopup()
   result = selected
 
-proc alert*(message: string; open: var AlertState): AlertState =
+proc alertPopup*(message: string; open: var AlertState): AlertState =
   if open == Pending:
     igOpenPopup_Str("Alert", 0)
     open = Open
@@ -864,7 +863,7 @@ proc separator*(label: string) =
   ui2Hue32 = igGetColorU32_Vec4(color.Value)
   if not (label.len > 0 and ui2Filter.len > 0 and
       not strstri(label, ui2Filter)):
-    let font = uiFontHandle(1)
+    let font = imguiFont(1)
     if font != nil:
       igPushFont(font, 0)
     var label = label
@@ -924,7 +923,7 @@ proc slider2*(label: string; pct: var float32; caption: string): bool =
     var ret = false
     var caption = caption
     igProgressBar(pct, ImVec2(x: -1, y: 0), toCString(caption))
-    if igIsItemHovered(0) and held(MouseButton.Left):
+    if igIsItemHovered(0) and mouseHeld(MouseButton.Left):
       let click = igGetMousePos()
       let src = igGetItemRectMin()
       pct = (click.x - src.x) / (area.x - 2)
@@ -1035,7 +1034,7 @@ proc demo*(doWindows: bool) =
       "kits/kit.ui/kit.ui2.h\n" & buildDate &
         "\nPublic Domain.\nPress YES to display an alert.", 2)
     demoShowAlert = AlertState(selected)
-    discard alert("Button was pressed", demoShowAlert)
+    discard alertPopup("Button was pressed", demoShowAlert)
     if button("my toggle"):
       demoDisableAll = not demoDisableAll
     if demoDisableAll:

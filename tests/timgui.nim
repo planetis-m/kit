@@ -3,8 +3,8 @@ import kit/ffi/[cimgui, sdl_core]
 import kit/[imgui, render]
 
 block open:
-  assert render.open(320, 240, area = 0.5)
-  imgui.open()
+  assert openRender(320, 240, area = 0.5)
+  openImGui()
   let io = igGetIO_Nil()
   assert (io.ConfigFlags and ImGuiConfigFlags_NavEnableKeyboard) != 0
   assert (io.ConfigFlags and ImGuiConfigFlags_NavEnableGamepad) != 0
@@ -21,7 +21,7 @@ block event_passthrough:
   var ev = default(SDL_Event)
   ev.`type` = SDL_EVENT_USER
   ev.user.`type` = SDL_EVENT_USER
-  let outEvent = imgui.event(addr ev)
+  let outEvent = imguiEvent(addr ev)
   assert outEvent != nil
   assert cast[pointer](outEvent) == cast[pointer](addr ev)
 
@@ -31,7 +31,7 @@ block frames:
   var slider: float32 = 0.5
   var color = ImVec4(x: 0.1, y: 0.2, z: 0.3, w: 0.5)
   for frame in 0 ..< 4:
-    imgui.begin()
+    beginImGui()
     discard igBegin("timgui", nil, 0)
     var label = "frame"
     var colored = "colored"
@@ -63,10 +63,10 @@ block frames:
       2, 0xFF44FF44'u32, 12)
     igEnd()
     igShowDemoWindow(addr showDemo)
-    imgui.finish()
-    render.present()
+    finishImGui()
+    presentRender()
 
 block close:
-  imgui.close()
+  closeImGui()
 
 echo "ok"

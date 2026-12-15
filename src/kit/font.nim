@@ -39,23 +39,23 @@ func fontIndex(f: Font): int =
 proc handle*(f: Font): ptr TTF_Font =
   result = cast[ptr TTF_Font](fonts[fontIndex(f)][0])
 
-proc loadFont*(files: openArray[Path]; size: float32;
+proc openFont*(files: openArray[Path]; size: float32;
     sdf = false): Font =
   if TTF_WasInit() == 0:
     if not TTF_Init():
-      fatal("cannot init ttf library")
+      fatalDialog("cannot init ttf library")
   var handles: seq[nil ptr TTF_Font] = @[]
   for name in files:
     var file = $name
     let font = TTF_OpenFont(toCString(file), size)
     if font == nil:
-      fatal("cannot load truetype file")
+      fatalDialog("cannot load truetype file")
     handles.add font
     if handles.len > 1:
       if not TTF_AddFallbackFont(handles[0], font):
-        fatal("")
+        fatalDialog("")
   if handles.len == 0:
-    fatal("cannot load truetype file")
+    fatalDialog("cannot load truetype file")
   let mainFont = handles[0]
   discard TTF_SetFontDirection(mainFont, TTF_DIRECTION_LTR)
   TTF_SetFontKerning(mainFont, true)

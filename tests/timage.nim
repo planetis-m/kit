@@ -4,12 +4,12 @@ import kit/ffi/[sdl_core, sdl_video, vendor]
 import kit/[files, image, render, types]
 
 proc main() {.raises.} =
-  # image.loadImage prefixes paths with installDir(), so pass the fixture
+  # image.openImage prefixes paths with installFolder(), so pass the fixture
   # path relative to the running executable's directory.
   let fixture = path(KitDir) / path("demos/art/tray.png")
-  let rel = relativePath(fixture, installDir())
+  let rel = relativePath(fixture, installFolder())
 
-  var img = loadImage(rel)
+  var img = openImage(rel)
   assert img.pixels != nil
   assert img.width == 16
   assert img.height == 16
@@ -17,14 +17,14 @@ proc main() {.raises.} =
 
   # KIT's requested-channel rules: a requested channel count is honored and
   # reported back in the result.
-  var img3 = loadImage(rel, channels = 3)
+  var img3 = openImage(rel, channels = 3)
   assert img3.pixels != nil
   assert img3.width == 16
   assert img3.height == 16
   assert img3.channels == 3
 
   # Missing file returns an empty Image.
-  var missing = loadImage(rel.changeFileExt("missing"))
+  var missing = openImage(rel.changeFileExt("missing"))
   assert missing.pixels == nil
   assert missing.width == 0
   assert missing.height == 0
@@ -40,7 +40,7 @@ proc main() {.raises.} =
   assert none.pixels == nil
 
   block render_open:
-    assert render.open(320, 240, area = 0.5)
+    assert openRender(320, 240, area = 0.5)
 
   block empty_texture:
     let zero = Texture(0)
@@ -55,7 +55,7 @@ proc main() {.raises.} =
     var buf = default(array[4 * 4 * 4, uint8])
     for i in 0 ..< buf.len:
       buf[i] = uint8((i * 17) and 0xFF)
-    let t = createTexture(cast[pointer](addr buf[0]), 4, 4,
+    let t = copyTexture(cast[pointer](addr buf[0]), 4, 4,
         channels = 4)
     assert t != Texture(0)
     assert t.width == 4
@@ -75,7 +75,7 @@ proc main() {.raises.} =
     var buf = default(array[2 * 2 * 3, uint8])
     for i in 0 ..< buf.len:
       buf[i] = uint8(i * 31)
-    let t = createTexture(cast[pointer](addr buf[0]), 2, 2,
+    let t = copyTexture(cast[pointer](addr buf[0]), 2, 2,
         channels = 3)
     assert t != Texture(0)
     assert t.width == 2
@@ -86,7 +86,7 @@ proc main() {.raises.} =
     assert closed == Texture(0)
 
   block streaming_texture:
-    let t = createTexture(nil, 8, 6, channels = 3)
+    let t = copyTexture(nil, 8, 6, channels = 3)
     assert t != Texture(0)
     assert t.width == 8
     assert t.height == 6
@@ -112,7 +112,7 @@ proc main() {.raises.} =
       rel = relativePath(fixture, path(getAppDir()))
     except ErrorCode as e:
       discard e
-    let t = loadTexture(rel)
+    let t = openTexture(rel)
     assert t != Texture(0)
     assert t.width == 16
     assert t.height == 16
@@ -125,14 +125,14 @@ proc main() {.raises.} =
     let cams = webcamCount()
     assert cams >= 0
     if cams > 0:
-      let id = 0
-      let frame = captureWebcam(id)
+      const Id = 0
+      let frame = captureWebcam(Id)
       if frame == Texture(0):
         echo "skip: camera returned no frame"
       else:
         assert frame.width > 0
         assert frame.height > 0
-        closeWebcam(id)
+        closeWebcam(Id)
     else:
       echo "skip: no camera"
       closeWebcam(0)

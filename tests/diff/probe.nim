@@ -92,9 +92,9 @@ proc probeColorGrid() =
         let s = ss[si]
         let v = vs[vi]
         let n1 = &("color.hsv(", h, ",", s, ",", v, ")")
-        putU32(n1, legacyPack(hsv(float32(h), float32(s), float32(v))))
+        putU32(n1, legacyPack(hsvColor(float32(h), float32(s), float32(v))))
         let n2 = &("color.hsva(", h, ",", s, ",", v, ",128)")
-        putU32(n2, legacyPack(hsva(float32(h), float32(s), float32(v), 128)))
+        putU32(n2, legacyPack(hsvaColor(float32(h), float32(s), float32(v), 128)))
 
   let cs = [0, 127, 255]
   for ri in 0 ..< cs.len:
@@ -109,19 +109,19 @@ proc probeColorGrid() =
         putU32(n2, legacyPack(rgba(uint8(rv), uint8(gv), uint8(bv),
           uint8(128))))
 
-  let r127: float32 = 127.5
-  let g63: float32 = 63.25
-  let b255: float32 = 255
-  let a64: float32 = 64.5
+  const R127: float32 = 127.5
+  const G63: float32 = 63.25
+  const B255: float32 = 255
+  const A64: float32 = 64.5
   putU32("color.rgb(127.5,63.25,255)",
-    legacyPack(rgba(r127, g63, b255, 255)))
+    legacyPack(rgbaColor(R127, G63, B255, 255)))
   putU32("color.rgba(127.5,63.25,255,64.5)",
-    legacyPack(rgba(r127, g63, b255, a64)))
-  let r255: float32 = 255
-  let g128: float32 = 128
-  let b0: float32 = 0
-  putU32("color.rgba(255,128,0,0)", legacyPack(rgba(r255, g128, b0, 0)))
-  putU32("color.rgba(255,128,0,255)", legacyPack(rgba(r255, g128, b0, 255)))
+    legacyPack(rgbaColor(R127, G63, B255, A64)))
+  const R255: float32 = 255
+  const G128: float32 = 128
+  const B0: float32 = 0
+  putU32("color.rgba(255,128,0,0)", legacyPack(rgbaColor(R255, G128, B0, 0)))
+  putU32("color.rgba(255,128,0,255)", legacyPack(rgbaColor(R255, G128, B0, 255)))
 
 proc probeEndian() =
   when defined(bigEndian):
@@ -166,7 +166,7 @@ proc probeEase() =
     for tenth in 0 .. 10:
       let t = float32(tenth) / 10
       let line = &("ease.ping(", curves[i].name, ",", tenth, ")")
-      putFloat(line, ease.ping(t, curves[i].fn))
+      putFloat(line, easePing(t, curves[i].fn))
 
 probeColorQueries()
 probeColorGrid()

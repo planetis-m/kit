@@ -41,11 +41,11 @@ proc main() {.raises.} =
   discard bat.inuse
 
   # clipboard: hasClipboardText() reports whether the clipboard has text
-  setClipboardText("kit platform clipboard test")
+  clipboardText("kit platform clipboard test")
   var clipboardOk = clipboardText() == "kit platform clipboard test"
   if clipboardOk:
     assert hasClipboardText()
-    setClipboardText("")
+    clipboardText("")
     assert clipboardText() == ""
     assert not hasClipboardText()
 
@@ -92,9 +92,9 @@ proc main() {.raises.} =
     assert country.find('_') < 0 and country.find('.') < 0
 
   # os: platform name, memory and storage
-  assert platformName() == "Linux"
-  assert systemMemory() > 0
-  assert storage() >= 0
+  assert osName() == "Linux"
+  assert osMemory() > 0
+  assert osStorage() >= 0
 
   createDir(path("nimcache/w20c-platform/tmp"))
   let capPath = path("nimcache/w20c-platform/tmp/tplatform_log.txt")
@@ -108,7 +108,7 @@ proc main() {.raises.} =
   assert nullFd >= 0
   assert posix.dup2(nullFd, 2) == 2
   discard posix.close(nullFd)
-  beep()
+  osBeep()
   sleep(20)
   assert posix.dup2(4, 2) == 2
   discard posix.close(4)

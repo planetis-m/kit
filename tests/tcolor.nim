@@ -35,42 +35,42 @@ proc main() {.raises.} =
   assert a(Color(0xFF4D2DD3'u32)) == 0xD3
 
   # hsv / hsva uint8 arithmetic
-  assert hsv(0, 0, 255) == Color(0xFFFEFEFF)
-  assert hsv(0, 128, 255) == Color(0xFF7F7EFF)
-  assert hsva(0, 128, 255, 128) == Color(0xFF7F7E80)
-  assert hsv(0, 255, 255) == Color(0xFF0000FF)
-  assert hsv(43, 255, 255) == Color(0xFEFF00FF)
-  assert hsv(86, 255, 255) == Color(0x00FF00FF)
-  assert hsv(170, 255, 255) == Color(0x0009FFFF)
-  assert hsv(255, 255, 255) == Color(0xFF000FFF)
+  assert hsvColor(0, 0, 255) == Color(0xFFFEFEFF)
+  assert hsvColor(0, 128, 255) == Color(0xFF7F7EFF)
+  assert hsvaColor(0, 128, 255, 128) == Color(0xFF7F7E80)
+  assert hsvColor(0, 255, 255) == Color(0xFF0000FF)
+  assert hsvColor(43, 255, 255) == Color(0xFEFF00FF)
+  assert hsvColor(86, 255, 255) == Color(0x00FF00FF)
+  assert hsvColor(170, 255, 255) == Color(0x0009FFFF)
+  assert hsvColor(255, 255, 255) == Color(0xFF000FFF)
 
   # rgb / rgba (uint8 stdlib and float conversion)
   assert rgb(255, 128, 0) == Color(0xFF8000FF)
   assert rgba(255'u8, 128'u8, 0'u8, 0'u8) == Color(0xFF800000)
   assert rgba(255'u8, 128'u8, 0'u8, 255'u8) == Color(0xFF8000FF)
-  let r127: float32 = 127.5
-  let g63: float32 = 63.25
-  let b255: float32 = 255
-  let a64: float32 = 64.5
-  assert rgba(r127, g63, b255, 255) == Color(0x7F3FFFFF)
-  assert rgba(r127, g63, b255, a64) == Color(0x7F3FFF40)
-  let g0: float32 = 0
-  assert rgba(127, g0, 255, 255) == Color(0x7F00FFFF)
+  const R127: float32 = 127.5
+  const G63: float32 = 63.25
+  const B255: float32 = 255
+  const A64: float32 = 64.5
+  assert rgbaColor(R127, G63, B255, 255) == Color(0x7F3FFFFF)
+  assert rgbaColor(R127, G63, B255, A64) == Color(0x7F3FFF40)
+  const G0: float32 = 0
+  assert rgbaColor(127, G0, 255, 255) == Color(0x7F00FFFF)
   # Out-of-range floats are clamped (KIT leaves the conversion undefined).
-  let rNeg: float32 = -10
-  let gHigh: float32 = 300
-  let bFrac: float32 = 127.9
-  assert rgba(rNeg, gHigh, bFrac, 255) == Color(0x00FF7FFF)
+  const RNeg: float32 = -10
+  const GHigh: float32 = 300
+  const BFrac: float32 = 127.9
+  assert rgbaColor(RNeg, GHigh, BFrac, 255) == Color(0x00FF7FFF)
 
   # palette
-  setPaletteColor(0, Color(0x11223344))
+  paletteColor(0, Color(0x11223344))
   assert paletteColor(0) == Color(0x11223344)
-  setPaletteColor(3, Color(0xAABBCCDD'u32))
+  paletteColor(3, Color(0xAABBCCDD'u32))
   assert paletteColor(0) == Color(0x11223344)
   assert paletteColor(1) == Color(0)
   assert paletteColor(2) == Color(0)
   assert paletteColor(3) == Color(0xAABBCCDD'u32)
-  setPaletteColor(1, Color(0x01020304))
+  paletteColor(1, Color(0x01020304))
   assert paletteColor(1) == Color(0x01020304)
   assert paletteColor(99) == Color(0)
 

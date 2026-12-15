@@ -1,11 +1,9 @@
 ## `language` — KIT's `.mo` translation table (kit.c 532-552).
 ##
 ## Reads GNU gettext `.mo` files (magic 0x950412de, revision 0, little-endian)
-## into a thread-local table and looks keys up with `translate`.
+## into a thread-local table and looks keys up with `translateText`.
 
-import std/tables
-import std/opt
-import std/paths
+import std/[opt, paths, tables]
 from std/syncio import readFile
 
 {.feature: "assumeSync".}
@@ -46,7 +44,7 @@ proc stringAt(data: string; entry: Entry): Opt[string] =
     else:
       result = some(substr(data, entry.offset, last - 1))
 
-proc load*(file: Path): bool =
+proc importLanguage*(file: Path): bool =
   # KIT clears the table before reading, so a failed load also empties it.
   lockit.clear()
   var data = ""
@@ -90,7 +88,7 @@ proc load*(file: Path): bool =
         inc i
   result = lockit.len > 0
 
-proc translate*(key: string): string =
+proc translateText*(key: string): string =
   if lockit.hasKey(key):
     result = lockit.getOrDefault(key)
   else:

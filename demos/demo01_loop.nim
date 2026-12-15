@@ -12,8 +12,8 @@ let startMono = getMonoTime()
 
 proc demo(ev: Event) =
   if ev.init:
-    if not render.open(640, 480, area = 0.75): # 640x480 logical coords in a 75% window
-      app.quit(-1)
+    if not openRender(640, 480, area = 0.75): # 640x480 logical coords in a 75% window
+      quitApp(QuitFailure)
   if ev.tick > 0:
     # choose the color for the frame we will draw, colors fade smoothly via sin() wave.
     let now = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9 # time in seconds
@@ -22,12 +22,11 @@ proc demo(ev: Event) =
     let blue = float32(0.5 + 0.5 * sin(now + PI * 4 / 3))
 
     # clear the window to the draw color.
-    render.clear(rgba(red * 255, green * 255, blue * 255, 255))
+    clearRender(rgbaColor(red * 255, green * 255, blue * 255, 255))
 
     # bring the newly-cleared rendering on the screen.
-    render.present()
+    presentRender()
   if ev.kind == Quit:
-    app.quit(0)
+    quitApp(QuitSuccess)
 
-app.main(demo, "01_loop.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "01_loop.c")

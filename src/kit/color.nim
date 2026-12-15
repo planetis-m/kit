@@ -24,7 +24,7 @@ func packRgba(r, g, b, a: uint8): Color =
   result = Color((uint32(r) shl 24) or (uint32(g) shl 16) or
     (uint32(b) shl 8) or uint32(a))
 
-proc hsva*(h, s, v, a: float32): Color =
+proc hsvaColor*(h, s, v, a: float32): Color =
   let hb = int(toByte(h))
   let sb = int(toByte(s))
   let vb = int(toByte(v))
@@ -51,25 +51,24 @@ proc hsva*(h, s, v, a: float32): Color =
     else: q
   result = packRgba(uint8(rr), uint8(gg), uint8(bb), toByte(a))
 
-proc hsv*(h, s, v: float32): Color =
-  result = hsva(h, s, v, 255)
+proc hsvColor*(h, s, v: float32): Color =
+  result = hsvaColor(h, s, v, 255)
 
-proc rgba*(r, g, b, a: float32): Color =
+proc rgbaColor*(r, g, b, a: float32): Color =
   result = packRgba(toByte(r), toByte(g), toByte(b), toByte(a))
 
 var paletteStore: seq[Color] = @[]
 
-proc setPaletteColor*(index: uint32; c: Color) =
-  let idx = int(index)
-  if idx >= paletteStore.len:
-    # KIT resizes the array to `index` and then writes palette_[index], one
-    # past the end; resize to index + 1 and write the requested slot.
-    paletteStore.setLen(idx + 1)
-  paletteStore[idx] = c
-
-proc paletteColor*(index: uint32): Color =
-  let idx = int(index)
+proc paletteColor*(index: int): Color =
   # KIT reads palette_[index] without a bounds check.
   result = Color(0)
-  if idx >= 0 and idx < paletteStore.len:
-    result = paletteStore[idx]
+  if index >= 0 and index < paletteStore.len:
+    result = paletteStore[index]
+
+proc paletteColor*(index: int; c: Color) =
+  if index >= 0:
+    if index >= paletteStore.len:
+      # KIT resizes the array to `index` and then writes palette_[index], one
+      # past the end; resize to index + 1 and write the requested slot.
+      paletteStore.setLen(index + 1)
+    paletteStore[index] = c

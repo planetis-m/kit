@@ -30,7 +30,7 @@ proc notifyElapsedMs(): float64 {.cdecl.} =
   result = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9 * 1000
 
 proc notifyOsDie(msg: SDL_ConstCString) {.cdecl.} =
-  fatal($cast[cstring](msg))
+  fatalDialog($cast[cstring](msg))
 
 func vec4(r, g, b, a: float32): ImVec4 =
   result = ImVec4(x: r, y: g, z: b, w: a)
@@ -341,7 +341,7 @@ proc loadFonts(): int =
   if not loaded:
     discard loadFont(0, 0, 0, path(""), nil)
 
-  let iconSize: float32 = 23.5
+  const IconSize: float32 = 23.5
   var iconData = ""
   try:
     iconData = readFile($path("demos/res/MaterialSymbolsRounded_28pt-Regular.ttf"))
@@ -361,7 +361,7 @@ proc loadFonts(): int =
     let p = cast[nil pointer](readRawDataStable(fontBuffers[last]))
     let io = igGetIO_Nil()
     discard ImFontAtlas_AddFontFromMemoryTTF(io.Fonts, p, cint(iconData.len),
-      iconSize, cfg, cast[nil ptr ImWchar](addr iconRunes[0]))
+      IconSize, cfg, cast[nil ptr ImWchar](addr iconRunes[0]))
     ImFontConfig_destroy(cfg)
 
   if not loadFont(1, 16, 1.5, path("demos/res/B612BoldItalic.ttf"), nil):
@@ -372,12 +372,12 @@ proc loadFonts(): int =
     if ui2Fonts[i] != nil:
       inc result
 
-proc open*() =
+proc openImGui*() =
   let initFlags = SDL_INIT_VIDEO or SDL_INIT_GAMEPAD
   if SDL_WasInit(initFlags) == 0:
     if not SDL_Init(initFlags):
       write(stdout, &("Error: SDL_Init(): ", $SDL_GetError(), "\n"))
-      app.quit(-1)
+      quitApp(QuitFailure)
 
   KitNotify_SetElapsedMs(notifyElapsedMs)
   KitNotify_SetOsDie(notifyOsDie)
@@ -395,8 +395,8 @@ proc open*() =
   ImGuiStyle_ScaleAllSizes(style, mainScale)
   style.FontScaleDpi = mainScale
 
-  discard ImGui_ImplSDL3_InitForSDLRenderer(window.handle(), render.handle())
-  discard ImGui_ImplSDLRenderer3_Init(render.handle())
+  discard ImGui_ImplSDL3_InitForSDLRenderer(windowHandle(), renderHandle())
+  discard ImGui_ImplSDLRenderer3_Init(renderHandle())
 
   when defined(emscripten):
     io.IniFilename = nil
@@ -406,31 +406,31 @@ proc open*() =
   discard themeKit(6, 4, 0, false, false, true, Rounded, false)
   discard loadFonts()
 
-proc uiFontHandle*(slot: int): nil ptr ImFont =
+proc imguiFont*(slot: int): nil ptr ImFont =
   if slot >= 0 and slot < 4:
     result = ui2Fonts[slot]
   else:
     result = nil
 
-proc close*() =
+proc closeImGui*() =
   ImGui_ImplSDLRenderer3_Shutdown()
   ImGui_ImplSDL3_Shutdown()
   igDestroyContext(nil)
 
-proc begin*() =
+proc beginImGui*() =
   ImGui_ImplSDLRenderer3_NewFrame()
   ImGui_ImplSDL3_NewFrame()
   igNewFrame()
   igNotifyUpdate()
 
-proc finish*() =
+proc finishImGui*() =
   igRender()
   let io = igGetIO_Nil()
-  discard SDL_SetRenderScale(render.handle(),
+  discard SDL_SetRenderScale(renderHandle(),
     io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y)
-  ImGui_ImplSDLRenderer3_RenderDrawData(igGetDrawData(), render.handle())
+  ImGui_ImplSDLRenderer3_RenderDrawData(igGetDrawData(), renderHandle())
 
-proc event*(ev: ptr SDL_Event): nil ptr SDL_Event =
+proc imguiEvent*(ev: ptr SDL_Event): nil ptr SDL_Event =
   if ImGui_ImplSDL3_ProcessEvent(ev):
     result = nil
   else:

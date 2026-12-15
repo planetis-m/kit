@@ -12,7 +12,7 @@ type
     Warning = 0x20
     Info = 0x40
 
-proc prompt*(title, message: string; labels: openArray[string];
+proc promptDialog*(title, message: string; labels: openArray[string];
     severity = Info; callstack = false): int =
   ## Shows a message box with up to five buttons and returns the 1-based
   ## index of the one pressed; 0 when there are no labels or more than five.
@@ -49,10 +49,10 @@ proc prompt*(title, message: string; labels: openArray[string];
     if ok and buttonId > 0:
       result = int(buttonId)
 
-proc showAlert*(msg: string) =
-  discard prompt("Alert", msg, ["Ok"], Warning)
+proc alertDialog*(msg: string) =
+  discard promptDialog("Alert", msg, ["Ok"], Warning)
 
-proc fatal*(msg: string) {.noreturn.} =
+proc fatalDialog*(msg: string) {.noreturn.} =
   writeLine(stderr, msg)
-  discard prompt("Fatal", msg, ["Ok"], Error, callstack = true)
+  discard promptDialog("Fatal", msg, ["Ok"], Error, callstack = true)
   quit(1)

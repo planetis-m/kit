@@ -4,35 +4,33 @@ import kit/sdl
 import mesh
 
 proc demo(ev: Event) =
-  let w640 = 640
-  let h480 = 480
+  const W640 = 640
+  const H480 = 480
   if ev.init:
-    if not render.open(w640, h480, area = 0.85):
-      app.quit(-1)
-    discard window.title("mesh triangle + transparent bacgrkound")
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    if emitPtr.`type` == SDL_EVENT_QUIT:
-      # if( dialog.prompt("Exit Game","Are you sure that you want to quit?", 2, "No", "Yes") == 2 )
-      app.quit(0) # end the program, reporting success to the OS.
-    if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
-      # KIT asks for "enter" and "Alt", which SDL does not know.
-      if pressed(F11) or
-          (pressed(Return) and
-           (held(LeftAlt) or
-            held(RightAlt))):
-        let current = window.fullscreen()
-        discard window.fullscreen(not current) # on()
+    if not openRender(W640, H480, area = 0.85):
+      quitApp(QuitFailure)
+    windowTitle("mesh triangle + transparent bacgrkound")
+  if ev.kind == Quit:
+    # if( dialog.prompt("Exit Game","Are you sure that you want to quit?", 2, "No", "Yes") == 2 )
+    quitApp(QuitSuccess) # end the program, reporting success to the OS.
+  if ev.kind == KeyDown:
+    # KIT asks for "enter" and "Alt", which SDL does not know.
+    if keyDown(F11) or
+        (keyDown(Return) and
+         (keyHeld(LeftAlt) or
+          keyHeld(RightAlt))):
+      let current = windowFullscreen()
+      windowFullscreen(not current) # on()
   if ev.tick > 0:
-    let size = float32(h480 div 3)
-    let c = vec2(float32(w640 div 2), float32(h480 div 2))
+    let size = float32(H480 div 3)
+    let c = vec2(float32(W640 div 2), float32(H480 div 2))
 
     let up = c - vec2(0, size * 0.60)
     let left = c + vec2(-(size * 0.75), size * 0.60)
     let right = c + vec2(size * 0.75, size * 0.60)
 
     # Start with a dark blue transparent canvas.
-    render.clear(rgba(0'u8, 0'u8, 17'u8, 187'u8))
+    clearRender(rgba(0'u8, 0'u8, 17'u8, 187'u8))
 
     # Draw a single triangle with a different color at each vertex.
     mesh.clear()
@@ -41,7 +39,6 @@ proc demo(ev: Event) =
     mesh.vertex(right, vec4(0, 0, 1, 1), vec2(0, 0))
     mesh.push(0)
 
-    render.present()
+    presentRender()
 
-app.main(demo, "01_triangle.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "01_triangle.c")

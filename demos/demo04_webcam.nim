@@ -5,16 +5,14 @@ import mesh
 
 proc demo(ev: Event) =
   if ev.init:
-    if not render.open(640, 480, area = 0.85):
-      app.quit(-1)
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    if emitPtr.`type` == SDL_EVENT_QUIT:
-      app.quit(0)
+    if not openRender(640, 480, area = 0.85):
+      quitApp(QuitFailure)
+  if ev.kind == Quit:
+    quitApp(QuitSuccess)
   if ev.tick > 0:
     let tex = captureWebcam(1) # capture texture from webcam #1
 
-    render.clear(rgb(0, 0, 17))
+    clearRender(rgb(0, 0, 17))
 
     mesh.clear()
     mesh.vertex(vec2(0, 0), vec4(1, 1, 1, 1), vec2(0, 0)) # xy, tint, uv
@@ -24,7 +22,6 @@ proc demo(ev: Event) =
     mesh.quad(0, 1, 2, 3)
     mesh.push(uint32(tex)) # use texture from webcam capture
 
-    render.present()
+    presentRender()
 
-app.main(demo, "04_webcam.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "04_webcam.c")

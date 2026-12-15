@@ -106,7 +106,7 @@ var pick = GizmoPickState()
 
 proc gizmoWorldScale(origin: Vec3; screenSize: float32): float32 =
   let cam = ctx.cam
-  let vp = getViewport()
+  let vp = viewportSize()
   let to = origin - cam.position
   var d = length(to)
   if d < 0.001:
@@ -120,7 +120,7 @@ proc gizmoWorldScale(origin: Vec3; screenSize: float32): float32 =
 # when the renderer viewport is offset inside the OS window.
 proc gizmoMouseRay(inp: GizmoInput; rayO, rayD: var Vec3) =
   let cam = ctx.cam
-  let (vpW, vpH) = getViewport()
+  let (vpW, vpH) = viewportSize()
   let lx = inp.mouseX - inp.vpX
   let ly = inp.mouseY - inp.vpY
   let ndcx = (lx / float32(vpW)) * 2 - 1
@@ -175,7 +175,7 @@ proc rayCylinder(ro, rd, axisOrigin, axisDir: Vec3; r: float32): float32 =
 # if behind camera.
 proc worldToScreen(p: Vec3; inp: GizmoInput; sx, sy: var float32): bool =
   let cam = ctx.cam
-  let (vpW, vpH) = getViewport()
+  let (vpW, vpH) = viewportSize()
   let fwd = safeNormalize(cam.target - cam.position, vec3(0, 1, 0), 1e-8)
   let right = safeNormalize(cross(fwd, cam.up), vec3(0, 1, 0), 1e-8)
   let up = cross(right, fwd)
@@ -852,12 +852,12 @@ proc translate*(g: GizmoDesc) =
 
 proc rotate*(g: GizmoDesc) =
   let s = gizmoWorldScale(g.origin, g.screenSize)
-  let segs = 48
+  const Segs = 48
   let ringR = s * RingRF
 
-  gizmoRotRing(g.origin, g.axisX, ringR, segs, X, g.hotAxis)
-  gizmoRotRing(g.origin, g.axisY, ringR, segs, Y, g.hotAxis)
-  gizmoRotRing(g.origin, g.axisZ, ringR, segs, Z, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisX, ringR, Segs, X, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisY, ringR, Segs, Y, g.hotAxis)
+  gizmoRotRing(g.origin, g.axisZ, ringR, Segs, Z, g.hotAxis)
 
   # Outer view-plane ring: yellow, brighter when hot
   let cam = ctx.cam
@@ -869,7 +869,7 @@ proc rotate*(g: GizmoDesc) =
       rgba(200, 180, 40, 160)
 
   pushColor(cview)
-  circle(g.origin, viewN, s * OuterRF, segs)
+  circle(g.origin, viewN, s * OuterRF, Segs)
   popColors(1)
   # Hot ring extra thickness is handled inside gizmoRotRing.
 
@@ -925,5 +925,5 @@ proc scale*(g: GizmoDesc) =
 
   popColors(1)
 
-proc isDragging*(): bool =
+proc gizmoDragging*(): bool =
   result = pick.claimed

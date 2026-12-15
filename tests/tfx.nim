@@ -24,119 +24,134 @@ func isZero(v: Vec4): bool =
 
 # Before render/fx are opened, the service is closed and every member is safe.
 block closed_initial:
-  assert fx.handle() == nil
-  assert fx.begin() == nil
-  assert not fx.enable(0, true)
-  assert isZero(fx.uniform(0))
-  assert isZero(fx.uniform(-1, slot = -1))
-  fx.finish()
-  fx.close()
-  assert fx.handle() == nil
+  assert fxHandle() == nil
+  assert beginFx() == nil
+  let closedPass = Pass(0)
+  closedPass.enabled = true
+  assert not closedPass.enabled
+  assert isZero(closedPass.uniform())
+  let bad = Pass(-1)
+  bad.enabled = true
+  assert not bad.enabled
+  assert isZero(bad.uniform(slot = -1))
+  finishFx()
+  closeFx()
+  assert fxHandle() == nil
 
-assert render.open(64, 64, area = 0.5)
+assert openRender(64, 64, area = 0.5)
 SDL_SetLogOutputFunction(captureLog, nil)
 let passthrough = path(KitDir) / path("demos/art/fx/passthrough.frag.spv")
 let missingPath = path("nimcache/w2-fx/tmp/no_such_shader.spv")
 
 resetLog()
-let opened = fx.open()
+let opened = openFx()
 if opened:
   echo "path: real gpu chain"
-  assert fx.handle() != nil
+  assert fxHandle() != nil
   assert logCount == 1
   assert logLast.startsWith("[kit.fx] init ok. renderer=")
 
   # Missing fragment with a device: the built-in vertex shader succeeds and
   # is released, then the fragment path is reported missing.
   resetLog()
-  assert fx.addPass(missingPath) == -1
+  assert int(addPass(missingPath)) == -1
   assert logCount == 1
   assert logLast == "[kit.fx] missing shader: " & $missingPath
 
   resetLog()
-  let idx = fx.addPass(passthrough)
-  assert idx == 0
+  let p = addPass(passthrough)
+  assert int(p) == 0
   assert logLast == "[kit.fx] pass[0] '" & $passthrough & "' added"
 
-  assert fx.enable(idx)
-  assert not fx.enable(idx, false)
-  assert not fx.enable(idx)
-  assert fx.enable(idx, true)
-  assert fx.enable(idx)
-  assert not fx.enable(-1, true)
-  assert not fx.enable(1, true)
+  assert p.enabled
+  p.enabled = false
+  assert not p.enabled
+  p.enabled = true
+  assert p.enabled
+  let badNeg = Pass(-1)
+  badNeg.enabled = true
+  assert not badNeg.enabled
+  let badHigh = Pass(1)
+  badHigh.enabled = true
+  assert not badHigh.enabled
 
   let vals = vec4(1, 2, 3, 4)
-  fx.setUniform(idx, vals)
-  let p0 = fx.uniform(idx)
+  p.setUniform(vals)
+  let p0 = p.uniform()
   assert p0.x == 1
   assert p0.y == 2
   assert p0.z == 3
   assert p0.w == 4
   var edited = p0
   edited.z = 9
-  fx.setUniform(idx, edited)
-  let q0 = fx.uniform(idx)
+  p.setUniform(edited)
+  let q0 = p.uniform()
   assert q0.z == 9
   let slotVals = vec4(5, 6, 7, 8)
-  fx.setUniform(idx, slotVals, slot = 7)
-  let s7 = fx.uniform(idx, slot = 7)
+  p.setUniform(slotVals, slot = 7)
+  let s7 = p.uniform(slot = 7)
   assert s7.x == 5 and s7.y == 6 and s7.z == 7 and s7.w == 8
-  assert isZero(fx.uniform(idx, slot = 8))
-  assert isZero(fx.uniform(idx, slot = -1))
-  assert isZero(fx.uniform(-1))
-  assert isZero(fx.uniform(1))
+  assert isZero(p.uniform(slot = 8))
+  assert isZero(p.uniform(slot = -1))
+  assert isZero(badNeg.uniform())
+  assert isZero(badHigh.uniform())
 
-  let rt = fx.begin()
+  let rt = beginFx()
   assert rt != nil
-  fx.finish()
-  assert not fx.enable(idx, false)
-  assert fx.begin() == nil
-  fx.finish()
-  assert fx.enable(idx, true)
-  let rt2 = fx.begin()
+  finishFx()
+  p.enabled = false
+  assert beginFx() == nil
+  finishFx()
+  p.enabled = true
+  let rt2 = beginFx()
   assert rt2 != nil
-  fx.finish()
+  finishFx()
 
-  fx.close()
-  assert fx.handle() == nil
-  assert fx.begin() == nil
-  assert not fx.enable(0, true)
-  assert isZero(fx.uniform(0))
+  closeFx()
+  assert fxHandle() == nil
+  assert beginFx() == nil
+  let closedAfter = Pass(0)
+  closedAfter.enabled = true
+  assert not closedAfter.enabled
+  assert isZero(closedAfter.uniform())
   resetLog()
-  assert fx.addPass(passthrough) == -1
+  assert int(addPass(passthrough)) == -1
 else:
   echo "path: no gpu device"
-  assert fx.handle() == nil
+  assert fxHandle() == nil
   assert logCount == 1
   assert logLast.startsWith("[kit.fx] SDL_CreateGPUDevice failed: ")
 
   # Missing fragment: the built-in vertex shader is tried first, then the
   # fragment path is reported missing.
   resetLog()
-  assert fx.addPass(missingPath) == -1
+  assert int(addPass(missingPath)) == -1
   assert logCount == 2
   assert logLast == "[kit.fx] missing shader: " & $missingPath
 
   # A real fragment file reaches SDL_CreateGPUShader for both built-in vertex
   # and fragment stages; both fail with no GPU device.
   resetLog()
-  assert fx.addPass(passthrough) == -1
+  assert int(addPass(passthrough)) == -1
   assert logCount == 2
   assert logLast.startsWith(
     "[kit.fx] SDL_CreateGPUShader failed (" & $passthrough & "): ")
 
-  assert not fx.enable(0, false)
-  assert not fx.enable(-1, true)
-  assert not fx.enable(0)
-  assert isZero(fx.uniform(0))
-  assert isZero(fx.uniform(0, slot = 8))
-  assert isZero(fx.uniform(0, slot = -1))
-  assert fx.begin() == nil
-  fx.finish()
-  fx.close()
-  assert fx.handle() == nil
-  fx.close()
-  assert fx.handle() == nil
+  let noPass = Pass(0)
+  noPass.enabled = false
+  assert not noPass.enabled
+  let bad = Pass(-1)
+  bad.enabled = true
+  assert not bad.enabled
+  assert not noPass.enabled
+  assert isZero(noPass.uniform())
+  assert isZero(noPass.uniform(slot = 8))
+  assert isZero(noPass.uniform(slot = -1))
+  assert beginFx() == nil
+  finishFx()
+  closeFx()
+  assert fxHandle() == nil
+  closeFx()
+  assert fxHandle() == nil
 
 echo "ok"

@@ -2,7 +2,7 @@
 # @todo: showcase rumble api
 # - rlyeh, public domain
 
-import std/[syncio, strutils]
+import std/[strutils, syncio]
 import kit
 import kit/sdl
 import kit/ffi/cimgui
@@ -19,16 +19,16 @@ var by: float32 = 500
 # tiny colored rectangle helper
 
 proc drawRect(x, y, w, h: float32; col: Color) =
-  discard SDL_SetRenderDrawColor(render.handle(), r(col), g(col),
+  discard SDL_SetRenderDrawColor(renderHandle(), r(col), g(col),
     b(col), a(col))
   var r = SDL_FRect(x: x, y: y, w: w, h: h)
-  discard SDL_RenderFillRect(render.handle(), addr r)
+  discard SDL_RenderFillRect(renderHandle(), addr r)
 
 proc drawRectb(x, y, w, h: float32; col: Color) =
-  discard SDL_SetRenderDrawColor(render.handle(), r(col), g(col),
+  discard SDL_SetRenderDrawColor(renderHandle(), r(col), g(col),
     b(col), a(col))
   var r = SDL_FRect(x: x, y: y, w: w, h: h)
-  discard SDL_RenderRect(render.handle(), addr r)
+  discard SDL_RenderRect(renderHandle(), addr r)
 
 # ---------------------------------------------------------------------------
 # label shorthand via imgui
@@ -88,12 +88,12 @@ proc drawMouseVis(ox, oy: float32) =
   let mx = pos.x
   let my = pos.y
   # crosshair at mouse position
-  let col = if held(MouseButton.Left): rgb(255, 136, 68)
-    elif held(MouseButton.Right): rgb(68, 136, 255)
+  let col = if mouseHeld(MouseButton.Left): rgb(255, 136, 68)
+    elif mouseHeld(MouseButton.Right): rgb(68, 136, 255)
     else: rgb(255, 255, 255)
   var w = cint(0)
   var h = cint(0)
-  discard SDL_GetWindowSize(window.handle(), addr w, addr h)
+  discard SDL_GetWindowSize(windowHandle(), addr w, addr h)
   let px = mx # already raw pixels
   let py = my
   drawRect(px - 8, py - 1, 16, 2, col)
@@ -156,34 +156,34 @@ proc drawGamepadVis(ox, oy: float32; pad: Gamepad) =
 
     # stick visualisation (tiny 2D plot)
     let cursor = igGetCursorScreenPos()
-    let sz: float32 = 50
+    const Sz: float32 = 50
     let dl = igGetWindowDrawList()
     # left stick box
     ImDrawList_AddRect(dl,
       ImVec2(x: cursor.x, y: cursor.y),
-      ImVec2(x: cursor.x + sz, y: cursor.y + sz),
+      ImVec2(x: cursor.x + Sz, y: cursor.y + Sz),
       0xFFAAAAAA'u32, 0, 0, 1)
     ImDrawList_AddCircleFilled(dl,
-      ImVec2(x: cursor.x + sz * 0.5 + lx * sz * 0.45,
-        y: cursor.y + sz * 0.5 + ly * sz * 0.45),
+      ImVec2(x: cursor.x + Sz * 0.5 + lx * Sz * 0.45,
+        y: cursor.y + Sz * 0.5 + ly * Sz * 0.45),
       5, 0xFF44FF44'u32, 12)
     # right stick box
     ImDrawList_AddRect(dl,
-      ImVec2(x: cursor.x + sz + 8, y: cursor.y),
-      ImVec2(x: cursor.x + sz + 8 + sz, y: cursor.y + sz),
+      ImVec2(x: cursor.x + Sz + 8, y: cursor.y),
+      ImVec2(x: cursor.x + Sz + 8 + Sz, y: cursor.y + Sz),
       0xFFAAAAAA'u32, 0, 0, 1)
     ImDrawList_AddCircleFilled(dl,
-      ImVec2(x: cursor.x + sz + 8 + sz * 0.5 + rx * sz * 0.45,
-        y: cursor.y + sz * 0.5 + ry * sz * 0.45),
+      ImVec2(x: cursor.x + Sz + 8 + Sz * 0.5 + rx * Sz * 0.45,
+        y: cursor.y + Sz * 0.5 + ry * Sz * 0.45),
       5, 0xFF4444FF'u32, 12)
-    igDummy(ImVec2(x: sz * 2 + 8, y: sz + 4))
+    igDummy(ImVec2(x: Sz * 2 + 8, y: Sz + 4))
 
 # ---------------------------------------------------------------------------
 # touch visualiser (drawn directly onto the renderer)
 
 proc drawTouchVis() =
   for t in touches():
-    if t.held():
+    if touchHeld(t):
       let tx = t.position.x
       let ty = t.position.y
       let pr = t.pressure
@@ -210,10 +210,10 @@ proc drawTouchVis() =
 proc demo(ev: Event) =
   # named action bindings (set up once)
   if ev.init:
-    if not render.open(0, 0, area = 0.85):
-      app.quit(-1)
-    discard window.title("kit.input demo")
-    imgui.open()
+    if not openRender(0, 0, area = 0.85):
+      quitApp(QuitFailure)
+    windowTitle("kit.input demo")
+    openImGui()
 
     # high-level bindings
     # NOT PORTED (Lua): input.bind("quit",       "keyboard(escape)");
@@ -229,18 +229,17 @@ proc demo(ev: Event) =
 
   let emitPtr = ev.emit
   if emitPtr != nil:
-    let e = imgui.event(emitPtr)
-    if e != nil:
-      if e.`type` == SDL_EVENT_QUIT:
-        app.quit(0)
+    let e = imguiEvent(emitPtr)
+    if e != nil and ev.kind == Quit:
+      quitApp(QuitSuccess)
 
   if ev.tick > 0:
     # high-level actions
-    # NOT PORTED (Lua): if(input.action("quit"))       app.quit(0);
+    # NOT PORTED (Lua): if(input.action("quit"))       quitApp(QuitSuccess);
     # NOT PORTED (Lua): if(input.action("fullscreen")) window_fullscreen(window_fullscreen(-1)^1);
 
     # --- render background ---
-    render.clear(rgb(10, 10, 20))
+    clearRender(rgb(10, 10, 20))
 
     # draw touch points directly on screen (before imgui)
     drawTouchVis()
@@ -249,7 +248,7 @@ proc demo(ev: Event) =
     drawMouseVis(0, 0)
 
     # --- imgui panels ---
-    imgui.begin()
+    beginImGui()
 
     # ================================================================
     # KEYBOARD panel
@@ -260,47 +259,47 @@ proc demo(ev: Event) =
     discard igBegin("Keyboard", nil, 0)
 
     section("State (WASD + arrows)")
-    igText("held(w): ")
+    igText("keyHeld(w): ")
     igSameLine(0, -1)
-    keyPill("W", held(W))
+    keyPill("W", keyHeld(W))
     igNewLine()
-    igText("held(a): ")
+    igText("keyHeld(a): ")
     igSameLine(0, -1)
-    keyPill("A", held(A))
+    keyPill("A", keyHeld(A))
     igNewLine()
-    igText("held(s): ")
+    igText("keyHeld(s): ")
     igSameLine(0, -1)
-    keyPill("S", held(S))
+    keyPill("S", keyHeld(S))
     igNewLine()
-    igText("held(d): ")
+    igText("keyHeld(d): ")
     igSameLine(0, -1)
-    keyPill("D", held(D))
+    keyPill("D", keyHeld(D))
     igNewLine()
 
     section("Transitions")
     label(&("down(space)  : ",
-      if pressed(Space): "DOWN" else: "-"))
-    label(&("held(space)  : ",
-      if held(Space): "HELD" else: "-"))
+      if keyDown(Space): "DOWN" else: "-"))
+    label(&("keyHeld(space)  : ",
+      if keyHeld(Space): "HELD" else: "-"))
     label(&("up(space)    : ",
-      if released(Space): "UP" else: "-"))
-    label(&("tapped(space): ",
-      if tapped(Space): "TAPPED" else: "-"))
+      if keyUp(Space): "UP" else: "-"))
+    label(&("keyTapped(space): ",
+      if keyTapped(Space): "TAPPED" else: "-"))
     label(&("idle(space)  : ",
-      if not held(Space) and not released(Space): "idle" else: "-"))
+      if not keyHeld(Space) and not keyUp(Space): "idle" else: "-"))
 
     section("repeat(r, 30 frames)")
     label(&("repeat(r,30) : ",
-      if repeated(R, 30): "REPEAT!" else: "-"))
+      if keyRepeat(R, 30): "REPEAT!" else: "-"))
 
     section("any key")
     label(&("any()        : ",
-      if anyKeyPressed(): "YES" else: "no"))
+      if anyKey(): "YES" else: "no"))
 
     section("chord")
     label(&("ctrl+z held  : ",
-      if held(LeftCtrl) and
-          held(Z): "YES" else: "no"))
+      if keyHeld(LeftCtrl) and
+          keyHeld(Z): "YES" else: "no"))
 
     igEnd()
 
@@ -322,24 +321,24 @@ proc demo(ev: Event) =
     section("Buttons")
     igText("left  : ")
     igSameLine(0, -1)
-    keyPill("L", held(MouseButton.Left))
+    keyPill("L", mouseHeld(MouseButton.Left))
     igNewLine()
     igText("right : ")
     igSameLine(0, -1)
-    keyPill("R", held(MouseButton.Right))
+    keyPill("R", mouseHeld(MouseButton.Right))
     igNewLine()
     igText("middle: ")
     igSameLine(0, -1)
-    keyPill("M", held(Middle))
+    keyPill("M", mouseHeld(Middle))
     igNewLine()
 
     section("Transitions")
     label(&("down(left)   : ",
-      if pressed(MouseButton.Left): "DOWN" else: "-"))
+      if mouseDown(MouseButton.Left): "DOWN" else: "-"))
     label(&("up(left)     : ",
-      if released(MouseButton.Left): "UP" else: "-"))
-    label(&("tapped(left) : ",
-      if tapped(MouseButton.Left): "TAPPED" else: "-"))
+      if mouseUp(MouseButton.Left): "UP" else: "-"))
+    label(&("keyTapped(left) : ",
+      if mouseTapped(MouseButton.Left): "TAPPED" else: "-"))
 
     section("Cursor shape")
     igText("click buttons 1-8 to change cursor")
@@ -349,7 +348,7 @@ proc demo(ev: Event) =
     while i < 8:
       var lbl = $i
       if igButton(toCString(lbl), ImVec2(x: 0, y: 0)):
-        setMouseCursor(cursors[i])
+        mouseCursor(cursors[i])
       igSameLine(0, -1)
       inc i
     igNewLine()
@@ -379,11 +378,11 @@ proc demo(ev: Event) =
     label(&("count() = ", ts.len))
     for t in ts:
       label(&("finger[", t.id, "]: held=",
-        if t.held(): "YES" else: "no",
+        if touchHeld(t): "YES" else: "no",
         "  x=", fmt2(t.position.x),
         " y=", fmt2(t.position.y),
         "  pressure=", fmt2(t.pressure),
-        "  tapped=", if t.tapped(): "TAP" else: "-"))
+        "  tapped=", if touchTapped(t): "TAP" else: "-"))
 
     section("Frame-delta gestures")
     label(&("pinch()     = ", fmt3(pinchDelta())))
@@ -409,26 +408,26 @@ proc demo(ev: Event) =
 
     section("Directional swipes")
     label(&("swipe_up()    : ",
-      if swipedUp(): "<<< SWIPE >>>" else: "-"))
+      if swipeUp(): "<<< SWIPE >>>" else: "-"))
     label(&("swipe_down()  : ",
-      if swipedDown(): "<<< SWIPE >>>" else: "-"))
+      if swipeDown(): "<<< SWIPE >>>" else: "-"))
     label(&("swipe_left()  : ",
-      if swipedLeft(): "<<< SWIPE >>>" else: "-"))
+      if swipeLeft(): "<<< SWIPE >>>" else: "-"))
     label(&("swipe_right() : ",
-      if swipedRight(): "<<< SWIPE >>>" else: "-"))
+      if swipeRight(): "<<< SWIPE >>>" else: "-"))
 
     section("Taps")
     label(&("tap(1)        : ",
-      if tappedWith(1): "TAP!" else: "-"))
+      if gestureTap(1): "TAP!" else: "-"))
     label(&("tap(2)        : ",
-      if tappedWith(2): "TAP!" else: "-"))
+      if gestureTap(2): "TAP!" else: "-"))
     label(&("double_tap(1) : ",
-      if doubleTappedWith(1): "DTAP!" else: "-"))
+      if gestureDoubleTap(1): "DTAP!" else: "-"))
 
     section("Dollar gesture")
     igText("(hold R to record 'circle', then draw)")
-    if held(R):
-      discard recordGesture("circle")
+    if keyHeld(R):
+      discard gestureRecord("circle")
     label(&("recognized('circle') = ",
       fmt2(gestureScore("circle"))))
 
@@ -457,7 +456,7 @@ proc demo(ev: Event) =
 
     section("Rebind demo")
     igText("Press 'J' to toggle jump->gamepad only")
-    if tapped(J):
+    if keyTapped(J):
       jumpKb = not jumpKb
       # NOT PORTED (Lua): if(jump_kb) input.bind("jump","keyboard(space) || gamepad(0,south)");
       # NOT PORTED (Lua): else        input.bind("jump","gamepad(0,south)");
@@ -465,7 +464,7 @@ proc demo(ev: Event) =
 
     section("Unbind")
     igText("Press 'U' to unbind all")
-    if tapped(U) and not unbound:
+    if keyTapped(U) and not unbound:
       # NOT PORTED (Lua): input.unbind("*");
       unbound = true
     if unbound:
@@ -476,8 +475,8 @@ proc demo(ev: Event) =
     # ================================================================
     # minimal game object: a box moved by bindings
     # ================================================================
-    let speed: float32 = 3
-    discard speed
+    const Speed: float32 = 3
+    discard Speed
     # NOT PORTED (Lua): if(input.action("move_right") > 0) bx += speed;
     # NOT PORTED (Lua): if(input.action("move_left")  > 0) bx -= speed;
     # NOT PORTED (Lua): if(input.action("move_up")    > 0) by -= speed;
@@ -491,12 +490,11 @@ proc demo(ev: Event) =
     drawRectb(bx - 17, by - 17, 34, 34,
       rgb(255, 255, 255))
 
-    imgui.finish()
-    render.present()
+    finishImGui()
+    presentRender()
 
   if ev.quit:
     # NOT PORTED (Lua): input.unbind("*");
-    imgui.close()
+    closeImGui()
 
-app.main(demo, "07_input.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "07_input.c")

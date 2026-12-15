@@ -12,176 +12,159 @@ type
     Minimized
     Maximized
 
-var windowHandle: nil ptr SDL_Window = nil
+var windowPtr: nil ptr SDL_Window = nil
 var flashLast = false
 
-proc setHandle*(w: nil ptr SDL_Window) =
-  ## Internal: `render.open` stores the window it creates with the renderer.
-  windowHandle = w
+proc windowHandle*(): nil ptr SDL_Window =
+  result = windowPtr
 
-proc handle*(): nil ptr SDL_Window =
-  result = windowHandle
+proc windowHandle*(w: nil ptr SDL_Window) =
+  ## Internal: `openRender` stores the window it creates with the renderer.
+  windowPtr = w
 
-proc icon*(pngfile: Path): Path =
+proc windowIcon*(pngfile: Path) =
   var file = $pngfile
   let icon = SDL_LoadPNG(toCString(file))
   if icon != nil:
-    discard SDL_SetWindowIcon(windowHandle, icon)
-    discard SDL_SyncWindow(windowHandle)
+    discard SDL_SetWindowIcon(windowPtr, icon)
+    discard SDL_SyncWindow(windowPtr)
     # KIT frees the SDL_Surface with SDL_free instead of SDL_DestroySurface.
     SDL_DestroySurface(icon)
-  result = pngfile
 
-proc title*(): string =
-  result = $SDL_GetWindowTitle(windowHandle)
+proc windowTitle*(): string =
+  result = $SDL_GetWindowTitle(windowPtr)
 
-proc title*(s: string): string =
+proc windowTitle*(s: string) =
   var s = s
-  discard SDL_SetWindowTitle(windowHandle, toCString(s))
-  discard SDL_SyncWindow(windowHandle)
-  result = title()
+  discard SDL_SetWindowTitle(windowPtr, toCString(s))
+  discard SDL_SyncWindow(windowPtr)
 
-proc show*(): bool =
-  let flags = SDL_GetWindowFlags(windowHandle)
+proc windowShow*(): bool =
+  let flags = SDL_GetWindowFlags(windowPtr)
   result = (flags and SDL_WINDOW_HIDDEN) == 0
 
-proc show*(on: bool): bool =
+proc windowShow*(on: bool) =
   if on:
-    discard SDL_ShowWindow(windowHandle)
+    discard SDL_ShowWindow(windowPtr)
   else:
-    discard SDL_HideWindow(windowHandle)
-  discard SDL_SyncWindow(windowHandle)
-  let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_HIDDEN) == 0
+    discard SDL_HideWindow(windowPtr)
+  discard SDL_SyncWindow(windowPtr)
 
-proc ontop*(): bool =
-  let flags = SDL_GetWindowFlags(windowHandle)
+proc windowOnTop*(): bool =
+  let flags = SDL_GetWindowFlags(windowPtr)
   result = (flags and SDL_WINDOW_ALWAYS_ON_TOP) != 0
 
-proc ontop*(on: bool): bool =
-  discard SDL_SetWindowAlwaysOnTop(windowHandle, on)
-  discard SDL_SyncWindow(windowHandle)
-  let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_ALWAYS_ON_TOP) != 0
+proc windowOnTop*(on: bool) =
+  discard SDL_SetWindowAlwaysOnTop(windowPtr, on)
+  discard SDL_SyncWindow(windowPtr)
 
-proc flash*(): bool =
+proc windowFlash*(): bool =
   result = flashLast
 
-proc flash*(on: bool): bool =
+proc windowFlash*(on: bool) =
   if on:
     # KIT ignores `on` and always starts a flash, even for on == 0.
-    let flags = SDL_GetWindowFlags(windowHandle)
+    let flags = SDL_GetWindowFlags(windowPtr)
     let operation: SDL_FlashOperation =
       if (flags and SDL_WINDOW_MINIMIZED) != 0: SDL_FLASH_UNTIL_FOCUSED
       else: SDL_FLASH_BRIEFLY
     flashLast = true
-    discard SDL_FlashWindow(windowHandle, operation)
+    discard SDL_FlashWindow(windowPtr, operation)
   else:
     flashLast = false
-    discard SDL_FlashWindow(windowHandle, SDL_FLASH_CANCEL)
-  discard SDL_SyncWindow(windowHandle)
-  result = flashLast
+    discard SDL_FlashWindow(windowPtr, SDL_FLASH_CANCEL)
+  discard SDL_SyncWindow(windowPtr)
 
-proc confined*(): bool =
-  let flags = SDL_GetWindowFlags(windowHandle)
+proc windowConfined*(): bool =
+  let flags = SDL_GetWindowFlags(windowPtr)
   result = (flags and SDL_WINDOW_MOUSE_GRABBED) != 0
 
-proc confined*(on: bool): bool =
-  discard SDL_SetWindowMouseGrab(windowHandle, on)
-  discard SDL_SyncWindow(windowHandle)
-  let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_MOUSE_GRABBED) != 0
+proc windowConfined*(on: bool) =
+  discard SDL_SetWindowMouseGrab(windowPtr, on)
+  discard SDL_SyncWindow(windowPtr)
 
-proc decorated*(): bool =
-  let flags = SDL_GetWindowFlags(windowHandle)
+proc windowDecorated*(): bool =
+  let flags = SDL_GetWindowFlags(windowPtr)
   result = (flags and SDL_WINDOW_BORDERLESS) == 0
 
-proc decorated*(on: bool): bool =
-  discard SDL_SetWindowBordered(windowHandle, on)
-  discard SDL_SyncWindow(windowHandle)
-  let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_BORDERLESS) == 0
+proc windowDecorated*(on: bool) =
+  discard SDL_SetWindowBordered(windowPtr, on)
+  discard SDL_SyncWindow(windowPtr)
 
-proc resizable*(): bool =
-  let flags = SDL_GetWindowFlags(windowHandle)
+proc windowResizable*(): bool =
+  let flags = SDL_GetWindowFlags(windowPtr)
   result = (flags and SDL_WINDOW_RESIZABLE) != 0
 
-proc resizable*(on: bool): bool =
-  discard SDL_SetWindowResizable(windowHandle, on)
-  discard SDL_SyncWindow(windowHandle)
-  let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_RESIZABLE) != 0
+proc windowResizable*(on: bool) =
+  discard SDL_SetWindowResizable(windowPtr, on)
+  discard SDL_SyncWindow(windowPtr)
 
-proc fullscreen*(): bool =
-  let flags = SDL_GetWindowFlags(windowHandle)
+proc windowFullscreen*(): bool =
+  let flags = SDL_GetWindowFlags(windowPtr)
   result = (flags and SDL_WINDOW_FULLSCREEN) != 0
 
-proc fullscreen*(on: bool): bool =
-  discard SDL_SetWindowFullscreen(windowHandle, on)
-  discard SDL_SyncWindow(windowHandle)
-  let flags = SDL_GetWindowFlags(windowHandle)
-  result = (flags and SDL_WINDOW_FULLSCREEN) != 0
+proc windowFullscreen*(on: bool) =
+  discard SDL_SetWindowFullscreen(windowPtr, on)
+  discard SDL_SyncWindow(windowPtr)
 
-proc alpha*(): float32 =
-  result = SDL_GetWindowOpacity(windowHandle)
+proc windowAlpha*(): float32 =
+  result = SDL_GetWindowOpacity(windowPtr)
 
-proc alpha*(percent: float32): float32 =
+proc windowAlpha*(percent: float32) =
   if percent >= 0 and percent <= 1:
-    discard SDL_SetWindowOpacity(windowHandle, percent)
-    discard SDL_SyncWindow(windowHandle)
-  result = SDL_GetWindowOpacity(windowHandle)
+    discard SDL_SetWindowOpacity(windowPtr, percent)
+    discard SDL_SyncWindow(windowPtr)
 
-proc progress*(): float32 =
-  result = SDL_GetWindowProgressValue(windowHandle)
+proc windowProgress*(): float32 =
+  result = SDL_GetWindowProgressValue(windowPtr)
 
-proc progress*(percent: float32): float32 =
+proc windowProgress*(percent: float32) =
   if percent >= 0 and percent <= 1:
     let state =
       if percent <= 0: SDL_PROGRESS_STATE_INDETERMINATE
       elif percent < 1: SDL_PROGRESS_STATE_NORMAL
       else: SDL_PROGRESS_STATE_NONE
-    discard SDL_SetWindowProgressState(windowHandle, state)
-    discard SDL_SetWindowProgressValue(windowHandle, percent)
-    discard SDL_SyncWindow(windowHandle)
-  result = SDL_GetWindowProgressValue(windowHandle)
+    discard SDL_SetWindowProgressState(windowPtr, state)
+    discard SDL_SetWindowProgressValue(windowPtr, percent)
+    discard SDL_SyncWindow(windowPtr)
 
-proc aspect*(): float32 =
+proc windowAspect*(): float32 =
   var x = cint(0)
   var y = cint(0)
-  discard SDL_GetWindowSize(windowHandle, addr x, addr y)
+  discard SDL_GetWindowSize(windowPtr, addr x, addr y)
   let divisor = y + (if y == 0: 1'i32 else: 0'i32)
   result = float32(x) / float32(divisor)
 
-proc aspect*(minRatio, maxRatio: float32) =
+proc windowAspect*(minRatio, maxRatio: float32) =
   if minRatio >= 0 and maxRatio >= 0:
-    discard SDL_SetWindowAspectRatio(windowHandle, minRatio, maxRatio)
-    discard SDL_SyncWindow(windowHandle)
+    discard SDL_SetWindowAspectRatio(windowPtr, minRatio, maxRatio)
+    discard SDL_SyncWindow(windowPtr)
 
-proc position*(): tuple[x, y: int] =
+proc windowPosition*(): tuple[x, y: int] =
   var wx = cint(0)
   var wy = cint(0)
-  discard SDL_GetWindowPosition(windowHandle, addr wx, addr wy)
+  discard SDL_GetWindowPosition(windowPtr, addr wx, addr wy)
   result = (int(wx), int(wy))
 
-proc position*(x, y: int) =
+proc windowPosition*(x, y: int) =
   if x >= 0 and y >= 0:
-    discard SDL_SetWindowPosition(windowHandle, cint(x), cint(y))
-    discard SDL_SyncWindow(windowHandle)
+    discard SDL_SetWindowPosition(windowPtr, cint(x), cint(y))
+    discard SDL_SyncWindow(windowPtr)
 
-proc size*(): tuple[w, h: int] =
+proc windowSize*(): tuple[w, h: int] =
   var ww = cint(0)
   var wh = cint(0)
-  discard SDL_GetWindowSize(windowHandle, addr ww, addr wh)
+  discard SDL_GetWindowSize(windowPtr, addr ww, addr wh)
   result = (int(ww), int(wh))
 
-proc size*(w, h: int) =
+proc windowSize*(w, h: int) =
   if w > 0 and h > 0:
-    discard SDL_SetWindowSize(windowHandle, cint(w), cint(h))
-    discard SDL_SyncWindow(windowHandle)
+    discard SDL_SetWindowSize(windowPtr, cint(w), cint(h))
+    discard SDL_SyncWindow(windowPtr)
 
-proc maximize*(): WindowState =
-  discard SDL_SyncWindow(windowHandle)
-  let flags = SDL_GetWindowFlags(windowHandle)
+proc windowMaximize*(): WindowState =
+  discard SDL_SyncWindow(windowPtr)
+  let flags = SDL_GetWindowFlags(windowPtr)
   if (flags and SDL_WINDOW_MINIMIZED) != 0:
     result = Minimized
   elif (flags and SDL_WINDOW_MAXIMIZED) != 0:
@@ -189,13 +172,13 @@ proc maximize*(): WindowState =
   else:
     result = Restored
 
-proc maximize*(state: WindowState) =
+proc windowMaximize*(state: WindowState) =
   case state
   of Maximized:
-    discard SDL_MaximizeWindow(windowHandle)
+    discard SDL_MaximizeWindow(windowPtr)
   of Restored:
-    discard SDL_RestoreWindow(windowHandle)
+    discard SDL_RestoreWindow(windowPtr)
   of Minimized:
-    discard SDL_MinimizeWindow(windowHandle)
-  discard SDL_RaiseWindow(windowHandle)
-  discard SDL_SyncWindow(windowHandle)
+    discard SDL_MinimizeWindow(windowPtr)
+  discard SDL_RaiseWindow(windowPtr)
+  discard SDL_SyncWindow(windowPtr)

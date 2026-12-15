@@ -15,27 +15,27 @@ var counter = 0
 
 proc demo(ev: Event) =
   if ev.init:
-    let scale: float32 = 0.80
+    const Scale: float32 = 0.80
     let screen = displays()[0]
-    if not render.open(int(float32(screen.width) * scale),
-        int(float32(screen.height) * scale), area = scale):
-      app.quit(-1)
+    if not openRender(int(float32(screen.width) * Scale),
+        int(float32(screen.height) * Scale), area = Scale):
+      quitApp(QuitFailure)
 
-    imgui.open()
+    openImGui()
 
   # Events
   let emitPtr = ev.emit
   if emitPtr != nil:
-    let event = imgui.event(emitPtr)
+    let event = imguiEvent(emitPtr)
     if event != nil: # if event consumed
-      if event.`type` == SDL_EVENT_QUIT:
+      if ev.kind == Quit:
         # if( dialog.prompt("Exit app", "Are you sure?", 2, "No", "Yes") == 2 )
-        app.quit(0)
+        quitApp(QuitSuccess)
 
   # Main loop
   if ev.tick > 0:
-    render.clear(rgb(0, 0, 17))
-    imgui.begin()
+    clearRender(rgb(0, 0, 17))
+    beginImGui()
 
     # 1. Show the big demo window (Most of the sample code is in igShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
     if showDemoWindow:
@@ -69,13 +69,12 @@ proc demo(ev: Event) =
         showAnotherWindow = false
       igEnd()
 
-    imgui.finish()
+    finishImGui()
 
-    render.present()
+    presentRender()
 
   if ev.quit:
-    imgui.close()
-    app.quit(0)
+    closeImGui()
+    quitApp(QuitSuccess)
 
-app.main(demo, "06_imgui1.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "06_imgui1.c")

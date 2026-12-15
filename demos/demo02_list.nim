@@ -1,6 +1,6 @@
 # enumerate all directories in title storage
 
-import std/[syncio, smartcli]
+import std/[smartcli, syncio]
 import kit
 
 {.feature: "assumeSync".}
@@ -13,7 +13,7 @@ proc demo(ev: Event) =
     for name in names:
       echo $name
     echo &(names.len, " items")
-  app.quit(0)
+  quitApp(QuitSuccess)
 
 proc main() =
   let options = cliapp("""List title storage
@@ -23,7 +23,6 @@ Arguments:
 """)
   if options.filter.len > 0:
     filters = options.filter
-  app.main(demo, "02_list.c")
-  syncio.quit app.run()
+  syncio.quit runApp(demo, "02_list.c")
 
 main()

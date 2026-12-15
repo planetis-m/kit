@@ -3,19 +3,13 @@
 
 {.feature: "assumeSync".}
 
-import std/algorithm
-import std/envvars
+import std/[algorithm, envvars, exitprocs, paths, strutils]
 import std/os as stdos
-import std/paths
-import std/exitprocs
-import std/strutils
-import std/syncio as io
 import std/posix/posix as posix
+import std/syncio as io
 import kit/ffi/[sdl_core, sdl_video]
-import kit/private/sdllog
 import kit/[dialog, kitapi, platform, render, window]
-import kit/private/inputstate
-import kit/private/sdlcheck
+import kit/private/[inputstate, sdlcheck, sdllog]
 
 type
   EventKind* {.pure.} = enum
@@ -155,7 +149,7 @@ type
     name: string
     order: int
 
-# GAP: C argc/argv for SDL_EnterAppMainCallbacks and app.reload are taken from
+# GAP: C argc/argv for SDL_EnterAppMainCallbacks and reloadApp are taken from
 # the Nimony runtime globals cmdCount/cmdLine, because std/cmdline exports only
 # paramStr/paramCount/commandLineParams, not the C argv vector.
 let cmdCount {.importc: "cmdCount".}: cint
@@ -216,7 +210,7 @@ proc applyHints(hints: string) =
           sdlCheck(SDL_SetAppMetadataProperty(toCString(propName),
             toCString(propValue)), "SDL_SetAppMetadataProperty(name, value)")
         else:
-          showAlert(&("Unknown hint/prop provided: `", name, "`=`", value, "`"))
+          alertDialog(&("Unknown hint/prop provided: `", name, "`=`", value, "`"))
       if i < n:
         inc i
       else:
@@ -242,23 +236,17 @@ proc appInit(appstate: ptr pointer; argc: cint;
   discard argv
   if entrySelected:
     entryActive = true
-    var initEvent = default(Event)
-    initEvent.frame = 0
-    initEvent.init = true
-    event = initEvent
+    event = Event(frame: 0, init: true)
     if entryActive:
       dispatchEvent()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
 
 proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
   discard appstate
-  discard kitapi.loop(false)
+  discard kitLoop(false)
   iterateCounter = (iterateCounter + 1) mod 10
   if entryActive:
-    var tickEvent = default(Event)
-    tickEvent.frame = event.frame + 1
-    tickEvent.tick = render.delta()
-    event = tickEvent
+    event = Event(frame: event.frame + 1, tick: renderDelta())
     if entryActive:
       dispatchEvent()
   if iterateCounter == 0 and entryActive:
@@ -267,10 +255,7 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
     let screens = displays()
     let hz = if screens.len > 0: screens[0].hz else: 0
     let stepTime: float32 = if hz > 0: 10 / hz else: 1 / 6
-    var stepEvent = default(Event)
-    stepEvent.frame = event.frame
-    stepEvent.step = stepTime
-    event = stepEvent
+    event = Event(frame: event.frame, step: stepTime)
     if entryActive:
       dispatchEvent()
   nextFrame()
@@ -279,14 +264,10 @@ proc appIterate(appstate: nil pointer): SDL_AppResult {.cdecl.} =
 proc appEventCallback(appstate: nil pointer;
     ev: ptr SDL_Event): SDL_AppResult {.cdecl.} =
   discard appstate
-  discard SDL_ConvertEventToRenderCoordinates(render.handle(), ev)
+  discard SDL_ConvertEventToRenderCoordinates(renderHandle(), ev)
   pumpEvent(ev)
   if entryActive:
-    var emitEvent = default(Event)
-    emitEvent.frame = event.frame
-    emitEvent.emit = ev
-    emitEvent.kind = EventKind(ev.`type`)
-    event = emitEvent
+    event = Event(frame: event.frame, emit: ev, kind: EventKind(ev.`type`))
     if entryActive:
       dispatchEvent()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
@@ -297,21 +278,22 @@ proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
   let domain = getEnv("USERDOMAIN")
   # KIT dev-only screenshot branch.
   if domain == "DESKTOP-GPTNFKB":
-    if render.handle() != nil:
+    if renderHandle() != nil:
       var i = 0
       var saved = false
       while i < 999 and not saved:
         let url = screenshotUrl(i)
         if not stdos.fileExists($url):
-          discard render.save(url)
+          discard saveScreenshot(url)
           saved = true
         inc i
 
-proc main*(fn: EntryPoint; name: string) =
-  registrations.add Registration(fn: fn, name: name, order: registrationOrder)
+proc registerApp*(entry: EntryPoint; name: string) =
+  ## Registers an entry point for a multi-entry program (KIT's `app.main`).
+  registrations.add Registration(fn: entry, name: name, order: registrationOrder)
   inc registrationOrder
 
-proc run*(hints = ""; entry = -1): int =
+proc runApp*(hints = ""; entry = -1): int =
   sort(registrations, cmpRegistration)
   let count = registrations.len
   result = 0
@@ -323,7 +305,7 @@ proc run*(hints = ""; entry = -1): int =
       idx += count
     if idx < 0 or idx >= count:
       let plural = if count == 1: "" else: "s"
-      sdlLog(&("app.run: entry index ", entry, " is out of range for ",
+      sdlLog(&("runApp: entry index ", entry, " is out of range for ",
         count, " registered entry point", plural))
       result = 1
     else:
@@ -342,33 +324,36 @@ proc run*(hints = ""; entry = -1): int =
       applyHints(hints)
       if SDL_WasInit(SDL_INIT_VIDEO) == 0:
         if not SDL_Init(SDL_INIT_VIDEO):
-          fatal(&("Couldn't initialize SDL: ", $SDL_GetError()))
+          fatalDialog(&("Couldn't initialize SDL: ", $SDL_GetError()))
       result = int(SDL_EnterAppMainCallbacks(cmdCount, cast[SDL_Argv](cmdLine),
         appInit, appIterate, appEventCallback, appQuitCallback))
       if exitCode != 0:
         result = exitCode
 
-proc quit*(rc: int) =
-  if rc != 0:
+proc quitApp*(code: int) =
+  if code != 0:
     info(SDL_GetError())
-  exitCode = rc
+  exitCode = code
   # GAP: KIT's fflush(0) flushes every open C stdio stream; Nimony's std/syncio
   # has no process-wide flush, so only the standard streams are flushed.
   io.flushFile(io.stdout)
   io.flushFile(io.stderr)
-  if window.handle() != nil:
-    discard window.show(false)
+  if windowHandle() != nil:
+    windowShow(false)
   if event.init or event.quit:
-    io.quit(rc)
-  # KIT drops rc when quit is called from a callback; app.run returns it.
+    io.quit(code)
+  # KIT drops code when quitApp is called from a callback; runApp returns it.
   if entryActive:
-    var quitEvent = default(Event)
-    quitEvent.quit = true
-    event = quitEvent
+    event = Event(quit: true)
     dispatchEvent()
   entryActive = false
 
-proc reload*() =
+proc runApp*(entry: EntryPoint; name: string): int =
+  ## Registers one entry point and runs it (KIT's `app.main` + `app.run`).
+  registerApp(entry, name)
+  result = runApp()
+
+proc reloadApp*() =
   io.flushFile(io.stdout)
   io.flushFile(io.stderr)
   let path = cmdLine[0]

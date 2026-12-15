@@ -7,7 +7,7 @@ let boldItalic = path(KitDir) / path("demos/res/B612BoldItalic.ttf")
 
 assert TTF_Version() > 0
 
-let f = loadFont([regular], 24)
+let f = openFont([regular], 24)
 assert f != Font(0)
 assert $f == "1"
 assert handle(f) != nil
@@ -107,12 +107,12 @@ assert unlimited[].h > 0
 SDL_DestroySurface(unlimited)
 
 # sdf flag passes through to the font
-let sdfFont = loadFont([regular], 24, sdf = true)
+let sdfFont = openFont([regular], 24, sdf = true)
 assert sdfFont != Font(0)
 assert handle(sdfFont) != nil
 
 # fallback list with two files
-let multi = loadFont([regular, boldItalic], 20)
+let multi = openFont([regular, boldItalic], 20)
 assert multi != Font(0)
 assert multi != f
 assert handle(multi) != nil

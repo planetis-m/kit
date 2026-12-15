@@ -8,131 +8,139 @@ except ErrorCode as e:
   discard e
 
 block render_open:
-  assert render.open(320, 240, area = 0.5)
-  assert window.handle() != nil
-  assert render.handle() != nil
-  let r = render.handle()
-  render.setHandle(nil)
-  assert render.handle() == nil
-  render.setHandle(r)
-  assert render.handle() == r
-  let sz = render.size()
+  assert openRender(320, 240, area = 0.5)
+  assert windowHandle() != nil
+  assert renderHandle() != nil
+  let r = renderHandle()
+  renderHandle(nil)
+  assert renderHandle() == nil
+  renderHandle(r)
+  assert renderHandle() == r
+  let sz = renderSize()
   assert sz.w > 0 and sz.h > 0
 
 block window_setters_and_queries:
   # title round trip
-  assert window.title("Hello") == "Hello"
-  assert window.title() == "Hello"
+  windowTitle("Hello")
+  assert windowTitle() == "Hello"
 
   # show/hide/resizable/size/position/alpha round trips
-  assert window.show()
-  assert not window.show(false)
-  assert not window.show()
-  assert window.show(true)
-  assert window.show()
+  assert windowShow()
+  windowShow(false)
+  assert not windowShow()
+  windowShow(true)
+  assert windowShow()
 
-  assert window.resizable()
-  discard window.resizable(true)
-  assert window.resizable()
+  assert windowResizable()
+  windowResizable(true)
+  assert windowResizable()
 
-  let sz0 = window.size()
+  let sz0 = windowSize()
   assert sz0.w > 0 and sz0.h > 0
-  window.size(200, 150)
-  let sz1 = window.size()
+  windowSize(200, 150)
+  let sz1 = windowSize()
   assert sz1.w == 200 and sz1.h == 150
-  let sz2 = window.size()
+  let sz2 = windowSize()
   assert sz2.w == 200 and sz2.h == 150
 
-  window.position(10, 20)
-  let pos1 = window.position()
+  windowPosition(10, 20)
+  let pos1 = windowPosition()
   assert pos1.x == 10 and pos1.y == 20
-  let pos2 = window.position()
+  let pos2 = windowPosition()
   assert pos2.x == 10 and pos2.y == 20
 
-  let a0 = window.alpha()
+  let a0 = windowAlpha()
   assert a0 >= 0 and a0 <= 1
-  let a1 = window.alpha(0.5)
+  windowAlpha(0.5)
+  let a1 = windowAlpha()
   assert a1 >= 0 and a1 <= 1
-  let aq = window.alpha()
+  let aq = windowAlpha()
   assert aq == a1
 
   # fullscreen, decorated, ontop, confined, maximize, progress, aspect
-  discard window.decorated()
-  discard window.decorated(true)
-  discard window.ontop()
-  discard window.ontop(true)
-  discard window.ontop(false)
-  assert window.confined(false) == false
-  assert window.confined(true)
-  assert window.confined(false) == false
-  assert window.fullscreen(true)
-  assert not window.fullscreen(false)
-  let maxState = window.maximize()
+  discard windowDecorated()
+  windowDecorated(true)
+  discard windowOnTop()
+  windowOnTop(true)
+  windowOnTop(false)
+  windowConfined(false)
+  assert not windowConfined()
+  windowConfined(true)
+  assert windowConfined()
+  windowConfined(false)
+  assert not windowConfined()
+  windowFullscreen(true)
+  assert windowFullscreen()
+  windowFullscreen(false)
+  assert not windowFullscreen()
+  let maxState = windowMaximize()
   assert maxState == Restored or maxState == Minimized or
     maxState == Maximized
-  window.maximize(Maximized)
-  window.maximize(Minimized)
-  window.maximize(Restored)
-  let prog = window.progress(0.5)
+  windowMaximize(Maximized)
+  windowMaximize(Minimized)
+  windowMaximize(Restored)
+  windowProgress(0.5)
+  let prog = windowProgress()
   assert prog >= 0 and prog <= 1
-  assert window.progress(0) == 0
-  assert window.progress(1) == 1
-  assert window.progress() == 1
-  window.aspect(1, 2)
-  assert window.aspect() > 0
+  windowProgress(0)
+  assert windowProgress() == 0
+  windowProgress(1)
+  assert windowProgress() == 1
+  windowAspect(1, 2)
+  assert windowAspect() > 0
 
   # KIT ignores `on` and always starts a flash, even for on == 0.
-  assert not window.flash()
-  assert not window.flash(false)
-  assert not window.flash()
-  assert window.flash(true)
-  assert window.flash()
-  assert not window.flash(false)
-  assert not window.flash()
+  assert not windowFlash()
+  windowFlash(false)
+  assert not windowFlash()
+  windowFlash(true)
+  assert windowFlash()
+  windowFlash(false)
+  assert not windowFlash()
 
-  # icon returns the file name; missing files are ignored, valid ones load
+  # missing files are ignored, valid ones load
   let missingIcon = path("missing-icon.png")
-  assert window.icon(missingIcon) == missingIcon
+  windowIcon(missingIcon)
   let fixture = path(KitDir) / path("demos/art/tray.png")
-  assert window.icon(fixture) == fixture
+  windowIcon(fixture)
 
 block frame_loop:
   # Empty window title falls back to the SDL app metadata name.
   assert SDL_SetAppMetadata("KitWindowTest", "0.0.0", "com.example.kit")
-  discard window.title("")
-  assert window.title() == ""
-  assert kitapi.loop(true)
-  let title = window.title()
+  windowTitle("")
+  assert windowTitle() == ""
+  assert kitLoop(true)
+  let title = windowTitle()
   assert title == "KitWindowTest | 00 fps"
   assert title.find(" | ") >= 0
   assert title.find(" fps") >= 0
 
   for i in 0 ..< 3:
-    render.clear(rgb(0x33, 0x22, 0x11))
-    render.present()
-    assert kitapi.loop(true)
-  assert window.title().find("KitWindowTest | ") >= 0
-  assert window.title().find(" fps") >= 0
+    clearRender(rgb(0x33, 0x22, 0x11))
+    presentRender()
+    assert kitLoop(true)
+  assert windowTitle().find("KitWindowTest | ") >= 0
+  assert windowTitle().find(" fps") >= 0
 
   # A second FPS window still keeps the title format after a rewrite.
   sleep(520)
-  render.clear(rgb(0x66, 0x55, 0x44))
-  render.present()
-  assert kitapi.loop(true)
-  let later = window.title()
+  clearRender(rgb(0x66, 0x55, 0x44))
+  presentRender()
+  assert kitLoop(true)
+  let later = windowTitle()
   assert later.find("KitWindowTest | ") >= 0
   assert later.find(" fps") >= 0
 
   # A title containing " |" keeps its text when the FPS suffix is written.
-  discard window.title("App | Window")
+  windowTitle("App | Window")
   sleep(520)
-  assert kitapi.loop(true)
-  let piped = window.title()
+  assert kitLoop(true)
+  let piped = windowTitle()
   assert piped.startsWith("App | Window | ")
   assert piped.endsWith(" fps")
   sleep(520)
-  assert kitapi.loop(true)
-  let pipedAgain = window.title()
+  assert kitLoop(true)
+  let pipedAgain = windowTitle()
   assert pipedAgain.startsWith("App | Window | ")
   assert pipedAgain.endsWith(" fps")
   assert pipedAgain.find(" fps") == pipedAgain.rfind(" fps")
@@ -141,26 +149,27 @@ block vsync_modes:
   assert ord(VsyncMode.Adaptive) == -1
   assert ord(VsyncMode.Off) == 0
   assert ord(VsyncMode.On) == 1
-  let initial = render.vsync()
+  let initial = renderVsync()
   assert initial >= -1
-  assert render.vsync(Off) == 0
-  assert render.vsync() == 0
-  assert render.vsync(1) == 1
-  assert render.vsync() == 1
-  assert render.vsync(2) == 0
-  assert render.vsync() == 0
-  discard render.vsync(Adaptive)
-  assert render.vsync() >= -1
-  assert render.vsync(1) == 1
+  renderVsync(Off)
+  assert renderVsync() == 0
+  renderVsync(1)
+  assert renderVsync() == 1
+  renderVsync(2)
+  assert renderVsync() == 0
+  renderVsync(Adaptive)
+  assert renderVsync() >= -1
+  renderVsync(1)
+  assert renderVsync() == 1
 
 block draw_color_and_blend_mode:
-  assert SDL_SetRenderDrawColorFloat(render.handle(), 0.25, 0.5,
+  assert SDL_SetRenderDrawColorFloat(renderHandle(), 0.25, 0.5,
     0.75, 1)
   var cr: float32 = 0
   var cg: float32 = 0
   var cb: float32 = 0
   var ca: float32 = 0
-  assert SDL_GetRenderDrawColorFloat(render.handle(), addr cr, addr cg,
+  assert SDL_GetRenderDrawColorFloat(renderHandle(), addr cr, addr cg,
     addr cb, addr ca)
   assert cr > 0.2 and cr < 0.3
   assert cg > 0.45 and cg < 0.55
@@ -175,12 +184,12 @@ block draw_color_and_blend_mode:
   assert SDL_BLENDMODE_MOD == 0x00000004
   assert SDL_BLENDMODE_MUL == 0x00000008
   assert SDL_BLENDMODE_INVALID == 0x7FFFFFFF
-  assert SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
+  assert SDL_SetRenderDrawBlendMode(renderHandle(), SDL_BLENDMODE_BLEND)
   var blendMode: SDL_BlendMode = 0
-  assert SDL_GetRenderDrawBlendMode(render.handle(), addr blendMode)
+  assert SDL_GetRenderDrawBlendMode(renderHandle(), addr blendMode)
   assert blendMode == SDL_BLENDMODE_BLEND
-  assert SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_NONE)
-  assert SDL_GetRenderDrawBlendMode(render.handle(), addr blendMode)
+  assert SDL_SetRenderDrawBlendMode(renderHandle(), SDL_BLENDMODE_NONE)
+  assert SDL_GetRenderDrawBlendMode(renderHandle(), addr blendMode)
   assert blendMode == SDL_BLENDMODE_NONE
 
 block window_position_macros:
@@ -188,19 +197,19 @@ block window_position_macros:
   assert SDL_WINDOWPOS_UNDEFINED == 0x1FFF0000
   assert SDL_WINDOWPOS_CENTERED_DISPLAY(1) == 0x2FFF0001
   assert SDL_WINDOWPOS_UNDEFINED_DISPLAY(1) == 0x1FFF0001
-  assert SDL_SetWindowPosition(window.handle(), SDL_WINDOWPOS_CENTERED,
+  assert SDL_SetWindowPosition(windowHandle(), SDL_WINDOWPOS_CENTERED,
     SDL_WINDOWPOS_CENTERED)
 
 block render_save:
-  render.clear(rgb(0x99, 0x66, 0x33))
-  render.present()
+  clearRender(rgb(0x99, 0x66, 0x33))
+  presentRender()
   let dir = path("nimcache/w1-graphics/tmp")
   let pngPath = dir / path("twindow.png")
   discard tryWriteFile($pngPath, "")
   assert fileExists($pngPath)
   try:
     assert getFileSize($pngPath) == 0
-    assert render.save(pngPath)
+    assert saveScreenshot(pngPath)
     assert fileExists($pngPath)
     assert getFileSize($pngPath) > 0
     let png = readFile($pngPath)
@@ -211,11 +220,11 @@ block render_save:
     discard e
     quit "FAILURE: twindow"
   let badPath = dir / path("no_such_dir") / path("out.png")
-  assert not render.save(badPath)
+  assert not saveScreenshot(badPath)
 
 block kit_metadata:
-  assert kitapi.version() == "0.0.0"
-  let b = kitapi.backends()
+  assert kitVersion() == "0.0.0"
+  let b = kitBackends()
   assert b.find("SDL3-") == 0
   assert b.find(" NET-") > 0
   assert b.find(" TTF-") > 0
@@ -226,7 +235,7 @@ block quit_peek:
   ev.`type` = SDL_EVENT_QUIT
   ev.quit.`type` = SDL_EVENT_QUIT
   assert SDL_PushEvent(addr ev)
-  assert not kitapi.loop(true)
-  assert not kitapi.loop(false)
+  assert not kitLoop(true)
+  assert not kitLoop(false)
 
 echo "ok"

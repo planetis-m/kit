@@ -133,7 +133,7 @@ type
     InOutExpo, InOutCirc, InOutBack, InOutElastic, InOutBounce,
     InOutPerlin
 
-proc ping*(t01: float32; fn: Ease): float32 =
+proc easePing*(t01: float32; fn: Ease): float32 =
   let t: float32 = if t01 < 0: 0 elif t01 > 1: 1 else: t01
   case fn
   of Zero: result = easeZero(t)
@@ -171,14 +171,14 @@ proc ping*(t01: float32; fn: Ease): float32 =
   of InOutBounce: result = easeInoutBounce(t)
   of InOutPerlin: result = easeInoutPerlin(t)
 
-proc pong*(t01: float32; fn: Ease): float32 =
-  1 - ping(t01, fn)
+proc easePong*(t01: float32; fn: Ease): float32 =
+  1 - easePing(t01, fn)
 
-proc pingpong*(t01: float32; fn1, fn2: Ease): float32 =
+proc easePingpong*(t01: float32; fn1, fn2: Ease): float32 =
   if t01 < 0.5:
-    ping(t01 * 2, fn1)
+    easePing(t01 * 2, fn1)
   else:
-    ping(1 - (t01 - 0.5) * 2, fn2)
+    easePing(1 - (t01 - 0.5) * 2, fn2)
 
-proc pongping*(t01: float32; fn1, fn2: Ease): float32 =
-  1 - pingpong(t01, fn1, fn2)
+proc easePongping*(t01: float32; fn1, fn2: Ease): float32 =
+  1 - easePingpong(t01, fn1, fn2)

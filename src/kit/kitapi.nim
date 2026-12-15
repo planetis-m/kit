@@ -7,7 +7,6 @@ import kit/ffi/[al, net, sdl_core, sdl_video, ttf]
 import kit/window
 import kit/private/timing
 
-
 let startMono = getMonoTime()
 
 var loopThen: float64 = 0
@@ -19,10 +18,10 @@ var loopOld: float64 = 0
 var loopHorizon: float64 = 0
 var loopInitialized = false
 
-proc version*(): string =
+proc kitVersion*(): string =
   result = "0.0.0"
 
-proc backends*(): string =
+proc kitBackends*(): string =
   let sdlVersion = int(SDL_GetVersion())
   let sdlMajor = sdlVersion div 1000000
   let sdlMinor = (sdlVersion div 1000) mod 1000
@@ -56,7 +55,7 @@ func stripFpsSuffix(title: string): string =
   else:
     result = title
 
-proc loop*(pumps: bool): bool =
+proc kitLoop*(pumps: bool): bool =
   let now = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9
 
   # frame limiter/locker: targetfps [-1=adaptive] [0=off] [1=vsync] [>1=Nth capped]
@@ -92,9 +91,9 @@ proc loop*(pumps: bool): bool =
   if loopFpsCount == 0:
     let fps = loopFps0 + loopFps1
     timing.fps = int(fps)
-    let wh = window.handle()
+    let wh = windowHandle()
     if wh != nil:
-      var title = window.title()
+      var title = windowTitle()
       if title.len == 0:
         title = $SDL_GetAppMetadataProperty(
           SDL_PROP_APP_METADATA_NAME_STRING)

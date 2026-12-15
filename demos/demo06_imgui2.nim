@@ -27,29 +27,29 @@ proc demo(ev: Event) =
     let screen = displays()[0]
     let w1280 = int(float64(screen.width) * 0.85) # 1280
     let h800 = int(float64(screen.height) * 0.85) # 800
-    if not render.open(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden}):
+    if not openRender(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden}):
       error("cannot create renderer: ", SDL_GetError())
-      app.quit(-1)
-    hwnd = window.handle()
-    renderer = render.handle()
+      quitApp(QuitFailure)
+    hwnd = windowHandle()
+    renderer = renderHandle()
 
     # discard SDL_SetRenderVSync(renderer, 1)
     discard SDL_SetWindowPosition(hwnd, SDL_WINDOWPOS_CENTERED,
       SDL_WINDOWPOS_CENTERED)
     discard SDL_ShowWindow(hwnd)
 
-    imgui.open()
+    openImGui()
 
   # Events
   let emitPtr = ev.emit
   if emitPtr != nil:
-    let event = imgui.event(emitPtr)
+    let event = imguiEvent(emitPtr)
     if event != nil: # if event consumed
       # process remaining event
       # if (event->type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event->window.windowID == SDL_GetWindowID(hwnd))
-      if event.`type` == SDL_EVENT_QUIT:
+      if ev.kind == Quit:
         # if( dialog.prompt("Exit app", "Are you sure?", 2, "No", "Yes") == 2 )
-        app.quit(0)
+        quitApp(QuitSuccess)
 
   # Main loop
   if ev.tick > 0:
@@ -59,12 +59,12 @@ proc demo(ev: Event) =
       discard SDL_SetRenderDrawColorFloat(renderer, clearColor.x, clearColor.y,
         clearColor.z, clearColor.w)
       discard SDL_RenderClear(renderer)
-      # render.clear(color.rgba(255*clear_color.x,255*clear_color.y,255*clear_color.z,255*clear_color.w))
+      # clearRender(color.rgba(255*clear_color.x,255*clear_color.y,255*clear_color.z,255*clear_color.w))
 
-      imgui.begin()
+      beginImGui()
 
-      ui.tick()
-      ui.demo(true)
+      tick()
+      demo(true)
 
       # 1. Show the big demo window (Most of the sample code is in igShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
       if showDemoWindow:
@@ -98,13 +98,12 @@ proc demo(ev: Event) =
           showAnotherWindow = false
         igEnd()
 
-      imgui.finish()
+      finishImGui()
 
-      render.present()
+      presentRender()
 
   if ev.quit:
-    imgui.close()
-    app.quit(0)
+    closeImGui()
+    quitApp(QuitSuccess)
 
-app.main(demo, "06_imgui2.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "06_imgui2.c")

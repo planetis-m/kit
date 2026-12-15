@@ -1,4 +1,4 @@
-import std/[syncio, assertions, dirs, files]
+import std/[assertions, dirs, files, syncio]
 import kit/language
 
 proc addU32(s: var string; v: uint32) =
@@ -8,28 +8,28 @@ proc addU32(s: var string; v: uint32) =
   s.add char(int((v shr 24) and 0xFF))
 
 block load_and_translate:
-  assert language.load(path("tests/data/lang_a.mo"))
-  assert language.translate("hello") == "bonjour"
-  assert language.translate("world") == "monde"
-  assert language.translate("missing") == "[[missing]]"
+  assert importLanguage(path("tests/data/lang_a.mo"))
+  assert translateText("hello") == "bonjour"
+  assert translateText("world") == "monde"
+  assert translateText("missing") == "[[missing]]"
 
 block reload_replaces_table:
-  assert language.load(path("tests/data/lang_b.mo"))
-  assert language.translate("hello") == "hallo"
-  assert language.translate("goodbye") == "au revoir"
-  assert language.translate("world") == "[[world]]"
+  assert importLanguage(path("tests/data/lang_b.mo"))
+  assert translateText("hello") == "hallo"
+  assert translateText("goodbye") == "au revoir"
+  assert translateText("world") == "[[world]]"
 
 block missing_file:
   # KIT clears the table before reading, so a failed load leaves it empty.
-  assert not language.load(path("tests/data/no_such_file.mo"))
-  assert language.translate("hello") == "[[hello]]"
-  assert language.translate("goodbye") == "[[goodbye]]"
+  assert not importLanguage(path("tests/data/no_such_file.mo"))
+  assert translateText("hello") == "[[hello]]"
+  assert translateText("goodbye") == "[[goodbye]]"
 
 block not_a_mo_file:
-  assert language.load(path("tests/data/lang_a.mo"))
-  assert not language.load(path("tests/data/lang_a.po"))
-  assert language.translate("hello") == "[[hello]]"
-  assert not language.load(path("tests/data/no_such_file.mo"))
+  assert importLanguage(path("tests/data/lang_a.mo"))
+  assert not importLanguage(path("tests/data/lang_a.po"))
+  assert translateText("hello") == "[[hello]]"
+  assert not importLanguage(path("tests/data/no_such_file.mo"))
 
 block length_fields_bound_strings:
   # Each string declares 3 bytes though the backing data continues to a later
@@ -53,8 +53,8 @@ block length_fields_bound_strings:
     writeFile($moPath, mo)
   except:
     quit "FAILURE: tlanguage"
-  assert language.load(moPath)
-  assert language.translate("abc") == "xyz"
-  assert language.translate("abcdef") == "[[abcdef]]"
+  assert importLanguage(moPath)
+  assert translateText("abc") == "xyz"
+  assert translateText("abcdef") == "[[abcdef]]"
 
 echo "ok"

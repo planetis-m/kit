@@ -1,6 +1,6 @@
 # Demonstrates enabling/disabling renderer vsync correctly.
 
-import std/[syncio, monotimes, strutils]
+import std/[monotimes, strutils, syncio]
 import kit
 import kit/sdl
 
@@ -16,18 +16,18 @@ var speed: float32 = 800
 
 proc demo(ev: Event) =
   if ev.init:
-    if not render.open(1280, 720, area = 0.85):
-      app.quit(-1)
+    if not openRender(1280, 720, area = 0.85):
+      quitApp(QuitFailure)
 
-    info("Renderer backend: ", SDL_GetRendererName(render.handle()))
+    info("Renderer backend: ", SDL_GetRendererName(renderHandle()))
 
     # ------------------------------------------------------------
     # DISABLE VSYNC
     # ------------------------------------------------------------
-    if not SDL_SetRenderVSync(render.handle(), 0):
+    if not SDL_SetRenderVSync(renderHandle(), 0):
       error("SDL_SetRenderVSync failed: ", SDL_GetError())
 
-    if SDL_GetRenderVSync(render.handle(), addr vsync):
+    if SDL_GetRenderVSync(renderHandle(), addr vsync):
       info("Current vsync setting: ", int(vsync))
     else:
       error("SDL_GetRenderVSync failed: ", SDL_GetError())
@@ -37,35 +37,35 @@ proc demo(ev: Event) =
   # --------------------------------------------------------
   # EVENTS
   # --------------------------------------------------------
+  if ev.kind == Quit:
+    quitApp(QuitSuccess)
+
   let event = ev.emit
   if event != nil:
-    if event.`type` == SDL_EVENT_QUIT:
-      app.quit(0)
-
-    if event.`type` == SDL_EVENT_KEY_DOWN:
+    if ev.kind == KeyDown:
       # ESC quits
       if event.key.key == SDLK_ESCAPE:
-        app.quit(0)
+        quitApp(QuitSuccess)
 
       # V toggles vsync
       if event.key.key == SDLK_V:
         var current: int32 = 0
 
-        if SDL_GetRenderVSync(render.handle(), addr current):
+        if SDL_GetRenderVSync(renderHandle(), addr current):
           let newValue: int32 = if current != 0: 0 else: 1
 
-          if not SDL_SetRenderVSync(render.handle(), newValue):
+          if not SDL_SetRenderVSync(renderHandle(), newValue):
             error("Failed to set vsync: ", SDL_GetError())
           else:
             info("VSync changed to: ", int(newValue))
 
       # F toggles fullscreen
       if event.key.key == SDLK_F:
-        let flags = SDL_GetWindowFlags(window.handle())
+        let flags = SDL_GetWindowFlags(windowHandle())
 
         let fullscreen = (flags and SDL_WINDOW_FULLSCREEN) != 0
 
-        discard SDL_SetWindowFullscreen(window.handle(), not fullscreen)
+        discard SDL_SetWindowFullscreen(windowHandle(), not fullscreen)
 
         if fullscreen:
           info("Fullscreen: OFF")
@@ -105,17 +105,16 @@ proc demo(ev: Event) =
     # --------------------------------------------------------
     # RENDER
     # --------------------------------------------------------
-    discard SDL_SetRenderDrawColor(render.handle(), 20, 20, 20,
+    discard SDL_SetRenderDrawColor(renderHandle(), 20, 20, 20,
       255)
-    discard SDL_RenderClear(render.handle())
+    discard SDL_RenderClear(renderHandle())
 
     var rect = SDL_FRect(x: x, y: 300, w: 100, h: 100)
 
-    discard SDL_SetRenderDrawColor(render.handle(), 255, 80, 80,
+    discard SDL_SetRenderDrawColor(renderHandle(), 255, 80, 80,
       255)
-    discard SDL_RenderFillRect(render.handle(), addr rect)
+    discard SDL_RenderFillRect(renderHandle(), addr rect)
 
-    discard SDL_RenderPresent(render.handle())
+    discard SDL_RenderPresent(renderHandle())
 
-app.main(demo, "01_vsync.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "01_vsync.c")

@@ -1,4 +1,4 @@
-import std/[syncio, assertions]
+import std/[assertions, syncio]
 import kit/ease
 
 func bits(v: float32): uint32 =
@@ -49,24 +49,24 @@ const Expected: array[34, tuple[fn: Ease, bits: array[5, uint32]]] = [
 block curves:
   for entry in Expected:
     for i in 0 ..< 5:
-      assert bits(ease.ping(TValues[i], entry.fn)) == entry.bits[i]
+      assert bits(easePing(TValues[i], entry.fn)) == entry.bits[i]
 
 block clamping:
-  assert ease.ping(-0.5, Linear) == 0
-  assert ease.ping(1.5, Linear) == 1
-  assert bits(ease.ping(-0.5, OutBack)) == 0xb4000000'u32
-  assert bits(ease.ping(1.5, InBack)) == 0x3f800001
+  assert easePing(-0.5, Linear) == 0
+  assert easePing(1.5, Linear) == 1
+  assert bits(easePing(-0.5, OutBack)) == 0xb4000000'u32
+  assert bits(easePing(1.5, InBack)) == 0x3f800001
 
 block combinations:
-  assert bits(ease.pong(0.25, OutQuad)) == 0x3f100000
-  assert bits(ease.pong(0.5, OutCubic)) == 0x3e000000
-  assert bits(ease.pong(0.75, InSine)) == 0x3ec3ef16
-  assert bits(ease.pingpong(0, OutCubic, InCubic)) == 0x00000000
-  assert bits(ease.pingpong(0.25, OutCubic, InCubic)) == 0x3f600000
-  assert bits(ease.pingpong(0.5, OutCubic, InCubic)) == 0x3f800000
-  assert bits(ease.pingpong(0.75, OutCubic, InCubic)) == 0x3e000000
-  assert bits(ease.pingpong(1, OutCubic, InCubic)) == 0x00000000
-  assert bits(ease.pongping(0.25, OutSine, InSine)) == 0x3e95f61a
-  assert bits(ease.pongping(0.75, OutSine, InSine)) == 0x3f3504f3
+  assert bits(easePong(0.25, OutQuad)) == 0x3f100000
+  assert bits(easePong(0.5, OutCubic)) == 0x3e000000
+  assert bits(easePong(0.75, InSine)) == 0x3ec3ef16
+  assert bits(easePingpong(0, OutCubic, InCubic)) == 0x00000000
+  assert bits(easePingpong(0.25, OutCubic, InCubic)) == 0x3f600000
+  assert bits(easePingpong(0.5, OutCubic, InCubic)) == 0x3f800000
+  assert bits(easePingpong(0.75, OutCubic, InCubic)) == 0x3e000000
+  assert bits(easePingpong(1, OutCubic, InCubic)) == 0x00000000
+  assert bits(easePongping(0.25, OutSine, InSine)) == 0x3e95f61a
+  assert bits(easePongping(0.75, OutSine, InSine)) == 0x3f3504f3
 
 echo "ok"

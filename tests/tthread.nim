@@ -1,6 +1,6 @@
-import std/[assertions, syncio, atomics, cpuinfo, times]
+import std/[assertions, atomics, cpuinfo, syncio, times]
 from std/os import sleep
-import kit/[thread, timer]
+import kit/[thread, timer, types]
 
 {.feature: "assumeSync".}
 
@@ -23,7 +23,7 @@ proc onEvery() {.nimcall.} =
 
 # threads
 assert countProcessors() > 0
-assert thread.primary()
+assert threadPrimary()
 assert getThreadId() != 0
 
 var jobs = [Job(input: 41), Job(input: 4)]
@@ -39,7 +39,7 @@ assert jobs[0].output == 42
 assert jobs[1].output == 5
 
 # timer.once
-timer.once(0.005, onOnce)
+timerOnce(milliseconds(5), onOnce)
 var waited = 0
 while atomicLoad(onceCount) == 0 and waited < 3000:
   sleep(1)
@@ -49,7 +49,7 @@ sleep(20)
 assert atomicLoad(onceCount) == 1
 
 # timer.every
-timer.every(0.003, onEvery)
+timerEvery(milliseconds(3), onEvery)
 var waitedEvery = 0
 while atomicLoad(everyCount) < 3 and waitedEvery < 3000:
   sleep(1)

@@ -2,9 +2,9 @@
 ## rumble from KIT's `kits/kit.io/kit.input.h` without its Lua parts. The
 ## engine state lives in `kit/private/inputstate`.
 
-import std/paths
+import std/[paths, times]
+import kit/ffi/[sdl_core, sdl_gesture, sdl_input]
 import kit/[types, window]
-import kit/ffi/[sdl_core, sdl_input, sdl_gesture]
 import kit/private/inputstate
 
 {.feature: "assumeSync".}
@@ -125,43 +125,43 @@ var haptic: nil ptr SDL_Haptic = nil
 # ---------------------------------------------------------------------------
 # keyboard
 
-proc pressed*(k: Key): bool =
+proc keyDown*(k: Key): bool =
   result = stateDown(keyboardState(ord(k))[])
 
-proc released*(k: Key): bool =
+proc keyUp*(k: Key): bool =
   result = stateUp(keyboardState(ord(k))[])
 
-proc held*(k: Key): bool =
+proc keyHeld*(k: Key): bool =
   result = stateHeld(keyboardState(ord(k))[])
 
-proc tapped*(k: Key): bool =
+proc keyTapped*(k: Key): bool =
   result = stateTapped(keyboardState(ord(k))[])
 
-proc repeated*(k: Key; frames: int): bool =
+proc keyRepeat*(k: Key; frames: int): bool =
   result = stateRepeat(keyboardState(ord(k))[], frames)
 
-proc anyKeyPressed*(): bool =
+proc anyKey*(): bool =
   result = keyboardAny()
 
 # ---------------------------------------------------------------------------
 # mouse
 
-proc pressed*(m: MouseButton): bool =
+proc mouseDown*(m: MouseButton): bool =
   result = stateDown(mouseState(ord(m))[])
 
-proc released*(m: MouseButton): bool =
+proc mouseUp*(m: MouseButton): bool =
   result = stateUp(mouseState(ord(m))[])
 
-proc held*(m: MouseButton): bool =
+proc mouseHeld*(m: MouseButton): bool =
   result = stateHeld(mouseState(ord(m))[])
 
-proc tapped*(m: MouseButton): bool =
+proc mouseTapped*(m: MouseButton): bool =
   result = stateTapped(mouseState(ord(m))[])
 
-proc repeated*(m: MouseButton; frames: int): bool =
+proc mouseRepeat*(m: MouseButton; frames: int): bool =
   result = stateRepeat(mouseState(ord(m))[], frames)
 
-proc anyMousePressed*(): bool =
+proc anyMouse*(): bool =
   result = mouseAny()
 
 proc mousePosition*(): Vec2 =
@@ -178,18 +178,18 @@ proc mouseWheel*(): float32 =
 proc mouseCursor*(): Cursor =
   result = mouseLast
 
-proc setMouseCursor*(shape: Cursor) =
+proc mouseCursor*(shape: Cursor) =
   if shape != mouseLast:
     if not mouseCursorsCreated:
       mouseCursorsCreated = true
       for i in 0 ..< SystemCursorCount:
         mouseCursors[i] = SDL_CreateSystemCursor(SDL_SystemCursor(i))
     if shape == Hidden:
-      discard SDL_SetWindowRelativeMouseMode(window.handle(), true)
+      discard SDL_SetWindowRelativeMouseMode(windowHandle(), true)
       discard SDL_HideCursor()
     else:
       discard SDL_SetCursor(mouseCursors[int(ord(shape))])
-      discard SDL_SetWindowRelativeMouseMode(window.handle(), false)
+      discard SDL_SetWindowRelativeMouseMode(windowHandle(), false)
       discard SDL_ShowCursor()
   mouseLast = shape
 
@@ -208,14 +208,14 @@ proc gamepadAxisState(pad: Gamepad; a: GamepadAxis): nil ptr InputState =
 proc connected*(pad: Gamepad): bool =
   result = gamepadIsConnected(pad.id)
 
-proc pressed*(pad: Gamepad; b: GamepadButton): bool =
+proc down*(pad: Gamepad; b: GamepadButton): bool =
   let s = gamepadButtonState(pad, b)
   if s != nil:
     result = stateDown(s[])
   else:
     result = false
 
-proc released*(pad: Gamepad; b: GamepadButton): bool =
+proc up*(pad: Gamepad; b: GamepadButton): bool =
   let s = gamepadButtonState(pad, b)
   if s != nil:
     result = stateUp(s[])
@@ -236,14 +236,14 @@ proc tapped*(pad: Gamepad; b: GamepadButton): bool =
   else:
     result = false
 
-proc repeated*(pad: Gamepad; b: GamepadButton; frames: int): bool =
+proc repeat*(pad: Gamepad; b: GamepadButton; frames: int): bool =
   let s = gamepadButtonState(pad, b)
   if s != nil:
     result = stateRepeat(s[], frames)
   else:
     result = false
 
-proc anyPressed*(pad: Gamepad): bool =
+proc any*(pad: Gamepad): bool =
   result = gamepadAny(pad.id)
 
 proc axis*(pad: Gamepad; a: GamepadAxis): float32 =
@@ -260,21 +260,24 @@ proc axisDelta*(pad: Gamepad; a: GamepadAxis): float32 =
   else:
     result = 0
 
-proc rumble*(pad: Gamepad; lo, hi: float32; ms: int): bool =
+proc rumble*(pad: Gamepad; lo, hi: float32; duration: Duration): bool =
   let handler = gamepadHandler(pad.id)
   if handler == nil:
     result = false
   else:
     result = SDL_RumbleGamepad(handler,
-      uint16(lo * 65535), uint16(hi * 65535), uint32(ms))
+      uint16(lo * 65535), uint16(hi * 65535),
+      uint32(inMilliseconds(duration)))
 
-proc rumbleTriggers*(pad: Gamepad; l, r: float32; ms: int): bool =
+proc rumbleTriggers*(pad: Gamepad; l, r: float32;
+    duration: Duration): bool =
   let handler = gamepadHandler(pad.id)
   if handler == nil:
     result = false
   else:
     result = SDL_RumbleGamepadTriggers(handler,
-      uint16(l * 65535), uint16(r * 65535), uint32(ms))
+      uint16(l * 65535), uint16(r * 65535),
+      uint32(inMilliseconds(duration)))
 
 # ---------------------------------------------------------------------------
 # device rumble
@@ -290,8 +293,9 @@ proc hapticInit() =
         discard SDL_InitHapticRumble(haptic)
       SDL_free(ids)
 
-proc rumble*(amount: float32; ms: int): bool =
+proc rumbleDevice*(amount: float32; duration: Duration): bool =
   hapticInit()
+  let ms = inMilliseconds(duration)
   if haptic == nil:
     result = false
   elif amount <= 0 or ms == 0:
@@ -312,28 +316,28 @@ proc touches*(): seq[Touch] =
       result.add Touch(id: i, position: vec2(f[].x, f[].y),
         delta: vec2(f[].x - f[].px, f[].y - f[].py), pressure: f[].pressure)
 
-proc pressed*(t: Touch): bool =
+proc touchDown*(t: Touch): bool =
   let f = fingerAt(t.id)
   if f != nil and f[].active and not f[].wasActive:
     result = true
   else:
     result = false
 
-proc released*(t: Touch): bool =
+proc touchUp*(t: Touch): bool =
   let f = fingerAt(t.id)
   if f != nil and not f[].active and f[].wasActive:
     result = true
   else:
     result = false
 
-proc held*(t: Touch): bool =
+proc touchHeld*(t: Touch): bool =
   let f = fingerAt(t.id)
   if f != nil and f[].active and f[].wasActive:
     result = true
   else:
     result = false
 
-proc tapped*(t: Touch): bool =
+proc touchTapped*(t: Touch): bool =
   let f = fingerAt(t.id)
   if f != nil and not f[].active and f[].wasActive and
       f[].upFrame == inputFrameNumber() and f[].downFrame >= 0:
@@ -350,7 +354,7 @@ proc rotationDelta*(): float32 =
 # ---------------------------------------------------------------------------
 # gestures
 
-proc recordGesture*(name: string): bool =
+proc gestureRecord*(name: string): bool =
   # KIT ignores Gesture_RecordGesture's result and always reports success.
   if Gesture_RecordGesture(high(SDL_TouchID)) != 0:
     beginDollarRecord(name)
@@ -358,7 +362,7 @@ proc recordGesture*(name: string): bool =
   else:
     result = false
 
-proc saveGestures*(file: Path): bool =
+proc gestureSave*(file: Path): bool =
   var fileName = $file
   let rw = SDL_IOFromFile(toCString(fileName), "wb")
   if rw == nil:
@@ -368,7 +372,7 @@ proc saveGestures*(file: Path): bool =
     discard SDL_CloseIO(rw)
     result = ok != 0
 
-proc loadGestures*(file: Path): bool =
+proc gestureOpen*(file: Path): bool =
   var fileName = $file
   # KIT's -1 for all touches becomes high(SDL_TouchID) with the unsigned
   # SDL3 touch id, so the vendored loader never finds a touch.
@@ -400,38 +404,38 @@ proc loadGestures*(file: Path): bool =
 proc gestureScore*(name: string): float32 =
   result = takeDollarScore(name)
 
-proc swipedUp*(): bool =
+proc swipeUp*(): bool =
   let g = inputGestureState()
   let v = g[].swipeUp
   g[].swipeUp = false
   result = v
 
-proc swipedDown*(): bool =
+proc swipeDown*(): bool =
   let g = inputGestureState()
   let v = g[].swipeDown
   g[].swipeDown = false
   result = v
 
-proc swipedLeft*(): bool =
+proc swipeLeft*(): bool =
   let g = inputGestureState()
   let v = g[].swipeLeft
   g[].swipeLeft = false
   result = v
 
-proc swipedRight*(): bool =
+proc swipeRight*(): bool =
   let g = inputGestureState()
   let v = g[].swipeRight
   g[].swipeRight = false
   result = v
 
-proc tappedWith*(fingers: int): bool =
+proc gestureTap*(fingers: int): bool =
   let g = inputGestureState()
   if (fingers == 1 and g[].tap1) or (fingers == 2 and g[].tap2):
     result = true
   else:
     result = false
 
-proc doubleTappedWith*(fingers: int): bool =
+proc gestureDoubleTap*(fingers: int): bool =
   let g = inputGestureState()
   if (fingers == 1 and g[].dtap1) or (fingers == 2 and g[].dtap2):
     result = true

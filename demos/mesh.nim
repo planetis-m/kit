@@ -33,8 +33,8 @@ proc push*(textureId: uint32) =
   if cnt > 0:
     let tex = cast[nil ptr SDL_Texture](handle(Texture(textureId)))
     if idx > 0:
-      discard SDL_RenderGeometry(render.handle(), tex, addr vertices[0],
+      discard SDL_RenderGeometry(renderHandle(), tex, addr vertices[0],
         cint(cnt), addr indices[0], cint(idx))
     else:
-      discard SDL_RenderGeometry(render.handle(), tex, addr vertices[0],
+      discard SDL_RenderGeometry(renderHandle(), tex, addr vertices[0],
         cint(cnt), nil, cint(idx))

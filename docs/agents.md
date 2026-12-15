@@ -99,4 +99,5 @@ Summed from the `usage` records in `~/.pi/agent/sessions/`. Excludes the lead's 
 | `w20c-platform` | 66 | 216,183 | 86,406 | 12,828,800 | 0.25 |
 | `w20d-app` (stopped: contract overdid raylib names) | 117 | 610,168 | 192,296 | 35,605,248 | 0.63 |
 | `w20d-app2` (stopped: naming changed to KIT words in full) | 75 | 424,225 | 92,067 | 24,477,440 | 0.38 |
-| **total** | 3,265 | 11,421,676 | 5,049,380 | 795,841,152 | **14.29** |
+| `w20d-names` | 137 | 498,686 | 194,157 | 59,312,384 | 0.74 |
+| **total** | 3,402 | 11,920,362 | 5,243,537 | 855,153,536 | **15.03** |

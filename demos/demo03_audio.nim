@@ -1,4 +1,4 @@
-import std/[syncio, math, monotimes, paths, strutils, smartcli]
+import std/[math, monotimes, paths, smartcli, strutils, syncio]
 from std/os import sleep
 import kit
 
@@ -10,14 +10,14 @@ var audioFile = path("demos/art/tada.wav")
 
 proc demo(ev: Event) =
   discard ev
-  var sample = loadSound(audioFile)
+  var sample = openSound(audioFile)
   if sample == Sound(0):
     syncio.quit("cannot load audio file")
 
-  setListenerPosition(vec3(0, 0, 0))
+  listenerPosition(vec3(0, 0, 0))
 
   var pos = vec3(10, 0, 10)
-  var source = newSpeaker(pos)
+  var source = openSpeaker(pos)
   source.play(sample)
 
   var t = -float64(inNanoseconds(getMonoTime() - startMono)) / 1e9
@@ -37,7 +37,7 @@ proc demo(ev: Event) =
   close(source)
   close(sample)
 
-  app.quit(0)
+  quitApp(QuitSuccess)
 
 proc main() =
   let options = cliapp("""Audio demo
@@ -47,7 +47,6 @@ Options:
 """)
   if options.audio.len > 0:
     audioFile = path(options.audio)
-  app.main(demo, "03_audio.c")
-  syncio.quit app.run()
+  syncio.quit runApp(demo, "03_audio.c")
 
 main()

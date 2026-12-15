@@ -2,8 +2,8 @@
 ## behind the input service. Ported from KIT's `kits/kit.io/kit.input.h`
 ## without its Lua parts; `kit/input` exports the public API.
 
-import std/[strutils, monotimes]
-import kit/ffi/[sdl_core, sdl_input, sdl_gesture]
+import std/[monotimes, strutils]
+import kit/ffi/[sdl_core, sdl_gesture, sdl_input]
 
 {.feature: "assumeSync".}
 

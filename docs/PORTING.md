@@ -780,7 +780,7 @@ card changed. `types` constants are gone; `Sound` replaces `Sample`.
 | `image.close` | `close` |
 | `Image` | `Image` (in module `image`) |
 | `texture.open` | `loadTexture` |
-| `texture.copy` | `createTexture` |
+| `texture.copy` | `copyTexture` |
 | `texture.handle` | `handle` |
 | `texture.width` | `width` (`tex.width`) |
 | `texture.height` | `height` (`tex.height`) |
@@ -1066,6 +1066,491 @@ primary display at index 0; `Battery` keeps KIT's field names (`time`,
 | `strings.fnv1a(s)` | deleted (no caller; `std/hashes` for a string hash) |
 | `trace.trace(depth)` | `trace(depth)` in `kit/private/trace` (not exported) |
 
+### w20d-names old → new
+
+One row per public name, keyed by the KIT service or C name in the first
+column. Names that did not change are included with their KIT spelling so a
+KIT call can be looked up directly:
+
+| KIT name | New name |
+|---|---|
+| `KiB` | `KiB` |
+| `MiB` | `MiB` |
+| `GiB` | `GiB` |
+| `float2_t` | `Vec2` |
+| `float3_t` | `Vec3` |
+| `float4_t` | `Vec4` |
+| `rect` | `Rect` |
+| `rect_t` | `Rect` |
+| `quat` | `Quat` |
+| `quat_t` | `Quat` |
+| `uint24_t` | deleted |
+| `uint53_t` | deleted |
+| `UINT24_MAX` | deleted |
+| `UINT53_MAX` | deleted |
+| `texture` | `Texture` |
+| `font` | `Font` |
+| `audio` | `Sound` |
+| `speaker` | `Speaker` |
+| `(new)` | `Pass` |
+| `(new)` | `milliseconds(n: int): Duration` |
+| `(new)` | `seconds(n: int): Duration` |
+| `vec2` | `vec2(x, y: float32)` |
+| `vec3` | `vec3(x, y, z: float32)` |
+| `vec4` | `vec4(x, y, z, w: float32)` |
+| `rect(...)` | `rect(x, y, w, h: float32)` |
+| `quat(...)` | `quat(x, y, z, w: float32)` |
+| `+` (Vec2/Vec3/Vec4) | `+` unchanged |
+| `-` (Vec2/Vec3/Vec4) | `-` unchanged |
+| `*` (Vec2/Vec3/Vec4) | `*` unchanged |
+| `/` (Vec2/Vec3/Vec4) | `/` unchanged |
+| `+=` (Vec2/Vec3/Vec4) | `+=` unchanged |
+| `-=` (Vec2/Vec3/Vec4) | `-=` unchanged |
+| `*=` (Vec2/Vec3/Vec4) | `*=` unchanged |
+| `/=` (Vec2/Vec3/Vec4) | `/=` unchanged |
+| unary `-` (Vec2/Vec3/Vec4) | unchanged |
+| `==` (Texture) | unchanged |
+| `==` (Font) | unchanged |
+| `==` (Sound) | unchanged |
+| `==` (Speaker) | unchanged |
+| `$` (Texture) | unchanged |
+| `$` (Font) | unchanged |
+| `$` (Sound) | unchanged |
+| `$` (Speaker) | unchanged |
+| `color.hsv` | `hsvColor` |
+| `color.hsva` | `hsvaColor` |
+| `color.rgba (float)` | `rgbaColor` |
+| `std/colors rgb/rgba (uint8), parseColor, CSS names, r/g/b/a` | `re-exported unchanged` |
+| `palette.get` | `paletteColor(index: int): Color` |
+| `palette.set` | `paletteColor(index: int; c: Color)` |
+| `thread.primary` | `threadPrimary` |
+| `thread.create` | `create` (std/rawthreads, re-exported) |
+| `thread.join` | `join` (std/rawthreads, re-exported) |
+| `thread.self` | `getThreadId (std/rawthreads, re-exported)` |
+| `thread.cores` | `countProcessors (std/cpuinfo)` |
+| `thread.yield` | `cpuRelax (std/atomics)` |
+| `timer.once` | `timerOnce(duration: Duration; fn)` |
+| `timer.every` | `timerEvery(duration: Duration; fn)` |
+| `dialog.prompt` | `promptDialog` |
+| `dialog.alert` | `alertDialog` |
+| `dialog.fatal` | `fatalDialog` |
+| `dialog.Severity` | `Severity` |
+| `dialog.loadfile` | `openFileDialog` |
+| `dialog.savefile` | `saveFileDialog` |
+| `dialog.folder` | `openFolderDialog` |
+| `display.count` | `displays().len` |
+| `display.name` | `displays()[i].name` |
+| `display.width` | `displays()[i].width` |
+| `display.height` | `displays()[i].height` |
+| `display.bpp` | `displays()[i].bpp` |
+| `display.hz` | `displays()[i].hz` |
+| `display.scale` | `displays()[i].scale` |
+| `display.dpi` | `displays()[i].dpi` |
+| `display.workarea` | `displays()[i].workarea` |
+| `display.Display` | `Display` |
+| `battery.time` | `battery().time` |
+| `battery.power` | `battery().power` |
+| `battery.inuse` | `battery().inuse` |
+| `battery.Battery` | `Battery` |
+| `user.language` | `userLocale().language` |
+| `user.country` | `userLocale().country` |
+| `locale.Locale` | `Locale` |
+| `locale.date` | `localeDate` |
+| `locale.time` | `localeTime` |
+| `clipboard.set` | `clipboardText(s: string)` |
+| `clipboard.get` | `clipboardText(): string` |
+| `clipboard.empty` | `hasClipboardText(): bool` |
+| `os.memory` | `osMemory` |
+| `os.storage` | `osStorage` |
+| `os.name` | `osName` |
+| `os.browse` | `browseUrl` |
+| `os.beep` | `osBeep` |
+| `os.log` | `log` |
+| `os.LogLevel` | `LogLevel` |
+| `logWithStack` | `logWithStack` |
+| `os.log` verbose form | `verbose` |
+| `os.log` debug form | `debug` |
+| `os.log` info form | `info` |
+| `os.log` warn form | `warn` |
+| `os.log` error form | `error` |
+| `os.log` critical form | `critical` |
+| `folder.home` | `getHomeDir (std/appdirs, re-exported)` |
+| `folder.getConfigDir` | `getConfigDir` (std/appdirs, re-exported) |
+| `folder.getDataDir` | `getDataDir` (std/appdirs, re-exported) |
+| `folder.getCacheDir` | `getCacheDir` (std/appdirs, re-exported) |
+| `folder.getTempDir` | `getTempDir` (std/appdirs, re-exported) |
+| `folder.working` | `getCurrentDir (std/paths)` |
+| `folder.desktop` | `desktopFolder` |
+| `folder.documents` | `documentsFolder` |
+| `folder.downloads` | `downloadsFolder` |
+| `folder.music` | `musicFolder` |
+| `folder.pictures` | `picturesFolder` |
+| `folder.shared` | `sharedFolder` |
+| `folder.savedgames` | `savedGamesFolder` |
+| `folder.screenshots` | `screenshotsFolder` |
+| `folder.templates` | `templatesFolder` |
+| `folder.videos` | `videosFolder` |
+| `folder.install` | `installFolder` |
+| `folder.storage` | `storageFolder(company, appname)` |
+| `archive.dir` | `titleFiles(filter = "*")` |
+| `dialog.FileSlot` | `FileSlot` |
+| `language.import` | `importLanguage` |
+| `language.translate` | `translateText` |
+| `ease.Ease` | `Ease` |
+| `ease.ping` | `easePing` |
+| `ease.pong` | `easePong` |
+| `ease.pingpong` | `easePingpong` |
+| `ease.pongping` | `easePongping` |
+| `audio.open` | `openSound` |
+| `audio.duration` | `duration` |
+| `audio.close` | `close` |
+| `speaker.open` | `openSpeaker (with or without position)` |
+| `speaker.range` | `range` |
+| `speaker.relative` | `relative=` |
+| `speaker.position` | `position=` |
+| `speaker.velocity` | `velocity=` |
+| `speaker.direction` | `direction=` |
+| `speaker.loop` | `looping=` |
+| `speaker.volume` | `volume=` |
+| `speaker.pitch` | `pitch=` |
+| `speaker.play` | `play` |
+| `speaker.pause` | `pause` |
+| `speaker.resume` | `resume` |
+| `speaker.stop` | `stop` |
+| `speaker.playing` | `playing` |
+| `speaker.stopped` | `stopped` |
+| `speaker.paused` | `paused` |
+| `speaker.close` | `close` |
+| `listener.volume` | `listenerVolume` |
+| `listener.position` | `listenerPosition` |
+| `listener.velocity` | `listenerVelocity` |
+| `listener.orientation` | `listenerOrientation` |
+| `listener.doppler` | `listenerDoppler` |
+| `listener.model` | `listenerModel` |
+| `audio.DistanceModel` | `DistanceModel` |
+| `image.open` | `openImage` |
+| `image.close` | `close` |
+| `image.Image` | `Image` |
+| `texture.open` | `openTexture` |
+| `texture.copy` | `copyTexture` |
+| `texture.handle` | `handle` |
+| `texture.width` | `width` |
+| `texture.height` | `height` |
+| `texture.close` | `close` |
+| `texture.pitch` | `not ported` |
+| `webcam.count` | `webcamCount` |
+| `webcam.capture` | `captureWebcam` |
+| `webcam.close` | `closeWebcam` |
+| `font.open` | `openFont` |
+| `font.size` (get) | `size` |
+| `font.size` (set) | `size=` |
+| `font.bold` (get) | `bold` |
+| `font.bold` (set) | `bold=` |
+| `font.italic` (get) | `italic` |
+| `font.italic` (set) | `italic=` |
+| `font.strike` (get) | `strike` |
+| `font.strike` (set) | `strike=` |
+| `font.underline` (get) | `underline` |
+| `font.underline` (set) | `underline=` |
+| `font.outline` (get) | `outline` |
+| `font.outline` (set) | `outline=` |
+| `font.spacing` (get) | `spacing` |
+| `font.spacing` (set) | `spacing=` |
+| `font.align` (get) | `align` |
+| `font.align` (set) | `align=` |
+| `font.direction` (get) | `direction` |
+| `font.direction` (set) | `direction=` |
+| `font.hinting` (get) | `hinting` |
+| `font.hinting` (set) | `hinting=` |
+| `font.bake` | `bake` |
+| `font.handle` | `handle` |
+| `font.close` | `close` |
+| `font.Align` | `Align` |
+| `font.Direction` | `Direction` |
+| `font.Hinting` | `Hinting` |
+| `font.Quality` | `Quality` |
+| `kit.version` | `kitVersion` |
+| `kit.backends` | `kitBackends` |
+| `kit.loop` | `kitLoop` |
+| `kit.post` | `not ported` |
+| `input.Key` | `Key` |
+| `mouse.Cursor` | `Cursor` |
+| `input.MouseInput` | `MouseButton` |
+| `input.GamepadInput` buttons | `GamepadButton` |
+| `input.GamepadInput` axes | `GamepadAxis` |
+| `input.Gamepad` | `Gamepad` |
+| `input.Touch` | `Touch` |
+| `keyboard.get` | `keyHeld` |
+| `keyboard.up` | `keyUp` |
+| `keyboard.down` | `keyDown` |
+| `keyboard.idle` | `deleted; not keyHeld and not keyUp` |
+| `keyboard.held` | `keyHeld` |
+| `keyboard.tapped` | `keyTapped` |
+| `keyboard.repeat` | `keyRepeat` |
+| `keyboard.any` | `anyKey` |
+| `mouse.get buttons` | `mouseHeld` |
+| `mouse.get x` | `mousePosition().x` |
+| `mouse.get y` | `mousePosition().y` |
+| `mouse.get wheel` | `mouseWheel` |
+| `mouse.delta` | `mouseDelta` |
+| `mouse.up` | `mouseUp` |
+| `mouse.down` | `mouseDown` |
+| `mouse.idle` | `deleted; not mouseHeld and not mouseUp` |
+| `mouse.held` | `mouseHeld` |
+| `mouse.tapped` | `mouseTapped` |
+| `mouse.repeat` | `mouseRepeat` |
+| `mouse.any` | `anyMouse` |
+| `mouse.cursor()` | `mouseCursor()` |
+| `mouse.cursor(shape)` | `mouseCursor(shape)` |
+| `gamepad.connected` | `connected` |
+| `gamepad.get buttons` | `held` |
+| `gamepad.get axes` | `axis` |
+| `gamepad.delta axes` | `axisDelta` |
+| `gamepad.up` | `up` |
+| `gamepad.down` | `down` |
+| `gamepad.idle` | `deleted; not held and not up` |
+| `gamepad.held` | `held` |
+| `gamepad.tapped` | `tapped` |
+| `gamepad.repeat` | `repeat` |
+| `gamepad.any` | `any` |
+| `rumble.device` | `rumbleDevice` |
+| `rumble.motors` | `rumble` |
+| `rumble.triggers` | `rumbleTriggers` |
+| `touch.count` | `touches().len` |
+| `touch.x` | `Touch.position.x` |
+| `touch.y` | `Touch.position.y` |
+| `touch.pressure` | `Touch.pressure` |
+| `touch.delta_x` | `Touch.delta.x` |
+| `touch.delta_y` | `Touch.delta.y` |
+| `touch.swipe_x` | `Touch.delta.x` |
+| `touch.swipe_y` | `Touch.delta.y` |
+| `touch.down` | `touchDown` |
+| `touch.up` | `touchUp` |
+| `touch.held` | `touchHeld` |
+| `touch.tapped` | `touchTapped` |
+| `touch.any` | `touches().len > 0` |
+| `touch.pinch` | `pinchDelta` |
+| `touch.rotate` | `rotationDelta` |
+| `gesture.record` | `gestureRecord` |
+| `gesture.save` | `gestureSave` |
+| `gesture.load` | `gestureOpen` |
+| `gesture.recognized` | `gestureScore` |
+| `gesture.swipe_up` | `swipeUp` |
+| `gesture.swipe_down` | `swipeDown` |
+| `gesture.swipe_left` | `swipeLeft` |
+| `gesture.swipe_right` | `swipeRight` |
+| `gesture.tap` | `gestureTap` |
+| `gesture.double_tap` | `gestureDoubleTap` |
+| `app.main` | `registerApp(entry, name); one-shot runApp(entry, name): int` |
+| `app.run` | `runApp(hints = ""; entry = -1): int` |
+| `app.quit` | `quitApp(code: int)` |
+| `app.reload` | `reloadApp` |
+| `app.event` | `event` |
+| `app.Event` | `Event` |
+| `app.EventKind` | `EventKind` |
+| `app.EntryPoint` | `EntryPoint` |
+| `event.frame` | `Event.frame` |
+| `event.init` | `Event.init` |
+| `event.quit` | `Event.quit` |
+| `event.step` | `Event.step` |
+| `event.tick` | `Event.tick` |
+| `event.emit` | `Event.emit` |
+| `event.type` | `Event.kind` |
+| `window.handle` | `windowHandle() / windowHandle(w)` |
+| `window.icon` | `windowIcon(pngfile: Path)` |
+| `window.title` | `windowTitle() / windowTitle(s: string)` |
+| `window.show` | `windowShow() / windowShow(on: bool)` |
+| `window.ontop` | `windowOnTop() / windowOnTop(on: bool)` |
+| `window.flash` | `windowFlash() / windowFlash(on: bool)` |
+| `window.confined` | `windowConfined() / windowConfined(on: bool)` |
+| `window.decorated` | `windowDecorated() / windowDecorated(on: bool)` |
+| `window.resizable` | `windowResizable() / windowResizable(on: bool)` |
+| `window.fullscreen` | `windowFullscreen() / windowFullscreen(on: bool)` |
+| `window.alpha` | `windowAlpha() / windowAlpha(percent: float32)` |
+| `window.progress` | `windowProgress() / windowProgress(percent: float32)` |
+| `window.aspect` | `windowAspect() / windowAspect(minRatio, maxRatio: float32)` |
+| `window.position` | `windowPosition() / windowPosition(x, y: int)` |
+| `window.size` | `windowSize() / windowSize(w, h: int)` |
+| `window.maximize` | `windowMaximize() / windowMaximize(state: WindowState)` |
+| `window.WindowState` | `WindowState` |
+| `render.handle` | `renderHandle() / renderHandle(r)` |
+| `render.open` | `openRender(w, h; area; flags = {})` |
+| `render.vsync` | `renderVsync() / renderVsync(mode: VsyncMode) / renderVsync(n: int)` |
+| `render.fps` | `renderFps` |
+| `render.delta` | `renderDelta` |
+| `render.size` | `renderSize` |
+| `render.clear` | `clearRender` |
+| `render.present` | `presentRender` |
+| `render.save` | `saveScreenshot` |
+| `render.VsyncMode` | `VsyncMode` |
+| `render.WindowFlag` | `WindowFlag` |
+| `imgui.open` | `openImGui` |
+| `imgui.event` | `imguiEvent` |
+| `imgui.begin` | `beginImGui` |
+| `imgui.end` | `finishImGui` |
+| `imgui.close` | `closeImGui` |
+| `uiFontHandle` | `imguiFont` |
+| `ui.window` | `window` |
+| `ui.window_end` | `windowEnd` |
+| `ui.panel` | `panel` |
+| `ui.panel_end` | `panelEnd` |
+| `ui.notify` | `notify` |
+| `ui2_tick` | `tick` |
+| `ui.tray` | `tray` |
+| `ui.tray_end` | `trayEnd` |
+| `ui.menu` | `menu` |
+| `ui.menu_end` | `menuEnd` |
+| `ui2_case` | `caseItem` |
+| `ui2_label` | `label` |
+| `ui2_label2` | `label2` |
+| `ui2_string` | `str` |
+| `ui2_text` | `text` |
+| `ui2_buffer` | `buffer` |
+| `ui2_int` | `integer` |
+| `ui2_int2` | `int2` |
+| `ui2_int3` | `int3` |
+| `ui2_unsigned` | `unsigned` |
+| `ui2_unsigned2` | `unsigned2` |
+| `ui2_unsigned3` | `unsigned3` |
+| `ui2_bool` | `boolean` |
+| `ui2_percent` | `percent` |
+| `ui2_float` | `floating` |
+| `ui2_vec2` | `vec2` |
+| `ui2_vec3` | `vec3` |
+| `ui2_vec4` | `vec4` |
+| `ui2_ivec2` | `ivec2` |
+| `ui2_ivec3` | `ivec3` |
+| `ui2_mat33` | `mat33` |
+| `ui2_mat34` | `mat34` |
+| `ui2_mat44` | `mat44` |
+| `ui2_color3` | `color3` |
+| `ui2_color4` | `color4` |
+| `ui.button` | `button` |
+| `ui.buttons` | `buttons` |
+| `ui2_toolbar` | `toolbar` |
+| `ui2_radio` | `radio` |
+| `ui2_dialog` | `dialog` |
+| `ui.alert` | `alertPopup` |
+| `ui2_bitmask` | `bitmask` |
+| `ui2_list` | `list` |
+| `ui2_separator` | `separator` |
+| `ui2_section` | `section` |
+| `ui2_enable` | `enable` |
+| `ui2_enabled` | `enabled` |
+| `ui2_hide` | `hide` |
+| `ui2_hidden` | `hidden` |
+| `ui.hovered` | `hovered` |
+| `ui2_active` | `active` |
+| `ui2_slider` | `slider` |
+| `ui2_slider2` | `slider2` |
+| `ui2_link` | `link` |
+| `ui2_collapse` | `collapse` |
+| `ui2_collapse_end` | `collapseEnd` |
+| `ui2_demo` | `demo` |
+| `ui.UiFlag` | `UiFlag` |
+| `ui.NotifyKind` | `NotifyKind` |
+| `ui.AlertState` | `AlertState` |
+| `fx.open` | `openFx` |
+| `fx.add` | `addPass(fragSpv) / addPass(fragSpv, vertSpv): Pass` |
+| `fx.enable (read)` | `enabled(p: Pass): bool` |
+| `fx.enable (write)` | `enabled=(p: Pass; on: bool)` |
+| `fx.uniform (read)` | `uniform(p: Pass; slot = 0): Vec4` |
+| `fx.uniform (write)` | `setUniform(p: Pass; v: Vec4; slot = 0)` |
+| `fx.begin` | `beginFx` |
+| `fx.end` | `finishFx` |
+| `fx.close` | `closeFx` |
+| `fx.handle` | `fxHandle` |
+| `dd_dot` | `dot` |
+| `dd_length` | `length` |
+| `dd_cross` | `cross` |
+| `dd_normalize` | `normalize` |
+| `dd_safeNormalize` | `safeNormalize` |
+| `dd_lookAt` | `lookAt` |
+| `dd_perspective` | `perspective` |
+| `dd_createContext` | `createContext` |
+| `dd_destroyContext` | `destroyContext` |
+| `dd_resetStyle` | `resetStyle` |
+| `dd_color` | `color` |
+| `dd_pushColor` | `pushColor` |
+| `dd_popColors` | `popColors` |
+| `dd_enableDepthFade` | `enableDepthFade` |
+| `dd_beginFrame` | `beginFrame` |
+| `dd_endFrame` | `endFrame` |
+| `dd_pushLabel` | `pushLabel` |
+| `dd_clearTimed` | `clearTimed` |
+| `dd_line` | `line` |
+| `dd_point` | `point` |
+| `dd_aabb` | `aabb` |
+| `dd_box` | `box` |
+| `dd_obb` | `obb` |
+| `dd_triangle` | `triangle` |
+| `dd_sphereEx` | `sphereEx` |
+| `dd_sphere` | `sphere` |
+| `dd_circle` | `circle` |
+| `dd_cone` | `cone` |
+| `dd_capsule` | `capsule` |
+| `dd_ray` | `ray` |
+| `dd_frustum` | `frustum` |
+| `dd_lineTimed` | `lineTimed` |
+| `dd_pointTimed` | `pointTimed` |
+| `dd_sphereTimed` | `sphereTimed` |
+| `dd_boxTimed` | `boxTimed` |
+| `dd_rayTimed` | `rayTimed` |
+| `dd_label` | `label` |
+| `dd_labelTimed` | `labelTimed` |
+| `dd_label3d` | `label3d` |
+| `dd_label3dTimed` | `label3dTimed` |
+| `dd_lineDashed` | `lineDashed` |
+| `dd_axes` | `axes` |
+| `dd_grid` | `grid` |
+| `dd_normal` | `normal` |
+| `dd_prism` | `prism` |
+| `dd_aabbCorners` | `aabbCorners` |
+| `dd_camera` | `camera` |
+| `dd_positionDir` | `positionDir` |
+| `dd_position` | `position` |
+| `dd_boid` | `boid` |
+| `dd_diamond` | `diamond` |
+| `dd_ndcToScreen` | `ndcToScreen` |
+| `dd_translate` | `translate` |
+| `dd_rotate` | `rotate` |
+| `dd_scale` | `scale` |
+| `dd_updateTranslate` | `updateTranslate` |
+| `dd_updateTranslate2D` | `updateTranslate2D` |
+| `dd_updateRotate` | `updateRotate` |
+| `dd_updateRotate2D` | `updateRotate2D` |
+| `dd_updateScale` | `updateScale` |
+| `dd_setCamera` | `cameraState` |
+| `dd_setViewport` | `viewportSize(w, h)` |
+| `dd_getViewport` | `viewportSize()` |
+| `dd_setGroup` | `selectGroup` |
+| `dd_setGroupVisible` | `groupVisible` |
+| `dd_setAllGroupsVisible` | `groupsVisible` |
+| `dd_setStyle` | `lineStyle` |
+| `dd_setDepthFade` | `depthFade` |
+| `dd__push` | `pushLine` |
+| `dd__push_nc` | `pushLineNc` |
+| `dd__push_timed` | `pushLineTimed` |
+| `dd__project` | `projectPoint` |
+| `dd_gizmoIsDragging` | `gizmoDragging` |
+| `dd_vec2` | `Vec2` |
+| `dd_vec3` | `Vec3` |
+| `dd_vec4` | `Vec4` |
+| `dd_mat4` | `Mat4` |
+| `dd_rgba` | `Color` |
+| `dd_camera_t` | `Camera` |
+| `dd_style` | `Style` |
+| `dd_depthFade` | `DepthFade` |
+| `dd_stats` | `Stats` |
+| `dd_context` | `Context` |
+| `dd_gizmoDesc` | `GizmoDesc` |
+| `dd_gizmoInput` | `GizmoInput` |
+| `dd_gizmoDelta` | `GizmoDelta` |
+| `dd_groupCount / DD_GROUP_ALL / DD_STIPPLE_* / DD_BLACK..DD_YELLOW2 / DD_PI / DD_TAU` | `DdGroupCount / DdGroupAll / DdStipple* / DdBlack..DdYellow2 / DdPi / DdTau` |
+| `dd_context fields / Line / Label / Stats / DepthFade / Style / Camera / GizmoDesc fields` | `same camelCase fields; ctx is public` |
+| `dd_group visibility types` | `GroupId / set[GroupId]` |
+| `dd_label / dd_label3d / dd_text / dd_print / dd_log printf forms` | `finished string parameter; no varargs` |
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
@@ -1085,7 +1570,7 @@ type
   Quat = object  x, y, z, w: float32
   Texture = distinct uint32;  Font = distinct uint32
   Sound = distinct uint32;    Speaker = distinct uint32
-  Pass = distinct int;        Webcam = distinct int   # w20d handles
+  Pass = distinct int                               # w20d handle; no ==, $ or uniform=
 func milliseconds(n: int): Duration;  func seconds(n: int): Duration
                                                  # std/times.Duration (w20d)
 proc vec2(x, y: float32): Vec2;  proc vec3(x, y, z: float32): Vec3
@@ -1105,7 +1590,7 @@ proc `/`(a: Vec2; s: float32): Vec2
 # Vec3 has the same operator set (with Vec3 and float32), and Vec4 the same
 # plus vector `/` and `/=`
 proc `/=`(a: var Vec4; b: Vec4);  proc `/`(a, b: Vec4): Vec4
-# `==` and `$` exist for Texture, Font, Sound, Speaker, Pass and Webcam.
+# `==` and `$` exist for Texture, Font, Sound, Speaker.
 ```
 
 ### Layer 1 services (`w1-runtime`)
@@ -1114,25 +1599,28 @@ proc `/=`(a: var Vec4; b: Vec4);  proc `/`(a, b: Vec4): Vec4
 # asserts: deleted (use std/assertions; KIT's enabled is defined(release))
 # color (w20: merged with palette; re-exports std/colors: Color, rgb/rgba
 # (uint8), parseColor, CSS names and r/g/b/a are used directly)
-proc hsv(h, s, v: float32): Color;  proc hsva(h, s, v, a: float32): Color
-proc rgba(r, g, b, a: float32): Color
-proc setPaletteColor(index: int; c: Color);  proc paletteColor(index: int): Color
+proc hsvColor(h, s, v: float32): Color
+proc hsvaColor(h, s, v, a: float32): Color
+proc rgbaColor(r, g, b, a: float32): Color
+proc paletteColor(index: int): Color;  proc paletteColor(index: int; c: Color)
 # endian, clock, random and file are deleted in w20 (use std/bitops,
 # std/monotimes + std/times, std/random and std/syncio + std/os).
 # strings and trace moved to src/kit/private/ and are not exported.
 # thread  (std/rawthreads; cores: std/cpuinfo countProcessors;
 #          yield: std/atomics cpuRelax)
 export RawThread, create, join, getThreadId   # from std/rawthreads
-proc primary(): bool                          # SDL_IsMainThread
+proc threadPrimary(): bool                    # SDL_IsMainThread
 # KIT's thread names and int exit codes are not ported: results go
 # through the thread's arg pointer.
-# timer moved into app (w20d): after(duration, fn), every(duration, fn)
-# dialog (w20: file pickers moved to files; alert renamed showAlert for ui.alert)
+# timer (separate module; durations are std/times.Duration)
+proc timerOnce(duration: Duration; fn: proc () {.nimcall.})
+proc timerEvery(duration: Duration; fn: proc () {.nimcall.})
+# dialog (w20: file pickers moved to files; alert renamed alertDialog for ui.alert)
 type Severity {.pure.} = enum          # ordinals = SDL_MessageBoxFlags
   Error = 0x10, Warning = 0x20, Info = 0x40
-proc prompt(title, message: string; labels: openArray[string];
+proc promptDialog(title, message: string; labels: openArray[string];
     severity = Info; callstack = false): int
-proc showAlert(msg: string);  proc fatal(msg: string) {.noreturn.}
+proc alertDialog(msg: string);  proc fatalDialog(msg: string) {.noreturn.}
 ```
 
 ### Layer 2 services
@@ -1155,10 +1643,10 @@ type
 proc displays(): seq[Display]
 proc battery(): Battery
 proc userLocale(): Locale
-proc clipboardText(): string;  proc setClipboardText(s: string)
+proc clipboardText(): string;  proc clipboardText(s: string)
 proc hasClipboardText(): bool
-proc systemMemory(): int;  proc storage(): int;  proc platformName(): string
-proc openUrl(url: string);  proc beep()
+proc osMemory(): int;  proc osStorage(): int;  proc osName(): string
+proc browseUrl(url: string);  proc osBeep()
 proc localeDate(): string;  proc localeTime(): string
 type LogLevel {.pure.} = enum Trace = 1, Verbose, Debug, Info, Warn, Error, Critical  # = SDL_LogPriority
 proc log(level: LogLevel; args: varargs[string, `$`])   # std/logging's shape; KIT's \1..\7 colour bytes are the level
@@ -1170,17 +1658,17 @@ template verbose/debug/info/warn/error/critical(args: varargs[string, `$`])
 type FileSlot = ref object
   path: Path                            # empty when cancelled, as KIT
   done: bool                            # set when the callback has fired
-proc desktopDir(): Path;  proc documentsDir(): Path
-proc downloadsDir(): Path;  proc musicDir(): Path;  proc picturesDir(): Path
-proc sharedDir(): Path;  proc savedGamesDir(): Path;  proc screenshotsDir(): Path
-proc templatesDir(): Path;  proc videosDir(): Path
-proc installDir(): Path;  proc storageDir(company, appname: string): Path
+proc desktopFolder(): Path;  proc documentsFolder(): Path
+proc downloadsFolder(): Path;  proc musicFolder(): Path;  proc picturesFolder(): Path
+proc sharedFolder(): Path;  proc savedGamesFolder(): Path;  proc screenshotsFolder(): Path
+proc templatesFolder(): Path;  proc videosFolder(): Path
+proc installFolder(): Path;  proc storageFolder(company, appname: string): Path
 proc titleFiles(filter = "*"): seq[Path]
 proc openFileDialog(slot: FileSlot);  proc saveFileDialog(slot: FileSlot)
 proc openFolderDialog(slot: FileSlot)
 
 # language
-proc load(file: Path): bool;  proc translate(key: string): string
+proc importLanguage(file: Path): bool;  proc translateText(key: string): string
 # ease
 type Ease {.pure.} = enum
   Zero, One, Linear, OutSine, OutQuad, OutCubic, OutQuart, OutQuint,
@@ -1189,16 +1677,16 @@ type Ease {.pure.} = enum
   InExpo, InCirc, InBack, InElastic, InBounce,
   InOutSine, InOutQuad, InOutCubic, InOutQuart, InOutQuint,
   InOutExpo, InOutCirc, InOutBack, InOutElastic, InOutBounce, InOutPerlin
-proc ping(t01: float32; fn: Ease): float32;  proc pong(t01: float32; fn: Ease): float32
-proc pingpong(t01: float32; fn1, fn2: Ease): float32
-proc pongping(t01: float32; fn1, fn2: Ease): float32
+proc easePing(t01: float32; fn: Ease): float32;  proc easePong(t01: float32; fn: Ease): float32
+proc easePingpong(t01: float32; fn1, fn2: Ease): float32
+proc easePongping(t01: float32; fn1, fn2: Ease): float32
 
 # audio (w1-audio, merged speaker and listener in w20); opens OpenAL at import
 # (kit.c:112) and dies on failure
-proc loadSound(file: Path): Sound;  proc duration(s: Sound): int;  proc close(s: var Sound)
+proc openSound(file: Path): Sound;  proc duration(s: Sound): int;  proc close(s: var Sound)
 # speaker  (resources are values; state uses `=` setters that return nothing)
-proc newSpeaker(position: Vec3): Speaker;  proc newSpeaker(): Speaker
-proc setRange(s: Speaker; minDistance: float32 = 1;
+proc openSpeaker(position: Vec3): Speaker;  proc openSpeaker(): Speaker
+proc range(s: Speaker; minDistance: float32 = 1;
     maxDistance: float32 = high(float32); rollOff: float32 = 1)
 proc `relative=`(s: Speaker; relativePos: bool)
 proc `position=`(s: Speaker; p: Vec3)
@@ -1210,45 +1698,45 @@ proc play(s: Speaker; sound: Sound);  proc pause(s: Speaker);  proc resume(s: Sp
 proc stop(s: Speaker)
 proc playing(s: Speaker): bool;  proc stopped(s: Speaker): bool;  proc paused(s: Speaker): bool
 proc close(s: var Speaker)
-# listener  (global engine listener; setListener* procs)
+# listener  (global engine listener; listener* procs)
 type DistanceModel {.pure.} = enum    # ordinals = OpenAL AL_* distance models
   None = 0, Inverse = 0xD001, InverseClamped = 0xD002,
   Linear = 0xD003, LinearClamped = 0xD004,
   Exponent = 0xD005, ExponentClamped = 0xD006
-proc setListenerVolume(v: float32);  proc setListenerPosition(p: Vec3)
-proc setListenerVelocity(v: Vec3)
-proc setListenerOrientation(normDir, normUp: Vec3)
-proc setListenerDoppler(factor, speedOfSound: float32)
-proc setListenerModel(distanceModel: DistanceModel)
+proc listenerVolume(v: float32);  proc listenerPosition(p: Vec3)
+proc listenerVelocity(v: Vec3)
+proc listenerOrientation(normDir, normUp: Vec3)
+proc listenerDoppler(factor, speedOfSound: float32)
+proc listenerModel(distanceModel: DistanceModel)
 ```
 
 ### Layer 3 services
 
 ```nim
-# window and render moved into app (w20d); see Layer 4: app below.
+# window and render stay separate modules (w20d); see Layer 4: app below.
 # image (w1-media, merged image, texture and webcam in w20; texture.pitch is
 # declared but never assigned in KIT: not ported)
 type Image = object
   width, height, channels: int
   pixels: nil pointer
-proc loadImage(path: Path; channels = 0): Image   # channels = 0 decodes the file count
+proc openImage(path: Path; channels = 0): Image   # channels = 0 decodes the file count
 proc close(img: var Image)                        # frees pixels, sets pixels to nil
-proc loadTexture(path: Path): Texture
-proc createTexture(pixels: nil pointer; width, height: int;
+proc openTexture(path: Path): Texture
+proc copyTexture(pixels: nil pointer; width, height: int;
     channels: int = 4): Texture
 proc handle(t: Texture): nil pointer
 proc width(t: Texture): int;  proc height(t: Texture): int
 proc close(t: var Texture)
-proc webcams(): seq[Webcam]
-proc capture(cam: Webcam): Texture
-proc close(cam: Webcam)
+proc webcamCount(): int
+proc captureWebcam(camid: int): Texture
+proc closeWebcam(camid: int)
 # font
 type Align {.pure.} = enum Left = 0, Center = 1, Right = 2
 type Direction {.pure.} = enum Invalid = 0, Ltr = 4, Rtl = 5, Ttb = 6, Btt = 7
 type Hinting {.pure.} = enum
   Invalid = -1, Normal = 0, Light = 1, Mono = 2, None = 3, LightSubpixel = 4
 type Quality {.pure.} = enum Solid, Shaded, Blended, Lcd
-proc loadFont(files: openArray[Path]; size: float32; sdf = false): Font   # sdf: KIT's --sdf switch
+proc openFont(files: openArray[Path]; size: float32; sdf = false): Font   # sdf: KIT's --sdf switch
 proc size(f: Font): float32;  proc `size=`(f: Font; size: float32)
 proc bold(f: Font): bool;  proc `bold=`(f: Font; on: bool)
 proc italic(f: Font): bool;  proc `italic=`(f: Font; on: bool)
@@ -1262,8 +1750,9 @@ proc hinting(f: Font): Hinting;  proc `hinting=`(f: Font; a: Hinting)
 proc bake(f: Font; s: string; quality = Quality.Blended;
     fg: Color = colWhite; bg: Color = colBlack; width = 0): nil ptr SDL_Surface
 proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
-# kitapi, exported through the façade and called unqualified (kit.<x> also resolves; kit.post is never assigned in KIT: not ported)
-proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
+# kitapi, exported through the façade and called unqualified (kit.post is never
+# assigned in KIT: not ported)
+proc kitVersion(): string;  proc kitBackends(): string;  proc kitLoop(pumps: bool): bool
 # kit façade and kit/sdl (w11): `import kit` exports every service module and
 # `dd`'s procs unqualified, no raw bindings. Programs that call SDL, SDL3_ttf
 # or SDL3_net import `kit/sdl` (re-exports sdl_core, sdl_runtime, sdl_system,
@@ -1297,52 +1786,53 @@ type
     NwseResize = 5, NeswResize = 6, EwResize = 7, NsResize = 8, Move = 9,
     NotAllowed = 10, Pointer = 11, NwResize = 12, NResize = 13, NeResize = 14,
     EResize = 15, SeResize = 16, SResize = 17, SwResize = 18, WResize = 19
-# keyboard: KIT down/up/held/idle/tapped/repeat -> pressed/released/held/(not
-# held and not released)/tapped/repeated; every query is yes/no
-proc pressed(k: Key): bool;  proc released(k: Key): bool
-proc held(k: Key): bool;  proc tapped(k: Key): bool
-proc repeated(k: Key; frames: int): bool;  proc anyKeyPressed(): bool
-# mouse: buttons use the same verbs; position, delta and wheel stay analog
-proc pressed(m: MouseButton): bool;  proc released(m: MouseButton): bool
-proc held(m: MouseButton): bool;  proc tapped(m: MouseButton): bool
-proc repeated(m: MouseButton; frames: int): bool
-proc anyMousePressed(): bool
+# keyboard: KIT down/up/held/idle/tapped/repeat -> keyDown/keyUp/keyHeld/
+# (not keyHeld and not keyUp)/keyTapped/keyRepeat; every query is yes/no
+proc keyDown(k: Key): bool;  proc keyUp(k: Key): bool
+proc keyHeld(k: Key): bool;  proc keyTapped(k: Key): bool
+proc keyRepeat(k: Key; frames: int): bool;  proc anyKey(): bool
+# mouse: buttons use mouseDown/mouseUp/mouseHeld/mouseTapped/mouseRepeat;
+# position, delta and wheel stay analog
+proc mouseDown(m: MouseButton): bool;  proc mouseUp(m: MouseButton): bool
+proc mouseHeld(m: MouseButton): bool;  proc mouseTapped(m: MouseButton): bool
+proc mouseRepeat(m: MouseButton; frames: int): bool
+proc anyMouse(): bool
 proc mousePosition(): Vec2;  proc mouseDelta(): Vec2
 proc mouseWheel(): float32
-proc mouseCursor(): Cursor;  proc setMouseCursor(shape: Cursor)   # setter returns nothing
+proc mouseCursor(): Cursor;  proc mouseCursor(shape: Cursor)   # setter returns nothing
 # gamepad: methods on the value returned by gamepad(i); axis and axisDelta
 # stay float32 (sticks and triggers are analog)
 proc gamepad(i: int): Gamepad
 proc connected(pad: Gamepad): bool
-proc pressed(pad: Gamepad; b: GamepadButton): bool
-proc released(pad: Gamepad; b: GamepadButton): bool
+proc down(pad: Gamepad; b: GamepadButton): bool
+proc up(pad: Gamepad; b: GamepadButton): bool
 proc held(pad: Gamepad; b: GamepadButton): bool
 proc tapped(pad: Gamepad; b: GamepadButton): bool
-proc repeated(pad: Gamepad; b: GamepadButton; frames: int): bool
-proc anyPressed(pad: Gamepad): bool
+proc repeat(pad: Gamepad; b: GamepadButton; frames: int): bool
+proc any(pad: Gamepad): bool
 proc axis(pad: Gamepad; a: GamepadAxis): float32
 proc axisDelta(pad: Gamepad; a: GamepadAxis): float32
 proc rumble(pad: Gamepad; lo, hi: float32; duration: Duration): bool
 proc rumbleTriggers(pad: Gamepad; l, r: float32; duration: Duration): bool
 # device rumble (w20d: durations are std/times.Duration, built with
 # types.milliseconds(n) / types.seconds(n))
-proc rumble(amount: float32; duration: Duration): bool
+proc rumbleDevice(amount: float32; duration: Duration): bool
 # touch: one Touch per live finger (active or released this frame); position,
 # pressure and deltas stay float32
 proc touches(): seq[Touch]
-proc pressed(t: Touch): bool;  proc released(t: Touch): bool
-proc held(t: Touch): bool;  proc tapped(t: Touch): bool
+proc touchDown(t: Touch): bool;  proc touchUp(t: Touch): bool
+proc touchHeld(t: Touch): bool;  proc touchTapped(t: Touch): bool
 proc pinchDelta(): float32;  proc rotationDelta(): float32
 # gesture: gestureScore stays the analog 0..1 match score
-proc recordGesture(name: string): bool
-proc saveGestures(file: Path): bool;  proc loadGestures(file: Path): bool
+proc gestureRecord(name: string): bool
+proc gestureSave(file: Path): bool;  proc gestureOpen(file: Path): bool
 proc gestureScore(name: string): float32
-proc swipedUp(): bool;  proc swipedDown(): bool
-proc swipedLeft(): bool;  proc swipedRight(): bool
-proc tappedWith(fingers: int): bool;  proc doubleTappedWith(fingers: int): bool
+proc swipeUp(): bool;  proc swipeDown(): bool
+proc swipeLeft(): bool;  proc swipeRight(): bool
+proc gestureTap(fingers: int): bool;  proc gestureDoubleTap(fingers: int): bool
 ```
 
-### Layer 4: `app` (`kit.c` 13–66, 1048–1089)
+### Layer 4: `app`, `window`, `render`, `timer` (`kit.c` 13–66, 730–800, 1048–1089)
 
 ```nim
 type
@@ -1356,14 +1846,50 @@ type
     emit: nil ptr SDL_Event   # the SDL event being dispatched, else nil
     kind: EventKind           # emit's type (KIT field `type`)
   EntryPoint = proc (ev: Event) {.nimcall.}
-proc main(fn: EntryPoint; name: string)   # register; KIT sorts by file name, then by registration order
-proc run(hints = ""; entry = -1): int     # KIT's AUTORUN + SDL main callbacks; returns the exit code.
+proc registerApp(entry: EntryPoint; name: string)  # register for multi-entry apps (KIT's app.main)
+proc runApp(hints = ""; entry = -1): int  # KIT's AUTORUN + SDL main callbacks; returns the exit code.
                                           # entry: which registered entry point runs (KIT's --main),
                                           # an index after the sort; negative counts from the end, so
                                           # the default -1 is the last one, as KIT. Out of range: SDL_Log
                                           # and return 1. No entry points registered: return 0.
+proc runApp(entry: EntryPoint; name: string): int  # register one entry point and run it
 var event*: Event               # KIT's app.event field
-proc quit(rc: int);  proc reload()
+proc quitApp(code: int)         # KIT app.quit; called with syncio QuitSuccess / QuitFailure
+proc reloadApp()                # KIT app.reload
+
+# window (separate module)
+type WindowState {.pure.} = enum Restored, Minimized, Maximized
+proc windowHandle(): nil ptr SDL_Window;  proc windowHandle(w: nil ptr SDL_Window)
+proc windowIcon(pngfile: Path)
+proc windowTitle(): string;  proc windowTitle(s: string)
+proc windowShow(): bool;  proc windowShow(on: bool)
+proc windowOnTop(): bool;  proc windowOnTop(on: bool)
+proc windowFlash(): bool;  proc windowFlash(on: bool)
+proc windowConfined(): bool;  proc windowConfined(on: bool)
+proc windowDecorated(): bool;  proc windowDecorated(on: bool)
+proc windowResizable(): bool;  proc windowResizable(on: bool)
+proc windowFullscreen(): bool;  proc windowFullscreen(on: bool)
+proc windowAlpha(): float32;  proc windowAlpha(percent: float32)
+proc windowProgress(): float32;  proc windowProgress(percent: float32)
+proc windowAspect(): float32;  proc windowAspect(minRatio, maxRatio: float32)
+proc windowPosition(): tuple[x, y: int];  proc windowPosition(x, y: int)
+proc windowSize(): tuple[w, h: int];  proc windowSize(w, h: int)
+proc windowMaximize(): WindowState;  proc windowMaximize(state: WindowState)
+
+# render (separate module)
+type VsyncMode {.pure.} = enum Adaptive = -1, Off = 0, On = 1  # ordinals = SDL values
+type WindowFlag {.pure.} = enum   # ordinals = SDL_WINDOW_* bit positions
+  Fullscreen = 0, OpenGl = 1, Hidden = 3, Borderless = 4, Minimized = 6,
+  Maximized = 7, MouseGrabbed = 8, HighPixelDensity = 13, AlwaysOnTop = 16,
+  Utility = 17, KeyboardGrabbed = 20, Vulkan = 28, Metal = 29, NotFocusable = 31
+proc renderHandle(): nil ptr SDL_Renderer;  proc renderHandle(r: nil ptr SDL_Renderer)
+proc openRender(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool
+proc renderVsync(): int
+proc renderVsync(mode: VsyncMode);  proc renderVsync(n: int)
+proc renderFps(): int;  proc renderDelta(): float32
+proc renderSize(): tuple[w, h: int]
+proc clearRender(color: Color);  proc presentRender()
+proc saveScreenshot(filePng: Path): bool
 ```
 
 A program is:
@@ -1372,85 +1898,101 @@ A program is:
 import std/syncio
 import kit
 proc demo(ev: Event) =
-  if ev.init: discard render.open(640, 480, 0.75, 0)
-  if ev.tick > 0: render.clear(0xFF4D2DD3'u32); render.present()
-  if ev.kind == Quit: app.quit(0)
-app.main(demo, "01_empty.c")
-syncio.quit app.run()
+  if ev.init:
+    discard openRender(640, 480, area = 0.75)
+  if ev.tick > 0:
+    clearRender(Color(0xFF4D2DD3)); presentRender()
+  if ev.kind == Quit:
+    quitApp(QuitSuccess)
+syncio.quit runApp(demo, "01_empty.c")
 ```
 
 KIT's `if(ev.tick)` and `if(ev.step)` test floats: write `ev.tick > 0`.
-`quit` alone is ambiguous between `app.quit` and `syncio.quit`, so qualify
-it. A demo with its own globals puts `{.feature: "assumeSync".}` at the top,
-as the service modules do.
+An `Event` is built in one object constructor, e.g.
+`event = Event(frame: event.frame + 1, tick: renderDelta())`. A demo with its
+own globals puts `{.feature: "assumeSync".}` at the top, as the service
+modules do.
 
 ### Layer 4: `imgui`, `ui`, `fx` (Wave 2)
 
 ```nim
-# imgui (w2-ui): kit.c 369–472. open() runs KIT's theme (igThemeKit) and
+# imgui (w2-ui): kit.c 369–472. openImGui() runs KIT's theme (igThemeKit) and
 # fonts (igLoadFonts), ported from kit.theme.h / kit.fonts.h.
 # The theme's internal shape choice is the private Shape enum: Sharp, Rounded,
 # Pill, Diamond (ordinals 0..3 as in KIT's shape0123).
-proc open()
-proc event(ev: ptr SDL_Event): nil ptr SDL_Event   # nil when imgui consumed it
-proc begin()                                       # also igNotifyUpdate, as KIT
-proc finish()                                      # KIT imgui.end
-proc close()
+proc openImGui()
+proc imguiEvent(ev: ptr SDL_Event): nil ptr SDL_Event   # nil when imgui consumed it
+proc beginImGui()                                       # also igNotifyUpdate, as KIT
+proc finishImGui()                                      # KIT imgui.end
+proc closeImGui()
+proc imguiFont(slot: int): nil ptr ImFont
 
 # ui (w2-ui): only the members KIT assigns (kit.c 914–920, kit.ui2.h)
 type
   UiFlag {.pure.} = enum
     Open, Menus, Center, Transparent, Fullscreen   # UI2_* flags; ordinals = bit positions
+  NotifyKind {.pure.} = enum Error = 0x65, Info = 0x69, Success = 0x6b, Warning = 0x77
   AlertState {.pure.} = enum Closed = 0, Pending = 1, Open = 2
 proc window(label: string; flags: var set[UiFlag]): bool
+proc panelEnd()
 proc panel(label: string; flags: set[UiFlag]): bool
+proc tick()
 proc button(label: string): bool
 proc buttons(labels: varargs[string]): int         # KIT buttons(num, ...)
 proc boolean(label: string; b: var bool): bool
 proc windowEnd()
-proc alert(message: string; open: var AlertState): AlertState
+proc alertPopup(message: string; open: var AlertState): AlertState
 proc bitmask[T: SomeUnsignedInt](label: string; bits: var T): bool   # width from T
 proc vec2(label: string; value: var Vec2): bool
 proc vec3(label: string; value: var Vec3): bool
 proc vec4(label: string; value: var Vec4): bool
 proc color3(label: string; color: var Color): bool
 proc color4(label: string; color: var Color): bool
-# all other ui2_* result flags are bool too; buttons, toolbar, radio, dialog,
-# bitmask still return the chosen index (1..N or 0); notify, enable, hide,
-# separator, percent, link, demo and the *End calls return nothing
+# all other ui2_* result flags are bool too; buttons, toolbar, radio,
+# dialog, bitmask still return the chosen index (1..N or 0); notify,
+# enable, hide, separator, percent, link, demo and the *End calls
+# return nothing
 # ui.clampf/clampi/floatabs deleted in w11 (use std/math clamp/abs)
 # ui.float2/float3/float4 and ui.color3f/color4f deleted in w20 (use vec2/3/4
 # and color3/color4)
+# remaining ui names: tray/trayEnd, menu/menuEnd, caseItem, label,
+# label2, str, text, buffer, integer, int2, int3, unsigned,
+# unsigned2, unsigned3, percent, floating, ivec2, ivec3, mat33,
+# mat34, mat44, toolbar, radio, dialog, bitmask, list,
+# separator, section, enable/enabled, hide/hidden, hovered,
+# active, slider, slider2, link, collapse/collapseEnd, demo
+proc trayEnd();  proc menuEnd();  proc collapseEnd()
 
-# fx (w2-fx): kits/kit.fx/kit.fx.h.
-proc open(): bool                                  # after render.open()
-proc addPass(fragSpv: Path): int;  proc addPass(fragSpv, vertSpv: Path): int  # add collides with std/paths.add
-proc enable(idx: int): bool
-proc enable(idx: int; on: bool): bool
-proc uniform(idx: int; slot = 0): Vec4   # copy, zeros if invalid
-proc setUniform(idx: int; v: Vec4; slot = 0)
-proc begin(): nil ptr SDL_GPUTexture
-proc finish()                                      # KIT fx.end
-proc close()
-proc handle(): nil ptr SDL_GPUDevice               # KIT field fx.handle
+# fx (w2-fx): kits/kit.fx/kit.fx.h. The built-in vertex shader is
+# src/kit/fullquad.spv, read with staticRead.
+proc openFx(): bool                                 # after openRender()
+proc addPass(fragSpv: Path): Pass;  proc addPass(fragSpv, vertSpv: Path): Pass
+proc enabled(p: Pass): bool;  proc `enabled=`(p: Pass; on: bool)
+proc uniform(p: Pass; slot = 0): Vec4                # copy, zeros if invalid
+proc setUniform(p: Pass; v: Vec4; slot = 0)
+proc beginFx(): nil ptr SDL_GPUTexture
+proc finishFx()                                      # KIT fx.end
+proc closeFx()
+proc fxHandle(): nil ptr SDL_GPUDevice               # KIT field fx.handle
 ```
 
 KIT's `kit.ui2.h` functions are public C API that programs call directly
 (`06_ui.c` calls `ui2_tick()` and `ui2_demo(1)`). They are ported into
-`ui` too, `ui2_` dropped: `ui2_tick()` → `ui.tick()`, `ui2_demo(1)` →
-`ui.demo(true)`, `ui2_label(…)` → `ui.label(…)`, with the same parameter
-rules as the five struct members (`T*` written → `var T`). Yes/no results
-are `bool`: `window`, `panel`, the widget "changed"/shown results, `enabled`, `hidden`, `hovered`, `active`,
-`tray`, `menu`, `caseItem`. `notify`, `enable`, `hide`, `separator`,
-`percent`, `link`, `demo` and the `*End` calls return nothing.
-`list` returns `bool` while its `selected` is an index; `buttons`, `toolbar`,
-`radio`, `dialog` and `bitmask` return the chosen index. Where a `ui2_*` name equals a struct member
-it is the same proc.
+`ui` too, `ui2_` dropped; widget names stay KIT's words (`alert` is `alertPopup`, beside `alertDialog`): `ui2_tick()` →
+`tick()`, `ui2_demo(1)` → `demo(true)`, `ui2_label(…)` → `label(…)`,
+with the same parameter rules as the five struct members (`T*` written →
+`var T`). Yes/no results are `bool`: `window`, `panel`, the widget
+"changed"/shown results, `enabled`, `hidden`, `hovered`, `active`,
+`tray`, `menu`, `caseItem`. `notify`, `enable`, `hide`,
+`separator`, `percent`, `link`, `demo` and the `*End` calls return
+nothing. `list` returns `bool` while its `selected` is an index;
+`buttons`, `toolbar`, `radio`, `dialog` and `bitmask` return the
+chosen index. Where a `ui2_*` name equals a struct member it is the same proc.
 
-`ui` keeps KIT's call-site shape: `if ui.window("PostFX", open): …;
-ui.windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`,
-`igButton`, `igSliderFloat`, …) go through `ffi/cimgui`, exported by the
-façade like the SDL bindings.
+`ui` keeps KIT's call-site shape: `if window("PostFX", open): …;
+windowEnd()`. Raw Dear ImGui calls in the demos (`igBegin`, `igButton`,
+`igSliderFloat`, …) go through `ffi/cimgui`, exported by the façade like the
+SDL bindings.
 
 ### Layer 4: `dd` (Wave 3)
 
@@ -1466,11 +2008,19 @@ module tests import them directly).
 
 Mapping rules for `dd3d.h` (both owners):
 
-- Procs drop the `dd_` prefix, camelCase as in C (`dd_setGroupVisible` →
-  `setGroupVisible`, `dd_lineTimed` → `lineTimed`).
+- Procs drop the `dd_` prefix, camelCase as in C (`dd_selectGroup` →
+  `selectGroup`, `dd_lineTimed` → `lineTimed`).
+- State accessors drop `set`/`get`/`is`: `dd_setCamera` → `cameraState`,
+  `dd_setViewport`/`dd_getViewport` → `viewportSize(w, h)` /
+  `viewportSize()`, `dd_setGroup` → `selectGroup`, `dd_setGroupVisible` →
+  `groupVisible`, `dd_setAllGroupsVisible` → `groupsVisible`,
+  `dd_setStyle` → `lineStyle`, `dd_setDepthFade` → `depthFade`,
+  `dd_gizmoIsDragging` → `gizmoDragging`; the internal pushes are
+  `pushLine`, `pushLineNc`, `pushLineTimed`, and `dd_project` →
+  `projectPoint`.
 - Gizmo procs drop the `gizmo` prefix; overloads pick by `GizmoDesc`:
   `translate(g: GizmoDesc)`, `rotate(g: GizmoDesc)`, `scale(g: GizmoDesc)`,
-  `isDragging(): bool`, and
+  `gizmoDragging(): bool`, and
   `updateTranslate(g: var GizmoDesc; inp: GizmoInput): GizmoDelta`
   (also `updateTranslate2D`, `updateRotate`, `updateRotate2D`,
   `updateScale`).
@@ -1507,9 +2057,9 @@ Mapping rules for `dd3d.h` (both owners):
   T`. `dd_createContext` returns `nil ptr Context` (KIT returns NULL on
   failure). `dd_getCamera`/`dd_getStats` are dropped: the public
   `Context.cam` and `Context.stats` fields are read through `ctx`;
-  `dd_getViewport(w, h)` → `getViewport(): tuple[w, h: int]`.
+  `dd_getViewport(w, h)` → `viewportSize(): tuple[w, h: int]`.
 - Group visibility: `GroupId* = range[0..63]`, `Context.groupMask` and
-  `DdGroupAll` are `set[GroupId]`; `setGroupVisible` uses `incl`/`excl` and
+  `DdGroupAll` are `set[GroupId]`; `groupVisible` uses `incl`/`excl` and
   culling uses `in`.
 - printf-style `dd_label`, `dd_label3d`, `dd_text`, `dd_print`, `dd_log`
   and their `Timed` forms take a finished `string` instead of `fmt, ...`
@@ -1562,14 +2112,14 @@ has a `# GAP:` comment in the code, and every comment has a row.
 |---|---|---|
 | `src/kit/ffi/sdl_core.nim` | callback `const char *` parameters use `SDL_ConstCString` instead of `cstring` | Nimony emits `cstring` as `NC8*` (`unsigned char*`), incompatible with C `const char*` in function-pointer types; see `docs/bugs/cstring-callback-const-char.md`, planetis-m/nimony-bugs-llms#931 |
 | `tests/tspike_callbacks.nim` | C `argc`/`argv` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` (`char**`) | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not a C `argv`; Nimony's `cmdLine` is `NC8**` |
-| `src/kit/ease.nim` (`ping` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
+| `src/kit/ease.nim` (`easePing` and friends) | float32 sin/cos/pow results can differ by 1 ulp from KIT's C libm `sinf`/`cosf`/`powf` at some inputs (the tested curve values at 0, 0.25, 0.5, 0.75, 1 match bit for bit) | Nimony `std/math` implements its own fdlibm-style float32 routines instead of calling C libm |
 | `src/kit/font.nim` (`spacing`) | always returns 0 and ignores integral spacing values | installed SDL3_ttf 3.2.2 has no `TTF_SetFontCharSpacing`/`TTF_GetFontCharSpacing` (added in SDL_ttf 3.3, which KIT targets) |
 | `src/kit/ffi/sdl_video.nim` | hit-test callback `const SDL_Point *` parameter uses `SDL_ConstPoint` (`const SDL_Point*`) instead of `ptr SDL_Point` | Nimony emits a non-const pointer in function-pointer parameter types, incompatible with C callback types taking a `const` pointer; see `docs/bugs/const-pointer-callback-param.md`, planetis-m/nimony-bugs-llms#932 |
-| `src/kit/app.nim` | C `argc`/`argv` for `SDL_EnterAppMainCallbacks` and `app.reload` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` and `posix.CCharArray` | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not the C `argv` vector; Nimony's `cmdLine` is `NC8**` (same as the `tests/tspike_callbacks.nim` row) |
-| `src/kit/app.nim` (`quit`) | `app.quit` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
-| `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `app.event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`app.quit` during a tick); see `docs/bugs/byvalue-param-aliases-global.md`, planetis-m/nimony-bugs-llms#930 |
-| `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `app.main` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
-| `src/kit/platform.nim` (`platformName`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
+| `src/kit/app.nim` | C `argc`/`argv` for `SDL_EnterAppMainCallbacks` and `reloadApp` are taken from the Nimony runtime globals `cmdCount`/`cmdLine`, with `cmdLine` (`NC8**`) cast to `SDL_Argv` and `posix.CCharArray` | `std/cmdline` exports only `paramStr`/`paramCount`/`commandLineParams`, not the C `argv` vector; Nimony's `cmdLine` is `NC8**` (same as the `tests/tspike_callbacks.nim` row) |
+| `src/kit/app.nim` (`quitApp`) | `quitApp` flushes only stdout and stderr | Nimony `std/syncio` has no process-wide flush of every open `File` stream as C `fflush(0)` has |
+| `src/kit/app.nim` (event dispatch) | each entry-point call passes a local copy of the event rather than the `event` global | Nimony passes objects over 24 bytes by pointer, so a by-value parameter changes when the callee writes the global it came from (`quitApp` during a tick); see `docs/bugs/byvalue-param-aliases-global.md`, planetis-m/nimony-bugs-llms#930 |
+| `demos/*.nim` | demo files are renamed `demo00_entrypoints.nim`, `demo01_empty.nim`, … because Nimony rejects digit-leading module names; `runApp` keeps the KIT `.c` names | Nimony module-name language rule (`doc/language.md`, "Modules") |
+| `src/kit/platform.nim` (`osName`) | the platform name stays on `SDL_GetPlatform` | Nimony has no `hostOS` (see `lib/std/system/osalloc.nim`); a hand-written table of `defined(...)` checks would be a replacement for it |
 | `src/kit/files.nim`, `src/kit/fx.nim` | paths cross to string-only stdlib procs (`open`, `getAppDir`) with `$p` or `path(...)` | Nimony `std/syncio` and `std/os` have no `Path` overloads or `Path` results yet; see `docs/bugs/std-path-overloads.md` |
 
 ## C undefined behaviour

@@ -1,5 +1,5 @@
-import std/[assertions, syncio, dirs, paths, strutils]
-import kit/[types, audio]
+import std/[assertions, dirs, paths, strutils, syncio]
+import kit/[audio, types]
 import kit/ffi/[al, sdl_core]
 
 {.feature: "assumeSync".}
@@ -58,10 +58,10 @@ proc main() {.raises.} =
 
   # durations: 8000 frames at 8000 Hz = 1000 ms; 4410 stereo frames at
   # 44100 Hz = 100 ms.
-  var mono = loadSound(monoPath)
+  var mono = openSound(monoPath)
   assert mono != Sound(0)
   assert mono.duration == 1000
-  var stereo = loadSound(stereoPath)
+  var stereo = openSound(stereoPath)
   assert stereo != Sound(0)
   assert stereo.duration == 100
 
@@ -69,17 +69,17 @@ proc main() {.raises.} =
   SDL_SetLogOutputFunction(captureLog, nil)
   logCount = 0
   logText = ""
-  let missing = loadSound(missingPath)
+  let missing = openSound(missingPath)
   assert missing == Sound(0)
   assert logCount == 1
   assert logText.startsWith("Loading '" & $missingPath & "' failed!")
 
   # speaker lifecycle and property setters
-  var spk = newSpeaker(vec3(10, 0, 10))
+  var spk = openSpeaker(vec3(10, 0, 10))
   assert spk != Speaker(0)
-  var spk2 = newSpeaker()
+  var spk2 = openSpeaker()
   assert spk2 != Speaker(0)
-  setRange(spk, minDistance = 1, maxDistance = 100, rollOff = 2)
+  spk.range( minDistance = 1, maxDistance = 100, rollOff = 2)
   spk.relative = false
   spk.position = vec3(1, 2, 3)
   spk.velocity = vec3(0, 0, 0)
@@ -108,21 +108,21 @@ proc main() {.raises.} =
   discard alGetError()
   logCount = 0
   logText = ""
-  setListenerVolume(0.5)
-  setListenerVolume(-1)
-  setListenerVolume(2)
-  setListenerPosition(vec3(0, 0, 0))
-  setListenerVelocity(vec3(0, 0, 0))
-  setListenerOrientation(vec3(0, 0, -1), vec3(0, 1, 0))
-  setListenerDoppler(1, 343.3)
-  setListenerDoppler(-1, 343.3)
-  setListenerModel(Inverse)
-  setListenerModel(InverseClamped)
-  setListenerModel(Linear)
-  setListenerModel(LinearClamped)
-  setListenerModel(Exponent)
-  setListenerModel(ExponentClamped)
-  setListenerModel(None)
+  listenerVolume(0.5)
+  listenerVolume(-1)
+  listenerVolume(2)
+  listenerPosition(vec3(0, 0, 0))
+  listenerVelocity(vec3(0, 0, 0))
+  listenerOrientation(vec3(0, 0, -1), vec3(0, 1, 0))
+  listenerDoppler(1, 343.3)
+  listenerDoppler(-1, 343.3)
+  listenerModel(Inverse)
+  listenerModel(InverseClamped)
+  listenerModel(Linear)
+  listenerModel(LinearClamped)
+  listenerModel(Exponent)
+  listenerModel(ExponentClamped)
+  listenerModel(None)
   assert logCount == 0
 
   # OpenAL version string

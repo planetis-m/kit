@@ -90,14 +90,14 @@ proc handleTitlebarClick(hwnd: nil ptr SDL_Window; x, y, clicks: int) =
   let btns = getTitlebarButtons(int(w))
 
   if SDL_PointInRect(addr p, addr btns.minimize):
-    window.maximize(Minimized) # minimize
+    windowMaximize(Minimized) # minimize
   elif SDL_PointInRect(addr p, addr btns.maximize) or
       (y < TitlebarHeight and clicks == 2): # if button clicked, or double-clicked titlebar
     # if maximized, restore; else maximize
-    let state = window.maximize()
-    window.maximize(if state == Maximized: Restored else: Maximized)
+    let state = windowMaximize()
+    windowMaximize(if state == Maximized: Restored else: Maximized)
   elif SDL_PointInRect(addr p, addr btns.close):
-    app.quit(0)
+    quitApp(QuitSuccess)
 
 # ----------------------------------------------------------------------------
 # visual button debugging
@@ -105,12 +105,12 @@ proc handleTitlebarClick(hwnd: nil ptr SDL_Window; x, y, clicks: int) =
 proc visualize() =
   var w = cint(0)
   var h = cint(0)
-  discard SDL_GetWindowSize(window.handle(), addr w, addr h)
+  discard SDL_GetWindowSize(windowHandle(), addr w, addr h)
 
   let btns = getTitlebarButtons(int(w))
 
   # Background
-  let r = render.handle()
+  let r = renderHandle()
   discard SDL_SetRenderDrawColor(r, 30, 30, 30, 255)
   discard SDL_RenderClear(r)
 
@@ -152,25 +152,23 @@ proc demo(ev: Event) =
     var ren: nil ptr SDL_Renderer = nil
     if not SDL_CreateWindowAndRenderer("Undecorated window", cint(w),
         cint(h), flags, addr win, addr ren):
-      app.quit(-1)
-    window.setHandle(win)
-    render.setHandle(ren)
-    discard SDL_SetWindowHitTest(window.handle(), hitTestCallback, nil)
+      quitApp(QuitFailure)
+    windowHandle(win)
+    renderHandle(ren)
+    discard SDL_SetWindowHitTest(windowHandle(), hitTestCallback, nil)
+
+  if ev.kind == Quit:
+    quitApp(QuitSuccess)
 
   let emitPtr = ev.emit
-  if emitPtr != nil:
-    if emitPtr.`type` == SDL_EVENT_QUIT:
-      app.quit(0)
-
-    if emitPtr.`type` == SDL_EVENT_MOUSE_BUTTON_DOWN and
-        uint32(emitPtr.button.button) == SDL_BUTTON_LEFT:
-      handleTitlebarClick(window.handle(),
-                          int(emitPtr.button.x),
-                          int(emitPtr.button.y),
-                          int(emitPtr.button.clicks))
+  if ev.kind == MouseButtonDown and emitPtr != nil and
+      uint32(emitPtr.button.button) == SDL_BUTTON_LEFT:
+    handleTitlebarClick(windowHandle(),
+                        int(emitPtr.button.x),
+                        int(emitPtr.button.y),
+                        int(emitPtr.button.clicks))
 
   if ev.tick > 0:
     visualize()
 
-app.main(demo, "01_undecorated.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "01_undecorated.c")

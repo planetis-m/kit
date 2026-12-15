@@ -55,7 +55,8 @@ proc displays*(): seq[Display] =
       var workarea = rect(0, 0, 0, 0)
       var bounds {.noinit.}: SDL_Rect
       if SDL_GetDisplayUsableBounds(id, addr bounds):
-        workarea = rect(bounds.x, bounds.y, bounds.w, bounds.h)
+        workarea = rect(float32(bounds.x), float32(bounds.y),
+          float32(bounds.w), float32(bounds.h))
       result.add Display(name: $SDL_GetDisplayName(id), width: width,
         height: height, bpp: bpp, hz: hz, scale: contentScale,
         dpi: contentScale * 160, workarea: workarea)
@@ -82,7 +83,7 @@ proc userLocale*(): Locale =
       result.country = $first.country
     SDL_free(cast[nil pointer](list))
 
-proc setClipboardText*(contents: string) =
+proc clipboardText*(contents: string) =
   var contents = contents
   let ok = SDL_SetClipboardText(toCString(contents))
   sdlCheck(ok, "ok")
@@ -95,10 +96,10 @@ proc clipboardText*(): string =
 proc hasClipboardText*(): bool =
   result = SDL_HasClipboardText()
 
-proc systemMemory*(): int =
+proc osMemory*(): int =
   result = int(SDL_GetSystemRAM())
 
-proc storage*(): int =
+proc osStorage*(): int =
   var bytes: uint64 = 0
   let path = SDL_GetPrefPath("org", "app")
   if path != nil:
@@ -108,16 +109,16 @@ proc storage*(): int =
     SDL_free(path)
   result = int((bytes div 1024) div 1024)
 
-proc platformName*(): string =
+proc osName*(): string =
   # GAP: Nimony does not expose `hostOS`, so the platform name stays on SDL.
   result = $SDL_GetPlatform()
 
-proc openUrl*(url: string) =
+proc browseUrl*(url: string) =
   var url = url
   let ok = SDL_OpenURL(toCString(url))
   sdlCheck(ok, "ok")
 
-proc beep*() =
+proc osBeep*() =
   var beeped = false
   when defined(linux):
     if stdos.execShellCmd("paplay /usr/share/sounds/freedesktop/stereo/message.oga &") == 0:

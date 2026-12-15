@@ -1,4 +1,4 @@
-import std/[syncio, paths, strutils, smartcli]
+import std/[paths, smartcli, strutils, syncio]
 import kit
 import kit/sdl
 
@@ -159,7 +159,7 @@ proc demo(ev: Event) =
   let black = rgb(255, 255, 255)
 
   # Open the font file with the requested point size
-  var myfont = loadFont(fontFiles, fontSize, sdf = sdf)
+  var myfont = openFont(fontFiles, fontSize, sdf = sdf)
 
   # Create a window
   scene.window = SDL_CreateWindow("font", cint(Width), cint(Height), 0)
@@ -187,9 +187,9 @@ proc demo(ev: Event) =
     addr scene.captionRect.h)
 
   # Render and center the message
-  let wrapWidth = 0
+  const WrapWidth = 0
   let text = bake(myfont, DefaultText, quality = quality, fg = black,
-    bg = white, width = wrapWidth)
+    bg = white, width = WrapWidth)
   if text == nil:
     syncio.quit(&("Couldn't bake font: ", $SDL_GetError()))
   let textW = int(text.w)
@@ -230,7 +230,7 @@ proc demo(ev: Event) =
   TTF_Quit()
   SDL_Quit()
 
-  app.quit(0)
+  quitApp(QuitSuccess)
 
 proc main() =
   let options = cliapp("""Font demo
@@ -259,7 +259,6 @@ Options:
     for part in options.font.split({',', ';', '|', '\t', '\n'}):
       fontFiles.add path(part)
   sdf = options.sdf
-  app.main(demo, "08_font.c")
-  syncio.quit app.run()
+  syncio.quit runApp(demo, "08_font.c")
 
 main()

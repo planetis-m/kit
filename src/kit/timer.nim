@@ -1,5 +1,6 @@
 ## KIT's SDL timer service. Callbacks run on SDL's timer thread.
 
+import std/times
 import kit/ffi/sdl_runtime
 import kit/private/sdlcheck
 
@@ -18,12 +19,12 @@ proc timerCallbackEvery(userdata: pointer; timerID: SDL_TimerID;
   fn()
   result = interval
 
-proc once*(intervalSs: float64; fn: proc () {.nimcall.}) =
-  let ns = uint64(intervalSs * 1000000000)
+proc timerOnce*(duration: Duration; fn: proc () {.nimcall.}) =
+  let ns = uint64(inNanoseconds(duration))
   let id = SDL_AddTimerNS(ns, timerCallbackOnce, cast[pointer](fn))
   sdlCheck(id != 0, "id")
 
-proc every*(intervalSs: float64; fn: proc () {.nimcall.}) =
-  let ns = uint64(intervalSs * 1000000000)
+proc timerEvery*(duration: Duration; fn: proc () {.nimcall.}) =
+  let ns = uint64(inNanoseconds(duration))
   let id = SDL_AddTimerNS(ns, timerCallbackEvery, cast[pointer](fn))
   sdlCheck(id != 0, "id")

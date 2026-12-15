@@ -1,6 +1,6 @@
 # WIP! WIP! WIP! WIP! come back later
 
-import std/[paths, syncio, strutils, parseutils, monotimes, times]
+import std/[monotimes, parseutils, paths, strutils, syncio, times]
 import kit
 import kit/sdl
 import mesh
@@ -34,7 +34,7 @@ var initialized = false
 var lmbOld = false
 
 proc ddText(x, y: float32; col: Color; sc: float32; t: string) =
-  discard SDL_SetRenderDrawColor(render.handle(), r(col), g(col),
+  discard SDL_SetRenderDrawColor(renderHandle(), r(col), g(col),
     b(col), 255)
   var scale = sc
   if scale == 0:
@@ -43,12 +43,12 @@ proc ddText(x, y: float32; col: Color; sc: float32; t: string) =
   # SDL_GetRenderScale does not read indeterminate values.
   var bakx: float32 = 0
   var baky: float32 = 0
-  discard SDL_GetRenderScale(render.handle(), addr bakx, addr baky)
-  discard SDL_SetRenderScale(render.handle(), scale, scale)
+  discard SDL_GetRenderScale(renderHandle(), addr bakx, addr baky)
+  discard SDL_SetRenderScale(renderHandle(), scale, scale)
   var t = t
-  discard SDL_RenderDebugText(render.handle(), x / scale, y / scale,
+  discard SDL_RenderDebugText(renderHandle(), x / scale, y / scale,
     toCString(t))
-  discard SDL_SetRenderScale(render.handle(), bakx, baky)
+  discard SDL_SetRenderScale(renderHandle(), bakx, baky)
 
 # quake style lighting
 # format:
@@ -76,18 +76,18 @@ proc demo(ev: Event) =
     discard SDL_SetAppMetadata("Example Renderer Geometry", "1.0",
       "com.example.renderer-geometry")
 
-    if not render.open(WindowWidth, WindowHeight, area = 0.85):
-      app.quit(-1)
+    if not openRender(WindowWidth, WindowHeight, area = 0.85):
+      quitApp(QuitFailure)
 
-    discard window.title("audio+sprite+mouse+text")
+    windowTitle("audio+sprite+mouse+text")
 
-    tex = loadTexture(path("demos/art/Rusted Music Studio - Assets/Rusted (27).png"))
-    mou = loadTexture(path("demos/art/Cursor_1.png"))
+    tex = openTexture(path("demos/art/Rusted Music Studio - Assets/Rusted (27).png"))
+    mou = openTexture(path("demos/art/Cursor_1.png"))
 
-    bgm = loadSound(path("demos/art/spacelifeNo14.ogg"))
+    bgm = openSound(path("demos/art/spacelifeNo14.ogg"))
     # KIT opens `Dreaming-of-cyberpunk.ogg` with the wrong case.
-    mus = loadSound(path("demos/art/Dreaming-of-Cyberpunk.ogg"))
-    spk = newSpeaker()
+    mus = openSound(path("demos/art/Dreaming-of-Cyberpunk.ogg"))
+    spk = openSpeaker()
     spk.looping = true
     spk.play(bgm)
 
@@ -99,25 +99,26 @@ proc demo(ev: Event) =
     close(tex)
     close(mou)
 
+  if ev.kind == Quit:
+    if promptDialog("Exit Game",
+        "Are you sure that you want to quit?", ["No", "Yes"]) == 2:
+      quitApp(QuitSuccess) # end the program, reporting success to the OS.
+
   let emitPtr = ev.emit
   if emitPtr != nil:
-    if emitPtr.`type` == SDL_EVENT_QUIT:
-      if prompt("Exit Game",
-          "Are you sure that you want to quit?", ["No", "Yes"]) == 2:
-        app.quit(0) # end the program, reporting success to the OS.
-    if emitPtr.`type` == SDL_EVENT_KEY_DOWN:
+    if ev.kind == KeyDown:
       # KIT asks for "enter" and "Alt", which SDL does not know.
-      if pressed(F11) or
-          (pressed(Return) and
-           (held(LeftAlt) or
-            held(RightAlt))):
-        let current = window.fullscreen()
-        discard window.fullscreen(not current) # on()
+      if keyDown(F11) or
+          (keyDown(Return) and
+           (keyHeld(LeftAlt) or
+            keyHeld(RightAlt))):
+        let current = windowFullscreen()
+        windowFullscreen(not current) # on()
       echo &(int(emitPtr.key.key), " ", int(emitPtr.key.scancode))
-    if emitPtr.`type` == SDL_EVENT_MOUSE_WHEEL:
+    if ev.kind == MouseWheel:
       wheelX = emitPtr.wheel.x
       wheelY = emitPtr.wheel.y
-    if emitPtr.`type` == SDL_EVENT_TEXT_INPUT:
+    if ev.kind == TextInput:
       textStr = $emitPtr.text.text
 
   if ev.tick > 0:
@@ -129,7 +130,7 @@ proc demo(ev: Event) =
     discard size # KIT computes size but never uses it
 
     # start with a dark blue canvas.
-    render.clear(rgb(0, 0, 17))
+    clearRender(rgb(0, 0, 17))
 
     let lit0 = luma("10MMMMMMMMKKLLLL")
     prev = lit0 * 0.05 + prev * 0.95
@@ -144,7 +145,7 @@ proc demo(ev: Event) =
     # Dead code in KIT skipped: if(0) sprite_blit(mou, ...)
     discard counter
 
-    setMouseCursor(Crosshair)
+    mouseCursor(Crosshair)
 
     if not initialized:
       initialized = true
@@ -163,13 +164,13 @@ proc demo(ev: Event) =
     # KIT's right-button block only computed a rect and had its array_push
     # calls commented out; nothing observable to port.
 
-    discard SDL_SetRenderDrawColor(render.handle(), 255, 255, 255,
+    discard SDL_SetRenderDrawColor(renderHandle(), 255, 255, 255,
       5)
     var item = -1
     let mousePos = mousePosition()
     let mx = int(mousePos.x)
     let my = int(mousePos.y)
-    let lmb = held(MouseButton.Left)
+    let lmb = mouseHeld(MouseButton.Left)
     var i = 0
     while i < rects.len:
       if float32(mx) > rects[i].x and float32(mx) < rects[i].z:
@@ -214,7 +215,6 @@ proc demo(ev: Event) =
           if used[item] == 1:
             spk.play(mus)
 
-    render.present()
+    presentRender()
 
-app.main(demo, "10_sprite.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "10_sprite.c")

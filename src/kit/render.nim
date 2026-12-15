@@ -3,13 +3,10 @@
 
 {.feature: "assumeSync".}
 
-import std/[colors, strutils]
-import std/paths
+import std/[colors, paths, strutils]
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
-import kit/private/sdllog
-import kit/[platform, window]
-import kit/kitapi
-import kit/private/[sdlcheck, timing]
+import kit/[kitapi, platform, window]
+import kit/private/[sdlcheck, sdllog, timing]
 
 type
   VsyncMode* {.pure.} = enum
@@ -19,7 +16,7 @@ type
     On = 1
 
   WindowFlag* {.pure.} = enum
-    ## Window options a program can ask `render.open` for. Ordinals are the
+    ## Window options a program can ask `openRender` for. Ordinals are the
     ## SDL_WINDOW_* bit positions, so a set converts with
     ## `cast[SDL_WindowFlags]`. The window is always resizable and
     ## transparent (KIT adds both), so those are not options.
@@ -38,14 +35,17 @@ type
     Metal = 29
     NotFocusable = 31
 
-var renderHandle: nil ptr SDL_Renderer = nil
+var renderHandlePtr: nil ptr SDL_Renderer = nil
 var videoInitTried = false
 
-proc setHandle*(r: nil ptr SDL_Renderer) =
-  ## Set the renderer handle, as KIT code assigning `render.handle` does.
-  renderHandle = r
+proc renderHandle*(): nil ptr SDL_Renderer =
+  result = renderHandlePtr
 
-proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
+proc renderHandle*(r: nil ptr SDL_Renderer) =
+  ## Set the renderer handle, as KIT code assigning render.handle does.
+  renderHandlePtr = r
+
+proc openRender*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
   result = false
   var videoOk = true
   if not videoInitTried:
@@ -75,8 +75,8 @@ proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
       sdlLog(&("Couldn't create window+renderer: ", $SDL_GetError()))
       result = false
     else:
-      window.setHandle(win)
-      setHandle(ren)
+      windowHandle(win)
+      renderHandle(ren)
       timing.frequency = 1
       discard SDL_SetRenderVSync(ren, 1)
       let logicalW = if w != 0: w else: phyw
@@ -86,21 +86,21 @@ proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
       var vsyncValue = cint(0)
       sdlCheck(SDL_GetRenderVSync(ren, addr vsyncValue),
         "SDL_GetRenderVSync(render.handle, &vsync)")
-      let fullVersion = kitapi.version()
+      let fullVersion = kitVersion()
       let oneChar =
         if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
       let rendererName = $SDL_GetRendererName(ren)
       info("Kit", oneChar, " (renderer=", rendererName,
-        ", vsync=", int(vsyncValue), ", backends=", kitapi.backends(), ")")
+        ", vsync=", int(vsyncValue), ", backends=", kitBackends(), ")")
       result = true
 
-proc vsync*(): int =
+proc renderVsync*(): int =
   var outVsync = cint(0)
-  sdlCheck(SDL_GetRenderVSync(renderHandle, addr outVsync),
+  sdlCheck(SDL_GetRenderVSync(renderHandlePtr, addr outVsync),
     "SDL_GetRenderVSync(render.handle, &mode)")
   result = int(outVsync)
 
-proc vsync*(n: int): int =
+proc renderVsync*(n: int) =
   ## Sets the target refresh interval: 0 off, 1 on, -1 adaptive, N every
   ## Nth frame through the frame limiter, as KIT allows.
   if n >= -1:
@@ -110,45 +110,44 @@ proc vsync*(n: int): int =
       if freq < 0: SDL_RENDERER_VSYNC_ADAPTIVE
       elif freq == 1: 1
       else: SDL_RENDERER_VSYNC_DISABLED
-    discard SDL_SetRenderVSync(renderHandle, target)
-  result = vsync()
+    discard SDL_SetRenderVSync(renderHandlePtr, target)
 
-proc vsync*(mode: VsyncMode): int =
-  result = vsync(ord(mode))
+proc renderVsync*(mode: VsyncMode) =
+  renderVsync(ord(mode))
 
-proc fps*(): int =
+proc renderFps*(): int =
   result = timing.fps
 
-proc delta*(): float32 =
+proc renderDelta*(): float32 =
   let dt = timing.dt
   if dt > 1:
     result = 1
   else:
     result = dt
 
-proc clear*(color: Color) =
-  discard SDL_SetRenderScale(renderHandle, 1, 1)
-  discard SDL_SetRenderDrawColor(renderHandle, r(color), g(color),
+proc clearRender*(color: Color) =
+  discard SDL_SetRenderScale(renderHandlePtr, 1, 1)
+  discard SDL_SetRenderDrawColor(renderHandlePtr, r(color), g(color),
     b(color), a(color))
-  discard SDL_RenderClear(renderHandle)
+  discard SDL_RenderClear(renderHandlePtr)
 
-proc present*() =
-  discard SDL_SetRenderScale(renderHandle, 1, 1)
-  discard SDL_RenderPresent(renderHandle)
+proc presentRender*() =
+  discard SDL_SetRenderScale(renderHandlePtr, 1, 1)
+  discard SDL_RenderPresent(renderHandlePtr)
 
-proc size*(): tuple[w, h: int] =
+proc renderSize*(): tuple[w, h: int] =
   var w = cint(0)
   var h = cint(0)
-  discard SDL_GetWindowDisplayScale(window.handle())
-  if not SDL_GetWindowSize(window.handle(), addr w, addr h):
+  discard SDL_GetWindowDisplayScale(windowHandle())
+  if not SDL_GetWindowSize(windowHandle(), addr w, addr h):
     w = 0
     h = 0
   result = (int(w), int(h))
 
-proc save*(filePng: Path): bool =
+proc saveScreenshot*(filePng: Path): bool =
   var file = $filePng
   result = false
-  let r = renderHandle
+  let r = renderHandlePtr
   if r != nil:
     var w = cint(0)
     var h = cint(0)
@@ -165,6 +164,3 @@ proc save*(filePng: Path): bool =
           result = stbi_write_png(toCString(file), rgba.w, rgba.h, 4,
             rgba.pixels, rgba.pitch) != 0
           SDL_DestroySurface(rgba)
-
-proc handle*(): nil ptr SDL_Renderer =
-  result = renderHandle

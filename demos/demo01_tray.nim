@@ -28,7 +28,7 @@ proc demo(ev: Event) =
     # load an icon image
     let icon = SDL_LoadPNG("demos/art/tray.png") # simple PNG for portability
     if icon == nil:
-      app.quit(-1)
+      quitApp(QuitFailure)
 
     # create tray
     # KIT declares this as a local, shadowing the file-static `tray`.
@@ -62,17 +62,14 @@ proc demo(ev: Event) =
     SDL_SetTrayEntryCallback(subItem1, onTrayToggle, nil)
     SDL_SetTrayEntryCallback(subItem2, onTrayToggle, nil)
 
-    showAlert("A tray icon was placed in the system taskbar")
+    alertDialog("A tray icon was placed in the system taskbar")
 
   # event handler
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    if emitPtr.`type` == SDL_EVENT_QUIT:
-      app.quit(0)
+  if ev.kind == Quit:
+    quitApp(QuitSuccess)
 
   # cleanup
   if ev.quit:
     SDL_DestroyTray(tray)
 
-app.main(demo, "01_tray.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "01_tray.c")

@@ -1,4 +1,6 @@
-## KIT's units, value types, 24/53-bit integers and handles.
+## KIT's units, value types, durations and handles.
+
+import std/times
 
 const
   KiB* = 1024
@@ -21,17 +23,17 @@ type
   Quat* = object
     x*, y*, z*, w*: float32
 
-  Uint24* = uint32
-  Uint53* = uint64
-
   Texture* = distinct uint32
   Font* = distinct uint32
   Sound* = distinct uint32
   Speaker* = distinct uint32
+  Pass* = distinct int
 
-const
-  Uint24Max*: Uint24 = 0xFFFFFF
-  Uint53Max*: Uint53 = 0x1FFFFFFFFFFFFF'u64
+func milliseconds*(n: int): Duration {.inline.} =
+  result = initDuration(milliseconds = int64(n))
+
+func seconds*(n: int): Duration {.inline.} =
+  result = initDuration(seconds = int64(n))
 
 proc vec2*(x, y: float32): Vec2 {.inline.} =
   result = Vec2(x: x, y: y)
@@ -42,13 +44,11 @@ proc vec3*(x, y, z: float32): Vec3 {.inline.} =
 proc vec4*(x, y, z, w: float32): Vec4 {.inline.} =
   result = Vec4(x: x, y: y, z: z, w: w)
 
-proc rect*[TX: SomeNumber; TY: SomeNumber; TW: SomeNumber; TH: SomeNumber](
-    x: TX; y: TY; w: TW; h: TH): Rect =
-  result = Rect(x: float32(x), y: float32(y), w: float32(w), h: float32(h))
+proc rect*(x, y, w, h: float32): Rect {.inline.} =
+  result = Rect(x: x, y: y, w: w, h: h)
 
-proc quat*[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber; TW: SomeNumber](
-    x: TX; y: TY; z: TZ; w: TW): Quat =
-  result = Quat(x: float32(x), y: float32(y), z: float32(z), w: float32(w))
+proc quat*(x, y, z, w: float32): Quat {.inline.} =
+  result = Quat(x: x, y: y, z: z, w: w)
 
 proc `+=`*(a: var Vec2; b: Vec2) {.inline.} =
   a.x += b.x

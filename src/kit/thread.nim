@@ -11,6 +11,6 @@ import kit/ffi/sdl_runtime
 
 export RawThread, create, join, getThreadId
 
-proc primary*(): bool =
+proc threadPrimary*(): bool =
   ## Whether this is the thread SDL was initialized on.
   result = SDL_IsMainThread()

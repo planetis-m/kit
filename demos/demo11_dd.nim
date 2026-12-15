@@ -6,7 +6,7 @@
 #   R                 - reset camera
 #   ESC / Q           - quit
 
-import std/[math, syncio, strutils, monotimes]
+import std/[math, monotimes, strutils, syncio]
 import kit
 import kit/sdl
 
@@ -55,9 +55,9 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   aabb(vec3(-5, 0, -2), vec3(-3, 2, 0))
 
   # ---- v5: Group 1 = "physics" - toggle with P key ----
-  setGroup(1)
+  selectGroup(1)
   label(vec3(-5, 2.5, -2), "[physics group]")
-  setGroup(0)
+  selectGroup(0)
 
   # ---- Animated sphere ----
   let spherePos = vec3(
@@ -202,33 +202,33 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   label3d(vec3(-4, 0.1, -6), 0.010, "text3d = world space")
 
   # ---- v6: thickness + stipple showcase ----
-  setStyle(Style(thickness: 3))
+  lineStyle(Style(thickness: 3))
   color(rgba(255'u8, 100'u8, 100'u8, 255'u8))
   box(vec3(6, 1, -8), vec3(1, 1, 1))
   color(DdWhite)
   label(vec3(6, 2.5, -8), "thick")
 
-  setStyle(Style(stipple: DdStippleDash))
+  lineStyle(Style(stipple: DdStippleDash))
   color(rgba(100'u8, 200'u8, 255'u8, 255'u8))
   box(vec3(9, 1, -8), vec3(1, 1, 1))
   color(DdWhite)
   label(vec3(9, 2.5, -8), "dash")
 
-  setStyle(Style(stipple: DdStippleDot, stipplePx: 12))
+  lineStyle(Style(stipple: DdStippleDot, stipplePx: 12))
   color(rgba(100'u8, 255'u8, 150'u8, 255'u8))
   sphere(vec3(12, 1, -8), 1)
   color(DdWhite)
   label(vec3(12, 2.5, -8), "dot")
 
   # Animated: marching ants — speed=8 means one full rotation/sec
-  setStyle(Style(thickness: 2, stipple: DdStippleDash, stippleSpeed: 8))
+  lineStyle(Style(thickness: 2, stipple: DdStippleDash, stippleSpeed: 8))
   color(DdYellow)
   box(vec3(15, 1, -8), vec3(1, 1, 1))
   color(DdWhite)
   label(vec3(15, 2.5, -8), "marching")
 
   # Animated thick dash-dot
-  setStyle(Style(thickness: 4, stipple: DdStippleDashDot, stipplePx: 20,
+  lineStyle(Style(thickness: 4, stipple: DdStippleDashDot, stipplePx: 20,
     stippleSpeed: 4))
   color(DdMagenta)
   circle(vec3(18, 1, -8), vec3(0, 1, 0), 1, 32)
@@ -236,7 +236,7 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
   label(vec3(18, 2.5, -8), "anim+thick")
 
   # Reverse direction
-  setStyle(Style(stipple: DdStippleDash, stippleSpeed: -6))
+  lineStyle(Style(stipple: DdStippleDash, stippleSpeed: -6))
   color(DdCyan)
   circle(vec3(21, 1, -8), vec3(0, 1, 0), 1, 32)
   color(DdWhite)
@@ -316,28 +316,28 @@ proc demo(ev: Event) =
   # KIT declares W and H as non-static locals, so a window resize is lost
   # before the next call; the port keeps them across frames.
   if ev.init:
-    discard render.open(W, H, area = 0.85)
+    discard openRender(W, H, area = 0.85)
 
-    discard SDL_SetRenderDrawBlendMode(render.handle(), SDL_BLENDMODE_BLEND)
+    discard SDL_SetRenderDrawBlendMode(renderHandle(), SDL_BLENDMODE_BLEND)
 
-    renderCtx = createContext(render.handle())
+    renderCtx = createContext(renderHandle())
 
     # v5: enable depth fade
     let fade = DepthFade(enabled: true, fadeNear: 4,
       fadeFar: 60, minAlpha: 25)
-    setDepthFade(fade)
+    depthFade(fade)
 
     t0 = getMonoTime().ticks
 
+  if ev.kind == Quit:
+    quitApp(QuitSuccess)
   let emitPtr = ev.emit
   if emitPtr != nil:
     let event = emitPtr
-    case event.`type`
-    of SDL_EVENT_QUIT:
-      app.quit(0)
-    of SDL_EVENT_KEY_DOWN:
+    case ev.kind
+    of KeyDown:
       if event.key.key == SDLK_ESCAPE or event.key.key == SDLK_Q:
-        app.quit(0)
+        quitApp(QuitSuccess)
       if event.key.key == SDLK_R:
         orbit.yaw = 35
         orbit.pitch = 25
@@ -351,8 +351,8 @@ proc demo(ev: Event) =
       # P toggles physics group (group 1)
       if event.key.key == SDLK_P:
         physVisible = not physVisible
-        setGroupVisible(1, physVisible)
-    of SDL_EVENT_MOUSE_BUTTON_DOWN:
+        groupVisible(1, physVisible)
+    of MouseButtonDown:
       if uint32(event.button.button) == SDL_BUTTON_LEFT:
         # Only start orbit if gizmo didn't consume the press.
         mousePressed = true
@@ -361,11 +361,11 @@ proc demo(ev: Event) =
         mouseY = event.button.y
         mousePrevX = mouseX
         mousePrevY = mouseY
-    of SDL_EVENT_MOUSE_BUTTON_UP:
+    of MouseButtonUp:
       if uint32(event.button.button) == SDL_BUTTON_LEFT:
         mouseReleased = true
         mouseDown = false
-    of SDL_EVENT_MOUSE_MOTION:
+    of MouseMotion:
       mouseX = event.motion.x
       mouseY = event.motion.y
       if mouseDown:
@@ -375,14 +375,14 @@ proc demo(ev: Event) =
         orbitDyAccum += mouseY - mousePrevY
         mousePrevX = mouseX
         mousePrevY = mouseY
-    of SDL_EVENT_MOUSE_WHEEL:
+    of MouseWheel:
       orbit.distance -= event.wheel.y * 0.8
       if orbit.distance < 1:
         orbit.distance = 1
-    of SDL_EVENT_WINDOW_RESIZED:
+    of WindowResized:
       W = int(event.window.data1)
       H = int(event.window.data2)
-      setViewport(W, H)
+      viewportSize(W, H)
     else:
       discard
 
@@ -392,7 +392,7 @@ proc demo(ev: Event) =
     # Update camera
     var cam = Camera()
     orbitalToDd(orbit, cam)
-    setCamera(cam)
+    cameraState(cam)
 
     # Build input snapshot BEFORE clearing edge flags
     let inp = GizmoInput(
@@ -409,16 +409,16 @@ proc demo(ev: Event) =
     mouseReleased = false
 
     # Render
-    discard SDL_SetRenderDrawColor(render.handle(), 18, 18, 22,
+    discard SDL_SetRenderDrawColor(renderHandle(), 18, 18, 22,
       255)
-    discard SDL_RenderClear(render.handle())
+    discard SDL_RenderClear(renderHandle())
 
     beginFrame(float64(t), W, H)
     let delta = drawScene(t, gizmoMode, gw, inp)
     endFrame()
 
     # Apply orbit only if gizmo didn't claim the drag this tick
-    if not isDragging():
+    if not gizmoDragging():
       orbit.yaw -= orbitDxAccum * 0.4
       orbit.pitch -= orbitDyAccum * 0.4
       if orbit.pitch > 89:
@@ -483,13 +483,12 @@ proc demo(ev: Event) =
       " timed:", st.timedLinesActive, " labels:", st.labelsDrawn,
       " - SPC=[", ModeNames[gizmoMode],
       "]  P=physics-group  LMB=drag/orbit  Scroll=zoom  R=reset")
-    discard SDL_SetWindowTitle(window.handle(), toCString(hud))
+    discard SDL_SetWindowTitle(windowHandle(), toCString(hud))
 
-    discard SDL_RenderPresent(render.handle())
+    discard SDL_RenderPresent(renderHandle())
     SDL_Delay(8) # ~120 fps cap
 
   if ev.quit:
     destroyContext(renderCtx)
 
-app.main(demo, "11_dd.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "11_dd.c")

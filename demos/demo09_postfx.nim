@@ -16,7 +16,7 @@ import kit/sdl
 # Helpers: draw a placeholder scene into an SDL_GPUTexture
 
 proc renderScene(rt: nil ptr SDL_GPUTexture) =
-  let cmdbuf = SDL_AcquireGPUCommandBuffer(fx.handle())
+  let cmdbuf = SDL_AcquireGPUCommandBuffer(fxHandle())
   var ct = default(SDL_GPUColorTargetInfo)
   ct.texture = rt
   ct.load_op = SDL_GPU_LOADOP_CLEAR
@@ -30,115 +30,114 @@ proc renderScene(rt: nil ptr SDL_GPUTexture) =
 
 # ---------------------------------------------------------------------------
 
-var fxaaPass = 0
-var vhsPass = 0
-var vignettePass = 0
+var fxaaPass = Pass(-1)
+var vhsPass = Pass(-1)
+var vignettePass = Pass(-1)
 var elapsedSec: float32 = 0
 var postfxOpen: set[UiFlag] = {Open}
 
 proc demo(ev: Event) =
   # --- init
   if ev.init:
-    if not render.open(1280, 720, area = 0.85):
-      app.quit(-1)
-    discard window.title("kit.fx demo")
+    if not openRender(1280, 720, area = 0.85):
+      quitApp(QuitFailure)
+    windowTitle("kit.fx demo")
 
-    imgui.open()
+    openImGui()
 
-    discard fx.open()
+    discard openFx()
 
-    fxaaPass = fx.addPass(path("demos/art/fx/fxaa.frag.spv"))
-    vhsPass = fx.addPass(path("demos/art/fx/vhs.frag.spv"))
-    vignettePass = fx.addPass(path("demos/art/fx/vignette.frag.spv"))
+    fxaaPass = addPass(path("demos/art/fx/fxaa.frag.spv"))
+    vhsPass = addPass(path("demos/art/fx/vhs.frag.spv"))
+    vignettePass = addPass(path("demos/art/fx/vignette.frag.spv"))
 
-    if fxaaPass < 0 or vhsPass < 0 or vignettePass < 0:
-      app.quit(-1)
+    if int(fxaaPass) < 0 or int(vhsPass) < 0 or int(vignettePass) < 0:
+      quitApp(QuitFailure)
 
     # initial uniforms
     # vhs:      u[0] = { time, noise_str, jitter, color_bleed }
     # vignette: u[0] = { radius, softness, strength, _ }
     # fxaa:     u[0] = { 1/w, 1/h, _, _ }  (updated per frame)
     let vhsUniform = vec4(0, 0.05, 0.005, 0.003)
-    fx.setUniform(vhsPass, vhsUniform)
+    vhsPass.setUniform(vhsUniform)
     let vignetteUniform = vec4(0.75, 0.45, 0.8, 0)
-    fx.setUniform(vignettePass, vignetteUniform)
+    vignettePass.setUniform(vignetteUniform)
 
-    discard fx.enable(fxaaPass, false) # off by default; toggle with F
+    fxaaPass.enabled = false # off by default; toggle with F
 
   # --- events
   let emitPtr = ev.emit
   if emitPtr != nil:
-    # discard SDL_ConvertEventToRenderCoordinates(render.handle(), ev.emit)
-    let event = imgui.event(emitPtr)
+    # discard SDL_ConvertEventToRenderCoordinates(renderHandle(), ev.emit)
+    let event = imguiEvent(emitPtr)
     if event != nil:
-      if event.`type` == SDL_EVENT_QUIT:
-        app.quit(0)
-      if event.`type` == SDL_EVENT_KEY_DOWN:
+      if ev.kind == Quit:
+        quitApp(QuitSuccess)
+      if ev.kind == KeyDown:
         case event.key.key
         of SDLK_ESCAPE:
-          app.quit(0)
+          quitApp(QuitSuccess)
         of SDLK_F:
-          discard fx.enable(fxaaPass, not fx.enable(fxaaPass))
+          fxaaPass.enabled = not fxaaPass.enabled
         of SDLK_V:
-          discard fx.enable(vhsPass, not fx.enable(vhsPass))
+          vhsPass.enabled = not vhsPass.enabled
         of SDLK_B:
-          discard fx.enable(vignettePass, not fx.enable(vignettePass))
+          vignettePass.enabled = not vignettePass.enabled
         else:
           discard
 
   # --- tick (variable dt)
   if ev.tick > 0:
-    let sz = render.size()
+    let sz = renderSize()
     elapsedSec += ev.tick
 
     # update time for VHS (u[0].x)
-    var vhsU = fx.uniform(vhsPass)
+    var vhsU = vhsPass.uniform()
     vhsU.x = elapsedSec
-    fx.setUniform(vhsPass, vhsU)
+    vhsPass.setUniform(vhsU)
 
     # update inv_resolution for FXAA (u[0].xy)
     let fxaaUniform = vec4(1 / float32(sz.w), 1 / float32(sz.h), 0, 0)
-    fx.setUniform(fxaaPass, fxaaUniform)
+    fxaaPass.setUniform(fxaaUniform)
 
     # --- render
-    render.clear(colBlack)
+    clearRender(colBlack)
 
     # 1. get scene render target (NULL if all passes disabled)
-    let sceneRt = fx.begin()
+    let sceneRt = beginFx()
 
     if sceneRt != nil:
       # 2. render 3D/2D scene into scene_rt via SDL_GPU
       renderScene(sceneRt)
     else:
       # No postfx: draw directly via SDL_Renderer as normal
-      discard SDL_SetRenderDrawColor(render.handle(), 25, 76, 127,
+      discard SDL_SetRenderDrawColor(renderHandle(), 25, 76, 127,
         255)
-      discard SDL_RenderClear(render.handle())
+      discard SDL_RenderClear(renderHandle())
 
     # 3. run FX chain + blit result into SDL_Renderer framebuffer
-    fx.finish()
+    finishFx()
 
     # 4. draw any SDL_Renderer HUD / UI on top
-    imgui.begin()
-    if ui.window("PostFX", postfxOpen):
-      var on = fx.enable(fxaaPass)
-      if ui.boolean("FXAA", on):
-        discard fx.enable(fxaaPass, on)
-      on = fx.enable(vhsPass)
-      if ui.boolean("VHS", on):
-        discard fx.enable(vhsPass, on)
-      on = fx.enable(vignettePass)
-      if ui.boolean("Vignette", on):
-        discard fx.enable(vignettePass, on)
-      ui.windowEnd()
-    imgui.finish()
+    beginImGui()
+    if window("PostFX", postfxOpen):
+      var on = fxaaPass.enabled
+      if boolean("FXAA", on):
+        fxaaPass.enabled = on
+      on = vhsPass.enabled
+      if boolean("VHS", on):
+        vhsPass.enabled = on
+      on = vignettePass.enabled
+      if boolean("Vignette", on):
+        vignettePass.enabled = on
+      windowEnd()
+    finishImGui()
 
-    render.present()
+    presentRender()
 
   # --- quit
   if ev.quit:
-    imgui.close()
-    fx.close()
+    closeImGui()
+    closeFx()
 
-app.main(demo, "09_postfx.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "09_postfx.c")

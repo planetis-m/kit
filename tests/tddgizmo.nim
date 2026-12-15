@@ -2,10 +2,10 @@
 ##
 ## C and Nim are driven in lockstep with the same GizmoDesc and scripted
 ## GizmoInput sequences. After every frame we compare the returned GizmoDelta,
-## the written-back hot axis and isDragging() exactly; the gizmo draws are
+## the written-back hot axis and gizmoDragging() exactly; the gizmo draws are
 ## rendered into separate software renderers and their pixels are compared.
 
-import std/[assertions, syncio, math]
+import std/[assertions, math, syncio]
 import kit/sdl
 import kit/ffi/vendor
 import kit/[ddcore, ddgizmo]
@@ -242,7 +242,7 @@ proc step(kind: GizmoKind; cdesc: var CGizmoDesc; ndesc: var GizmoDesc;
     ndelta = updateScale(ndesc, inp)
   compareDelta(cdelta, ndelta)
   assert cdesc.hot_axis == int32(ord(ndesc.hotAxis))
-  assert cGizmoIsDragging() == isDragging()
+  assert cGizmoIsDragging() == gizmoDragging()
   if doDraw:
     drawCompare(kind, cdesc, ndesc, label)
   result = ndelta
@@ -264,7 +264,7 @@ proc scriptPart(kind: GizmoKind; part: GizmoAxis; start, drag1, drag2,
   assert pressDelta.part == None
   assert pressDelta.scale == 1
   assert cGizmoIsDragging()
-  assert isDragging()
+  assert gizmoDragging()
   let drag1Delta = step(kind, cdesc, ndesc,
     makeInput(drag1.x, drag1.y, true, false, false), true, &(label, " drag1"))
   assert drag1Delta.active
@@ -306,11 +306,11 @@ proc scriptEmpty(kind: GizmoKind; cdesc: var CGizmoDesc;
   assert not pressDelta.active
   assert cdesc.hot_axis == 0
   assert not cGizmoIsDragging()
-  assert not isDragging()
+  assert not gizmoDragging()
 
 proc testWorldScale(origin: Vec3; size: float32): float32 =
   let cam = ctx.cam
-  let vp = getViewport()
+  let vp = viewportSize()
   let to = origin - cam.position
   var d = length(to)
   if d < 0.001:
@@ -321,7 +321,7 @@ proc testWorldScale(origin: Vec3; size: float32): float32 =
 
 proc projectPoint(p: Vec3): ScreenPos =
   let cam = ctx.cam
-  let (vpW, vpH) = getViewport()
+  let (vpW, vpH) = viewportSize()
   let fwd = normalize(cam.target - cam.position)
   let right = normalize(cross(fwd, cam.up))
   let up = cross(right, fwd)
@@ -369,8 +369,8 @@ proc main() =
   assert ctxN != nil
   cSetViewport(cint(W), cint(H))
   cSetCamera(addr cCam)
-  setViewport(W, H)
-  setCamera(cam)
+  viewportSize(W, H)
+  cameraState(cam)
 
   let origin = Vec3()
   let s = testWorldScale(origin, ScreenSize)

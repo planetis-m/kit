@@ -11,27 +11,27 @@ proc entryA(ev: Event) =
   if ev.init:
     selected = "a"
   elif ev.tick > 0:
-    app.quit(7)
+    quitApp(QuitFailure)
 
 proc entryB(ev: Event) =
   if ev.init:
     selected = "b"
   elif ev.tick > 0:
-    app.quit(7)
+    quitApp(QuitFailure)
 
 proc entryC(ev: Event) =
   if ev.init:
     selected = "c"
   elif ev.tick > 0:
-    app.quit(7)
+    quitApp(QuitFailure)
 
 proc main() {.raises.} =
   # Sorted order is a.c, b.c, c.c; entry = -2 selects the middle one.
-  app.main(entryC, "c.c")
-  app.main(entryA, "a.c")
-  app.main(entryB, "b.c")
+  registerApp(entryC, "c.c")
+  registerApp(entryA, "a.c")
+  registerApp(entryB, "b.c")
 
-  # app.quit(7) from a tick logs the (empty) SDL error; silence stdout while
+  # quitApp(QuitFailure) from a tick logs the (empty) SDL error; silence stdout while
   # running, then flush the ANSI reset exit handler to /dev/null too so the
   # test's only output is its final "ok".
   io.flushFile(io.stdout)
@@ -40,12 +40,12 @@ proc main() {.raises.} =
   assert nullFd >= 0
   assert posix.dup2(nullFd, 1) == 1
   discard posix.close(nullFd)
-  let rc = app.run(entry = -2)
+  let rc = runApp(entry = -2)
   io.flushFile(io.stdout)
   nimFlushStdStreams()
   assert posix.dup2(3, 1) == 1
   discard posix.close(3)
-  assert rc == 7
+  assert rc == QuitFailure
   assert selected == "b"
 
   io.writeLine(io.stdout, "ok")

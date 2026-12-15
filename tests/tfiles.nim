@@ -20,7 +20,7 @@ proc main() {.raises.} =
   assert SDL_Init(SDL_INIT_VIDEO)
 
   # titleFiles: entries live in the executable's folder (title storage)
-  let base = installDir()
+  let base = installFolder()
   assert $base != ""
   checkFolder(base)
   archiveCleanup(base)
@@ -64,18 +64,18 @@ proc main() {.raises.} =
   assert $getDataDir() != ""
   assert $getCacheDir() != ""
   assert $getTempDir() != ""
-  checkFolder(desktopDir())
-  checkFolder(documentsDir())
-  checkFolder(downloadsDir())
-  checkFolder(musicDir())
-  checkFolder(picturesDir())
-  checkFolder(sharedDir())
-  checkFolder(savedGamesDir())
-  checkFolder(screenshotsDir())
-  checkFolder(templatesDir())
-  checkFolder(videosDir())
-  assert installDir() == base
-  let pref = storageDir("kit-nimony-test", "w1-platform")
+  checkFolder(desktopFolder())
+  checkFolder(documentsFolder())
+  checkFolder(downloadsFolder())
+  checkFolder(musicFolder())
+  checkFolder(picturesFolder())
+  checkFolder(sharedFolder())
+  checkFolder(savedGamesFolder())
+  checkFolder(screenshotsFolder())
+  checkFolder(templatesFolder())
+  checkFolder(videosFolder())
+  assert installFolder() == base
+  let pref = storageFolder("kit-nimony-test", "w1-platform")
   let prefName = $pref
   assert prefName.len > 0
   checkFolder(pref)

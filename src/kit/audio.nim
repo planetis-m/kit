@@ -5,9 +5,9 @@
 {.feature: "assumeSync".}
 
 import std/paths
-import kit/[types, dialog]
-import kit/private/sdllog
 import kit/ffi/[al, sdl_core]
+import kit/[dialog, types]
+import kit/private/sdllog
 
 var device: nil ptr ALCdevice = nil
 var context: nil ptr ALCcontext = nil
@@ -38,7 +38,7 @@ proc alOpen(): bool =
       result = true
 
 if not alOpen():
-  fatal("cannot init audio")
+  fatalDialog("cannot init audio")
 
 type
   DecodedAudio = object
@@ -106,7 +106,7 @@ proc decodeAudio(file: Path): DecodedAudio =
         cast[ptr int16](result.buf))
       drflac_close(flac)
 
-proc loadSound*(file: Path): Sound =
+proc openSound*(file: Path): Sound =
   let decoded = decodeAudio(file)
   if decoded.buf == nil:
     sdlLog(&("Loading '", $file, "' failed! ", $SDL_GetError()))
@@ -204,13 +204,13 @@ proc initSpeaker(hasPosition: bool; position: Vec3): Speaker =
       alSourcefv(sid, AL_POSITION, addr position.x)
     result = Speaker(sid)
 
-proc newSpeaker*(position: Vec3): Speaker =
+proc openSpeaker*(position: Vec3): Speaker =
   result = initSpeaker(true, position)
 
-proc newSpeaker*(): Speaker =
+proc openSpeaker*(): Speaker =
   result = initSpeaker(false, vec3(0, 0, 0))
 
-proc setRange*(s: Speaker; minDistance: float32 = 1;
+proc range*(s: Speaker; minDistance: float32 = 1;
     maxDistance: float32 = high(float32); rollOff: float32 = 1) =
   let source = ALuint(uint32(s))
   # Distance at which attenuation begins.
@@ -305,7 +305,7 @@ type
     Exponent = 0xD005
     ExponentClamped = 0xD006
 
-proc setListenerVolume*(v: float32) =
+proc listenerVolume*(v: float32) =
   let value: float32 =
     if v <= 0: 1e-5
     elif v >= 1: 1
@@ -314,15 +314,15 @@ proc setListenerVolume*(v: float32) =
     "alListenerf( AL_GAIN, volume <= 0 ? 1e-5f : volume >= 1 ? 1.f : volume )",
     alListenerf(AL_GAIN, value))
 
-proc setListenerPosition*(p: Vec3) =
+proc listenerPosition*(p: Vec3) =
   alCheck("al_listener_position", "alListenerfv( AL_POSITION, position )",
     alListenerfv(AL_POSITION, addr p.x))
 
-proc setListenerVelocity*(v: Vec3) =
+proc listenerVelocity*(v: Vec3) =
   alCheck("al_listener_velocity", "alListenerfv( AL_VELOCITY, velocity )",
     alListenerfv(AL_VELOCITY, addr v.x))
 
-proc setListenerOrientation*(normDir, normUp: Vec3) =
+proc listenerOrientation*(normDir, normUp: Vec3) =
   # KIT negates the up vector.
   var orientation6: array[6, float32] = [
     normDir.x, normDir.y, normDir.z,
@@ -332,13 +332,13 @@ proc setListenerOrientation*(normDir, normUp: Vec3) =
     "alListenerfv( AL_ORIENTATION, orientation6 )",
     alListenerfv(AL_ORIENTATION, addr orientation6[0]))
 
-proc setListenerDoppler*(factor, speedOfSound: float32) =
+proc listenerDoppler*(factor, speedOfSound: float32) =
   alCheck("al_listener_doppler", "alSpeedOfSound(speed_of_sound_meters_sec)",
     alSpeedOfSound(speedOfSound))
   let clamped: float32 = if factor < 0: 1e-5 else: factor
   alCheck("al_listener_doppler", "alDopplerFactor(factor < 0 ? 1e-5f : factor )",
     alDopplerFactor(clamped))
 
-proc setListenerModel*(distanceModel: DistanceModel) =
+proc listenerModel*(distanceModel: DistanceModel) =
   alCheck("al_listener_model", "alDistanceModel( value )",
     alDistanceModel(ALenum(ord(distanceModel))))

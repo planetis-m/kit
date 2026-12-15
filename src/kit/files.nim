@@ -6,8 +6,8 @@
 
 import std/[algorithm, strutils]
 import std/appdirs
-import std/paths
 import std/os as stdos
+import std/paths
 import kit/ffi/[sdl_core, sdl_runtime, sdl_system]
 import kit/private/sdllog
 
@@ -16,42 +16,42 @@ export appdirs
 proc userFolder(folder: SDL_Folder): Path =
   result = path($SDL_GetUserFolder(folder))
 
-proc desktopDir*(): Path =
+proc desktopFolder*(): Path =
   result = userFolder(SDL_FOLDER_DESKTOP)
 
-proc documentsDir*(): Path =
+proc documentsFolder*(): Path =
   result = userFolder(SDL_FOLDER_DOCUMENTS)
 
-proc downloadsDir*(): Path =
+proc downloadsFolder*(): Path =
   result = userFolder(SDL_FOLDER_DOWNLOADS)
 
-proc musicDir*(): Path =
+proc musicFolder*(): Path =
   result = userFolder(SDL_FOLDER_MUSIC)
 
-proc picturesDir*(): Path =
+proc picturesFolder*(): Path =
   result = userFolder(SDL_FOLDER_PICTURES)
 
-proc sharedDir*(): Path =
+proc sharedFolder*(): Path =
   result = userFolder(SDL_FOLDER_PUBLICSHARE)
 
-proc savedGamesDir*(): Path =
+proc savedGamesFolder*(): Path =
   result = userFolder(SDL_FOLDER_SAVEDGAMES)
 
-proc screenshotsDir*(): Path =
+proc screenshotsFolder*(): Path =
   result = userFolder(SDL_FOLDER_SCREENSHOTS)
 
-proc templatesDir*(): Path =
+proc templatesFolder*(): Path =
   result = userFolder(SDL_FOLDER_TEMPLATES)
 
-proc videosDir*(): Path =
+proc videosFolder*(): Path =
   result = userFolder(SDL_FOLDER_VIDEOS)
 
-proc installDir*(): Path =
+proc installFolder*(): Path =
   # GAP: std/os getAppDir returns a string path, because it has no Path
   # result yet; see docs/bugs/std-path-overloads.md.
   result = path(stdos.getAppDir())
 
-proc storageDir*(company, appname: string): Path =
+proc storageFolder*(company, appname: string): Path =
   var company = company
   var appname = appname
   let pref = SDL_GetPrefPath(toCString(company), toCString(appname))

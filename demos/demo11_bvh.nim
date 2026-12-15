@@ -3,7 +3,7 @@
 #
 # Top-down 2D wireframe view. Green boxes = no collision, Red = colliding.
 
-import std/[syncio, strutils, algorithm, monotimes]
+import std/[algorithm, monotimes, strutils, syncio]
 import std/random as stdrandom
 import kit
 import kit/sdl
@@ -276,13 +276,13 @@ proc demo(ev: Event) =
   if ev.init:
     # srand((unsigned)time(NULL)); (commented out in KIT)
 
-    if not render.open(WindowW, WindowH, area = 0.85):
-      app.quit(-1)
+    if not openRender(WindowW, WindowH, area = 0.85):
+      quitApp(QuitFailure)
 
-    discard SDL_SetRenderVSync(render.handle(), 1)
+    discard SDL_SetRenderVSync(renderHandle(), 1)
 
     # KIT discards the context returned by dd_createContext.
-    ctx = createContext(render.handle())
+    ctx = createContext(renderHandle())
 
     # Allocate boxes
     boxes = newSeq[Box](BoxCount)
@@ -297,10 +297,8 @@ proc demo(ev: Event) =
 
     fpsTick = getMonoTime().ticks div 1_000_000
 
-  let emitPtr = ev.emit
-  if emitPtr != nil:
-    if emitPtr.`type` == SDL_EVENT_QUIT:
-      app.quit(0)
+  if ev.kind == Quit:
+    quitApp(QuitSuccess)
 
   if ev.tick > 0:
     # ---- Update boxes ----
@@ -341,9 +339,9 @@ proc demo(ev: Event) =
       fpsTick = now
 
     # ---- Render ----
-    discard SDL_SetRenderDrawColor(render.handle(), 15, 15, 20,
+    discard SDL_SetRenderDrawColor(renderHandle(), 15, 15, 20,
       255)
-    discard SDL_RenderClear(render.handle())
+    discard SDL_RenderClear(renderHandle())
 
     # Draw boxes
     let t4 = getMonoTime().ticks
@@ -369,40 +367,40 @@ proc demo(ev: Event) =
 
     # ---- HUD ----
     var hudBg = SDL_FRect(x: 2, y: 2, w: 190, h: 145)
-    discard SDL_SetRenderDrawColor(render.handle(), 0, 0, 0, 255)
-    discard SDL_RenderFillRect(render.handle(), addr hudBg)
+    discard SDL_SetRenderDrawColor(renderHandle(), 0, 0, 0, 255)
+    discard SDL_RenderFillRect(renderHandle(), addr hudBg)
 
     var buf = ""
     var hy = 10
 
-    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.9, 0.9,
+    discard SDL_SetRenderDrawColorFloat(renderHandle(), 0.9, 0.9,
       1, 1)
-    hudLine(render.handle(), 8, hy, "Morton BVH " & BuildMode)
+    hudLine(renderHandle(), 8, hy, "Morton BVH " & BuildMode)
 
-    discard SDL_SetRenderDrawColorFloat(render.handle(), 0.7, 0.9,
+    discard SDL_SetRenderDrawColorFloat(renderHandle(), 0.7, 0.9,
       0.7, 1)
     buf = &("Boxes      : ", BoxCount)
-    hudLine(render.handle(), 8, hy, buf)
+    hudLine(renderHandle(), 8, hy, buf)
 
     buf = &("Collisions : ", collisionCount)
-    hudLine(render.handle(), 8, hy, buf)
+    hudLine(renderHandle(), 8, hy, buf)
 
     buf = &("BVH build  : ", formatFloat(buildMs, ffDecimal, 2), " ms")
-    hudLine(render.handle(), 8, hy, buf)
+    hudLine(renderHandle(), 8, hy, buf)
 
     buf = &("Col check  : ", formatFloat(checkMs, ffDecimal, 2), " ms")
-    hudLine(render.handle(), 8, hy, buf)
+    hudLine(renderHandle(), 8, hy, buf)
 
     buf = &("Render : ", formatFloat(renderMs, ffDecimal, 2), " ms")
-    hudLine(render.handle(), 8, hy, buf)
+    hudLine(renderHandle(), 8, hy, buf)
 
     buf = &("BVH checks : ", bvhChecks)
-    hudLine(render.handle(), 8, hy, buf)
+    hudLine(renderHandle(), 8, hy, buf)
 
     buf = &("FPS        : ", fps)
-    hudLine(render.handle(), 8, hy, buf)
+    hudLine(renderHandle(), 8, hy, buf)
 
-    discard SDL_RenderPresent(render.handle())
+    discard SDL_RenderPresent(renderHandle())
     inc frameCount
 
   if ev.quit:
@@ -413,5 +411,4 @@ proc demo(ev: Event) =
     destroyContext(ctx)
     ctx = nil
 
-app.main(demo, "11_bvh.c")
-syncio.quit app.run()
+syncio.quit runApp(demo, "11_bvh.c")

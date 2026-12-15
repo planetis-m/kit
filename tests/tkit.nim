@@ -1,33 +1,33 @@
 ## Façade smoke test: every service is reachable through `import kit` by
-## its KIT name, including `kit.<x>` for the kit service.
-import std/[syncio, assertions, strutils]
+## its new name, without module qualifiers.
+import std/[assertions, strutils, syncio]
 import kit
 import kit/sdl
 
 proc main() {.raises.} =
   assert parseColor("#fff") == colWhite
-  assert kit.version() == "0.0.0"
-  assert ease.ping(1, Linear) == 1
-  assert not pressed(Escape)
-  assert render.open(320, 240, area = 0.5)
+  assert kitVersion() == "0.0.0"
+  assert easePing(1, Linear) == 1
+  assert not keyDown(Escape)
+  assert openRender(320, 240, area = 0.5)
   assert displays().len >= 1
-  render.clear(colBlack)
-  render.present()
-  assert kit.loop(true)
+  clearRender(colBlack)
+  presentRender()
+  assert kitLoop(true)
   assert SDL_EVENT_QUIT == 0x100
-  assert kit.backends().startsWith("SDL3-")
+  assert kitBackends().startsWith("SDL3-")
   var e = default(Event)
   assert not e.init
-  assert fx.handle() == nil
-  imgui.open()
-  imgui.begin()
+  assert fxHandle() == nil
+  openImGui()
+  beginImGui()
   var flags: set[UiFlag] = {Open}
-  if ui.window("tkit", flags):
-    assert not ui.button("b")
-    ui.windowEnd()
-  imgui.finish()
-  imgui.close()
-  let created = createContext(render.handle())
+  if window("tkit", flags):
+    assert not button("b")
+    windowEnd()
+  finishImGui()
+  closeImGui()
+  let created = createContext(renderHandle())
   assert created != nil
   beginFrame(0, 320, 240)
   color(DdRed)

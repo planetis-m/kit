@@ -1,5 +1,5 @@
 import std/[assertions, dirs, paths, syncio]
-import kit/[input, render, window]
+import kit/[input, render, types, window]
 import kit/private/inputstate
 import kit/sdl
 
@@ -110,22 +110,22 @@ proc touchAt(id: int): Touch =
 
 block keyboard_selftest:
   pumpKey(A, true)
-  assert pressed(A)
-  assert held(A)
-  assert not released(A)
-  assert held(A) or released(A)
-  assert anyKeyPressed()
+  assert keyDown(A)
+  assert keyHeld(A)
+  assert not keyUp(A)
+  assert keyHeld(A) or keyUp(A)
+  assert anyKey()
 
   inputstate.nextFrame()
-  assert not pressed(A)
-  assert held(A)
+  assert not keyDown(A)
+  assert keyHeld(A)
 
   inputstate.nextFrame()
   pumpKey(A, false)
   pumpKey(B, true)
-  assert released(A)
-  assert pressed(B)
-  assert tapped(A)
+  assert keyUp(A)
+  assert keyDown(B)
+  assert keyTapped(A)
 
   inputstate.nextFrame()
   pumpKey(A, true)
@@ -138,29 +138,29 @@ block gamepad_selftest:
   gpAxisSet(pad, LeftX, 0.8, 0.3)
   gpAxisSet(pad, LeftY, -0.5, -0.2)
   assert near(pad.axis(LeftX), 0.8)
-  assert pad.anyPressed()
+  assert pad.any()
   assert near(pad.axisDelta(LeftX), 0.5)
   assert near(pad.axis(LeftY), -0.5)
   assert near(pad.axisDelta(LeftY), -0.3)
   gpAxisSet(pad, LeftX, 0, 0)
   gpAxisSet(pad, LeftY, 0, 0)
   assert pad.axis(LeftX) == 0
-  assert not pad.anyPressed()
+  assert not pad.any()
 
 # ---------------------------------------------------------------------------
 # KIT self-test: rumble calls without a device return false
 
 block rumble_no_device:
-  assert rumble(0.8, 300) == false
-  assert rumble(0, 0) == false
-  assert gamepad(0).rumble(1, 1, 500) == false
-  assert gamepad(0).rumble(0.3, 0.7, 200) == false
-  assert gamepad(0).rumble(0, 0, 0) == false
-  assert gamepad(0).rumbleTriggers(0.5, 0.5, 200) == false
-  assert gamepad(0).rumbleTriggers(0, 0, 0) == false
-  assert gamepad(-1).rumble(1, 1, 100) == false
-  assert gamepad(4).rumble(1, 1, 100) == false
-  assert gamepad(99).rumbleTriggers(1, 1, 100) == false
+  assert rumbleDevice(0.8, milliseconds(300)) == false
+  assert rumbleDevice(0, milliseconds(0)) == false
+  assert gamepad(0).rumble(1, 1, milliseconds(500)) == false
+  assert gamepad(0).rumble(0.3, 0.7, milliseconds(200)) == false
+  assert gamepad(0).rumble(0, 0, milliseconds(0)) == false
+  assert gamepad(0).rumbleTriggers(0.5, 0.5, milliseconds(200)) == false
+  assert gamepad(0).rumbleTriggers(0, 0, milliseconds(0)) == false
+  assert gamepad(-1).rumble(1, 1, milliseconds(100)) == false
+  assert gamepad(4).rumble(1, 1, milliseconds(100)) == false
+  assert gamepad(99).rumbleTriggers(1, 1, milliseconds(100)) == false
 
 # cleanup the keys left down by the keyboard self-test
 block cleanup_selftest_keys:
@@ -173,53 +173,53 @@ block cleanup_selftest_keys:
 
 block keyboard_repeat:
   pumpKey(C, true)
-  assert pressed(C)
-  assert held(C)
-  assert repeated(C, 0)   # hf = 0
-  assert not repeated(C, 1)
+  assert keyDown(C)
+  assert keyHeld(C)
+  assert keyRepeat(C, 0)   # hf = 0
+  assert not keyRepeat(C, 1)
   inputstate.nextFrame()                           # hf = 1
-  assert not pressed(C)
-  assert held(C)
-  assert not repeated(C, 0)
-  assert not repeated(C, 1)
+  assert not keyDown(C)
+  assert keyHeld(C)
+  assert not keyRepeat(C, 0)
+  assert not keyRepeat(C, 1)
   inputstate.nextFrame()                           # hf = 2
-  assert not repeated(C, 0)
+  assert not keyRepeat(C, 0)
   inputstate.nextFrame()                           # hf = 3
-  assert not repeated(C, 0)
+  assert not keyRepeat(C, 0)
   inputstate.nextFrame()                           # hf = 4
-  assert repeated(C, 0)
-  assert repeated(C, 4)
-  assert not repeated(C, 5)
+  assert keyRepeat(C, 0)
+  assert keyRepeat(C, 4)
+  assert not keyRepeat(C, 5)
   inputstate.nextFrame()                           # hf = 5
-  assert not repeated(C, 0)
+  assert not keyRepeat(C, 0)
   pumpKey(C, false)
   inputstate.nextFrame()
-  assert not held(C) and not released(C)
+  assert not keyHeld(C) and not keyUp(C)
 
 block keyboard_repeat_event:
   pumpKey(D, true)
   inputstate.nextFrame()
-  assert held(D)
+  assert keyHeld(D)
   pumpKey(D, true, repeat = true)
-  assert held(D)
-  assert not pressed(D)
+  assert keyHeld(D)
+  assert not keyDown(D)
   pumpKey(D, false)
-  assert released(D)
+  assert keyUp(D)
   inputstate.nextFrame()
-  assert not held(D) and not released(D)
+  assert not keyHeld(D) and not keyUp(D)
   # a repeat key-down while released must not set the key
   pumpKey(D, true, repeat = true)
-  assert not held(D)
-  assert not pressed(D)
-  assert not held(D) and not released(D)
+  assert not keyHeld(D)
+  assert not keyDown(D)
+  assert not keyHeld(D) and not keyUp(D)
   inputstate.nextFrame()
 
 block keyboard_escape:
   pumpKey(Escape, true)
-  assert pressed(Escape)
+  assert keyDown(Escape)
   pumpKey(Escape, false)
   inputstate.nextFrame()
-  assert not anyKeyPressed()
+  assert not anyKey()
 
 block key_ordinals:
   assert ord(Key.A) == int(SDL_SCANCODE_A)
@@ -264,28 +264,28 @@ block key_ordinals:
 block mouse_buttons:
   var ev = buttonEvent(1, true)
   inputstate.pumpEvent(addr ev)
-  assert pressed(MouseButton.Left)
-  assert held(MouseButton.Left)
-  assert held(MouseButton.Left)
-  assert not released(MouseButton.Left)
-  assert held(MouseButton.Left) or released(MouseButton.Left)
-  assert anyMousePressed()
-  assert pressed(MouseButton.Left)
+  assert mouseDown(MouseButton.Left)
+  assert mouseHeld(MouseButton.Left)
+  assert mouseHeld(MouseButton.Left)
+  assert not mouseUp(MouseButton.Left)
+  assert mouseHeld(MouseButton.Left) or mouseUp(MouseButton.Left)
+  assert anyMouse()
+  assert mouseDown(MouseButton.Left)
   inputstate.nextFrame()
-  assert not pressed(MouseButton.Left)
-  assert held(MouseButton.Left)
-  assert not pressed(MouseButton.Left)
+  assert not mouseDown(MouseButton.Left)
+  assert mouseHeld(MouseButton.Left)
+  assert not mouseDown(MouseButton.Left)
   ev = buttonEvent(1, false)
   inputstate.pumpEvent(addr ev)
-  assert released(MouseButton.Left)
-  assert tapped(MouseButton.Left)
-  assert not held(MouseButton.Left)
-  assert released(MouseButton.Left)
+  assert mouseUp(MouseButton.Left)
+  assert mouseTapped(MouseButton.Left)
+  assert not mouseHeld(MouseButton.Left)
+  assert mouseUp(MouseButton.Left)
   inputstate.nextFrame()
-  assert not released(MouseButton.Left)
-  assert not tapped(MouseButton.Left)
-  assert not held(MouseButton.Left) and not released(MouseButton.Left)
-  assert not anyMousePressed()
+  assert not mouseUp(MouseButton.Left)
+  assert not mouseTapped(MouseButton.Left)
+  assert not mouseHeld(MouseButton.Left) and not mouseUp(MouseButton.Left)
+  assert not anyMouse()
 
 block mouse_ordinals:
   assert ord(MouseButton.Left) == 0
@@ -298,32 +298,32 @@ block mouse_extra_buttons:
   # button index 2: middle
   var ev = buttonEvent(2, true)
   inputstate.pumpEvent(addr ev)
-  assert pressed(Middle)
+  assert mouseDown(Middle)
   ev = buttonEvent(2, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
   # button index 3: right
   ev = buttonEvent(3, true)
   inputstate.pumpEvent(addr ev)
-  assert pressed(MouseButton.Right)
+  assert mouseDown(MouseButton.Right)
   ev = buttonEvent(3, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
   # button index 4: x1
   ev = buttonEvent(4, true)
   inputstate.pumpEvent(addr ev)
-  assert pressed(X1)
+  assert mouseDown(X1)
   ev = buttonEvent(4, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
   # button index 5: x2
   ev = buttonEvent(5, true)
   inputstate.pumpEvent(addr ev)
-  assert pressed(X2)
+  assert mouseDown(X2)
   ev = buttonEvent(5, false)
   inputstate.pumpEvent(addr ev)
   inputstate.nextFrame()
-  assert not anyMousePressed()
+  assert not anyMouse()
 
 block mouse_motion_wheel:
   var ev = motionEvent(120.5, 80.25)
@@ -365,22 +365,22 @@ block gamepad_no_device:
   assert not gamepad(4).connected()
   assert not gamepad(0).held(South)
   assert gamepad(0).axisDelta(LeftX) == 0
-  assert not gamepad(0).released(South)
-  assert not gamepad(0).pressed(South)
-  assert not gamepad(0).held(South) and not gamepad(0).released(South)
+  assert not gamepad(0).up(South)
+  assert not gamepad(0).down(South)
+  assert not gamepad(0).held(South) and not gamepad(0).up(South)
   assert not gamepad(0).held(South)
   assert not gamepad(0).tapped(South)
-  assert not gamepad(0).repeated(South, 0)
-  assert not gamepad(0).anyPressed()
+  assert not gamepad(0).repeat(South, 0)
+  assert not gamepad(0).any()
   assert not gamepad(99).held(South)
-  assert not gamepad(99).held(South) and not gamepad(99).released(South)
-  assert not gamepad(99).anyPressed()
+  assert not gamepad(99).held(South) and not gamepad(99).up(South)
+  assert not gamepad(99).any()
 
   # synthetic gamepad events are ignored when no matching gamepad is open
   var ev = gpadButtonEvent(int(SDL_GAMEPAD_BUTTON_SOUTH), 1, true)
   inputstate.pumpEvent(addr ev)
-  assert not gamepad(0).pressed(South)
-  assert not gamepad(0).anyPressed()
+  assert not gamepad(0).down(South)
+  assert not gamepad(0).any()
   ev = gpadAxisEvent(int(SDL_GAMEPAD_AXIS_LEFTX), 20000, 1)
   inputstate.pumpEvent(addr ev)
   assert near(gamepad(0).axis(LeftX), 0)
@@ -418,7 +418,7 @@ block gamepad_inputs:
   let pad = gamepad(0)
   gpSetNow(pad, South, 1)
   assert pad.held(South)
-  assert pad.anyPressed()
+  assert pad.any()
   gpSetNow(pad, South, 0)
 
   gpSetNow(pad, East, 1)
@@ -435,9 +435,9 @@ block gamepad_inputs:
 
   gpAxisSetNow(pad, LeftTrigger, 0.5)
   assert pad.axis(LeftTrigger) == 0.5
-  assert pad.anyPressed()
+  assert pad.any()
   gpAxisSetNow(pad, LeftTrigger, 0)
-  assert not pad.anyPressed()
+  assert not pad.any()
 
 # ---------------------------------------------------------------------------
 block sdl_input_constants:
@@ -741,38 +741,38 @@ block mouse_cursor:
   assert ord(Cursor.SResize) == int(SDL_SYSTEM_CURSOR_S_RESIZE)
   assert ord(Cursor.SwResize) == int(SDL_SYSTEM_CURSOR_SW_RESIZE)
   assert ord(Cursor.WResize) == int(SDL_SYSTEM_CURSOR_W_RESIZE)
-  assert render.open(320, 240, area = 0.5)
-  assert window.handle() != nil
+  assert openRender(320, 240, area = 0.5)
+  assert windowHandle() != nil
   assert mouseCursor() == Default
-  setMouseCursor(Default)
+  mouseCursor(Default)
   assert mouseCursor() == Default
-  setMouseCursor(Hidden)
+  mouseCursor(Hidden)
   assert mouseCursor() == Hidden
-  assert SDL_GetWindowRelativeMouseMode(window.handle())
+  assert SDL_GetWindowRelativeMouseMode(windowHandle())
   assert not SDL_CursorVisible()
-  setMouseCursor(Crosshair)
+  mouseCursor(Crosshair)
   assert mouseCursor() == Crosshair
-  assert not SDL_GetWindowRelativeMouseMode(window.handle())
+  assert not SDL_GetWindowRelativeMouseMode(windowHandle())
   assert SDL_CursorVisible()
-  setMouseCursor(Pointer)
+  mouseCursor(Pointer)
   assert mouseCursor() == Pointer
-  setMouseCursor(Text)
+  mouseCursor(Text)
   assert mouseCursor() == Text
-  setMouseCursor(Move)
+  mouseCursor(Move)
   assert mouseCursor() == Move
-  setMouseCursor(Progress)
+  mouseCursor(Progress)
   assert mouseCursor() == Progress
-  setMouseCursor(Wait)
+  mouseCursor(Wait)
   assert mouseCursor() == Wait
-  setMouseCursor(NotAllowed)
+  mouseCursor(NotAllowed)
   assert mouseCursor() == NotAllowed
-  setMouseCursor(Hidden)
+  mouseCursor(Hidden)
   assert mouseCursor() == Hidden
-  assert SDL_GetWindowRelativeMouseMode(window.handle())
+  assert SDL_GetWindowRelativeMouseMode(windowHandle())
   assert not SDL_CursorVisible()
-  setMouseCursor(Default)
+  mouseCursor(Default)
   assert mouseCursor() == Default
-  assert not SDL_GetWindowRelativeMouseMode(window.handle())
+  assert not SDL_GetWindowRelativeMouseMode(windowHandle())
   assert SDL_CursorVisible()
 
 # ---------------------------------------------------------------------------
@@ -842,10 +842,10 @@ block touch_empty:
   assert touchAt(-1).pressure == 0
   assert touchAt(-1).delta.x == 0
   assert touchAt(-1).delta.y == 0
-  assert not pressed(touchAt(-1))
-  assert not released(touchAt(-1))
-  assert not held(touchAt(-1))
-  assert not tapped(touchAt(-1))
+  assert not touchDown(touchAt(-1))
+  assert not touchUp(touchAt(-1))
+  assert not touchHeld(touchAt(-1))
+  assert not touchTapped(touchAt(-1))
   assert touchAt(-1).delta.x == 0
   assert touchAt(-1).delta.y == 0
   assert touchAt(10).position.x == 0
@@ -861,10 +861,10 @@ block touch_lifecycle:
   # count() only caught up on nextFrame.
   assert touches().len == 1
   assert touches().len > 0
-  assert pressed(touchAt(0))
-  assert not held(touchAt(0))
-  assert not released(touchAt(0))
-  assert not tapped(touchAt(0))
+  assert touchDown(touchAt(0))
+  assert not touchHeld(touchAt(0))
+  assert not touchUp(touchAt(0))
+  assert not touchTapped(touchAt(0))
   assert near(touchAt(0).position.x, 0.2)
   assert near(touchAt(0).position.y, 0.3)
   assert near(touchAt(0).pressure, 0.5)
@@ -874,10 +874,10 @@ block touch_lifecycle:
   inputstate.nextFrame()
   assert touches().len == 1
   assert touches().len > 0
-  assert not pressed(touchAt(0))
-  assert held(touchAt(0))
-  assert not released(touchAt(0))
-  assert not tapped(touchAt(0))
+  assert not touchDown(touchAt(0))
+  assert touchHeld(touchAt(0))
+  assert not touchUp(touchAt(0))
+  assert not touchTapped(touchAt(0))
 
   pumpMotion(100, 0.5, 0.35, 0.3, 0.05, 0.6)
   assert near(touchAt(0).position.x, 0.5)
@@ -887,11 +887,11 @@ block touch_lifecycle:
   assert near(touchAt(0).delta.y, 0.05)
   assert near(touchAt(0).delta.x, 0.3)
   assert near(touchAt(0).delta.y, 0.05)
-  assert held(touchAt(0))
+  assert touchHeld(touchAt(0))
 
   inputstate.nextFrame()
   assert touches().len == 1
-  assert held(touchAt(0))
+  assert touchHeld(touchAt(0))
   assert touchAt(0).delta.x == 0
   assert touchAt(0).delta.y == 0
 
@@ -907,10 +907,10 @@ block touch_lifecycle:
 
   pumpUp(100, 0.6, 0.4)
   # immediately after the up event, before nextFrame: up and tapped fire
-  assert released(touchAt(0))
-  assert tapped(touchAt(0))
-  assert not pressed(touchAt(0))
-  assert not held(touchAt(0))
+  assert touchUp(touchAt(0))
+  assert touchTapped(touchAt(0))
+  assert not touchDown(touchAt(0))
+  assert not touchHeld(touchAt(0))
   assert touches().len == 1
   assert touches().len > 0
   assert near(touchAt(0).position.x, 0.6)
@@ -918,18 +918,18 @@ block touch_lifecycle:
   assert touchAt(0).pressure == 0
   assert near(touchAt(0).delta.x, 0.05)
   assert near(touchAt(0).delta.y, 0.0)
-  assert tappedWith(1)
-  assert tappedWith(1)  # tap flags are not consumed on read
-  assert not doubleTappedWith(1)
+  assert gestureTap(1)
+  assert gestureTap(1)  # tap flags are not consumed on read
+  assert not gestureDoubleTap(1)
 
   inputstate.nextFrame()
   assert touches().len == 0
   assert touches().len == 0
-  assert not released(touchAt(0))
-  assert not tapped(touchAt(0))
-  assert not held(touchAt(0))
-  assert not pressed(touchAt(0))
-  assert not tappedWith(1)
+  assert not touchUp(touchAt(0))
+  assert not touchTapped(touchAt(0))
+  assert not touchHeld(touchAt(0))
+  assert not touchDown(touchAt(0))
+  assert not gestureTap(1)
   let stale = fingerAt(0)
   assert stale != nil
   assert near(stale[].x, 0.6)  # KIT leaves finger fields in the slot
@@ -962,10 +962,10 @@ block touch_long_press:
   for i in 0 ..< 19:
     inputstate.nextFrame()
   pumpUp(200, 0.4, 0.4)
-  assert released(touchAt(0))
-  assert tapped(touchAt(0))
-  assert not tappedWith(1)
-  assert not doubleTappedWith(1)
+  assert touchUp(touchAt(0))
+  assert touchTapped(touchAt(0))
+  assert not gestureTap(1)
+  assert not gestureDoubleTap(1)
   inputstate.nextFrame()
   assert touches().len == 0
 
@@ -976,33 +976,33 @@ block touch_two_fingers:
   pumpDown(300, 0.1, 0.1, 1)
   pumpDown(301, 0.2, 0.2, 1)
   assert touches().len == 2
-  assert pressed(touchAt(0))
-  assert pressed(touchAt(1))
+  assert touchDown(touchAt(0))
+  assert touchDown(touchAt(1))
   inputstate.nextFrame()
   assert touches().len == 2
   assert touches().len > 0
-  assert held(touchAt(0))
-  assert held(touchAt(1))
+  assert touchHeld(touchAt(0))
+  assert touchHeld(touchAt(1))
   pumpUp(300, 0.1, 0.1)
-  assert released(touchAt(0))
-  assert tapped(touchAt(0))
-  assert held(touchAt(1))
-  assert tappedWith(2)
+  assert touchUp(touchAt(0))
+  assert touchTapped(touchAt(0))
+  assert touchHeld(touchAt(1))
+  assert gestureTap(2)
   pumpUp(301, 0.2, 0.2)
-  assert released(touchAt(1))
-  assert tapped(touchAt(1))
-  assert tappedWith(2)
-  assert doubleTappedWith(2)
+  assert touchUp(touchAt(1))
+  assert touchTapped(touchAt(1))
+  assert gestureTap(2)
+  assert gestureDoubleTap(2)
   inputstate.nextFrame()
   assert touches().len == 0
   assert touches().len == 0
-  assert not tappedWith(2)
-  assert not doubleTappedWith(2)
+  assert not gestureTap(2)
+  assert not gestureDoubleTap(2)
 
   # freed slot 0 is reused by the next finger
   pumpDown(302, 0.3, 0.3, 1)
-  assert pressed(touchAt(0))
-  assert not pressed(touchAt(1))
+  assert touchDown(touchAt(0))
+  assert not touchDown(touchAt(1))
   inputstate.nextFrame()
   assert touches().len == 1
   pumpUp(302, 0.3, 0.3)
@@ -1018,14 +1018,14 @@ block touch_tap_before_frame:
   pumpDown(311, 0.2, 0.2, 1)
   assert touches().len == 2
   pumpUp(310, 0.1, 0.1)
-  assert tappedWith(2)
-  assert not tappedWith(1)
+  assert gestureTap(2)
+  assert not gestureTap(1)
   pumpUp(311, 0.2, 0.2)
-  assert tappedWith(2)
-  assert not tappedWith(1)
+  assert gestureTap(2)
+  assert not gestureTap(1)
   inputstate.nextFrame()
-  assert not tappedWith(2)
-  assert not tappedWith(1)
+  assert not gestureTap(2)
+  assert not gestureTap(1)
 
 # ---------------------------------------------------------------------------
 # directional swipes (fire once, consume on read) and threshold
@@ -1035,48 +1035,48 @@ block touch_swipes:
   pumpDown(400, 0.2, 0.2, 1)
   inputstate.nextFrame()
   pumpUp(400, 0.5, 0.2)
-  assert swipedRight()
-  assert not swipedRight()
-  assert not swipedLeft()
-  assert not swipedUp()
-  assert not swipedDown()
+  assert swipeRight()
+  assert not swipeRight()
+  assert not swipeLeft()
+  assert not swipeUp()
+  assert not swipeDown()
   inputstate.nextFrame()
 
   # left
   pumpDown(401, 0.6, 0.5, 1)
   inputstate.nextFrame()
   pumpUp(401, 0.2, 0.5)
-  assert swipedLeft()
-  assert not swipedLeft()
-  assert not swipedRight()
+  assert swipeLeft()
+  assert not swipeLeft()
+  assert not swipeRight()
   inputstate.nextFrame()
 
   # down (y grows downwards)
   pumpDown(402, 0.5, 0.2, 1)
   inputstate.nextFrame()
   pumpUp(402, 0.5, 0.5)
-  assert swipedDown()
-  assert not swipedDown()
-  assert not swipedUp()
+  assert swipeDown()
+  assert not swipeDown()
+  assert not swipeUp()
   inputstate.nextFrame()
 
   # up
   pumpDown(403, 0.5, 0.6, 1)
   inputstate.nextFrame()
   pumpUp(403, 0.5, 0.2)
-  assert swipedUp()
-  assert not swipedUp()
-  assert not swipedDown()
+  assert swipeUp()
+  assert not swipeUp()
+  assert not swipeDown()
   inputstate.nextFrame()
 
   # exact threshold (0.15) does not count
   pumpDown(404, 0.2, 0.5, 1)
   inputstate.nextFrame()
   pumpUp(404, 0.35, 0.5)
-  assert not swipedRight()
-  assert not swipedLeft()
-  assert not swipedUp()
-  assert not swipedDown()
+  assert not swipeRight()
+  assert not swipeLeft()
+  assert not swipeUp()
+  assert not swipeDown()
   inputstate.nextFrame()
 
 # ---------------------------------------------------------------------------
@@ -1101,27 +1101,27 @@ block gesture_double_tap:
   pumpDown(500, 0.3, 0.3, 1)
   inputstate.nextFrame()
   pumpUp(500, 0.3, 0.3)
-  assert tappedWith(1)
-  assert not doubleTappedWith(1)
+  assert gestureTap(1)
+  assert not gestureDoubleTap(1)
   inputstate.nextFrame()
-  assert not tappedWith(1)
-  assert not doubleTappedWith(1)
+  assert not gestureTap(1)
+  assert not gestureDoubleTap(1)
 
   pumpDown(501, 0.3, 0.3, 1)
   inputstate.nextFrame()
   pumpUp(501, 0.3, 0.3)
-  assert tappedWith(1)
-  assert doubleTappedWith(1)
+  assert gestureTap(1)
+  assert gestureDoubleTap(1)
   inputstate.nextFrame()
-  assert not tappedWith(1)
-  assert not doubleTappedWith(1)
+  assert not gestureTap(1)
+  assert not gestureDoubleTap(1)
 
 # ---------------------------------------------------------------------------
 # dollar gestures: record/inject events, score and consume, save/load files
 
 block gesture_dollar:
   assert gestureScore("square") == 0
-  assert recordGesture("square") == true
+  assert gestureRecord("square") == true
   pumpDollar(GESTURE_DOLLARRECORD, 12345, 0)
   pumpDollar(GESTURE_DOLLARGESTURE, 12345, 2)
   assert near(gestureScore("square"), 0.5)
@@ -1145,30 +1145,30 @@ block gesture_dollar:
     quit("create temp dir: " & $e)
   let tmp = path("nimcache/w20b-input/tmp")
   let missing = tmp / path("missing_dollar.bin")
-  assert loadGestures(missing) == false
+  assert gestureOpen(missing) == false
   let emptyFile = tmp / path("empty_dollar.bin")
-  assert saveGestures(emptyFile) == false
-  assert loadGestures(emptyFile) == false
+  assert gestureSave(emptyFile) == false
+  assert gestureOpen(emptyFile) == false
 
 # ---------------------------------------------------------------------------
 # vendored gesture library: record a template, save and load it.
 
 block vendored_gesture:
   assert SDL_Init(SDL_INIT_EVENTS)
-  let tid: SDL_TouchID = 700
-  var ev = vendorFingerEvent(SDL_EVENT_FINGER_DOWN, 600, tid, 0.1,
+  const Tid: SDL_TouchID = 700
+  var ev = vendorFingerEvent(SDL_EVENT_FINGER_DOWN, 600, Tid, 0.1,
     0.1, 0, 0, 1)
   Kit_GestureProcessEvent(addr ev)
-  assert recordGesture("vendored") == true
+  assert gestureRecord("vendored") == true
   var x: float32 = 0.1
   var y: float32 = 0.1
   for i in 0 ..< 30:
     x += 0.02
     y += 0.015
-    ev = vendorFingerEvent(SDL_EVENT_FINGER_MOTION, 600, tid, x, y,
+    ev = vendorFingerEvent(SDL_EVENT_FINGER_MOTION, 600, Tid, x, y,
       0.02, 0.015, 1)
     Kit_GestureProcessEvent(addr ev)
-  ev = vendorFingerEvent(SDL_EVENT_FINGER_UP, 600, tid, x, y,
+  ev = vendorFingerEvent(SDL_EVENT_FINGER_UP, 600, Tid, x, y,
     0, 0, 0)
   Kit_GestureProcessEvent(addr ev)
 
@@ -1181,7 +1181,7 @@ block vendored_gesture:
   assert gotRecord
 
   # recognize the same stroke again
-  ev = vendorFingerEvent(SDL_EVENT_FINGER_DOWN, 601, tid, 0.1,
+  ev = vendorFingerEvent(SDL_EVENT_FINGER_DOWN, 601, Tid, 0.1,
     0.1, 0, 0, 1)
   Kit_GestureProcessEvent(addr ev)
   x = 0.1
@@ -1189,10 +1189,10 @@ block vendored_gesture:
   for i in 0 ..< 30:
     x += 0.02
     y += 0.015
-    ev = vendorFingerEvent(SDL_EVENT_FINGER_MOTION, 601, tid, x, y,
+    ev = vendorFingerEvent(SDL_EVENT_FINGER_MOTION, 601, Tid, x, y,
       0.02, 0.015, 1)
     Kit_GestureProcessEvent(addr ev)
-  ev = vendorFingerEvent(SDL_EVENT_FINGER_UP, 601, tid, x, y,
+  ev = vendorFingerEvent(SDL_EVENT_FINGER_UP, 601, Tid, x, y,
     0, 0, 0)
   Kit_GestureProcessEvent(addr ev)
 
@@ -1206,7 +1206,7 @@ block vendored_gesture:
   assert gestureScore("vendored") == 0
 
   let templateFile = path("nimcache/w20b-input/tmp") / path("vendor_dollar.bin")
-  assert saveGestures(templateFile) == true
-  assert loadGestures(templateFile) == true
+  assert gestureSave(templateFile) == true
+  assert gestureOpen(templateFile) == true
 
 echo "ok"
