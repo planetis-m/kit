@@ -1131,7 +1131,9 @@ proc systemMemory(): int;  proc storage(): int;  proc platformName(): string
 proc openUrl(url: string);  proc beep()
 proc localeDate(): string;  proc localeTime(): string
 type LogLevel {.pure.} = enum Trace = 1, Verbose, Debug, Info, Warn, Error, Critical  # = SDL_LogPriority
-proc log(msg: string; level = LogLevel.Info; trace = false)  # KIT's \1..\7 colour bytes and '!' prefix are parameters
+proc log(level: LogLevel; args: varargs[string, `$`])   # std/logging's shape; KIT's \1..\7 colour bytes are the level
+proc logWithStack(level: LogLevel; args: varargs[string, `$`])  # KIT's '!' prefix
+template verbose/debug/info/warn/error/critical(args: varargs[string, `$`])
 # files (w20: merged folder, archive and dialog file pickers; re-exports
 # std/appdirs: getHomeDir, getConfigDir, getDataDir, getCacheDir, getTempDir;
 # working is std/paths getCurrentDir)

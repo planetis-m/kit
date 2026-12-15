@@ -350,7 +350,7 @@ proc run*(hints = ""; entry = -1): int =
 
 proc quit*(rc: int) =
   if rc != 0:
-    log($SDL_GetError())
+    info(SDL_GetError())
   exitCode = rc
   # GAP: KIT's fflush(0) flushes every open C stdio stream; Nimony's std/syncio
   # has no process-wide flush, so only the standard streams are flushed.

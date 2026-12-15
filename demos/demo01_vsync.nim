@@ -19,18 +19,18 @@ proc demo(ev: Event) =
     if not render.open(1280, 720, area = 0.85):
       app.quit(-1)
 
-    log(&("Renderer backend: ", $SDL_GetRendererName(render.handle())))
+    info("Renderer backend: ", SDL_GetRendererName(render.handle()))
 
     # ------------------------------------------------------------
     # DISABLE VSYNC
     # ------------------------------------------------------------
     if not SDL_SetRenderVSync(render.handle(), 0):
-      log(&("SDL_SetRenderVSync failed: ", $SDL_GetError()))
+      error("SDL_SetRenderVSync failed: ", SDL_GetError())
 
     if SDL_GetRenderVSync(render.handle(), addr vsync):
-      log(&("Current vsync setting: ", int(vsync)))
+      info("Current vsync setting: ", int(vsync))
     else:
-      log(&("SDL_GetRenderVSync failed: ", $SDL_GetError()))
+      error("SDL_GetRenderVSync failed: ", SDL_GetError())
 
     lastCounter = getMonoTime().ticks
 
@@ -55,9 +55,9 @@ proc demo(ev: Event) =
           let newValue: int32 = if current != 0: 0 else: 1
 
           if not SDL_SetRenderVSync(render.handle(), newValue):
-            log(&("Failed to set vsync: ", $SDL_GetError()))
+            error("Failed to set vsync: ", SDL_GetError())
           else:
-            log(&("VSync changed to: ", int(newValue)))
+            info("VSync changed to: ", int(newValue))
 
       # F toggles fullscreen
       if event.key.key == SDLK_F:
@@ -68,9 +68,9 @@ proc demo(ev: Event) =
         discard SDL_SetWindowFullscreen(window.handle(), not fullscreen)
 
         if fullscreen:
-          log("Fullscreen: OFF")
+          info("Fullscreen: OFF")
         else:
-          log("Fullscreen: ON")
+          info("Fullscreen: ON")
 
   # --------------------------------------------------------
   # TIMING
@@ -89,7 +89,7 @@ proc demo(ev: Event) =
     if timerSec >= 1:
       let fps = float64(frames) / timerSec
 
-      log(&("FPS: ", formatFloat(fps, ffDecimal, 2)))
+      info("FPS: ", formatFloat(fps, ffDecimal, 2))
 
       timerSec = 0
       frames = 0

@@ -122,10 +122,10 @@ proc main() {.raises.} =
   assert posix.dup2(capFd, 1) == 1
   discard posix.close(capFd)
 
-  log("plain message")
-  log("percent %s %d %")
-  log("red", Critical)
-  log("bang", Warn, trace = true)
+  info("plain message")
+  info("percent %s %d %")
+  critical("red")
+  logWithStack(Warn, "bang")
   flushFile(stdout)
 
   assert posix.dup2(3, 1) == 1

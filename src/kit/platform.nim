@@ -280,16 +280,33 @@ proc osLogger(userdata: nil pointer; category: cint; priority: SDL_LogPriority;
 
 var loggerInstalled = false
 
-proc log*(msg: string; level = LogLevel.Info; trace = false) =
-  ## Prints `msg` on KIT's console log: thread id, seconds since start, and
-  ## the text in `level`'s colour. `trace` adds the call stack below it.
+proc emit(level: LogLevel; args: openArray[string]; withStack: bool) =
   if not loggerInstalled:
     loggerInstalled = true
     SDL_SetLogOutputFunction(osLogger, nil)
-  var text = msg
-  if trace:
+  var text = ""
+  for a in args:
+    text.add a
+  if withStack:
     text.add '\n'
     text.add stacktrace.trace(16)
     text.setLen text.len - 1
   SDL_LogMessage(0, SDL_LogPriority(ord(level)), "%s", toCString(text))
   # KIT prints SDL_GetError() after every line, which adds a blank line.
+
+proc log*(level: LogLevel; args: varargs[string, `$`]) =
+  ## Prints the arguments on KIT's console log: thread id, seconds since
+  ## start, and the text in `level`'s colour. Shaped like `std/logging`'s
+  ## `log(level, args)`; `info`, `warn` … are the per-level forms.
+  emit(level, args, withStack = false)
+
+proc logWithStack*(level: LogLevel; args: varargs[string, `$`]) =
+  ## `log` followed by the call stack.
+  emit(level, args, withStack = true)
+
+template verbose*(args: varargs[string, `$`]) = log(LogLevel.Verbose, args)
+template debug*(args: varargs[string, `$`]) = log(LogLevel.Debug, args)
+template info*(args: varargs[string, `$`]) = log(LogLevel.Info, args)
+template warn*(args: varargs[string, `$`]) = log(LogLevel.Warn, args)
+template error*(args: varargs[string, `$`]) = log(LogLevel.Error, args)
+template critical*(args: varargs[string, `$`]) = log(LogLevel.Critical, args)

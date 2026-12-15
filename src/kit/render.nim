@@ -90,8 +90,8 @@ proc open*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
       let oneChar =
         if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
       let rendererName = $SDL_GetRendererName(ren)
-      log(&("Kit", oneChar, " (renderer=", rendererName,
-        ", vsync=", int(vsyncValue), ", backends=", kitapi.backends(), ")"))
+      info("Kit", oneChar, " (renderer=", rendererName,
+        ", vsync=", int(vsyncValue), ", backends=", kitapi.backends(), ")")
       result = true
 
 proc vsync*(): int =

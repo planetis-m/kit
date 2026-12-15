@@ -34,7 +34,7 @@ proc demo(ev: Event) =
     ui.demo(true)
 
     if ui.button("this is a button"):
-      log("clicked")
+      info("clicked")
 
     imgui.finish()
 

@@ -28,7 +28,7 @@ proc demo(ev: Event) =
     let w1280 = int(float64(screen.width) * 0.85) # 1280
     let h800 = int(float64(screen.height) * 0.85) # 800
     if not render.open(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden}):
-      log(&("cannot create renderer: ", $SDL_GetError()))
+      error("cannot create renderer: ", SDL_GetError())
       app.quit(-1)
     hwnd = window.handle()
     renderer = render.handle()
