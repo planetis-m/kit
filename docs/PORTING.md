@@ -1060,22 +1060,22 @@ is wrong instead of changing it. `*` export marks are omitted for brevity.
 ```nim
 const KiB = 1024; MiB = 1024*KiB; GiB = 1024*MiB
 # KIT's colour constants are deleted (w20): use std/colors CSS names or rgb/rgba.
+# KIT's Uint24/Uint53 aliases and maxima are deleted (w20d): nothing needs them.
 type
   Vec2 {.plugin: "std/deps/avoidtemps".} = object  x, y: float32
   Vec3 {.plugin: "std/deps/avoidtemps".} = object  x, y, z: float32
   Vec4 {.plugin: "std/deps/avoidtemps".} = object  x, y, z, w: float32
   Rect = object  x, y, w, h: float32
   Quat = object  x, y, z, w: float32
-  Uint24 = uint32;  Uint53 = uint64
   Texture = distinct uint32;  Font = distinct uint32
   Sound = distinct uint32;    Speaker = distinct uint32
-const Uint24Max: Uint24; Uint53Max: Uint53
+  Pass = distinct int;        Webcam = distinct int   # w20d handles
+func milliseconds(n: int): Duration;  func seconds(n: int): Duration
+                                                 # std/times.Duration (w20d)
 proc vec2(x, y: float32): Vec2;  proc vec3(x, y, z: float32): Vec3
 proc vec4(x, y, z, w: float32): Vec4
-proc rect[TX: SomeNumber; TY: SomeNumber; TW: SomeNumber; TH: SomeNumber](
-    x: TX; y: TY; w: TW; h: TH): Rect
-proc quat[TX: SomeNumber; TY: SomeNumber; TZ: SomeNumber; TW: SomeNumber](
-    x: TX; y: TY; z: TZ; w: TW): Quat
+proc rect(x, y, w, h: float32): Rect
+proc quat(x, y, z, w: float32): Quat
 # Vector arithmetic (avoidtemps; in-place first, binary as result = a;
 # result op= b; all operators and constructors are {.inline.} (w19)):
 # Vec2 and Vec3: += -= *= /=, + - * / with scalar (both sides for `*`), unary -
@@ -1089,6 +1089,7 @@ proc `/`(a: Vec2; s: float32): Vec2
 # Vec3 has the same operator set (with Vec3 and float32), and Vec4 the same
 # plus vector `/` and `/=`
 proc `/=`(a: var Vec4; b: Vec4);  proc `/`(a, b: Vec4): Vec4
+# `==` and `$` exist for Texture, Font, Sound, Speaker, Pass and Webcam.
 ```
 
 ### Layer 1 services (`w1-runtime`)
@@ -1099,7 +1100,7 @@ proc `/=`(a: var Vec4; b: Vec4);  proc `/`(a, b: Vec4): Vec4
 # (uint8), parseColor, CSS names and r/g/b/a are used directly)
 proc hsv(h, s, v: float32): Color;  proc hsva(h, s, v, a: float32): Color
 proc rgba(r, g, b, a: float32): Color
-proc setPaletteColor(index: uint32; c: Color);  proc paletteColor(index: uint32): Color
+proc setPaletteColor(index: int; c: Color);  proc paletteColor(index: int): Color
 # endian, clock, random and file are deleted in w20 (use std/bitops,
 # std/monotimes + std/times, std/random and std/syncio + std/os).
 # strings and trace moved to src/kit/private/ and are not exported.
@@ -1109,9 +1110,7 @@ export RawThread, create, join, getThreadId   # from std/rawthreads
 proc primary(): bool                          # SDL_IsMainThread
 # KIT's thread names and int exit codes are not ported: results go
 # through the thread's arg pointer.
-# timer  (fn runs on SDL's timer thread, as in KIT)
-proc once(intervalSs: float64; fn: proc () {.nimcall.})
-proc every(intervalSs: float64; fn: proc () {.nimcall.})
+# timer moved into app (w20d): after(duration, fn), every(duration, fn)
 # dialog (w20: file pickers moved to files; alert renamed showAlert for ui.alert)
 type Severity {.pure.} = enum          # ordinals = SDL_MessageBoxFlags
   Error = 0x10, Warning = 0x20, Info = 0x40
@@ -1210,41 +1209,7 @@ proc setListenerModel(distanceModel: DistanceModel)
 ### Layer 3 services
 
 ```nim
-# window
-type WindowState {.pure.} = enum Restored, Minimized, Maximized
-proc icon(pngfile: Path): Path
-proc title(): string;  proc title(s: string): string
-proc show(): bool;  proc show(on: bool): bool
-proc ontop(): bool;  proc ontop(on: bool): bool
-proc flash(): bool;  proc flash(on: bool): bool
-proc confined(): bool;  proc confined(on: bool): bool
-proc decorated(): bool;  proc decorated(on: bool): bool
-proc resizable(): bool;  proc resizable(on: bool): bool
-proc fullscreen(): bool;  proc fullscreen(on: bool): bool
-proc alpha(): float32;  proc alpha(percent: float32): float32
-proc progress(): float32;  proc progress(percent: float32): float32
-proc aspect(): float32;  proc aspect(minRatio, maxRatio: float32)
-proc position(): tuple[x, y: int];  proc position(x, y: int)
-proc size(): tuple[w, h: int];  proc size(w, h: int)
-proc maximize(): WindowState;  proc maximize(state: WindowState)
-proc handle(): nil ptr SDL_Window;  proc setHandle(w: nil ptr SDL_Window)
-# render
-type VsyncMode {.pure.} = enum Adaptive = -1, Off = 0, On = 1  # ordinals = SDL values
-type WindowFlag {.pure.} = enum   # ordinals = SDL_WINDOW_* bit positions
-  Fullscreen = 0, OpenGl = 1, Occluded = 2, Hidden = 3, Borderless = 4,
-  Resizable = 5, Minimized = 6, Maximized = 7, MouseGrabbed = 8,
-  InputFocus = 9, MouseFocus = 10, External = 11, Modal = 12,
-  HighPixelDensity = 13, MouseCapture = 14, MouseRelativeMode = 15,
-  AlwaysOnTop = 16, Utility = 17, Tooltip = 18, PopupMenu = 19,
-  KeyboardGrabbed = 20, FillDocument = 21, Vulkan = 28, Metal = 29,
-  Transparent = 30, NotFocusable = 31
-proc open(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool   # callers name area: render.open(640, 480, area = 0.75)
-proc clear(color: Color)
-proc vsync(): int;  proc vsync(mode: VsyncMode): int   # returns SDL's current interval
-proc vsync(n: int): int   # every Nth frame through the limiter, as KIT allows
-proc fps(): int;  proc delta(): float32;  proc size(): tuple[w, h: int]
-proc save(filePng: Path): bool;  proc present()
-proc handle(): nil ptr SDL_Renderer;  proc setHandle(r: nil ptr SDL_Renderer)
+# window and render moved into app (w20d); see Layer 4: app below.
 # image (w1-media, merged image, texture and webcam in w20; texture.pitch is
 # declared but never assigned in KIT: not ported)
 type Image = object
@@ -1258,9 +1223,9 @@ proc createTexture(pixels: nil pointer; width, height: int;
 proc handle(t: Texture): nil pointer
 proc width(t: Texture): int;  proc height(t: Texture): int
 proc close(t: var Texture)
-proc webcamCount(): int
-proc captureWebcam(camid: int): Texture
-proc closeWebcam(camid: int)
+proc webcams(): seq[Webcam]
+proc capture(cam: Webcam): Texture
+proc close(cam: Webcam)
 # font
 type Align {.pure.} = enum Left = 0, Center = 1, Right = 2
 type Direction {.pure.} = enum Invalid = 0, Ltr = 4, Rtl = 5, Ttb = 6, Btt = 7
@@ -1281,7 +1246,7 @@ proc hinting(f: Font): Hinting;  proc `hinting=`(f: Font; a: Hinting)
 proc bake(f: Font; s: string; quality = Quality.Blended;
     fg: Color = colWhite; bg: Color = colBlack; width = 0): nil ptr SDL_Surface
 proc handle(f: Font): ptr TTF_Font;  proc close(f: var Font)
-# kitapi, reached as kit.<x> through the façade  (kit.post is never assigned in KIT: not ported)
+# kitapi, exported through the façade and called unqualified (kit.<x> also resolves; kit.post is never assigned in KIT: not ported)
 proc version(): string;  proc backends(): string;  proc loop(pumps: bool): bool
 # kit façade and kit/sdl (w11): `import kit` exports every service module and
 # `dd`'s procs unqualified, no raw bindings. Programs that call SDL, SDL3_ttf
@@ -1341,10 +1306,11 @@ proc repeated(pad: Gamepad; b: GamepadButton; frames: int): bool
 proc anyPressed(pad: Gamepad): bool
 proc axis(pad: Gamepad; a: GamepadAxis): float32
 proc axisDelta(pad: Gamepad; a: GamepadAxis): float32
-proc rumble(pad: Gamepad; lo, hi: float32; ms: int): bool
-proc rumbleTriggers(pad: Gamepad; l, r: float32; ms: int): bool
-# device rumble
-proc rumble(amount: float32; ms: int): bool
+proc rumble(pad: Gamepad; lo, hi: float32; duration: Duration): bool
+proc rumbleTriggers(pad: Gamepad; l, r: float32; duration: Duration): bool
+# device rumble (w20d: durations are std/times.Duration, built with
+# types.milliseconds(n) / types.seconds(n))
+proc rumble(amount: float32; duration: Duration): bool
 # touch: one Touch per live finger (active or released this frame); position,
 # pressure and deltas stay float32
 proc touches(): seq[Touch]
