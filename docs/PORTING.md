@@ -539,6 +539,18 @@ to keep strings in our API.
 | `folder.home`, `folder.working` | wrappers around `getHomeDir` / `getCurrentDir` | deleted: `folder` re-exports `std/appdirs` (`getHomeDir`, `getConfigDir`, `getDataDir`, `getCacheDir`, `getTempDir`); callers use `std/paths.getCurrentDir` for the working directory |
 | `fx.add` | `add(fragSpv: string; ...)` | `fx.addPass(fragSpv: Path)` and `addPass(fragSpv, vertSpv: Path)`: with `Path`, `add` is ambiguous with `std/paths.add(Path, Path)` at every call site |
 
+## Vector follow-up (w19)
+
+- Every vector operator and vector proc in `ddcore` and `types` is
+  `{.inline.}` (the benchmark in `bench/` measured 2–3x on chains and
+  `normalize` from this alone).
+- `normalize(v)` divides by the length and makes no promise for a zero
+  vector (as `std/vectors`). `safeNormalize(v, fallback: Vec3;
+  threshold: float32): Vec3` returns `fallback` when the length is below
+  `threshold`. KIT's silent `(0, 1, 0)` becomes an explicit
+  `safeNormalize(v, vec3(0, 1, 0), 1e-8)` only where a zero vector can
+  really reach the call; elsewhere plain `normalize`.
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
