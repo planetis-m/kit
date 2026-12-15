@@ -14,7 +14,7 @@ var value: float32 = 0
 var counter = 0
 
 # Main code
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
     # Create window with SDL_Renderer graphics context
     let mainScale = displays()[0].scale
@@ -25,9 +25,7 @@ proc demo(ev: Event) =
     let screen = displays()[0]
     let w1280 = int(float64(screen.width) * 0.85) # 1280
     let h800 = int(float64(screen.height) * 0.85) # 800
-    if not openRender(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden}):
-      error("cannot create renderer: ", SDL_GetError())
-      quitApp(QuitFailure)
+    openRender(w1280, h800, area = 0.85, flags = {WindowFlag.Hidden})
 
     # discard SDL_SetRenderVSync(renderer, 1)
     windowPosition(SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED)

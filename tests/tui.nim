@@ -3,8 +3,11 @@ import kit/ffi/cimgui
 import kit/[imgui, render, types, ui]
 
 block open:
-  assert openRender(320, 240, area = 0.5)
-  openImGui()
+  try:
+    openRender(320, 240, area = 0.5)
+    openImGui()
+  except ErrorCode as e:
+    quit("FAILURE: tui: " & $e)
 
 var boolValue = false
 var intValue = 0

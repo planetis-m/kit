@@ -53,10 +53,9 @@ import kit
 var music: Sound
 var speaker: Speaker
 
-proc game(ev: Event) =
+proc game(ev: Event) {.raises.} =
   if ev.init:
-    if not openRender(640, 480, area = 0.75):
-      quitApp(QuitFailure)
+    openRender(640, 480, area = 0.75)
     music = openSound(path("music.ogg"))
     speaker = openSpeaker()
   if ev.tick > 0:
@@ -87,4 +86,5 @@ one import away: `kit/sdl`, `kit/ffi/cimgui`.
 
 ## License
 
-Vendored code: `vendor/LICENSES.md`. Demo assets: `demos/art/LICENSES.md`.
+MIT-0 (`LICENSE`). Vendored code: `vendor/LICENSES.md`. Demo assets:
+`demos/art/LICENSES.md`.

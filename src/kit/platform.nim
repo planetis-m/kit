@@ -3,11 +3,12 @@
 
 {.feature: "assumeSync".}
 
-import std/[monotimes, rawthreads, strutils, syncio, times]
+import std/[monotimes, opt, rawthreads, strutils, syncio, times]
+export opt
 import std/os as stdos
 import kit/ffi/[sdl_core, sdl_runtime, sdl_system, sdl_video]
 import kit/types
-import kit/private/sdlcheck
+import kit/private/[sdlcheck, sdllog]
 import kit/private/trace as stacktrace
 
 type
@@ -62,25 +63,32 @@ proc displays*(): seq[Display] =
         dpi: contentScale * 160, workarea: workarea)
     SDL_free(cast[nil pointer](ids))
 
-proc battery*(): Battery =
+proc battery*(): Opt[Battery] =
+  ## The battery's state; none when the machine has no battery or SDL can't
+  ## tell.
   var secs: cint = 0
   var pct: cint = 0
   let state = SDL_GetPowerInfo(addr secs, addr pct)
   sdlCheck(state != SDL_POWERSTATE_ERROR, "state != SDL_POWERSTATE_ERROR")
-  let remaining = if secs <= cint(0): 0 else: int(secs)
-  let charge = if pct <= cint(0): 0 else: int(pct)
-  result = Battery(time: remaining, power: charge,
-    inuse: state == SDL_POWERSTATE_ON_BATTERY)
+  if state == SDL_POWERSTATE_NO_BATTERY or state == SDL_POWERSTATE_UNKNOWN or
+      state == SDL_POWERSTATE_ERROR:
+    result = none[Battery]()
+  else:
+    let remaining = if secs <= cint(0): 0 else: int(secs)
+    let charge = if pct <= cint(0): 0 else: int(pct)
+    result = some(Battery(time: remaining, power: charge,
+      inuse: state == SDL_POWERSTATE_ON_BATTERY))
 
-proc userLocale*(): Locale =
-  result = Locale()
+proc userLocale*(): Opt[Locale] =
+  ## The user's preferred locale; none when the user has set none.
+  result = none[Locale]()
   let list = SDL_GetPreferredLocales(nil)
   sdlCheck(list != nil, "list")
   if list != nil:
     let first = list[0]
     if first != nil:
-      result.language = $first.language
-      result.country = $first.country
+      result = some(Locale(language: $first.language,
+        country: $first.country))
     SDL_free(cast[nil pointer](list))
 
 proc clipboardText*(contents: string) =
@@ -113,10 +121,11 @@ proc osName*(): string =
   # GAP: Nimony does not expose `hostOS`, so the platform name stays on SDL.
   result = $SDL_GetPlatform()
 
-proc browseUrl*(url: string) =
+proc browseUrl*(url: string) {.raises.} =
+  ## Opens `url` in the user's browser. Raises `Failure` when SDL can't.
   var url = url
-  let ok = SDL_OpenURL(toCString(url))
-  sdlCheck(ok, "ok")
+  if not SDL_OpenURL(toCString(url)):
+    sdlFail(Failure, "browseUrl: " & $SDL_GetError())
 
 proc osBeep*() =
   var beeped = false
@@ -305,6 +314,9 @@ proc logWithStack*(level: LogLevel; args: varargs[string, `$`]) =
   ## `log` followed by the call stack.
   emit(level, args, trace = true)
 
+# GAP: each template passes only its first argument to `log`, because a
+# template's `varargs` parameter binds to the first argument alone; see
+# https://github.com/planetis-m/nimony-bugs-llms/issues/462.
 template verbose*(args: varargs[string, `$`]) = log(LogLevel.Verbose, args)
 template debug*(args: varargs[string, `$`]) = log(LogLevel.Debug, args)
 template info*(args: varargs[string, `$`]) = log(LogLevel.Info, args)

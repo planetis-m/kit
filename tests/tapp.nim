@@ -108,10 +108,10 @@ proc handleEvent(id: int; ev: Event) =
         assert not ev.quit, "quitApp must not overwrite the dispatched event"
         quitCalledFromTick = true
 
-proc entry0(ev: Event) = handleEvent(0, ev)
-proc entry1(ev: Event) = handleEvent(1, ev)
-proc entry2(ev: Event) = handleEvent(2, ev)
-proc entry3(ev: Event) = handleEvent(3, ev)
+proc entry0(ev: Event) {.raises.} = handleEvent(0, ev)
+proc entry1(ev: Event) {.raises.} = handleEvent(1, ev)
+proc entry2(ev: Event) {.raises.} = handleEvent(2, ev)
+proc entry3(ev: Event) {.raises.} = handleEvent(3, ev)
 
 proc main() {.raises.} =
   # No entry point registered yet: runApp returns 0.

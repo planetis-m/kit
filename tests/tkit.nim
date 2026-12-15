@@ -9,7 +9,7 @@ proc main() {.raises.} =
   assert kitVersion() == "0.0.0"
   assert easePing(1, Linear) == 1
   assert not keyDown(Escape)
-  assert openRender(320, 240, area = 0.5)
+  openRender(320, 240, area = 0.5)
   assert displays().len >= 1
   clearRender(colBlack)
   presentRender()

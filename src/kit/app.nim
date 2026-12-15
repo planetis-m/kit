@@ -142,7 +142,9 @@ type
     emit*: nil ptr SDL_Event
     kind*: EventKind
 
-  EntryPoint* = proc (ev: Event) {.nimcall.}
+  EntryPoint* = proc (ev: Event) {.nimcall, raises.}
+    ## A program's event callback. An error it lets escape ends the app:
+    ## `runApp` logs it and returns 1.
 
   Registration = object
     fn: EntryPoint
@@ -156,7 +158,7 @@ let cmdCount {.importc: "cmdCount".}: cint
 type CmdLine = ptr UncheckedArray[cstring]
 let cmdLine {.importc: "cmdLine".}: CmdLine
 
-proc noEntry(ev: Event) {.nimcall.} =
+proc noEntry(ev: Event) {.nimcall, raises.} =
   discard ev
 
 var registrations: seq[Registration] = @[]
@@ -167,12 +169,18 @@ var event*: Event = default(Event)
 var iterateCounter: uint32 = 0
 var exitProcRegistered = false
 var entrySelected = false
+var entryName = ""
 var exitCode = 0
 
 proc dispatchEvent() =
   # GAP: see https://github.com/planetis-m/nimony-bugs-llms/issues/930
   let e = event
-  currentEntry(e)
+  try:
+    currentEntry(e)
+  except ErrorCode as err:
+    error(entryName & ": " & $err & ": " & $SDL_GetError())
+    exitCode = 1
+    entryActive = false
 
 proc cmpRegistration(a, b: Registration): int =
   let byName = cmp(a.name, b.name)
@@ -284,7 +292,10 @@ proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
       while i < 999 and not saved:
         let url = screenshotUrl(i)
         if not stdos.fileExists($url):
-          discard saveScreenshot(url)
+          try:
+            saveScreenshot(url)
+          except ErrorCode:
+            discard  # best effort: a dev-only screenshot on exit
           saved = true
         inc i
 
@@ -310,6 +321,7 @@ proc runApp*(hints = ""; entry = -1): int =
       result = 1
     else:
       currentEntry = registrations[idx].fn
+      entryName = registrations[idx].name
       entrySelected = true
       entryActive = false
       exitCode = 0

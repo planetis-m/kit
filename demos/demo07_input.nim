@@ -204,11 +204,10 @@ proc drawTouchVis() =
 # ---------------------------------------------------------------------------
 # main demo
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   # named action bindings (set up once)
   if ev.init:
-    if not openRender(0, 0, area = 0.85):
-      quitApp(QuitFailure)
+    openRender(0, 0, area = 0.85)
     windowTitle("kit.input demo")
     openImGui()
 

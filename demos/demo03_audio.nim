@@ -8,11 +8,9 @@ let startMono = getMonoTime()
 
 var audioFile = path("demos/art/Dreaming-of-Cyberpunk.ogg")
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   discard ev
   var sample = openSound(audioFile)
-  if sample == Sound(0):
-    syncio.quit("cannot load audio file")
 
   listenerPosition(vec3(0, 0, 0))
 

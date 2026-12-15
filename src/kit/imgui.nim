@@ -6,7 +6,8 @@
 
 import std/[monotimes, paths, syncio, times]
 import kit/ffi/[cimgui, sdl_core, sdl_video]
-import kit/[app, dialog, render, window]
+import kit/[dialog, render, window]
+import kit/private/sdllog
 
 type
   Shape {.pure.} = enum
@@ -369,12 +370,13 @@ proc loadFonts(): int =
     if ui2Fonts[i] != nil:
       inc result
 
-proc openImGui*() =
+proc openImGui*() {.raises.} =
+  ## Creates the Dear ImGui context over kit's window and renderer. Raises
+  ## `Failure` when SDL can't start video and gamepads.
   let initFlags = SDL_INIT_VIDEO or SDL_INIT_GAMEPAD
   if SDL_WasInit(initFlags) == 0:
     if not SDL_Init(initFlags):
-      write(stdout, &("Error: SDL_Init(): ", $SDL_GetError(), "\n"))
-      quitApp(QuitFailure)
+      sdlFail(Failure, "openImGui: " & $SDL_GetError())
 
   KitNotify_SetElapsedMs(notifyElapsedMs)
   KitNotify_SetOsDie(notifyOsDie)

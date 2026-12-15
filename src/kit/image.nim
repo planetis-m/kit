@@ -8,7 +8,7 @@
 
 import std/paths
 import kit/ffi/[sdl_core, sdl_runtime, sdl_video, stb]
-import kit/[dialog, files, render, types]
+import kit/[files, render, types]
 import kit/private/[sdlcheck, sdllog]
 
 type
@@ -16,7 +16,9 @@ type
     width*, height*, channels*: int
     pixels*: nil pointer
 
-proc openImage*(path: Path; channels = 0): Image =
+proc openImage*(path: Path; channels = 0): Image {.raises.} =
+  ## Decodes an image file relative to `installFolder()`. Raises `IOError`
+  ## when no decoder reads it.
   let full = installFolder() / path
   var file = $full
   let cpath = toCString(file)
@@ -52,10 +54,9 @@ proc openImage*(path: Path; channels = 0): Image =
         cn = 4
 
   if pixels == nil:
-    result = Image(width: 0, height: 0, channels: 0, pixels: nil)
-  else:
-    result = Image(width: int(cw), height: int(ch), channels: int(cn),
-      pixels: pixels)
+    sdlFail(IOError, "openImage: " & file)
+  result = Image(width: int(cw), height: int(ch), channels: int(cn),
+    pixels: pixels)
 
 proc close*(img: var Image) =
   if img.pixels != nil:
@@ -70,7 +71,8 @@ proc indexOf(t: Texture): int =
   result = int(uint32(t))
 
 proc copyTexture*(pixels: nil pointer; width, height: int;
-    channels: int = 4): Texture =
+    channels: int = 4): Texture {.raises.} =
+  ## Raises `Failure` when SDL can't create the texture.
   SDL_assert(channels >= 3)
   let fmt =
     if channels == 3: SDL_PIXELFORMAT_RGB24
@@ -80,39 +82,28 @@ proc copyTexture*(pixels: nil pointer; width, height: int;
     let surface = SDL_CreateSurfaceFrom(cint(width), cint(height), fmt, pixels,
       cint(width * channels))
     if surface == nil:
-      sdlLog(&("Couldn't copy image: ", $SDL_GetError()))
-      result = Texture(0)
-    else:
-      texture = SDL_CreateTextureFromSurface(renderHandle(), surface)
-      if texture == nil:
-        sdlLog(&("Couldn't create static texture: ", $SDL_GetError()))
-      SDL_DestroySurface(surface)
-      if texture == nil:
-        result = Texture(0)
-      else:
-        textures.add texture
-        result = Texture(uint32(textures.len - 1))
+      sdlFail(Failure, "copyTexture: " & $SDL_GetError())
+    texture = SDL_CreateTextureFromSurface(renderHandle(), surface)
+    SDL_DestroySurface(surface)
+    if texture == nil:
+      sdlFail(Failure, "copyTexture: " & $SDL_GetError())
+    textures.add texture
+    result = Texture(uint32(textures.len - 1))
   else:
     texture = SDL_CreateTexture(renderHandle(), fmt,
       SDL_TEXTUREACCESS_STREAMING, cint(width), cint(height))
     if texture == nil:
-      sdlLog(&("Couldn't create dynamic texture: ", $SDL_GetError()))
-      result = Texture(0)
-    else:
-      textures.add texture
-      result = Texture(uint32(textures.len - 1))
+      sdlFail(Failure, "copyTexture: " & $SDL_GetError())
+    textures.add texture
+    result = Texture(uint32(textures.len - 1))
 
-proc openTexture*(path: Path): Texture =
+proc openTexture*(path: Path): Texture {.raises.} =
+  ## Raises `IOError` when the image can't be decoded and `Failure` when SDL
+  ## can't create the texture.
   var img = openImage(path)
-  result = Texture(0)
-  if img.pixels != nil:
-    let tx = copyTexture(img.pixels, img.width, img.height,
-      channels = img.channels)
-    close(img)
-    result = tx
-  else:
-    sdlLog(&("Couldn't create static texture `", $path, "`: ",
-      $SDL_GetError()))
+  defer: close(img)
+  result = copyTexture(img.pixels, img.width, img.height,
+    channels = img.channels)
 
 proc width*(t: Texture): int =
   let idx = indexOf(t)
@@ -185,7 +176,10 @@ proc closeWebcam*(camid: int) =
       camTextures[id] = 0
       close(tex)
 
-proc captureWebcam*(camid: int): Texture =
+proc captureWebcam*(camid: int): Texture {.raises.} =
+  ## The latest frame of webcam `camid` as a texture; `Texture(0)` until the
+  ## first frame arrives. Raises `Failure` when SDL's camera subsystem can't
+  ## start.
   result = Texture(0)
   var id = camid
   if id >= 0:
@@ -193,7 +187,7 @@ proc captureWebcam*(camid: int): Texture =
       cameraInitTried = true
       if SDL_WasInit(SDL_INIT_CAMERA) == 0:
         if not SDL_Init(SDL_INIT_CAMERA):
-          fatalDialog("Cannot init webcam")
+          sdlFail(Failure, "captureWebcam: " & $SDL_GetError())
 
     if id >= camDevices.len:
       setLen(camDevices, id + 1)
@@ -233,6 +227,7 @@ proc captureWebcam*(camid: int): Texture =
     var timestampNs: uint64 = 0
     let frame = SDL_AcquireCameraFrame(camera, addr timestampNs)
     if frame != nil:
+      defer: SDL_ReleaseCameraFrame(camera, frame)
       if texId != 0:
         let tex = cast[nil ptr SDL_Texture](handle(Texture(texId)))
         var pixels {.noinit.}: pointer
@@ -256,7 +251,6 @@ proc captureWebcam*(camid: int): Texture =
       else:
         texId = uint32(copyTexture(nil, int(frame.w),
           int(frame.h), channels = 3))
-      SDL_ReleaseCameraFrame(camera, frame)
     camTextures[id] = texId
     result = Texture(texId)
 

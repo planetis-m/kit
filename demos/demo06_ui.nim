@@ -2,15 +2,14 @@ import std/syncio
 import kit
 import kit/sdl
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
     const Scale: float32 = 0.85
     let screen = displays()[0]
     let w1280 = screen.width
     let h800 = screen.height
-    if not openRender(int(float32(w1280) * Scale),
-        int(float32(h800) * Scale), area = Scale):
-      quitApp(QuitFailure)
+    openRender(int(float32(w1280) * Scale),
+      int(float32(h800) * Scale), area = Scale)
     openImGui()
 
   # events

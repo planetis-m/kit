@@ -8,7 +8,10 @@ except ErrorCode as e:
   discard e
 
 block render_open:
-  assert openRender(320, 240, area = 0.5)
+  try:
+    openRender(320, 240, area = 0.5)
+  except ErrorCode as e:
+    quit("FAILURE: twindow: " & $e)
   assert windowHandle() != nil
   assert renderHandle() != nil
   let r = renderHandle()
@@ -209,7 +212,7 @@ block render_save:
   assert fileExists($pngPath)
   try:
     assert getFileSize($pngPath) == 0
-    assert saveScreenshot(pngPath)
+    saveScreenshot(pngPath)
     assert fileExists($pngPath)
     assert getFileSize($pngPath) > 0
     let png = readFile($pngPath)
@@ -220,7 +223,11 @@ block render_save:
     discard e
     quit "FAILURE: twindow"
   let badPath = dir / path("no_such_dir") / path("out.png")
-  assert not saveScreenshot(badPath)
+  try:
+    saveScreenshot(badPath)
+    assert false
+  except ErrorCode as e:
+    assert e == IOError
 
 block kit_metadata:
   assert kitVersion() == "0.0.0"

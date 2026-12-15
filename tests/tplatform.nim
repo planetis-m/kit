@@ -33,12 +33,15 @@ proc main() {.raises.} =
   for i in 0 ..< screens.len:
     assert screens[i].name.len >= 0
 
-  # battery: values are non-negative and percentage is in range
-  let bat = battery()
-  assert bat.time >= 0
-  let pct = bat.power
-  assert pct >= 0 and pct <= 100
-  discard bat.inuse
+  # battery: none without one; otherwise values are non-negative and the
+  # percentage is in range
+  case battery()
+  of Some(bat):
+    assert bat.time >= 0
+    assert bat.power >= 0 and bat.power <= 100
+    discard bat.inuse
+  of None():
+    discard
 
   # clipboard: hasClipboardText() reports whether the clipboard has text
   clipboardText("kit platform clipboard test")
@@ -84,12 +87,13 @@ proc main() {.raises.} =
   let rawList = SDL_GetPreferredLocales(nil)
   if rawList != nil:
     SDL_free(cast[nil pointer](rawList))
-    let loc = userLocale()
-    let lang = loc.language
-    let country = loc.country
-    assert lang.len > 0
-    assert lang.find('_') < 0 and lang.find('.') < 0
-    assert country.find('_') < 0 and country.find('.') < 0
+    case userLocale()
+    of Some(loc):
+      assert loc.language.len > 0
+      assert loc.language.find('_') < 0 and loc.language.find('.') < 0
+      assert loc.country.find('_') < 0 and loc.country.find('.') < 0
+    of None():
+      discard
 
   # os: platform name, memory and storage
   assert osName() == "Linux"

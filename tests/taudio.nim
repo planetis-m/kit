@@ -65,14 +65,17 @@ proc main() {.raises.} =
   assert stereo != Sound(0)
   assert stereo.duration == 100
 
-  # missing file: 0 and KIT's SDL_Log line
+  # missing file: IOError, the file in SDL's error string, nothing logged
   SDL_SetLogOutputFunction(captureLog, nil)
   logCount = 0
   logText = ""
-  let missing = openSound(missingPath)
-  assert missing == Sound(0)
-  assert logCount == 1
-  assert logText.startsWith("Loading '" & $missingPath & "' failed!")
+  try:
+    discard openSound(missingPath)
+    assert false
+  except ErrorCode as e:
+    assert e == IOError
+  assert $SDL_GetError() == "openSound: " & $missingPath
+  assert logCount == 0
 
   # speaker lifecycle and property setters
   var spk = openSpeaker(vec3(10, 0, 10))

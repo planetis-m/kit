@@ -7,19 +7,19 @@ import kit/app
 
 var selected = ""
 
-proc entryA(ev: Event) =
+proc entryA(ev: Event) {.raises.} =
   if ev.init:
     selected = "a"
   elif ev.tick > 0:
     quitApp(QuitFailure)
 
-proc entryB(ev: Event) =
+proc entryB(ev: Event) {.raises.} =
   if ev.init:
     selected = "b"
   elif ev.tick > 0:
     quitApp(QuitFailure)
 
-proc entryC(ev: Event) =
+proc entryC(ev: Event) {.raises.} =
   if ev.init:
     selected = "c"
   elif ev.tick > 0:

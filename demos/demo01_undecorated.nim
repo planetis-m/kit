@@ -134,7 +134,7 @@ proc visualize() =
 # ----------------------------------------------------------------------------
 # main
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
     let screen = displays()[0]
     let w = int(float64(screen.width) * 0.85)

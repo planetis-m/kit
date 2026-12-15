@@ -145,7 +145,7 @@ proc handleKeyDown(scene: var Scene; event: ptr SDL_Event) =
   else:
     discard
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   discard ev
   var scene = Scene(
     done: false,

@@ -59,7 +59,7 @@ proc readBytes(path: Path; data: var string): bool =
 
 proc shader(dev: nil ptr SDL_GPUDevice; path: Path;
     stage: SDL_GPUShaderStage; numSamplers, numUbos: uint32):
-    nil ptr SDL_GPUShader =
+    nil ptr SDL_GPUShader {.raises.} =
   var data = ""
   var haveFile = false
   let name = $path
@@ -67,35 +67,29 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: Path;
     # KIT treats an empty file as a non-null zero-sized buffer because
     # SDL_malloc(0) is non-null on glibc.
     haveFile = readBytes(path, data) and data.len > 0
-  var useBuiltin = false
-  if not haveFile and stage == SDL_GPU_SHADERSTAGE_VERTEX:
-    useBuiltin = true
+  let useBuiltin = not haveFile and stage == SDL_GPU_SHADERSTAGE_VERTEX
   if not haveFile and not useBuiltin:
-    sdlLog(&("[kit.fx] missing shader: ", name))
-    result = nil
+    sdlFail(IOError, "addPass: " & name)
+  var codePtr: nil ptr uint8 = nil
+  var codeSize = 0
+  if useBuiltin:
+    codePtr = cast[nil ptr uint8](readRawData(FullQuadSpv))
+    codeSize = FullQuadSpv.len
   else:
-    var codePtr: nil ptr uint8 = nil
-    var codeSize = 0
-    if useBuiltin:
-      codePtr = cast[nil ptr uint8](readRawData(FullQuadSpv))
-      codeSize = FullQuadSpv.len
-    else:
-      codePtr = cast[nil ptr uint8](readRawData(data))
-      codeSize = data.len
-    var ci = default(SDL_GPUShaderCreateInfo)
-    ci.code = codePtr
-    ci.code_size = csize_t(codeSize)
-    ci.entrypoint = "main".cstring
-    ci.format = SDL_GPU_SHADERFORMAT_SPIRV
-    ci.stage = stage
-    ci.num_samplers = numSamplers
-    ci.num_uniform_buffers = numUbos
-    let sh = SDL_CreateGPUShader(dev, addr ci)
-    if sh == nil:
-      let label = if name.len > 0: name else: "built-in"
-      sdlLog(&("[kit.fx] SDL_CreateGPUShader failed (", label, "): ",
-        $SDL_GetError()))
-    result = sh
+    codePtr = cast[nil ptr uint8](readRawData(data))
+    codeSize = data.len
+  var ci = default(SDL_GPUShaderCreateInfo)
+  ci.code = codePtr
+  ci.code_size = csize_t(codeSize)
+  ci.entrypoint = "main".cstring
+  ci.format = SDL_GPU_SHADERFORMAT_SPIRV
+  ci.stage = stage
+  ci.num_samplers = numSamplers
+  ci.num_uniform_buffers = numUbos
+  result = SDL_CreateGPUShader(dev, addr ci)
+  if result == nil:
+    let label = if name.len > 0: name else: "built-in"
+    sdlFail(Failure, "addPass: " & label & ": " & $SDL_GetError())
 
 proc makeRt(dev: nil ptr SDL_GPUDevice; w, h: int;
     fmt: SDL_GPUTextureFormat): nil ptr SDL_GPUTexture =
@@ -107,44 +101,36 @@ proc makeRt(dev: nil ptr SDL_GPUDevice; w, h: int;
   ci.height = uint32(h)
   ci.layer_count_or_depth = 1
   ci.num_levels = 1
-  let t = SDL_CreateGPUTexture(dev, addr ci)
-  if t == nil:
-    sdlLog(&("[kit.fx] SDL_CreateGPUTexture failed: ", $SDL_GetError()))
-  result = t
+  result = SDL_CreateGPUTexture(dev, addr ci)
 
-proc fxInit(): bool =
+proc fxInit() {.raises.} =
   state = default(FxState)
   let rname = SDL_GetRendererName(renderHandle())
   state.gpuRenderer = $rname == "gpu"
   state.dev = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nil)
   if state.dev == nil:
-    sdlLog(&("[kit.fx] SDL_CreateGPUDevice failed: ", $SDL_GetError()))
-    result = false
-  else:
-    state.fmt = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
-    let sz = renderSize()
-    state.w = sz.w
-    state.h = sz.h
-    state.rt[0] = makeRt(state.dev, state.w, state.h, state.fmt)
-    state.rt[1] = makeRt(state.dev, state.w, state.h, state.fmt)
-    if state.rt[0] == nil or state.rt[1] == nil:
-      result = false
-    else:
-      var sci = default(SDL_GPUSamplerCreateInfo)
-      sci.min_filter = SDL_GPU_FILTER_LINEAR
-      sci.mag_filter = SDL_GPU_FILTER_LINEAR
-      sci.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR
-      sci.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
-      sci.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
-      sci.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
-      state.sampler = SDL_CreateGPUSampler(state.dev, addr sci)
-      if state.sampler == nil:
-        result = false
-      else:
-        let gpuFlag = if state.gpuRenderer: 1 else: 0
-        sdlLog(&("[kit.fx] init ok. renderer=", $rname, " gpu_renderer=",
-          gpuFlag, " size=", state.w, "x", state.h))
-        result = true
+    sdlFail(Failure, "openFx: " & $SDL_GetError())
+  state.fmt = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
+  let sz = renderSize()
+  state.w = sz.w
+  state.h = sz.h
+  state.rt[0] = makeRt(state.dev, state.w, state.h, state.fmt)
+  state.rt[1] = makeRt(state.dev, state.w, state.h, state.fmt)
+  if state.rt[0] == nil or state.rt[1] == nil:
+    sdlFail(Failure, "openFx: " & $SDL_GetError())
+  var sci = default(SDL_GPUSamplerCreateInfo)
+  sci.min_filter = SDL_GPU_FILTER_LINEAR
+  sci.mag_filter = SDL_GPU_FILTER_LINEAR
+  sci.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR
+  sci.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
+  sci.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
+  sci.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
+  state.sampler = SDL_CreateGPUSampler(state.dev, addr sci)
+  if state.sampler == nil:
+    sdlFail(Failure, "openFx: " & $SDL_GetError())
+  let gpuFlag = if state.gpuRenderer: 1 else: 0
+  sdlLog(&("[kit.fx] init ok. renderer=", $rname, " gpu_renderer=",
+    gpuFlag, " size=", state.w, "x", state.h))
 
 proc resizeIfNeeded() =
   let sz = renderSize()
@@ -159,6 +145,8 @@ proc resizeIfNeeded() =
       state.sdlTex = nil
     state.rt[0] = makeRt(state.dev, w, h, state.fmt)
     state.rt[1] = makeRt(state.dev, w, h, state.fmt)
+    if state.rt[0] == nil or state.rt[1] == nil:
+      sdlLog(&("[kit.fx] SDL_CreateGPUTexture failed: ", $SDL_GetError()))
     state.w = w
     state.h = h
 
@@ -282,67 +270,56 @@ proc destroy() =
     SDL_DestroyGPUDevice(dev)
   state = default(FxState)
 
-proc openFx*(): bool =
+proc openFx*() {.raises.} =
+  ## Opens the post-processing chain on a new SDL GPU device. Raises
+  ## `Failure` when SDL can't create the device or its render targets.
   # KIT resets FX without releasing an existing chain and keeps fxHandle on
   # a failed re-open.
   if state.dev != nil:
     destroy()
   handleValue = nil
-  result = fxInit()
-  if result:
-    handleValue = state.dev
-  else:
+  try:
+    fxInit()
+  except ErrorCode as e:
     destroy()
+    raise e
+  handleValue = state.dev
 
-proc addPass*(fragSpv, vertSpv: Path): Pass =
+proc addPass*(fragSpv, vertSpv: Path): Pass {.raises.} =
   ## Adds a pass from a fragment and a vertex shader file; a missing vertex
   ## file falls back to the built-in full-screen vertex shader, as in KIT.
+  ## Raises `FullError` past 32 passes, `IOError` when the fragment shader
+  ## file is missing and `Failure` when SDL can't build the shaders or the
+  ## pipeline.
   if state.passCount >= MaxPasses:
-    sdlLog("[kit.fx] too many passes")
-    result = Pass(-1)
-  else:
-    let idx = state.passCount
-    state.passes[idx] = default(FxPass)
-    state.passes[idx].enabled = true
-    let vert = shader(state.dev, vertSpv, SDL_GPU_SHADERSTAGE_VERTEX, 0,
-      0)
-    let frag = shader(state.dev, fragSpv, SDL_GPU_SHADERSTAGE_FRAGMENT, 1,
-      1)
-    if vert == nil or frag == nil:
-      if vert != nil:
-        SDL_ReleaseGPUShader(state.dev, vert)
-      if frag != nil:
-        SDL_ReleaseGPUShader(state.dev, frag)
-      result = Pass(-1)
-    else:
-      var ctd = default(SDL_GPUColorTargetDescription)
-      ctd.format = state.fmt
-      var pci = default(SDL_GPUGraphicsPipelineCreateInfo)
-      pci.vertex_shader = vert
-      pci.fragment_shader = frag
-      pci.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST
-      pci.target_info.color_target_descriptions = addr ctd
-      pci.target_info.num_color_targets = 1
-      pci.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL
-      pci.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1
-      pci.depth_stencil_state.enable_depth_test = false
-      pci.depth_stencil_state.enable_depth_write = false
-      let pipeline = SDL_CreateGPUGraphicsPipeline(state.dev, addr pci)
-      SDL_ReleaseGPUShader(state.dev, vert)
-      SDL_ReleaseGPUShader(state.dev, frag)
-      if pipeline == nil:
-        sdlLog(&("[kit.fx] SDL_CreateGPUGraphicsPipeline failed (", $fragSpv,
-          ") ", $SDL_GetError()))
-        result = Pass(-1)
-      else:
-        state.passes[idx].pipeline = pipeline
-        state.passCount = idx + 1
-        inc state.enabledCount
-        sdlLog(&("[kit.fx] pass[", idx, "] '", $fragSpv, "' added"))
-        result = Pass(idx)
+    sdlFail(FullError, "addPass: too many passes")
+  let idx = state.passCount
+  let vert = shader(state.dev, vertSpv, SDL_GPU_SHADERSTAGE_VERTEX, 0, 0)
+  defer: SDL_ReleaseGPUShader(state.dev, vert)
+  let frag = shader(state.dev, fragSpv, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1)
+  defer: SDL_ReleaseGPUShader(state.dev, frag)
+  var ctd = default(SDL_GPUColorTargetDescription)
+  ctd.format = state.fmt
+  var pci = default(SDL_GPUGraphicsPipelineCreateInfo)
+  pci.vertex_shader = vert
+  pci.fragment_shader = frag
+  pci.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST
+  pci.target_info.color_target_descriptions = addr ctd
+  pci.target_info.num_color_targets = 1
+  pci.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL
+  pci.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1
+  pci.depth_stencil_state.enable_depth_test = false
+  pci.depth_stencil_state.enable_depth_write = false
+  let pipeline = SDL_CreateGPUGraphicsPipeline(state.dev, addr pci)
+  if pipeline == nil:
+    sdlFail(Failure, "addPass: " & $fragSpv & ": " & $SDL_GetError())
+  state.passes[idx] = FxPass(pipeline: pipeline, enabled: true)
+  state.passCount = idx + 1
+  inc state.enabledCount
+  sdlLog(&("[kit.fx] pass[", idx, "] '", $fragSpv, "' added"))
+  result = Pass(idx)
 
-
-proc addPass*(fragSpv: Path): Pass =
+proc addPass*(fragSpv: Path): Pass {.raises.} =
   ## Adds a pass from a fragment shader file over the built-in full-screen
   ## vertex shader.
   result = addPass(fragSpv, path(""))

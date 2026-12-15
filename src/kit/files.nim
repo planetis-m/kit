@@ -4,46 +4,51 @@
 
 {.feature: "assumeSync".}
 
-import std/[algorithm, strutils]
+import std/[algorithm, opt, strutils]
 import std/appdirs
 import std/os as stdos
 import std/paths
 import kit/ffi/[sdl_core, sdl_runtime, sdl_system]
 import kit/private/sdllog
 
-export appdirs
+export appdirs, opt
 
-proc userFolder(folder: SDL_Folder): Path =
-  result = path($SDL_GetUserFolder(folder))
+proc userFolder(folder: SDL_Folder): Opt[Path] =
+  # SDL returns NULL when the platform has no such folder.
+  let dir = SDL_GetUserFolder(folder)
+  if dir == nil:
+    result = none[Path]()
+  else:
+    result = some(path($dir))
 
-proc desktopFolder*(): Path =
+proc desktopFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_DESKTOP)
 
-proc documentsFolder*(): Path =
+proc documentsFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_DOCUMENTS)
 
-proc downloadsFolder*(): Path =
+proc downloadsFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_DOWNLOADS)
 
-proc musicFolder*(): Path =
+proc musicFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_MUSIC)
 
-proc picturesFolder*(): Path =
+proc picturesFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_PICTURES)
 
-proc sharedFolder*(): Path =
+proc sharedFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_PUBLICSHARE)
 
-proc savedGamesFolder*(): Path =
+proc savedGamesFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_SAVEDGAMES)
 
-proc screenshotsFolder*(): Path =
+proc screenshotsFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_SCREENSHOTS)
 
-proc templatesFolder*(): Path =
+proc templatesFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_TEMPLATES)
 
-proc videosFolder*(): Path =
+proc videosFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_VIDEOS)
 
 proc installFolder*(): Path =
@@ -51,42 +56,45 @@ proc installFolder*(): Path =
   # result yet; see https://github.com/planetis-m/nimony-bugs-llms/issues/948.
   result = path(stdos.getAppDir())
 
-proc storageFolder*(company, appname: string): Path =
+proc storageFolder*(company, appname: string): Path {.raises.} =
+  ## The app's writable data folder, created if missing. Raises `IOError`
+  ## when SDL can't find or create it.
   var company = company
   var appname = appname
   let pref = SDL_GetPrefPath(toCString(company), toCString(appname))
+  if pref == nil:
+    sdlFail(IOError, "storageFolder: " & $SDL_GetError())
   result = path($cast[cstring](pref))
   SDL_free(pref)
 
 var storage: StoragePtr = nil
 
-proc titleFiles*(filter = "*"): seq[Path] =
+proc titleFiles*(filter = "*"): seq[Path] {.raises.} =
   ## Files in title storage whose relative path matches the glob `filter`
   ## (SDL's storage glob, case ignored): `*` and `?` stay within one path
-  ## part, so `*/name.txt` finds `name.txt` one folder down.
+  ## part, so `*/name.txt` finds `name.txt` one folder down. Raises `IOError`
+  ## when the storage or an entry can't be read.
   result = @[]
   if storage == nil:
     storage = SDL_OpenTitleStorage(nil, 0)
     if storage == nil:
-      sdlLog(&("Unable to open storage ", $SDL_GetError()))
-      return
+      sdlFail(IOError, "titleFiles: " & $SDL_GetError())
   var filter = filter
   var count = cint(0)
   let entries = SDL_GlobStorageDirectory(storage, "", toCString(filter),
     SDL_GLOB_CASEINSENSITIVE, addr count)
   if entries == nil:
-    return
+    sdlFail(IOError, "titleFiles: " & $SDL_GetError())
+  defer: SDL_free(cast[nil pointer](entries))
   for i in 0 ..< int(count):
     let entry = cast[cstring](entries[i])
     let name = $entry
     if not name.startsWith("."):
       var info {.noinit.}: SDL_PathInfo
       if not SDL_GetStoragePathInfo(storage, entry, addr info):
-        sdlLog(&("GetStoragePathInfo failed (", name, "): ",
-          $SDL_GetError()))
-      elif info.`type` != SDL_PATHTYPE_DIRECTORY:
+        sdlFail(IOError, "titleFiles: " & name & ": " & $SDL_GetError())
+      if info.`type` != SDL_PATHTYPE_DIRECTORY:
         result.add path(name)
-  SDL_free(cast[nil pointer](entries))
   sort(result, proc (a, b: Path): int = cmpIgnoreCase($a, $b))
 
 type

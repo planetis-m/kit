@@ -7,3 +7,11 @@ import kit/ffi/sdl_core
 proc sdlLog*(msg: string) =
   var msg = msg
   SDL_Log("%s", toCString(msg))
+
+proc sdlFail*(code: ErrorCode; msg: string) {.raises, noreturn.} =
+  ## Sets SDL's error string to `msg` and raises `code`. A raising public
+  ## proc calls this, so whoever reports the error reads the step and the
+  ## cause from `SDL_GetError()`.
+  var msg = msg
+  SDL_SetError("%s", toCString(msg))
+  raise code

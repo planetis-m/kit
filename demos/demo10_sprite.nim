@@ -75,13 +75,12 @@ proc luma(light: string): float32 =
   result = float32(ord(text[index]) - ord('A')) /
     float32(ord('M') - ord('A'))
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
     discard SDL_SetAppMetadata("Example Renderer Geometry", "1.0",
       "com.example.renderer-geometry")
 
-    if not openRender(WindowWidth, WindowHeight, area = 0.85):
-      quitApp(QuitFailure)
+    openRender(WindowWidth, WindowHeight, area = 0.85)
 
     windowTitle("audio+sprite+mouse+text")
 
@@ -89,8 +88,12 @@ proc demo(ev: Event) =
     mou = openTexture(path("demos/art/Cursor_1.png"))
 
     bgm = openSound(path("demos/art/spacelifeNo14.ogg"))
-    # KIT opens `Dreaming-of-cyberpunk.ogg` with the wrong case.
-    mus = openSound(path("demos/art/Dreaming-of-Cyberpunk.ogg"))
+    # KIT opens `Dreaming-of-cyberpunk.ogg` with the wrong case and plays on
+    # without it; the track stays optional.
+    try:
+      mus = openSound(path("demos/art/Dreaming-of-Cyberpunk.ogg"))
+    except ErrorCode:
+      mus = Sound(0)
     spk = openSpeaker()
     spk.looping = true
     spk.play(bgm)

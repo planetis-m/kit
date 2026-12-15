@@ -106,11 +106,14 @@ proc decodeAudio(file: Path): DecodedAudio =
         cast[ptr int16](result.buf))
       drflac_close(flac)
 
-proc openSound*(file: Path): Sound =
+proc openSound*(file: Path): Sound {.raises.} =
+  ## Decodes a WAV, Ogg Vorbis, MP3 or FLAC file into an OpenAL buffer.
+  ## Raises `IOError` when no decoder reads the file, `FormatMismatch` when
+  ## OpenAL can't play its format and `ResourceExhaustedError` when OpenAL
+  ## has no buffer left.
   let decoded = decodeAudio(file)
   if decoded.buf == nil:
-    sdlLog(&("Loading '", $file, "' failed! ", $SDL_GetError()))
-    result = Sound(0)
+    sdlFail(IOError, "openSound: " & $file)
   else:
     var fmt: ALenum = AL_NONE
     if decoded.spec.format == SDL_AUDIO_U8 and decoded.spec.channels == 1:
@@ -141,15 +144,16 @@ proc openSound*(file: Path): Sound =
       fmt = alGetEnumValue("AL_FORMAT_STEREO_FLOAT32")
 
     if fmt == AL_NONE:
-      sdlLog(&("Can't queue '", $file, "', format not supported by the AL."))
       SDL_free(decoded.buf)
-      result = Sound(0)
+      sdlFail(FormatMismatch, "openSound: " & $file &
+        ": format not supported by OpenAL")
     else:
       var bid: ALuint = 0
       alGenBuffers(1, addr bid)
       if alGetError() != AL_NO_ERROR:
         SDL_free(decoded.buf)
-        result = Sound(0)
+        sdlFail(ResourceExhaustedError, "openSound: " & $file &
+          ": no OpenAL buffer left")
       else:
         alCheck("al_audio_new",
           "alBufferData(bid, fmt, buf, buflen, spec.freq)",
@@ -184,11 +188,11 @@ proc close*(s: var Sound) =
     alDeleteBuffers(1, addr bid))
   s = Sound(0)
 
-proc initSpeaker(hasPosition: bool; position: Vec3): Speaker =
+proc initSpeaker(hasPosition: bool; position: Vec3): Speaker {.raises.} =
   var sid: ALuint = 0
   alGenSources(1, addr sid)
   if alGetError() != AL_NONE:
-    result = Speaker(0)
+    sdlFail(ResourceExhaustedError, "openSpeaker: no OpenAL source left")
   else:
     alCheck("al_speaker_new", "alSourcef(sid, AL_MIN_GAIN, 0.0f)",
       alSourcef(sid, AL_MIN_GAIN, 0))
@@ -204,10 +208,12 @@ proc initSpeaker(hasPosition: bool; position: Vec3): Speaker =
       alSourcefv(sid, AL_POSITION, addr position.x)
     result = Speaker(sid)
 
-proc openSpeaker*(position: Vec3): Speaker =
+proc openSpeaker*(position: Vec3): Speaker {.raises.} =
+  ## Raises `ResourceExhaustedError` when OpenAL has no source left.
   result = initSpeaker(true, position)
 
-proc openSpeaker*(): Speaker =
+proc openSpeaker*(): Speaker {.raises.} =
+  ## Raises `ResourceExhaustedError` when OpenAL has no source left.
   result = initSpeaker(false, vec3(0, 0, 0))
 
 proc range*(s: Speaker; minDistance: float32 = 1;

@@ -3,8 +3,11 @@ import kit/ffi/[cimgui, sdl_core]
 import kit/[imgui, render]
 
 block open:
-  assert openRender(320, 240, area = 0.5)
-  openImGui()
+  try:
+    openRender(320, 240, area = 0.5)
+    openImGui()
+  except ErrorCode as e:
+    quit("FAILURE: timgui: " & $e)
   let io = igGetIO_Nil()
   assert (io.ConfigFlags and ImGuiConfigFlags_NavEnableKeyboard) != 0
   assert (io.ConfigFlags and ImGuiConfigFlags_NavEnableGamepad) != 0

@@ -5,6 +5,7 @@
 
 import std/[opt, paths, tables]
 from std/syncio import readFile
+import kit/private/sdllog
 
 {.feature: "assumeSync".}
 {.feature: "staticContracts".}
@@ -47,46 +48,49 @@ proc stringAt(data: string; entry: Entry): Opt[string] =
     else:
       result = some(substr(data, entry.offset, last - 1))
 
-proc importLanguage*(file: Path): bool =
+proc importLanguage*(file: Path) {.raises.} =
+  ## Replaces the translation table with the strings of a GNU gettext `.mo`
+  ## file. Raises `IOError` when the file can't be read and `SyntaxError`
+  ## when it isn't a little-endian revision 0 `.mo` file.
   # KIT clears the table before reading, so a failed load also empties it.
   lockit.clear()
   var data = ""
   try:
     data = readFile($file)
   except ErrorCode as e:
-    discard e
-    data = ""
-  if data.len >= 20:
-    let magic = le32(data, 0)
-    let revision = le32(data, 4)
-    if magic == 0x950412de'u32 and revision == 0:
-      let numStrings = int(le32(data, 8))
-      let keysTable = int(le32(data, 12))
-      let valuesTable = int(le32(data, 16))
-      for i in 0 ..< numStrings:
-        let keyEntry = entryAt(data, keysTable, i)
-        let valueEntry = entryAt(data, valuesTable, i)
-        case keyEntry
-        of Some(ke):
-          case valueEntry
-          of Some(ve):
-            let key = stringAt(data, ke)
-            let value = stringAt(data, ve)
-            case key
-            of Some(k):
-              case value
-              of Some(v):
-                lockit[k] = v
-              of None():
-                # Out-of-range value offset: skip this entry.
-                discard
-            of None():
-              discard
+    sdlFail(e, "importLanguage: " & $file)
+  if data.len < 20:
+    sdlFail(SyntaxError, "importLanguage: " & $file & ": not a .mo file")
+  let magic = le32(data, 0)
+  let revision = le32(data, 4)
+  if magic != 0x950412de'u32 or revision != 0:
+    sdlFail(SyntaxError, "importLanguage: " & $file & ": not a .mo file")
+  let numStrings = int(le32(data, 8))
+  let keysTable = int(le32(data, 12))
+  let valuesTable = int(le32(data, 16))
+  for i in 0 ..< numStrings:
+    let keyEntry = entryAt(data, keysTable, i)
+    let valueEntry = entryAt(data, valuesTable, i)
+    case keyEntry
+    of Some(ke):
+      case valueEntry
+      of Some(ve):
+        let key = stringAt(data, ke)
+        let value = stringAt(data, ve)
+        case key
+        of Some(k):
+          case value
+          of Some(v):
+            lockit[k] = v
           of None():
-            break
+            # Out-of-range value offset: skip this entry.
+            discard
         of None():
-          break
-  result = lockit.len > 0
+          discard
+      of None():
+        break
+    of None():
+      break
 
 proc translateText*(key: string): string =
   if lockit.hasKey(key):

@@ -4,9 +4,15 @@ import kit/[files]
 import kit/ffi/sdl_core
 
 proc checkFolder(p: Path) =
-  if $p != "":
-    let joined = $(p / path("x"))
-    assert joined.endsWith("/x") and "//" notin joined
+  assert $p != ""
+  let joined = $(p / path("x"))
+  assert joined.endsWith("/x") and "//" notin joined
+
+proc checkFolder(dir: Opt[Path]) =
+  # A folder the platform doesn't have is none, never an empty path.
+  case dir
+  of Some(p): checkFolder(p)
+  of None(): discard
 
 proc archiveCleanup(base: Path) {.raises.} =
   discard tryRemoveFile(base / path("kitplatform_A.txt"))

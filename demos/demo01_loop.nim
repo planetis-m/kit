@@ -10,10 +10,9 @@ import kit/sdl
 
 let startMono = getMonoTime()
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
-    if not openRender(640, 480, area = 0.75): # 640x480 logical coords in a 75% window
-      quitApp(QuitFailure)
+    openRender(640, 480, area = 0.75) # 640x480 logical coords in a 75% window
   if ev.tick > 0:
     # choose the color for the frame we will draw, colors fade smoothly via sin() wave.
     let now = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9 # time in seconds

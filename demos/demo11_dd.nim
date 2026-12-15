@@ -303,11 +303,11 @@ var physVisible = true
 const ModeNames: array[GizmoKind, string] = [
   "TRANSLATE", "TRANSLATE2D", "ROTATE", "ROTATE2D", "SCALE"]
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   # KIT declares W and H as non-static locals, so a window resize is lost
   # before the next call; the port keeps them across frames.
   if ev.init:
-    discard openRender(W, H, area = 0.85)
+    openRender(W, H, area = 0.85)
 
     discard SDL_SetRenderDrawBlendMode(renderHandle(), SDL_BLENDMODE_BLEND)
 

@@ -22,7 +22,7 @@ proc onTrayQuit(userdata: nil pointer; entry: ptr SDL_TrayEntry) {.cdecl.} =
 
 var tray: nil ptr SDL_Tray = nil
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   # initialize
   if ev.init:
     # load an icon image

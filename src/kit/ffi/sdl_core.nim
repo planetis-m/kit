@@ -510,6 +510,7 @@ proc SDL_QuitSubSystem*(flags: SDL_InitFlags) {.importc, header: SdlHeader, cdec
 proc SDL_WasInit*(flags: SDL_InitFlags): SDL_InitFlags {.importc, header: SdlHeader, cdecl.}
 proc SDL_Quit*() {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetError*(): nil cstring {.importc, header: SdlHeader, cdecl.}
+proc SDL_SetError*(fmt: cstring): bool {.importc, header: SdlHeader, cdecl, varargs, discardable.}
 proc SDL_ClearError*(): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_free*(mem: nil pointer) {.importc, header: SdlHeader, cdecl.}
 

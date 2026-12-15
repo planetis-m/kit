@@ -272,12 +272,11 @@ var bvhChecks: int64 = 0
 var fpsTick: int64 = 0
 var fpsFrames: int64 = 0
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
     # srand((unsigned)time(NULL)); (commented out in KIT)
 
-    if not openRender(WindowW, WindowH, area = 0.85):
-      quitApp(QuitFailure)
+    openRender(WindowW, WindowH, area = 0.85)
 
     discard SDL_SetRenderVSync(renderHandle(), 1)
 

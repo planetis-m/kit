@@ -3,12 +3,11 @@ import kit
 import kit/sdl
 import mesh
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   const W640 = 640
   const H480 = 480
   if ev.init:
-    if not openRender(W640, H480, area = 0.85):
-      quitApp(QuitFailure)
+    openRender(W640, H480, area = 0.85)
     windowTitle("mesh triangle + transparent bacgrkound")
   if ev.kind == Quit:
     # if( dialog.prompt("Exit Game","Are you sure that you want to quit?", 2, "No", "Yes") == 2 )

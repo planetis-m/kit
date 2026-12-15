@@ -741,7 +741,10 @@ block mouse_cursor:
   assert ord(Cursor.SResize) == int(SDL_SYSTEM_CURSOR_S_RESIZE)
   assert ord(Cursor.SwResize) == int(SDL_SYSTEM_CURSOR_SW_RESIZE)
   assert ord(Cursor.WResize) == int(SDL_SYSTEM_CURSOR_W_RESIZE)
-  assert openRender(320, 240, area = 0.5)
+  try:
+    openRender(320, 240, area = 0.5)
+  except ErrorCode as e:
+    quit("FAILURE: tinput: " & $e)
   assert windowHandle() != nil
   assert mouseCursor() == Default
   mouseCursor(Default)
@@ -1180,10 +1183,23 @@ block gesture_dollar:
     quit("create temp dir: " & $e)
   let tmp = path("nimcache/w20b-input/tmp")
   let missing = tmp / path("missing_dollar.bin")
-  assert gestureOpen(missing) == false
+  try:
+    gestureOpen(missing)
+    assert false
+  except ErrorCode as e:
+    assert e == IOError
+  # Nothing recorded: saving fails, and the file holds no templates.
   let emptyFile = tmp / path("empty_dollar.bin")
-  assert gestureSave(emptyFile) == false
-  assert gestureOpen(emptyFile) == false
+  try:
+    gestureSave(emptyFile)
+    assert false
+  except ErrorCode as e:
+    assert e == IOError
+  try:
+    gestureOpen(emptyFile)
+    assert false
+  except ErrorCode as e:
+    assert e == IOError
 
 # ---------------------------------------------------------------------------
 # vendored gesture library: record a template, save and load it.
@@ -1241,8 +1257,11 @@ block vendored_gesture:
   assert gestureScore("vendored") == 0
 
   let templateFile = path("nimcache/w20b-input/tmp") / path("vendor_dollar.bin")
-  assert gestureSave(templateFile) == true
-  assert gestureOpen(templateFile) == true
+  try:
+    gestureSave(templateFile)
+    gestureOpen(templateFile)
+  except ErrorCode as e:
+    quit("FAILURE: tinput: " & $e)
 
 # ---------------------------------------------------------------------------
 # dollar table boundaries: fill all 32 slots, score the last, drop the 33rd

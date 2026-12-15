@@ -6,7 +6,7 @@ import kit/sdl
 
 var once3 = true
 
-proc entry1(ev: Event) =
+proc entry1(ev: Event) {.raises.} =
   discard ev
   echo "1st entrypoint in this file. you can call following functions at any time:"
   echo "- quitApp(rc), to quit the app gracefully."
@@ -15,7 +15,7 @@ proc entry1(ev: Event) =
   echo "bye!\n"
   quitApp(QuitSuccess)
 
-proc entry2(ev: Event) =
+proc entry2(ev: Event) {.raises.} =
   discard ev
   echo "2nd entrypoint in this file. user can decide which entrypoint to run via --main=N arg"
   echo "also, this could be run in parallel in addition to previous entrypoint"
@@ -23,15 +23,14 @@ proc entry2(ev: Event) =
   echo "bye!\n"
   quitApp(QuitSuccess)
 
-proc entry3(ev: Event) =
+proc entry3(ev: Event) {.raises.} =
   discard ev
   if once3:
     once3 = false
     echo "3rd entrypoint in this file. classic/blocking main loop that:"
     echo "- wont run on emscripten"
     echo "- will freeze rendering and audio while app is being dragged or resized"
-    if not openRender(640, 480, area = 0.75):
-      quitApp(QuitFailure)
+    openRender(640, 480, area = 0.75)
     while kitLoop(true):
       if keyDown(F5):
         reloadApp()
@@ -47,13 +46,12 @@ proc entry3(ev: Event) =
     echo "bye!\n"
     quitApp(QuitSuccess)
 
-proc entry4(ev: Event) =
+proc entry4(ev: Event) {.raises.} =
   if ev.init:
     echo "4th entrypoint in this file. this one is event based and thus:"
     echo "- can run on emscripten"
     echo "- rendering and audio will work even while window is being dragged or resized"
-    if not openRender(640, 480, area = 0.75):
-      quitApp(QuitFailure)
+    openRender(640, 480, area = 0.75)
   if ev.kind == Quit:
     quitApp(QuitSuccess)
   if ev.tick > 0:

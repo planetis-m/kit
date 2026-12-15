@@ -13,13 +13,12 @@ var clearColor = ImVec4(x: 10 / 255, y: 64 / 255,
 var value: float32 = 0
 var counter = 0
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
     const Scale: float32 = 0.80
     let screen = displays()[0]
-    if not openRender(int(float32(screen.width) * Scale),
-        int(float32(screen.height) * Scale), area = Scale):
-      quitApp(QuitFailure)
+    openRender(int(float32(screen.width) * Scale),
+      int(float32(screen.height) * Scale), area = Scale)
 
     openImGui()
 

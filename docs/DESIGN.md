@@ -47,17 +47,21 @@ Names use KIT's words, said in full, at most two words:
 
 - **No chaining, no echo.** A setter returns nothing: not the object and not
   the new or old value. A caller who wants the value calls the reader. A
-  setter that can fail returns `bool` only if the caller can act on the
-  failure; otherwise it logs.
+  call that can fail raises (see *Errors*); it never returns a success
+  flag.
 - **Resources are values.** `openTexture(path): Texture`, `openFont(files,
   size): Font`, `openSound(path): Sound`, `openSpeaker(): Speaker`,
   `addPass(spv): Pass`. Everything after overloads on the type:
   `close(tex)`, `tex.width`, `snd.duration`, `spk.play(snd)`. Handles are
-  `distinct` integers with 0 (or -1 for `Pass`) meaning none; `close` takes
-  `var` and resets the handle.
-- **Queries return data.** `displays(): seq[Display]`, `battery(): Battery`,
-  `userLocale(): Locale`, `touches(): seq[Touch]`, `viewportSize():
-  tuple[w, h: int]`. No out-parameters, no index-per-field accessors.
+  `distinct` integers with 0 (or -1 for `Pass`) meaning none: not opened
+  yet, or closed. An `open…` call never returns it; it raises instead.
+  `close` takes `var` and resets the handle.
+- **Queries return data.** `displays(): seq[Display]`, `battery():
+  Opt[Battery]`, `userLocale(): Opt[Locale]`, `touches(): seq[Touch]`,
+  `viewportSize(): tuple[w, h: int]`. No out-parameters, no index-per-field
+  accessors. Where absence is a normal answer (no battery, no such user
+  folder) the result is `std/opt` `Opt[T]`, never an empty or zero
+  sentinel; `files` and `platform` re-export `std/opt`.
 - **Public fields over getters.** State the library owns is a public field
   or variable (`event`, `Context.cam`, `Context.stats`, `Style`). A proc is
   needed only where reading or writing goes through C (window position,
@@ -135,19 +139,37 @@ options use `std/smartcli`'s `cliapp`.
 
 ## Errors
 
-- **Public procs don't raise.** A failure returns the type's failure value
-  (`false`, `0`, `""`, `nil`, an invalid handle) and logs one line through
-  `sdlLog` (library code) or `log` (the program-facing logger). A stdlib proc
-  that raises is caught at the public proc (`except ErrorCode`) and turned
-  into that failure value.
-- Internally, a helper that can fail returns `Opt[T]` or `bool`.
+- **A public proc that can fail is `{.raises.}`** and raises a stdlib
+  `ErrorCode`: `IOError` for a file that can't be read, decoded or written,
+  `Failure` for an SDL, GPU or TTF call that fails without a finer cause,
+  and a specific code where one fits (`FormatMismatch`, `FullError`,
+  `ResourceExhaustedError`, `SyntaxError`, `ValueError`). It returns its
+  value, or nothing; never a success flag or a failure handle. Its doc
+  comment names the codes.
+- **The raise site sets the message.** An `ErrorCode` carries no text, so
+  the public proc calls `sdlFail(code, msg)` (`kit/private/sdllog`), which
+  sets SDL's error string to `"<proc>: <file or SDL_GetError() text>"` and
+  raises. Nothing is logged there. A stdlib error is caught at the public
+  proc and re-raised through `sdlFail` with the file name.
+- **Uncaught errors end the app.** `EntryPoint` is `{.nimcall, raises.}`, so
+  every callback is marked `{.raises.}`. An error the callback lets escape
+  stops the app after that event: `runApp` logs `"<entry name>: <code>:
+  <SDL_GetError()>"` once and returns 1. A program that wants a resource
+  to be optional wraps the call in `try … except ErrorCode`.
+- **What does not raise:** queries, per-frame calls (input, drawing,
+  `presentRender`, `finishFx`), `close`, and best-effort calls whose result
+  is a normal answer (`rumble…` and `gestureRecord` return whether it
+  happened; `windowIcon` ignores a missing file, as KIT does). Per-frame
+  failures (fx resize and readback) still log through `sdlLog`.
+- Internally, a helper that can fail returns `Opt[T]` or `bool`, or raises
+  when its public caller would only pass the error on.
 - `sdlCheck(ok, expr)` (`kit/private/sdlcheck`) guards SDL calls that should
   never fail: in debug builds a false `ok` shows the fatal prompt with `expr`,
   `SDL_GetError()` and a stack trace; in release it does nothing (the call
   still runs). Debug means `not (defined(release) or defined(danger))`.
-- `fatalDialog(msg)` (`{.noreturn.}`) is for failures the library cannot
-  continue from (no audio device at start, no renderer). Programs report
-  their own fatal errors with `quit(msg)`.
+- `fatalDialog(msg)` (`{.noreturn.}`) is for failures where nothing can
+  raise: OpenAL failing to open at import, `runApp` failing to start SDL.
+  Programs report their own fatal errors with `quit(msg)`.
 - `sdlLog` leaves SDL's log output alone; the first `log` call installs kit's
   formatter for the whole process. Library code calls `sdlLog`.
 - Programs follow `nimony-error-handling`: options read in a `main` proc that
@@ -298,6 +320,7 @@ workaround together.
 | `src/kit/fx.nim` (`enabled=`, `setUniform`) | the prover loses a range-typed sibling field's bound at a store into an array element's field; `fx` can't enable `staticContracts` | [#945](https://github.com/planetis-m/nimony-bugs-llms/issues/945) |
 | `src/kit/ui.nim` (`demo`) | `std/random`'s `rand` states no `ensures`; `kinds[rand(3)]` keeps a runtime check and `ui` can't enable `staticContracts` | [#946](https://github.com/planetis-m/nimony-bugs-llms/issues/946) |
 | `src/kit/ease.nim` | `std/math`'s own float32 `sin`/`cos`/`pow` can differ from C libm by 1 ulp | not filed |
+| `src/kit/platform.nim` (`verbose` … `critical`) | a template's `varargs` parameter binds to the first argument only, so `info("a", x)` logs just `"a"`; library code passes one string built with `&` | [#462](https://github.com/planetis-m/nimony-bugs-llms/issues/462) |
 
 Not a Nimony gap but marked the same way: `src/kit/font.nim` (`spacing`)
 returns 0 and ignores its argument, because SDL3_ttf 3.2 has no

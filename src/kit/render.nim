@@ -45,54 +45,49 @@ proc renderHandle*(r: nil ptr SDL_Renderer) =
   ## Set the renderer handle, as KIT code assigning render.handle does.
   renderHandlePtr = r
 
-proc openRender*(w, h: int; area: float32; flags: set[WindowFlag] = {}): bool =
-  result = false
-  var videoOk = true
+proc openRender*(w, h: int; area: float32; flags: set[WindowFlag] = {})
+    {.raises.} =
+  ## Opens the window and its renderer. Raises `Failure` when SDL can't.
   if not videoInitTried:
     videoInitTried = true
     if SDL_WasInit(SDL_INIT_VIDEO) == 0:
       if not SDL_Init(SDL_INIT_VIDEO):
-        sdlLog(&("Couldn't initialize SDL: ", $SDL_GetError()))
-        videoOk = false
-  if videoOk:
-    var physical = area
-    if physical <= 0:
-      physical = 0.85
-    if physical > 5:
-      physical /= 100
-    let screens = displays()
-    let screenW = if screens.len > 0: screens[0].width else: 0
-    let screenH = if screens.len > 0: screens[0].height else: 0
-    let phyw = int(float32(screenW) * physical)
-    let phyh = int(float32(screenH) * physical)
-    var win {.noinit.}: nil ptr SDL_Window
-    var ren {.noinit.}: nil ptr SDL_Renderer
-    let windowFlags =
-      SDL_WINDOW_RESIZABLE or SDL_WINDOW_TRANSPARENT or
-        cast[SDL_WindowFlags](flags)
-    if not SDL_CreateWindowAndRenderer("", cint(phyw), cint(phyh),
-        windowFlags, addr win, addr ren):
-      sdlLog(&("Couldn't create window+renderer: ", $SDL_GetError()))
-      result = false
-    else:
-      windowHandle(win)
-      renderHandle(ren)
-      timing.frequency = 1
-      discard SDL_SetRenderVSync(ren, 1)
-      let logicalW = if w != 0: w else: phyw
-      let logicalH = if h != 0: h else: phyh
-      discard SDL_SetRenderLogicalPresentation(ren, cint(logicalW),
-        cint(logicalH), SDL_LOGICAL_PRESENTATION_LETTERBOX)
-      var vsyncValue = cint(0)
-      sdlCheck(SDL_GetRenderVSync(ren, addr vsyncValue),
-        "SDL_GetRenderVSync(render.handle, &vsync)")
-      let fullVersion = kitVersion()
-      let oneChar =
-        if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
-      let rendererName = $SDL_GetRendererName(ren)
-      info("Kit", oneChar, " (renderer=", rendererName,
-        ", vsync=", int(vsyncValue), ", backends=", kitBackends(), ")")
-      result = true
+        sdlFail(Failure, "openRender: " & $SDL_GetError())
+  var physical = area
+  if physical <= 0:
+    physical = 0.85
+  if physical > 5:
+    physical /= 100
+  let screens = displays()
+  let screenW = if screens.len > 0: screens[0].width else: 0
+  let screenH = if screens.len > 0: screens[0].height else: 0
+  let phyw = int(float32(screenW) * physical)
+  let phyh = int(float32(screenH) * physical)
+  var win {.noinit.}: nil ptr SDL_Window
+  var ren {.noinit.}: nil ptr SDL_Renderer
+  let windowFlags =
+    SDL_WINDOW_RESIZABLE or SDL_WINDOW_TRANSPARENT or
+      cast[SDL_WindowFlags](flags)
+  if not SDL_CreateWindowAndRenderer("", cint(phyw), cint(phyh),
+      windowFlags, addr win, addr ren):
+    sdlFail(Failure, "openRender: " & $SDL_GetError())
+  windowHandle(win)
+  renderHandle(ren)
+  timing.frequency = 1
+  discard SDL_SetRenderVSync(ren, 1)
+  let logicalW = if w != 0: w else: phyw
+  let logicalH = if h != 0: h else: phyh
+  discard SDL_SetRenderLogicalPresentation(ren, cint(logicalW),
+    cint(logicalH), SDL_LOGICAL_PRESENTATION_LETTERBOX)
+  var vsyncValue = cint(0)
+  sdlCheck(SDL_GetRenderVSync(ren, addr vsyncValue),
+    "SDL_GetRenderVSync(render.handle, &vsync)")
+  let fullVersion = kitVersion()
+  let oneChar =
+    if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
+  let rendererName = $SDL_GetRendererName(ren)
+  info("Kit" & oneChar & " (renderer=" & rendererName & ", vsync=" &
+    $int(vsyncValue) & ", backends=" & kitBackends() & ")")
 
 proc renderVsync*(): int =
   var outVsync = cint(0)
@@ -144,23 +139,26 @@ proc renderSize*(): tuple[w, h: int] =
     h = 0
   result = (int(w), int(h))
 
-proc saveScreenshot*(filePng: Path): bool =
+proc saveScreenshot*(filePng: Path) {.raises.} =
+  ## Saves the renderer's output as a PNG. Raises `Failure` when the pixels
+  ## can't be read back and `IOError` when the file can't be written.
   var file = $filePng
-  result = false
   let r = renderHandlePtr
-  if r != nil:
-    var w = cint(0)
-    var h = cint(0)
-    if SDL_GetRenderOutputSize(r, addr w, addr h):
-      # KIT allocated a w*h*4 pixel buffer that it never used; the dead
-      # allocation is dropped.
-      let surface = SDL_RenderReadPixels(r, nil)
-      if surface != nil:
-        let rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32)
-        SDL_DestroySurface(surface)
-        if rgba != nil:
-          # KIT ignores stbi_write_png's result and reports success even
-          # when the PNG cannot be written.
-          result = stbi_write_png(toCString(file), rgba.w, rgba.h, 4,
-            rgba.pixels, rgba.pitch) != 0
-          SDL_DestroySurface(rgba)
+  var w = cint(0)
+  var h = cint(0)
+  if r == nil or not SDL_GetRenderOutputSize(r, addr w, addr h):
+    sdlFail(Failure, "saveScreenshot: no renderer")
+  # KIT allocated a w*h*4 pixel buffer that it never used; the dead
+  # allocation is dropped.
+  let surface = SDL_RenderReadPixels(r, nil)
+  if surface == nil:
+    sdlFail(Failure, "saveScreenshot: " & $SDL_GetError())
+  let rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32)
+  SDL_DestroySurface(surface)
+  if rgba == nil:
+    sdlFail(Failure, "saveScreenshot: " & $SDL_GetError())
+  let ok = stbi_write_png(toCString(file), rgba.w, rgba.h, 4, rgba.pixels,
+    rgba.pitch) != 0
+  SDL_DestroySurface(rgba)
+  if not ok:
+    sdlFail(IOError, "saveScreenshot: " & file)

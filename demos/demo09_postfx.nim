@@ -36,23 +36,19 @@ var vignettePass = Pass(-1)
 var elapsedSec: float32 = 0
 var postfxOpen: set[UiFlag] = {Open}
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   # --- init
   if ev.init:
-    if not openRender(1280, 720, area = 0.85):
-      quitApp(QuitFailure)
+    openRender(1280, 720, area = 0.85)
     windowTitle("kit.fx demo")
 
     openImGui()
 
-    discard openFx()
+    openFx()
 
     fxaaPass = addPass(path("demos/art/fx/fxaa.frag.spv"))
     vhsPass = addPass(path("demos/art/fx/vhs.frag.spv"))
     vignettePass = addPass(path("demos/art/fx/vignette.frag.spv"))
-
-    if int(fxaaPass) < 0 or int(vhsPass) < 0 or int(vignettePass) < 0:
-      quitApp(QuitFailure)
 
     # initial uniforms
     # vhs:      u[0] = { time, noise_str, jitter, color_bleed }

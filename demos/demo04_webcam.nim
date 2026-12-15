@@ -3,10 +3,9 @@ import kit
 import kit/sdl
 import mesh
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
-    if not openRender(640, 480, area = 0.85):
-      quitApp(QuitFailure)
+    openRender(640, 480, area = 0.85)
   if ev.kind == Quit:
     quitApp(QuitSuccess)
   if ev.tick > 0:

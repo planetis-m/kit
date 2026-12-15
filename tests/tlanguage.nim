@@ -7,29 +7,37 @@ proc addU32(s: var string; v: uint32) =
   s.add char(int((v shr 16) and 0xFF))
   s.add char(int((v shr 24) and 0xFF))
 
+proc load(file: Path): ErrorCode =
+  # The code importLanguage raised, or Success.
+  try:
+    importLanguage(file)
+    result = Success
+  except ErrorCode as e:
+    result = e
+
 block load_and_translate:
-  assert importLanguage(path("tests/data/lang_a.mo"))
+  assert load(path("tests/data/lang_a.mo")) == Success
   assert translateText("hello") == "bonjour"
   assert translateText("world") == "monde"
   assert translateText("missing") == "[[missing]]"
 
 block reload_replaces_table:
-  assert importLanguage(path("tests/data/lang_b.mo"))
+  assert load(path("tests/data/lang_b.mo")) == Success
   assert translateText("hello") == "hallo"
   assert translateText("goodbye") == "au revoir"
   assert translateText("world") == "[[world]]"
 
 block missing_file:
   # KIT clears the table before reading, so a failed load leaves it empty.
-  assert not importLanguage(path("tests/data/no_such_file.mo"))
+  assert load(path("tests/data/no_such_file.mo")) == IOError
   assert translateText("hello") == "[[hello]]"
   assert translateText("goodbye") == "[[goodbye]]"
 
 block not_a_mo_file:
-  assert importLanguage(path("tests/data/lang_a.mo"))
-  assert not importLanguage(path("tests/data/lang_a.po"))
+  assert load(path("tests/data/lang_a.mo")) == Success
+  assert load(path("tests/data/lang_a.po")) == SyntaxError
   assert translateText("hello") == "[[hello]]"
-  assert not importLanguage(path("tests/data/no_such_file.mo"))
+  assert load(path("tests/data/no_such_file.mo")) == IOError
 
 block length_fields_bound_strings:
   # Each string declares 3 bytes though the backing data continues to a later
@@ -53,7 +61,7 @@ block length_fields_bound_strings:
     writeFile($moPath, mo)
   except:
     quit "FAILURE: tlanguage"
-  assert importLanguage(moPath)
+  assert load(moPath) == Success
   assert translateText("abc") == "xyz"
   assert translateText("abcdef") == "[[abcdef]]"
 
@@ -74,7 +82,9 @@ proc moHeader(numStrings, keysTable, valuesTable: uint32): string =
   addU32(result, valuesTable)
 
 block no_strings:
-  assert not importLanguage(writeMo("lang_empty.mo", moHeader(0, 20, 20)))
+  # A .mo file with no strings is valid and leaves the table empty.
+  assert load(writeMo("lang_empty.mo", moHeader(0, 20, 20))) == Success
+  assert translateText("k") == "[[k]]"
 
 block count_past_tables_stops:
   # Two strings are declared, but the second value entry would start past the
@@ -86,7 +96,7 @@ block count_past_tables_stops:
   addU32(mo, 38)
   mo.add "k\0v\0"
   let moPath = writeMo("lang_short.mo", mo)
-  assert importLanguage(moPath)
+  assert load(moPath) == Success
   assert translateText("k") == "v"
 
 block string_ends_at_data_end:
@@ -98,7 +108,7 @@ block string_ends_at_data_end:
   addU32(mo, 38)
   mo.add "k\0vw"
   let moPath = writeMo("lang_tail.mo", mo)
-  assert importLanguage(moPath)
+  assert load(moPath) == Success
   assert translateText("k") == "vw"
 
 echo "ok"

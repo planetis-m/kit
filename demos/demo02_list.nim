@@ -7,7 +7,7 @@ import kit
 
 var filters = @["*"]
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   for filter in filters:
     let names = titleFiles(filter)
     for name in names:

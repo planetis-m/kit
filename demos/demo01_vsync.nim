@@ -13,10 +13,9 @@ var timerSec: float64 = 0
 var x: float32 = 0
 var speed: float32 = 800
 
-proc demo(ev: Event) =
+proc demo(ev: Event) {.raises.} =
   if ev.init:
-    if not openRender(1280, 720, area = 0.85):
-      quitApp(QuitFailure)
+    openRender(1280, 720, area = 0.85)
 
     info("Renderer backend: ", SDL_GetRendererName(renderHandle()))
 

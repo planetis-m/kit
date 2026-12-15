@@ -23,12 +23,12 @@ proc main() {.raises.} =
   assert img3.height == 16
   assert img3.channels == 3
 
-  # Missing file returns an empty Image.
-  var missing = openImage(rel.changeFileExt("missing"))
-  assert missing.pixels == nil
-  assert missing.width == 0
-  assert missing.height == 0
-  assert missing.channels == 0
+  # A missing file raises IOError.
+  try:
+    discard openImage(rel.changeFileExt("missing"))
+    assert false
+  except ErrorCode as e:
+    assert e == IOError
 
   close(img)
   assert img.pixels == nil
@@ -40,7 +40,14 @@ proc main() {.raises.} =
   assert none.pixels == nil
 
   block render_open:
-    assert openRender(320, 240, area = 0.5)
+    openRender(320, 240, area = 0.5)
+
+  block missing_texture:
+    try:
+      discard openTexture(rel.changeFileExt("missing"))
+      assert false
+    except ErrorCode as e:
+      assert e == IOError
 
   block empty_texture:
     let zero = Texture(0)

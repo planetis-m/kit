@@ -5,7 +5,8 @@
 
 import std/[colors, paths]
 import kit/ffi/[sdl_core, ttf]
-import kit/[dialog, types]
+import kit/types
+import kit/private/sdllog
 
 type
   Align* {.pure.} = enum
@@ -40,22 +41,30 @@ proc handle*(f: Font): ptr TTF_Font =
   result = cast[ptr TTF_Font](fonts[fontIndex(f)][0])
 
 proc openFont*(files: openArray[Path]; size: float32;
-    sdf = false): Font =
+    sdf = false): Font {.raises.} =
+  ## Opens the first file as the font and the rest as its fallbacks, in
+  ## order. Raises `ValueError` when `files` is empty, `IOError` when a file
+  ## can't be opened and `Failure` when SDL_ttf can't start or add a
+  ## fallback.
+  if files.len == 0:
+    sdlFail(ValueError, "openFont: no font files")
   if TTF_WasInit() == 0:
     if not TTF_Init():
-      fatalDialog("cannot init ttf library")
+      sdlFail(Failure, "openFont: " & $SDL_GetError())
   var handles: seq[nil ptr TTF_Font] = @[]
   for name in files:
     var file = $name
     let font = TTF_OpenFont(toCString(file), size)
-    if font == nil:
-      fatalDialog("cannot load truetype file")
+    if font == nil or (handles.len > 0 and
+        not TTF_AddFallbackFont(handles[0], font)):
+      let code = if font == nil: IOError else: Failure
+      let msg = "openFont: " & file & ": " & $SDL_GetError()
+      if font != nil:
+        TTF_CloseFont(font)
+      for h in handles:
+        TTF_CloseFont(h)
+      sdlFail(code, msg)
     handles.add font
-    if handles.len > 1:
-      if not TTF_AddFallbackFont(handles[0], font):
-        fatalDialog("")
-  if handles.len == 0:
-    fatalDialog("cannot load truetype file")
   let mainFont = handles[0]
   discard TTF_SetFontDirection(mainFont, TTF_DIRECTION_LTR)
   TTF_SetFontKerning(mainFont, true)

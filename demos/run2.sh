@@ -44,6 +44,10 @@ cache_debug="$root/nimcache/w2-demos"
 cache_release="$root/nimcache/w2-demos-rel"
 logs="$cache_debug/logs"
 mkdir -p "$cache_debug/bin" "$cache_release/bin" "$logs" || exit 2
+# openImage reads paths relative to the executable's folder (KIT's
+# installFolder), so the demo assets must sit beside the binaries.
+ln -sfn "$root/demos" "$cache_debug/bin/demos" || exit 2
+ln -sfn "$root/demos" "$cache_release/bin/demos" || exit 2
 
 run_one() {
   binpath=$1
