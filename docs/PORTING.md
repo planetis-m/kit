@@ -513,6 +513,30 @@ Implemented operator sets (w16):
   `/=` for `tileUv`. `Float3` and `Int2` have no hand component arithmetic
   anywhere and are unchanged.
 
+## Paths (w18)
+
+A file or folder location is a `std/paths` `Path`, never a `string`: in
+parameters, results and object fields across the library. Joining is `/`,
+never `&` with a separator, and folder results carry no trailing separator.
+`std/appdirs`, `std/dirs` and `std/files` replace our own code where they
+cover the same thing; SDL stays only for what the stdlib lacks (the user
+folders desktop, documents, downloads, music, pictures, public share, saved
+games, screenshots, templates, videos; SDL's pref path; title storage).
+Where a stdlib proc still takes a string (`readFile`, `fileExists`,
+`getFileSize`), pass `$p` at that call; that is a stdlib gap, not a reason
+to keep strings in our API.
+
+| Where | Before | After |
+|---|---|---|
+| `folder.*` | `string` with a trailing `/` | `Path` without one; `home` → `std/appdirs` `getHomeDir`; config, data, cache and temp folders from `std/appdirs` (re-exported or used directly, not wrapped) |
+| `folder.working`, `install` | `getCurrentDir` + `normalizePathEnd` | `Path` |
+| `file.read/write/exists/size(url: string)` | strings | `Path` |
+| `image.open`, `texture.open`, `audio.open`, `window.icon`, `dll.load/unload`, `gesture.save/load`, `language.load`, `fx` shader paths | `string` | `Path` |
+| `image.open` | `folder.install() & path` | `folder.install() / path` |
+| `font.open(ptsize; files: string)` | one string of paths split on `,;|` tab newline (in-band list) | `files: openArray[Path]` |
+| `archive.dir` | `seq[string]` | `seq[Path]` |
+| `dialog` `FileSlot.path` | `string` | `Path` |
+
 ## API manifest (Waves 1–3)
 
 Exact Nim signatures. Implement them as written; report a signature you think
