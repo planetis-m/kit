@@ -1,12 +1,11 @@
 ## Façade smoke test: every service is reachable through `import kit` by
 ## its new name, without module qualifiers.
-import std/[assertions, strutils, syncio]
+import std/[assertions, syncio]
 import kit
 import kit/sdl
 
 proc main() {.raises.} =
   assert parseColor("#fff") == colWhite
-  assert kitVersion() == "0.0.0"
   assert easePing(1, Linear) == 1
   assert not keyDown(Escape)
   openRender(320, 240, area = 0.5)
@@ -15,7 +14,7 @@ proc main() {.raises.} =
   presentRender()
   assert kitLoop(true)
   assert SDL_EVENT_QUIT == 0x100
-  assert kitBackends().startsWith("SDL3-")
+  assert kitBackends().sdl.major == 3
   let e = default(Event)
   case e
   of Init:

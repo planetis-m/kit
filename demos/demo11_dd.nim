@@ -328,7 +328,7 @@ proc demo(ev: Event) {.raises.} =
 
   of Tick:
     if keyDown(Escape) or keyDown(Q):
-      quitApp(QuitSuccess)
+      quitApp()
       return
     if keyDown(R):
       orbit.yaw = 35

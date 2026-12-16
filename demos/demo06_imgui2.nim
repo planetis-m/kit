@@ -89,7 +89,7 @@ proc demo(ev: Event) {.raises.} =
 
   of Quit:
     closeImGui()
-    quitApp(QuitSuccess)
+    quitApp()
   of Step: discard
 
 quit runApp(demo, "06_imgui2.c")

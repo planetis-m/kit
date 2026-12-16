@@ -93,7 +93,7 @@ proc handleTitlebarClick(x, y, clicks: int) =
     let state = windowMaximize()
     windowMaximize(if state == Maximized: Restored else: Maximized)
   elif SDL_PointInRect(addr p, addr btns.close):
-    quitApp(QuitSuccess)
+    quitApp()
 
 # ----------------------------------------------------------------------------
 # visual button debugging

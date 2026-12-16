@@ -13,7 +13,7 @@ proc entry1(ev: Event) {.raises.} =
   echo "- reloadApp(), to restart the app if needed."
   # < your code here...
   echo "bye!\n"
-  quitApp(QuitSuccess)
+  quitApp()
 
 proc entry2(ev: Event) {.raises.} =
   discard ev
@@ -21,7 +21,7 @@ proc entry2(ev: Event) {.raises.} =
   echo "also, this could be run in parallel in addition to previous entrypoint"
   # < your parallel code here...
   echo "bye!\n"
-  quitApp(QuitSuccess)
+  quitApp()
 
 proc entry3(ev: Event) {.raises.} =
   discard ev
@@ -39,12 +39,12 @@ proc entry3(ev: Event) {.raises.} =
           (keyDown(F4) and
            (keyHeld(LeftAlt) or
             keyHeld(RightAlt))):
-        quitApp(QuitSuccess)
+        quitApp()
 
       clearRender(rgb(17, 0, 34))
       presentRender()
     echo "bye!\n"
-    quitApp(QuitSuccess)
+    quitApp()
 
 proc entry4(ev: Event) {.raises.} =
   case ev
@@ -61,7 +61,7 @@ proc entry4(ev: Event) {.raises.} =
         (keyDown(F4) and
          (keyHeld(LeftAlt) or
           keyHeld(RightAlt))):
-      quitApp(QuitSuccess)
+      quitApp()
 
     clearRender(rgb(17, 0, 34))
     presentRender()

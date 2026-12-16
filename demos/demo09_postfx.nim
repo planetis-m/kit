@@ -70,7 +70,7 @@ proc demo(ev: Event) {.raises.} =
   # --- tick (variable dt)
   of Tick(dt):
     if keyDown(Escape):
-      quitApp(QuitSuccess)
+      quitApp()
       return
     if keyDown(F):
       fxaaPass.enabled = not fxaaPass.enabled

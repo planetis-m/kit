@@ -13,6 +13,7 @@ type
     Maximized
 
 var windowPtr: nil ptr SDL_Window = nil
+var titleText = ""
 var flashLast = false
 
 proc windowHandle*(): nil ptr SDL_Window =
@@ -32,9 +33,12 @@ proc windowIcon*(pngfile: Path) =
     SDL_DestroySurface(icon)
 
 proc windowTitle*(): string =
-  result = $SDL_GetWindowTitle(windowPtr)
+  ## The title last set with `windowTitle(s)`, without the FPS suffix
+  ## `kitLoop` shows after it.
+  result = titleText
 
 proc windowTitle*(s: string) =
+  titleText = s
   var s = s
   discard SDL_SetWindowTitle(windowPtr, toCString(s))
   discard SDL_SyncWindow(windowPtr)

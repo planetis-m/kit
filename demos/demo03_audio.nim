@@ -35,7 +35,7 @@ proc demo(ev: Event) {.raises.} =
   close(source)
   close(sample)
 
-  quitApp(QuitSuccess)
+  quitApp()
 
 proc main() =
   let options = cliapp("""Audio demo

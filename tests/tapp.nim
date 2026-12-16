@@ -33,7 +33,7 @@ proc maybeQuit() =
   if not quitting and sawInit and tickCount >= 11 and stepCount >= 1 and
       sawUserEmit:
     quitting = true
-    quitApp(QuitSuccess)
+    quitApp()
 
 proc handleEvent(id: int; ev: Event) =
   assert SortedIds[SortedIds.len - 1] == id,

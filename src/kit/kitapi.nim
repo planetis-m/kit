@@ -1,11 +1,15 @@
-## KIT's `kit` service: version, backend versions and the frame loop.
+## KIT's `kit` service: backend versions and the frame loop.
 
 {.feature: "assumeSync".}
 
-import std/[monotimes, strutils, times]
-import kit/ffi/[al, net, sdl_core, sdl_video, ttf]
+import std/[monotimes, times]
+import kit/ffi/[net, sdl_core, sdl_video, ttf]
 import kit/window
 import kit/private/timing
+
+type
+  Version* = tuple[major, minor, patch: int]
+    ## A backend's release number, as in `(major: 3, minor: 2, patch: 10)`.
 
 let startMono = getMonoTime()
 
@@ -18,42 +22,25 @@ var loopOld: float64 = 0
 var loopHorizon: float64 = 0
 var loopInitialized = false
 
-proc kitVersion*(): string =
-  result = "0.0.0"
+func `$`*(v: Version): string =
+  ## `major.minor.patch`, as in `3.2.10`.
+  result = &(v.major, ".", v.minor, ".", v.patch)
 
-proc kitBackends*(): string =
-  let sdlVersion = int(SDL_GetVersion())
-  let sdlMajor = sdlVersion div 1000000
-  let sdlMinor = (sdlVersion div 1000) mod 1000
-  let sdlMicro = sdlVersion mod 1000
-  let netVersion = int(NET_Version())
-  let netMajor = netVersion div 1000000
-  let netMinor = (netVersion div 1000) mod 1000
-  let netMicro = netVersion mod 1000
-  let ttfVersion = int(TTF_Version())
-  let ttfMajor = ttfVersion div 1000000
-  let ttfMinor = (ttfVersion div 1000) mod 1000
-  let ttfMicro = ttfVersion mod 1000
-  let alVersion = $alGetString(AL_VERSION)
-  result = &("SDL3-", sdlMajor, ".", sdlMinor, ".", sdlMicro,
-    " NET-", netMajor, ".", netMinor, ".", netMicro,
-    " TTF-", ttfMajor, ".", ttfMinor, ".", ttfMicro,
-    " AL-", alVersion)
+func toVersion(n: cint): Version =
+  ## Decodes SDL's `SDL_VERSIONNUM` packing, `major * 1000000 + minor * 1000
+  ## + patch`.
+  let n = int(n)
+  result = (major: n div 1_000_000, minor: n div 1000 mod 1000,
+    patch: n mod 1000)
 
-func stripFpsSuffix(title: string): string =
-  let sep = title.rfind(" | ")
-  if sep >= 0 and title.endsWith(" fps"):
-    let digits = substr(title, sep + 3, title.len - 5)
-    var allDigits = digits.len > 0
-    for i in 0 ..< digits.len:
-      if digits[i] < '0' or digits[i] > '9':
-        allDigits = false
-    if allDigits:
-      result = substr(title, 0, sep - 1)
-    else:
-      result = title
-  else:
-    result = title
+const MojoAlVersion: Version = (major: 2, minor: 9, patch: 9)
+  ## The vendored `vendor/kits/kit.al/3rd_mojoal.c`.
+
+proc kitBackends*(): tuple[sdl, net, ttf, al: Version] =
+  ## The versions of SDL3, SDL3_net and SDL3_ttf as loaded at run time,
+  ## and of the bundled OpenAL implementation, MojoAL.
+  result = (sdl: toVersion(SDL_GetVersion()), net: toVersion(NET_Version()),
+    ttf: toVersion(TTF_Version()), al: MojoAlVersion)
 
 proc kitLoop*(pumps: bool): bool =
   let now = float64(inNanoseconds(getMonoTime() - startMono)) / 1e9
@@ -97,15 +84,13 @@ proc kitLoop*(pumps: bool): bool =
       if title.len == 0:
         title = $SDL_GetAppMetadataProperty(
           SDL_PROP_APP_METADATA_NAME_STRING)
-      # KIT truncates the title at its first " |" when writing the FPS suffix.
-      let prefix = stripFpsSuffix(title)
-      let suffix = if prefix.len > 0: " | " else: ""
-      var fpsStr = ""
+      if title.len > 0:
+        title.add " | "
       if fps < 10:
-        fpsStr.add '0'
-      fpsStr.addInt int64(fps)
-      var newTitle = &(prefix, suffix, fpsStr, " fps")
-      discard SDL_SetWindowTitle(wh, toCString(newTitle))
+        title.add '0'
+      title.addInt int64(fps)
+      title.add " fps"
+      discard SDL_SetWindowTitle(wh, toCString(title))
   inc loopFpsCount
 
   if pumps:

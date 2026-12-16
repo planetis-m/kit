@@ -13,7 +13,7 @@ proc demo(ev: Event) {.raises.} =
     for name in names:
       echo $name
     echo &(names.len, " items")
-  quitApp(QuitSuccess)
+  quitApp()
 
 proc main() =
   let options = cliapp("""List title storage

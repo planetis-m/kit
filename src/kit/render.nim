@@ -82,12 +82,11 @@ proc openRender*(w, h: int; area: float32; flags: set[WindowFlag] = {})
   var vsyncValue = cint(0)
   sdlCheck(SDL_GetRenderVSync(ren, addr vsyncValue),
     "SDL_GetRenderVSync(render.handle, &vsync)")
-  let fullVersion = kitVersion()
-  let oneChar =
-    if fullVersion.len > 0: substr(fullVersion, 0, 0) else: ""
   let rendererName = $SDL_GetRendererName(ren)
-  info("Kit" & oneChar & " (renderer=" & rendererName & ", vsync=" &
-    $int(vsyncValue) & ", backends=" & kitBackends() & ")")
+  let b = kitBackends()
+  info(&("Kit (renderer=", rendererName, ", vsync=",
+    int(vsyncValue), ", backends=SDL3-", b.sdl, " NET-", b.net, " TTF-",
+    b.ttf, " AL-", b.al, ")"))
 
 proc renderVsync*(): int =
   var outVsync = cint(0)

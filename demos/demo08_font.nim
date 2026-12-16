@@ -224,7 +224,7 @@ proc demo(ev: Event) {.raises.} =
   TTF_Quit()
   SDL_Quit()
 
-  quitApp(QuitSuccess)
+  quitApp()
 
 proc main() =
   let options = cliapp("""Font demo

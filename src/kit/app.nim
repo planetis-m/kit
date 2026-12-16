@@ -140,7 +140,7 @@ type
     ## `Step` every tenth frame with the time those frames covered, `Sdl`
     ## for each SDL event (`kind` is `emit.type`; SDL's close request is
     ## `EventKind.Quit`), and `Quit` once when `quitApp` ends the app.
-    ## After an `EventKind.Quit`, `runApp` calls `quitApp(QuitSuccess)`
+    ## After an `EventKind.Quit`, `runApp` calls `quitApp()`
     ## unless the callback ended the app itself.
     ## Branch fields are bound by position: `of Sdl(emit, kind):`,
     ## `of Sdl(_, kind):`.
@@ -247,7 +247,7 @@ proc screenshotUrl(i: int): Path =
   name.add ".png"
   result = path(name)
 
-proc quitApp*(code: int) =
+proc quitApp*(code = QuitSuccess) =
   if code != 0:
     info(SDL_GetError())
   exitCode = code
@@ -312,7 +312,7 @@ proc appEventCallback(appstate: nil pointer;
       dispatchEvent()
     # SDL's quit request ends the app unless the callback already did.
     if entryActive and ev.`type` == SDL_EVENT_QUIT:
-      quitApp(QuitSuccess)
+      quitApp()
   result = if entryActive: SDL_APP_CONTINUE else: SDL_APP_SUCCESS
 
 proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =

@@ -196,7 +196,7 @@ options use `std/smartcli`'s `cliapp`.
 - Closing the app quits by default. When SDL's quit request
   (`EventKind.Quit`: last window closed, Cmd+Q, SIGTERM) reaches the entry
   point and the callback does not end the app itself, `runApp` calls
-  `quitApp(QuitSuccess)` after it. A program that asks before closing sets
+  `quitApp()` after it. A program that asks before closing sets
   SDL's `SDL_QUIT_ON_LAST_WINDOW_CLOSE` hint to `"0"` and handles
   `WindowCloseRequested` instead.
 
@@ -230,7 +230,7 @@ its own layer or lower, at top level.
 | `files` | user folders, title storage, file dialogs; re-exports `std/appdirs` | SDL3 |
 | `window` | window properties as read/write pairs | SDL3 |
 | `render` | `openRender`, frame timing, clear/present, screenshots | SDL3 (+ stb_image_write) |
-| `kitapi` | `kitVersion`, `kitBackends`, `kitLoop` | SDL3, SDL3_ttf, SDL3_net, OpenAL |
+| `kitapi` | `Version`, `kitBackends`, `kitLoop` | SDL3, SDL3_ttf, SDL3_net, OpenAL |
 | `app` | entry points, SDL main callbacks, `event`, `runApp`, `quitApp` | SDL3 |
 | `input` | keyboard, mouse, gamepads, touch, gestures, rumble | SDL3 |
 | `image` | image decoding, textures, webcams | SDL3, stb/koi/webp |

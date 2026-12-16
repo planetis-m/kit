@@ -105,7 +105,7 @@ proc demo(ev: Event) {.raises.} =
     of WindowCloseRequested:
       if promptDialog("Exit Game",
           "Are you sure that you want to quit?", ["No", "Yes"]) == 2:
-        quitApp(QuitSuccess) # end the program, reporting success to the OS.
+        quitApp() # end the program, reporting success to the OS.
     of KeyDown:
       # KIT asks for "enter" and "Alt", which SDL does not know.
       if keyDown(F11) or

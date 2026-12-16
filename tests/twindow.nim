@@ -113,40 +113,26 @@ block frame_loop:
   windowTitle("")
   assert windowTitle() == ""
   assert kitLoop(true)
-  let title = windowTitle()
-  assert title == "KitWindowTest | 00 fps"
-  assert title.find(" | ") >= 0
-  assert title.find(" fps") >= 0
+  assert $SDL_GetWindowTitle(windowHandle()) == "KitWindowTest | 00 fps"
+  assert windowTitle() == ""
 
   for i in 0 ..< 3:
     clearRender(rgb(0x33, 0x22, 0x11))
     presentRender()
     assert kitLoop(true)
-  assert windowTitle().find("KitWindowTest | ") >= 0
-  assert windowTitle().find(" fps") >= 0
+  assert ($SDL_GetWindowTitle(windowHandle())).startsWith("KitWindowTest | ")
 
-  # A second FPS window still keeps the title format after a rewrite.
-  sleep(520)
-  clearRender(rgb(0x66, 0x55, 0x44))
-  presentRender()
-  assert kitLoop(true)
-  let later = windowTitle()
-  assert later.find("KitWindowTest | ") >= 0
-  assert later.find(" fps") >= 0
-
-  # A title containing " |" keeps its text when the FPS suffix is written.
+  # The FPS suffix is rebuilt from the set title, never appended twice.
   windowTitle("App | Window")
   sleep(520)
   assert kitLoop(true)
-  let piped = windowTitle()
-  assert piped.startsWith("App | Window | ")
-  assert piped.endsWith(" fps")
   sleep(520)
   assert kitLoop(true)
-  let pipedAgain = windowTitle()
-  assert pipedAgain.startsWith("App | Window | ")
-  assert pipedAgain.endsWith(" fps")
-  assert pipedAgain.find(" fps") == pipedAgain.rfind(" fps")
+  let shown = $SDL_GetWindowTitle(windowHandle())
+  assert shown.startsWith("App | Window | ")
+  assert shown.endsWith(" fps")
+  assert shown.find(" fps") == shown.rfind(" fps")
+  assert windowTitle() == "App | Window"
 
 block vsync_modes:
   assert ord(VsyncMode.Adaptive) == -1
@@ -230,12 +216,12 @@ block render_save:
     assert e == IOError
 
 block kit_metadata:
-  assert kitVersion() == "0.0.0"
   let b = kitBackends()
-  assert b.find("SDL3-") == 0
-  assert b.find(" NET-") > 0
-  assert b.find(" TTF-") > 0
-  assert b.find(" AL-") > 0
+  assert b.sdl.major == 3
+  assert b.net.major == 3
+  assert b.ttf.major == 3
+  assert b.al == (major: 2, minor: 9, patch: 9)
+  assert $b.sdl == &(b.sdl.major, ".", b.sdl.minor, ".", b.sdl.patch)
 
 block quit_peek:
   var ev = default(SDL_Event)

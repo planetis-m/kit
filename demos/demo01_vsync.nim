@@ -35,7 +35,7 @@ proc demo(ev: Event) {.raises.} =
   of Tick:
     # ESC quits
     if keyDown(Escape):
-      quitApp(QuitSuccess)
+      quitApp()
       return
     # V toggles vsync
     if keyDown(V):

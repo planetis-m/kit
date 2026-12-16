@@ -229,7 +229,7 @@ proc demo(ev: Event) {.raises.} =
 
   of Tick:
     # high-level actions
-    # NOT PORTED (Lua): if(input.action("quit"))       quitApp(QuitSuccess);
+    # NOT PORTED (Lua): if(input.action("quit"))       quitApp();
     # NOT PORTED (Lua): if(input.action("fullscreen")) window_fullscreen(window_fullscreen(-1)^1);
 
     # --- render background ---
