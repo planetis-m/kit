@@ -113,7 +113,7 @@ proc gizmoWorldScale(origin: Vec3; screenSize: float32): float32 =
   var d = length(to)
   if d < 0.001:
     d = 0.001
-  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
+  let tanHalf = tan(degToRad(cam.fovY) * 0.5)
   let ppu = float32(vp.h) / (2 * d * tanHalf)
   result = screenSize / ppu
 
@@ -127,7 +127,7 @@ proc gizmoMouseRay(inp: GizmoInput; rayO, rayD: var Vec3) =
   let ly = inp.mouseY - inp.vpY
   let ndcx = (lx / float32(vpW)) * 2 - 1
   let ndcy = 1 - (ly / float32(vpH)) * 2
-  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
+  let tanHalf = tan(degToRad(cam.fovY) * 0.5)
   let aspect = float32(vpW) / float32(vpH)
   let fwd = safeNormalize(cam.target - cam.position, vec3(0, 1, 0), 1e-8)
   let right = safeNormalize(cross(fwd, cam.up), vec3(0, 1, 0), 1e-8)
@@ -186,7 +186,7 @@ proc worldToScreen(p: Vec3; inp: GizmoInput; sx, sy: var float32): bool =
   if z < 0.001:
     result = false
   else:
-    let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
+    let tanHalf = tan(degToRad(cam.fovY) * 0.5)
     let aspect = float32(vpW) / float32(vpH)
     let px = dot(d, right) / (z * aspect * tanHalf)
     let py = dot(d, up) / (z * tanHalf)
@@ -285,7 +285,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32;
   var prev = origin + right * radius
   let bak = color()
   for i in 1..RingSegs:
-    let t = float32(i) / float32(RingSegs) * DdTau
+    let t = float32(i) / float32(RingSegs) * float32(TAU)
     let cur = origin + (right * (cos(t) * radius) + up * (sin(t) * radius))
     let mid = 0.5 * (prev + cur)
     let midDir = safeNormalize(mid - origin, vec3(0, 1, 0), 1e-8)
@@ -294,7 +294,7 @@ proc gizmoRotRing(origin, normal: Vec3; radius: float32;
     line(prev, cur)
     if isHot and front:
       let ri = radius * 0.91
-      let tp = t - DdTau / float32(RingSegs)
+      let tp = t - float32(TAU) / float32(RingSegs)
       let pi = origin + (right * (cos(tp) * ri) + up * (sin(tp) * ri))
       let ci = origin + (right * (cos(t) * ri) + up * (sin(t) * ri))
       line(pi, ci)
@@ -565,10 +565,10 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
         let curAngle = arctan2(-(inp.mouseY - pick.projCy),
           inp.mouseX - pick.projCx)
         result.rotate = curAngle - pick.rotStartAngle
-        while result.rotate > DdPi:
-          result.rotate -= DdTau
-        while result.rotate < -DdPi:
-          result.rotate += DdTau
+        while result.rotate > float32(PI):
+          result.rotate -= float32(TAU)
+        while result.rotate < -float32(PI):
+          result.rotate += float32(TAU)
         pick.rotStartAngle = curAngle
       else:
         # 3D axis rotate
@@ -583,10 +583,10 @@ proc updateRotate*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
           let up = cross(pick.rotAxis, right)
           let curAngle = angleOnPlane(hit, g.origin, right, up)
           result.rotate = curAngle - pick.rotStartAngle
-          while result.rotate > DdPi:
-            result.rotate -= DdTau
-          while result.rotate < -DdPi:
-            result.rotate += DdTau
+          while result.rotate > float32(PI):
+            result.rotate -= float32(TAU)
+          while result.rotate < -float32(PI):
+            result.rotate += float32(TAU)
           pick.rotStartAngle = curAngle
   else:
     # Hover
@@ -703,10 +703,10 @@ proc updateRotate2D*(g: var GizmoDesc; inp: GizmoInput): GizmoDelta =
         let curAngle = arctan2(-(inp.mouseY - pick.projCy),
           inp.mouseX - pick.projCx)
         result.rotate = curAngle - pick.rot2dStartAngle
-        while result.rotate > DdPi:
-          result.rotate -= DdTau
-        while result.rotate < -DdPi:
-          result.rotate += DdTau
+        while result.rotate > float32(PI):
+          result.rotate -= float32(TAU)
+        while result.rotate < -float32(PI):
+          result.rotate += float32(TAU)
         pick.rot2dStartAngle = curAngle
     else:
       # Hover

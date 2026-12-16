@@ -1,4 +1,4 @@
-import std/[assertions, dirs, paths, syncio]
+import std/[assertions, dirs, math, paths, syncio]
 import kit/[input, render, types, window]
 import kit/private/inputstate
 import kit/sdl
@@ -1123,10 +1123,10 @@ block touch_swipes:
 block touch_pinch_rotate:
   pumpMulti(0.25, 0.5)
   assert near(pinchDelta(), 0.25)
-  assert near(rotationDelta(), 0.5 * (180'f32 / 3.14159265))
+  assert near(rotationDelta(), radToDeg(0.5'f32))
   pumpMulti(0.1, 0)
   assert near(pinchDelta(), 0.35)
-  assert near(rotationDelta(), 0.5 * (180'f32 / 3.14159265))
+  assert near(rotationDelta(), radToDeg(0.5'f32))
   inputstate.nextFrame()
   assert pinchDelta() == 0
   assert rotationDelta() == 0

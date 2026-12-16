@@ -2,7 +2,7 @@
 ## behind the input service. Ported from KIT's `kits/kit.io/kit.input.h`
 ## without its Lua parts; `kit/input` exports the public API.
 
-import std/[monotimes, strutils]
+import std/[math, monotimes, strutils]
 import kit/ffi/[sdl_core, sdl_gesture, sdl_input]
 
 {.feature: "assumeSync".}
@@ -414,7 +414,7 @@ proc pumpEvent*(e: ptr SDL_Event) =
   of GESTURE_MULTIGESTURE:
     let ev = cast[ptr Gesture_MultiGestureEvent](e)
     inputPinchDelta += ev[].dDist
-    inputRotateDelta += ev[].dTheta * (180 / 3.14159265'f32)
+    inputRotateDelta += radToDeg(ev[].dTheta)
   else:
     Kit_GestureProcessEvent(e)
 

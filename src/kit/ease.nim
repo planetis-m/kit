@@ -8,14 +8,12 @@ import std/math
 # fdlibm-style float32 routines instead of calling C libm; the tested curve
 # values match the C formulas bit for bit.
 
-const C_PI: float32 = 3.1415926535897932384626433832795
-
 func easeZero(t: float32): float32 = 0
 func easeOne(t: float32): float32 = 1
 func easeLinear(t: float32): float32 = t
 
 func easeOutSine(t: float32): float32 =
-  sin(t * (C_PI * 0.5))
+  sin(t * (float32(PI) * 0.5))
 func easeOutQuad(t: float32): float32 =
   -(t * (t - 2))
 func easeOutCubic(t: float32): float32 =
@@ -33,9 +31,9 @@ func easeOutCirc(t: float32): float32 =
   sqrt((2 - t) * t)
 func easeOutBack(t: float32): float32 =
   let f = 1 - t
-  1 - (f * f * f - f * sin(f * C_PI))
+  1 - (f * f * f - f * sin(f * float32(PI)))
 func easeOutElastic(t: float32): float32 =
-  sin(-13 * (C_PI * 0.5) * (t + 1)) *
+  sin(-13 * (float32(PI) * 0.5) * (t + 1)) *
     pow(2, -10 * t) + 1
 func easeOutBounce(t: float32): float32 =
   if t < 4 / 11:
@@ -49,7 +47,7 @@ func easeOutBounce(t: float32): float32 =
     (54 / 5 * t * t) - (513 / 25 * t) + 268 / 25
 
 func easeInSine(t: float32): float32 =
-  1 + sin((t - 1) * (C_PI * 0.5))
+  1 + sin((t - 1) * (float32(PI) * 0.5))
 func easeInQuad(t: float32): float32 = t * t
 func easeInCubic(t: float32): float32 = t * t * t
 func easeInQuart(t: float32): float32 = t * t * t * t
@@ -59,14 +57,14 @@ func easeInExpo(t: float32): float32 =
 func easeInCirc(t: float32): float32 =
   1 - sqrt(1 - (t * t))
 func easeInBack(t: float32): float32 =
-  t * t * t - t * sin(t * C_PI)
+  t * t * t - t * sin(t * float32(PI))
 func easeInElastic(t: float32): float32 =
-  sin(13 * (C_PI * 0.5) * t) * pow(2, 10 * (t - 1))
+  sin(13 * (float32(PI) * 0.5) * t) * pow(2, 10 * (t - 1))
 func easeInBounce(t: float32): float32 =
   1 - easeOutBounce(1 - t)
 
 func easeInoutSine(t: float32): float32 =
-  0.5 * (1 - cos(t * C_PI))
+  0.5 * (1 - cos(t * float32(PI)))
 func easeInoutQuad(t: float32): float32 =
   if t < 0.5: 2 * t * t else: (-2 * t * t) + (4 * t) - 1
 func easeInoutCubic(t: float32): float32 =
@@ -102,16 +100,16 @@ func easeInoutCirc(t: float32): float32 =
 func easeInoutBack(t: float32): float32 =
   if t < 0.5:
     let f = 2 * t
-    0.5 * (f * f * f - f * sin(f * C_PI))
+    0.5 * (f * f * f - f * sin(f * float32(PI)))
   else:
     let f = 1 - (2 * t - 1)
-    0.5 * (1 - (f * f * f - f * sin(f * C_PI))) + 0.5
+    0.5 * (1 - (f * f * f - f * sin(f * float32(PI)))) + 0.5
 func easeInoutElastic(t: float32): float32 =
   if t < 0.5:
-    0.5 * sin(13 * (C_PI * 0.5) * (2 * t)) *
+    0.5 * sin(13 * (float32(PI) * 0.5) * (2 * t)) *
       pow(2, 10 * ((2 * t) - 1))
   else:
-    0.5 * (sin(-13 * (C_PI * 0.5) * ((2 * t - 1) + 1)) *
+    0.5 * (sin(-13 * (float32(PI) * 0.5) * ((2 * t - 1) + 1)) *
       pow(2, -10 * (2 * t - 1)) + 2)
 func easeInoutBounce(t: float32): float32 =
   if t < 0.5: 0.5 * easeInBounce(t * 2)

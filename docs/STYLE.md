@@ -23,7 +23,6 @@ apply on top of the `nim-style-guide` skill and the porting brief
   which enum.
 - Keep these names as they are:
   - FFI names copied from C (`SDL_INIT_VIDEO`, `AL_LOOPING`, `SDL_Event`);
-  - C macro names ported literally (`C_PI`).
 
 ## 2. Number types
 

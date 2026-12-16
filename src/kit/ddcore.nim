@@ -23,9 +23,6 @@ const
   DdColorCapacity* = 128    ## number of stacked colors
   DdGroupCount* = 64        ## group slots
 
-  DdPi*: float32 = 3.14159265358979
-  DdTau*: float32 = 6.28318530717959
-
   DdStippleSparse*: uint8 = 0x88
   DdStippleDot*: uint8 = 0xAA
   DdStippleDash*: uint8 = 0xF0
@@ -224,7 +221,7 @@ proc lookAt*(eye, target, up: Vec3): Mat4 =
   result = m
 
 proc perspective*(fovYDeg, aspect, nearZ, farZ: float32): Mat4 =
-  let f = 1 / tan(fovYDeg * (3.14159265'f32 / 180) * 0.5)
+  let f = 1 / tan(degToRad(fovYDeg) * 0.5)
   var m = zeroMat4()
   m.m[0][0] = f / aspect
   m.m[1][1] = f
@@ -803,7 +800,7 @@ proc ring(ctr, right, up: Vec3; r: float32; segs: int) =
   var prev = ctr + right * r
   var i = 1
   while i <= segs:
-    let t = float32(i) / float32(segs) * DdTau
+    let t = float32(i) / float32(segs) * float32(TAU)
     let cur = ctr + (right * (cos(t) * r) + up * (sin(t) * r))
     pushLine(prev, cur)
     prev = cur
@@ -844,7 +841,7 @@ proc silhouetteHalf(pole: Vec3; r: float32; outAx: Vec3; segs: int) =
     var prev = sc + rt * rp
     var i = 1
     while i <= segs:
-      let t = float32(i) / float32(segs) * DdTau
+      let t = float32(i) / float32(segs) * float32(TAU)
       let cur = sc + (rt * (cos(t) * rp) + up * (sin(t) * rp))
       let mid = 0.5 * (prev + cur)
       if dot(mid - pole, outAx) >= 0:
@@ -880,7 +877,7 @@ proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
   ring(baseCenter, rt, up, radius, segments)
   var i = 0
   while i < segments:
-    let t = float32(i) / float32(segments) * DdTau
+    let t = float32(i) / float32(segments) * float32(TAU)
     let bp = baseCenter + (rt * (cos(t) * radius) + up * (sin(t) * radius))
     pushLine(apex, bp)
     inc i
@@ -894,7 +891,7 @@ proc capsule*(base, tip: Vec3; radius: float32) =
   let up = cross(ax, rt)
   var i = 0
   while i < 8:
-    let t = float32(i) / 8 * DdTau
+    let t = float32(i) / 8 * float32(TAU)
     let off = rt * (cos(t) * radius) + up * (sin(t) * radius)
     pushLine(base + off, tip + off)
     inc i
@@ -906,13 +903,13 @@ proc capsule*(base, tip: Vec3; radius: float32) =
     let dir: float32 = if side != 0: 1 else: -1
     var arc = 0
     while arc < 4:
-      let phi = float32(arc) / 4 * DdTau
+      let phi = float32(arc) / 4 * float32(TAU)
       let rv = rt * cos(phi) + up * sin(phi)
       var prev2 = pole + rv * radius
       let hs = Segs div 2
       var j = 1
       while j <= hs:
-        let theta = float32(j) / float32(hs) * (DdPi * 0.5)
+        let theta = float32(j) / float32(hs) * (float32(PI) * 0.5)
         let cur = pole + (rv * (cos(theta) * radius) + ax * (sin(theta) * radius * dir))
         pushLine(prev2, cur)
         prev2 = cur
@@ -1230,7 +1227,7 @@ proc prism*(center: Vec3; radius, height: float32; normal: Vec3;
   let segs = if segments > 0: segments else: 0
   var pts = newSeq[Vec3](segs)
   for i in 0 ..< pts.len:
-    let t = float32(i) / float32(segs) * DdTau
+    let t = float32(i) / float32(segs) * float32(TAU)
     pts[i] = center + (rt * (cos(t) * radius) + up2 * (sin(t) * radius))
   for i in 0 ..< pts.len:
     var next = i + 1
@@ -1300,7 +1297,7 @@ proc camera*(position, forward, up: Vec3) =
     let centre = camPt(vec3(0, 0.5, rz0), position, fwd, rt, u)
     var fromPos = centre
     for i in 0..(ReelDet div 2):
-      let theta = float32(i) / float32(ReelDet div 2) * DdPi
+      let theta = float32(i) / float32(ReelDet div 2) * float32(PI)
       let ex = -cos(theta)
       let why = sin(theta)
       let to = camPt(vec3(0, 0.5 + why * ReelR * 2,
@@ -1345,7 +1342,7 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
   var first = true
   var i = 0
   while i <= Segs - Skip:
-    let t = float32(i + Skip div 2) / float32(Segs) * DdTau
+    let t = float32(i + Skip div 2) / float32(Segs) * float32(TAU)
     let cur = center + (rt * (cos(t) * radius) + up2 * (sin(t) * radius))
     if not first:
       pushLine(prev3, cur)

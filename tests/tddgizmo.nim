@@ -222,7 +222,7 @@ proc testWorldScale(origin: Vec3; size: float32): float32 =
   var d = length(to)
   if d < 0.001:
     d = 0.001
-  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
+  let tanHalf = tan(degToRad(cam.fovY) * 0.5)
   let ppu = float32(vp.h) / (2 * d * tanHalf)
   result = size / ppu
 
@@ -234,7 +234,7 @@ proc projectPoint(p: Vec3): ScreenPos =
   let up = cross(right, fwd)
   let d = p - cam.position
   let z = dot(d, fwd)
-  let tanHalf = tan(cam.fovY * (DdPi / 180) * 0.5)
+  let tanHalf = tan(degToRad(cam.fovY) * 0.5)
   let aspect = float32(vpW) / float32(vpH)
   let px = dot(d, right) / (z * aspect * tanHalf)
   let py = dot(d, up) / (z * tanHalf)

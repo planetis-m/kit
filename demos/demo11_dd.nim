@@ -21,8 +21,8 @@ type
     target: Vec3
 
 proc orbitalToDd(oc: OrbitalCamera; cam: var Camera) =
-  let y = oc.yaw * (DdPi / 180)
-  let p = oc.pitch * (DdPi / 180)
+  let y = degToRad(oc.yaw)
+  let p = degToRad(oc.pitch)
   let d = oc.distance
   cam.position = oc.target + vec3(d * cos(p) * sin(y), d * sin(p),
     d * cos(p) * cos(y))
