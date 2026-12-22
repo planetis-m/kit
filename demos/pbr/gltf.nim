@@ -248,18 +248,18 @@ proc openSource(file: Path): Source {.raises.} =
 # -----------------------------------------------------------------------------
 # Buffer views and accessors
 
-proc viewBytes(src: Source; index: int): string {.raises.} =
-  let view = src.doc.bufferViews.at(index, "bufferView")
-  let bytes = src.buffers.at(view.buffer, "buffer")
-  if view.byteOffset < 0 or view.byteOffset > bytes.len or
-      view.byteLength < 0 or view.byteLength > bytes.len - view.byteOffset:
+proc bufferView(src: Source; index: int): BufferViewJson {.raises.} =
+  ## The view, checked to lie within its buffer.
+  result = src.doc.bufferViews.at(index, "bufferView")
+  let size = src.buffers.at(result.buffer, "buffer").len
+  if result.byteOffset < 0 or result.byteOffset > size or
+      result.byteLength < 0 or result.byteLength > size - result.byteOffset:
     fail(FormatMismatch, &("glTF: bufferView ", index, " is out of bounds"))
-  result = bytes.substr(view.byteOffset, view.byteOffset + view.byteLength - 1)
 
 type
   Elements = object
     ## An accessor resolved to its bytes; every element is in bounds.
-    bytes: string
+    bytes: string  # the whole buffer, shared with `Source`
     offset, stride, count, width: int
     component: ComponentType
     normalized: bool
@@ -271,17 +271,19 @@ proc elements(src: Source; index: int): Elements {.raises.} =
   of Some(i): view = i
   of None: fail(FormatMismatch, &("glTF: accessor ", index,
     " has no bufferView (sparse or compressed data is not supported)"))
+  let bytes = src.bufferView(view)
   let width = ElementWidth[accessor.`type`]
   let size = width * ComponentSize[accessor.componentType]
-  result = Elements(bytes: viewBytes(src, view), offset: accessor.byteOffset,
-    stride: src.doc.bufferViews[view].byteStride.get(size),
+  let stride = bytes.byteStride.get(size)
+  # Divided, not multiplied: a hostile count must not overflow the check.
+  let room = bytes.byteLength - accessor.byteOffset - size
+  if accessor.count < 1 or accessor.byteOffset < 0 or stride < size or
+      room < 0 or accessor.count - 1 > room div stride:
+    fail(FormatMismatch, &("glTF: accessor ", index, " is out of bounds"))
+  result = Elements(bytes: src.buffers[bytes.buffer],
+    offset: bytes.byteOffset + accessor.byteOffset, stride: stride,
     count: accessor.count, width: width, component: accessor.componentType,
     normalized: accessor.normalized)
-  # Divided, not multiplied: a hostile count must not overflow the check.
-  let room = result.bytes.len - result.offset - size
-  if result.count < 1 or result.offset < 0 or result.stride < size or
-      room < 0 or result.count - 1 > room div result.stride:
-    fail(FormatMismatch, &("glTF: accessor ", index, " is out of bounds"))
 
 func number(e: Elements; element, component: int): float32 =
   let at = e.offset + element * e.stride +
@@ -309,11 +311,16 @@ func number(e: Elements; element, component: int): float32 =
 
 func vector(e: Elements; element: int): Vec4 =
   ## The element's components; the ones it lacks are 0.
-  result = Vec4(
-    x: e.number(element, 0),
-    y: if e.width > 1: e.number(element, 1) else: 0,
-    z: if e.width > 2: e.number(element, 2) else: 0,
-    w: if e.width > 3: e.number(element, 3) else: 0)
+  if e.component == Float32:
+    result = Vec4(x: 0, y: 0, z: 0, w: 0)
+    copyMem(addr result, readRawData(e.bytes, e.offset + element * e.stride),
+      min(e.width, 4) * sizeof(float32))
+  else:
+    result = Vec4(
+      x: e.number(element, 0),
+      y: if e.width > 1: e.number(element, 1) else: 0,
+      z: if e.width > 2: e.number(element, 2) else: 0,
+      w: if e.width > 3: e.number(element, 3) else: 0)
 
 proc readIndices(src: Source; accessor, vertexCount: int): seq[uint32]
     {.raises.} =
@@ -406,11 +413,16 @@ proc readPrimitive(src: Source; prim: PrimitiveJson; transform: Mat4):
       let e = src.elements(accessor)
       if e.count != positions.count:
         fail(FormatMismatch, "glTF: " & name & " and POSITION counts differ")
-      for i in 0..<e.count:
-        case name
-        of "NORMAL": result.vertices[i].normal = e.vector(i)
-        of "TEXCOORD_0": result.vertices[i].texcoord = e.vector(i)
-        else: result.vertices[i].tangent = e.vector(i)
+      case name
+      of "NORMAL":
+        for i in 0..<e.count:
+          result.vertices[i].normal = e.vector(i)
+      of "TEXCOORD_0":
+        for i in 0..<e.count:
+          result.vertices[i].texcoord = e.vector(i)
+      else:
+        for i in 0..<e.count:
+          result.vertices[i].tangent = e.vector(i)
 
   case prim.indices
   of Some(accessor):
@@ -473,7 +485,10 @@ proc readImage(src: Source; image: ImageJson): string {.raises.} =
   of Some(uri): result = readUri(src.folder, uri)
   of None:
     case image.bufferView
-    of Some(view): result = src.viewBytes(view)
+    of Some(index):
+      let view = src.bufferView(index)
+      result = src.buffers[view.buffer].substr(view.byteOffset,
+        view.byteOffset + view.byteLength - 1)
     of None: result = ""
 
 proc openModel*(file: Path): Model {.raises.} =
