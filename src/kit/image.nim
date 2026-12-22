@@ -105,40 +105,24 @@ proc openTexture*(path: Path): Texture {.raises.} =
   result = copyTexture(img.pixels, img.width, img.height,
     channels = img.channels)
 
-proc width*(t: Texture): int =
+proc sdlTexture(t: Texture): nil ptr SDL_Texture =
+  ## nil for `Texture(0)`, a closed texture and an unknown handle.
   let idx = indexOf(t)
-  if idx >= 0 and idx < textures.len:
-    let texture = textures[idx]
-    if texture == nil:
-      result = 0
-    else:
-      result = int(texture.w)
+  if idx > 0 and idx < textures.len:
+    result = textures[idx]
   else:
-    result = 0
+    result = nil
+
+proc width*(t: Texture): int =
+  let texture = sdlTexture(t)
+  result = if texture != nil: int(texture.w) else: 0
 
 proc height*(t: Texture): int =
-  let idx = indexOf(t)
-  if idx >= 0 and idx < textures.len:
-    let texture = textures[idx]
-    if texture == nil:
-      result = 0
-    else:
-      result = int(texture.h)
-  else:
-    result = 0
+  let texture = sdlTexture(t)
+  result = if texture != nil: int(texture.h) else: 0
 
 proc handle*(t: Texture): nil pointer =
-  let idx = indexOf(t)
-  if idx == 0:
-    result = nil
-  elif idx >= 0 and idx < textures.len:
-    let texture = textures[idx]
-    if texture == nil:
-      result = nil
-    else:
-      result = cast[nil pointer](texture)
-  else:
-    result = nil
+  result = cast[nil pointer](sdlTexture(t))
 
 proc close*(t: var Texture) =
   let idx = indexOf(t)

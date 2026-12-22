@@ -273,14 +273,12 @@ proc loadFont(slot: int; pt, brightness: float32; resource: Path;
       let f = ImFontAtlas_AddFontFromMemoryTTF(io.Fonts, p, cint(data.len),
         pt, cfg, cast[nil ptr ImWchar](runes))
       ui2Fonts[slot] = f
-      if f != nil:
-        result = true
+      result = f != nil
   else:
     let io = igGetIO_Nil()
     let f = ImFontAtlas_AddFontDefault(io.Fonts, cfg)
     ui2Fonts[slot] = f
-    if f != nil:
-      result = true
+    result = f != nil
   ImFontConfig_destroy(cfg)
 
 proc loadFonts(): int =

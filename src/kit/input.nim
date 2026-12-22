@@ -318,30 +318,30 @@ proc touches*(): seq[Touch] =
 
 proc touchDown*(t: Touch): bool =
   let f = fingerAt(t.id)
-  if f != nil and f[].active and not f[].wasActive:
-    result = true
+  if f != nil:
+    result = f[].active and not f[].wasActive
   else:
     result = false
 
 proc touchUp*(t: Touch): bool =
   let f = fingerAt(t.id)
-  if f != nil and not f[].active and f[].wasActive:
-    result = true
+  if f != nil:
+    result = not f[].active and f[].wasActive
   else:
     result = false
 
 proc touchHeld*(t: Touch): bool =
   let f = fingerAt(t.id)
-  if f != nil and f[].active and f[].wasActive:
-    result = true
+  if f != nil:
+    result = f[].active and f[].wasActive
   else:
     result = false
 
 proc touchTapped*(t: Touch): bool =
   let f = fingerAt(t.id)
-  if f != nil and not f[].active and f[].wasActive and
-      f[].upFrame == inputFrameNumber() and f[].downFrame >= 0:
-    result = true
+  if f != nil:
+    result = not f[].active and f[].wasActive and
+      f[].upFrame == inputFrameNumber() and f[].downFrame >= 0
   else:
     result = false
 
@@ -356,11 +356,9 @@ proc rotationDelta*(): float32 =
 
 proc gestureRecord*(name: string): bool =
   # KIT ignores Gesture_RecordGesture's result and always reports success.
-  if Gesture_RecordGesture(high(SDL_TouchID)) != 0:
+  result = Gesture_RecordGesture(high(SDL_TouchID)) != 0
+  if result:
     beginDollarRecord(name)
-    result = true
-  else:
-    result = false
 
 proc gestureSave*(file: Path) {.raises.} =
   ## Saves every recorded gesture template. Raises `IOError` when the file
@@ -434,14 +432,14 @@ proc swipeRight*(): bool =
 
 proc gestureTap*(fingers: int): bool =
   let g = inputGestureState()
-  if (fingers == 1 and g[].tap1) or (fingers == 2 and g[].tap2):
-    result = true
-  else:
-    result = false
+  case fingers
+  of 1: result = g[].tap1
+  of 2: result = g[].tap2
+  else: result = false
 
 proc gestureDoubleTap*(fingers: int): bool =
   let g = inputGestureState()
-  if (fingers == 1 and g[].dtap1) or (fingers == 2 and g[].dtap2):
-    result = true
-  else:
-    result = false
+  case fingers
+  of 1: result = g[].dtap1
+  of 2: result = g[].dtap2
+  else: result = false
