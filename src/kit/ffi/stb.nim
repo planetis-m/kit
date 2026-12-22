@@ -22,6 +22,13 @@ const
 proc stbi_load*(filename: cstring; x, y: ptr cint; channelsInFile: ptr cint;
     desiredChannels: cint): nil ptr uint8
   {.importc, cdecl.}
+proc stbi_load_from_memory*(buffer: ptr uint8; len: cint; x, y: ptr cint;
+    channelsInFile: ptr cint; desiredChannels: cint): nil ptr uint8
+  {.importc, cdecl.}
+proc stbi_loadf*(filename: cstring; x, y: ptr cint; channelsInFile: ptr cint;
+    desiredChannels: cint): nil ptr float32 {.importc, cdecl.}
+proc stbi_set_flip_vertically_on_load*(flag: cint) {.importc, cdecl.}
+proc stbi_failure_reason*(): nil cstring {.importc, cdecl.}
 proc stbi_image_free*(retvalFromStbiLoad: nil pointer) {.importc, cdecl.}
 
 proc koi_load*(filename: cstring; x, y: ptr cint; channelsInFile: ptr cint;

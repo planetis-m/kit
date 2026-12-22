@@ -1,6 +1,6 @@
 ## Raw SDL3 GPU bindings used by `kit.fx`: GPU device, shaders, graphics
-## pipelines, samplers, textures, transfer buffers, command buffers, render
-## and copy passes, fences, and the renderer texture helpers the FX chain
+## and compute pipelines, samplers, textures, buffers, transfer buffers,
+## command buffers, render, compute and copy passes, fences, and the renderer texture helpers the FX chain
 ## uses. C names are kept; declarations come from the installed SDL3 headers.
 
 import kit/ffi/[sdl_core, sdl_system, sdl_video]
@@ -28,6 +28,12 @@ type
     incompleteStruct.} = object
   SDL_GPUGraphicsPipeline* {.importc: "SDL_GPUGraphicsPipeline",
     header: SdlHeader, incompleteStruct.} = object
+  SDL_GPUBuffer* {.importc: "SDL_GPUBuffer", header: SdlHeader,
+    incompleteStruct.} = object
+  SDL_GPUComputePipeline* {.importc: "SDL_GPUComputePipeline",
+    header: SdlHeader, incompleteStruct.} = object
+  SDL_GPUComputePass* {.importc: "SDL_GPUComputePass", header: SdlHeader,
+    incompleteStruct.} = object
   SDL_GPUFencePtr* = nil ptr SDL_GPUFence
 
   SDL_GPUPrimitiveType* {.importc: "SDL_GPUPrimitiveType",
@@ -45,6 +51,8 @@ type
   SDL_GPUSampleCount* {.importc: "SDL_GPUSampleCount",
     header: SdlHeader.} = uint32
   SDL_GPUCubeMapFace* {.importc: "SDL_GPUCubeMapFace",
+    header: SdlHeader.} = uint32
+  SDL_GPUBufferUsageFlags* {.importc: "SDL_GPUBufferUsageFlags",
     header: SdlHeader.} = uint32
   SDL_GPUTransferBufferUsage* {.importc: "SDL_GPUTransferBufferUsage",
     header: SdlHeader.} = uint32
@@ -268,6 +276,59 @@ type
       importc: "SDL_GPUTextureSamplerBinding", header: SdlHeader.} = object
     texture*: nil ptr SDL_GPUTexture
     sampler*: nil ptr SDL_GPUSampler
+
+  SDL_GPUBufferCreateInfo* {.bycopy, importc: "SDL_GPUBufferCreateInfo",
+    header: SdlHeader.} = object
+    usage*: SDL_GPUBufferUsageFlags
+    size*: uint32
+    props*: SDL_PropertiesID
+
+  SDL_GPUTransferBufferLocation* {.bycopy,
+      importc: "SDL_GPUTransferBufferLocation", header: SdlHeader.} = object
+    transfer_buffer*: nil ptr SDL_GPUTransferBuffer
+    offset*: uint32
+
+  SDL_GPUBufferRegion* {.bycopy, importc: "SDL_GPUBufferRegion",
+    header: SdlHeader.} = object
+    buffer*: nil ptr SDL_GPUBuffer
+    offset*: uint32
+    size*: uint32
+
+  SDL_GPUBufferBinding* {.bycopy, importc: "SDL_GPUBufferBinding",
+    header: SdlHeader.} = object
+    buffer*: nil ptr SDL_GPUBuffer
+    offset*: uint32
+
+  SDL_GPUComputePipelineCreateInfo* {.bycopy,
+      importc: "SDL_GPUComputePipelineCreateInfo", header: SdlHeader.} = object
+    code_size*: csize_t
+    code*: nil ptr uint8
+    entrypoint*: nil cstring
+    format*: SDL_GPUShaderFormat
+    num_samplers*: uint32
+    num_readonly_storage_textures*: uint32
+    num_readonly_storage_buffers*: uint32
+    num_readwrite_storage_textures*: uint32
+    num_readwrite_storage_buffers*: uint32
+    num_uniform_buffers*: uint32
+    threadcount_x*, threadcount_y*, threadcount_z*: uint32
+    props*: SDL_PropertiesID
+
+  SDL_GPUStorageTextureReadWriteBinding* {.bycopy,
+      importc: "SDL_GPUStorageTextureReadWriteBinding",
+      header: SdlHeader.} = object
+    texture*: nil ptr SDL_GPUTexture
+    mip_level*: uint32
+    layer*: uint32
+    cycle*: bool
+    padding1*, padding2*, padding3*: uint8
+
+  SDL_GPUStorageBufferReadWriteBinding* {.bycopy,
+      importc: "SDL_GPUStorageBufferReadWriteBinding",
+      header: SdlHeader.} = object
+    buffer*: nil ptr SDL_GPUBuffer
+    cycle*: bool
+    padding1*, padding2*, padding3*: uint8
 
 # Enums
 const
@@ -564,6 +625,9 @@ const SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_READ* = 0x00000010'u32
 const SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE* = 0x00000020'u32
 const SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_SIMULTANEOUS_READ_WRITE* = 0x00000040'u32
 
+const SDL_GPU_BUFFERUSAGE_VERTEX* = 0x00000001'u32
+const SDL_GPU_BUFFERUSAGE_INDEX* = 0x00000002'u32
+
 const SDL_GPU_COLORCOMPONENT_R* = 0x00000001'u8
 const SDL_GPU_COLORCOMPONENT_G* = 0x00000002'u8
 const SDL_GPU_COLORCOMPONENT_B* = 0x00000004'u8
@@ -577,6 +641,7 @@ const
   SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER* = "SDL.texture.create.height"
   SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER* =
     "SDL.texture.create.gpu.texture"
+  SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER* = "SDL.texture.gpu.texture"
 
 # Properties
 proc SDL_CreateProperties*(): SDL_PropertiesID
@@ -587,6 +652,11 @@ proc SDL_SetNumberProperty*(props: SDL_PropertiesID; name: cstring;
     value: int64): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_SetPointerProperty*(props: SDL_PropertiesID; name: cstring;
     value: nil pointer): bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetPointerProperty*(props: SDL_PropertiesID; name: cstring;
+    default_value: nil pointer): nil pointer
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetTextureProperties*(texture: nil ptr SDL_Texture): SDL_PropertiesID
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_CreateTextureWithProperties*(renderer: nil ptr SDL_Renderer;
     props: SDL_PropertiesID): nil ptr SDL_Texture
   {.importc, header: SdlHeader, cdecl.}
@@ -603,6 +673,9 @@ proc SDL_CreateGPUDevice*(format_flags: SDL_GPUShaderFormat;
 proc SDL_DestroyGPUDevice*(device: nil ptr SDL_GPUDevice)
   {.importc, header: SdlHeader, cdecl.}
 
+proc SDL_GetGPURendererDevice*(renderer: nil ptr SDL_Renderer):
+    nil ptr SDL_GPUDevice {.importc, header: SdlHeader, cdecl.}
+
 # Shaders and pipelines
 proc SDL_CreateGPUShader*(device: nil ptr SDL_GPUDevice;
     createinfo: ptr SDL_GPUShaderCreateInfo): nil ptr SDL_GPUShader
@@ -615,8 +688,14 @@ proc SDL_CreateGPUGraphicsPipeline*(device: nil ptr SDL_GPUDevice;
 proc SDL_ReleaseGPUGraphicsPipeline*(device: nil ptr SDL_GPUDevice;
     graphics_pipeline: nil ptr SDL_GPUGraphicsPipeline)
   {.importc, header: SdlHeader, cdecl.}
+proc SDL_CreateGPUComputePipeline*(device: nil ptr SDL_GPUDevice;
+    createinfo: ptr SDL_GPUComputePipelineCreateInfo):
+    nil ptr SDL_GPUComputePipeline {.importc, header: SdlHeader, cdecl.}
+proc SDL_ReleaseGPUComputePipeline*(device: nil ptr SDL_GPUDevice;
+    compute_pipeline: nil ptr SDL_GPUComputePipeline)
+  {.importc, header: SdlHeader, cdecl.}
 
-# Samplers, textures and transfer buffers
+# Samplers, textures, buffers and transfer buffers
 proc SDL_CreateGPUSampler*(device: nil ptr SDL_GPUDevice;
     createinfo: ptr SDL_GPUSamplerCreateInfo): nil ptr SDL_GPUSampler
   {.importc, header: SdlHeader, cdecl.}
@@ -627,6 +706,11 @@ proc SDL_CreateGPUTexture*(device: nil ptr SDL_GPUDevice;
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_ReleaseGPUTexture*(device: nil ptr SDL_GPUDevice;
     texture: nil ptr SDL_GPUTexture) {.importc, header: SdlHeader, cdecl.}
+proc SDL_CreateGPUBuffer*(device: nil ptr SDL_GPUDevice;
+    createinfo: ptr SDL_GPUBufferCreateInfo): nil ptr SDL_GPUBuffer
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_ReleaseGPUBuffer*(device: nil ptr SDL_GPUDevice;
+    buffer: nil ptr SDL_GPUBuffer) {.importc, header: SdlHeader, cdecl.}
 proc SDL_CreateGPUTransferBuffer*(device: nil ptr SDL_GPUDevice;
     createinfo: ptr SDL_GPUTransferBufferCreateInfo):
     nil ptr SDL_GPUTransferBuffer {.importc, header: SdlHeader, cdecl.}
@@ -641,6 +725,16 @@ proc SDL_SubmitGPUCommandBuffer*(command_buffer: nil ptr SDL_GPUCommandBuffer):
     bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_SubmitGPUCommandBufferAndAcquireFence*(
     command_buffer: nil ptr SDL_GPUCommandBuffer): nil ptr SDL_GPUFence
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_CancelGPUCommandBuffer*(command_buffer: nil ptr SDL_GPUCommandBuffer):
+    bool {.importc, header: SdlHeader, cdecl.}
+proc SDL_PushGPUVertexUniformData*(
+    command_buffer: nil ptr SDL_GPUCommandBuffer; slot_index: uint32;
+    data: nil pointer; length: uint32)
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_PushGPUComputeUniformData*(
+    command_buffer: nil ptr SDL_GPUCommandBuffer; slot_index: uint32;
+    data: nil pointer; length: uint32)
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_PushGPUFragmentUniformData*(
     command_buffer: nil ptr SDL_GPUCommandBuffer; slot_index: uint32;
@@ -660,15 +754,53 @@ proc SDL_BindGPUFragmentSamplers*(render_pass: nil ptr SDL_GPURenderPass;
     first_slot: uint32;
     texture_sampler_bindings: ptr SDL_GPUTextureSamplerBinding;
     num_bindings: uint32) {.importc, header: SdlHeader, cdecl.}
+proc SDL_BindGPUVertexBuffers*(render_pass: nil ptr SDL_GPURenderPass;
+    first_slot: uint32; bindings: ptr SDL_GPUBufferBinding;
+    num_bindings: uint32) {.importc, header: SdlHeader, cdecl.}
+proc SDL_BindGPUIndexBuffer*(render_pass: nil ptr SDL_GPURenderPass;
+    binding: ptr SDL_GPUBufferBinding;
+    index_element_size: SDL_GPUIndexElementSize)
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_DrawGPUIndexedPrimitives*(render_pass: nil ptr SDL_GPURenderPass;
+    num_indices, num_instances, first_index: uint32; vertex_offset: int32;
+    first_instance: uint32) {.importc, header: SdlHeader, cdecl.}
 proc SDL_DrawGPUPrimitives*(render_pass: nil ptr SDL_GPURenderPass;
     num_vertices, num_instances, first_vertex, first_instance: uint32)
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_EndGPURenderPass*(render_pass: nil ptr SDL_GPURenderPass)
   {.importc, header: SdlHeader, cdecl.}
 
+# Compute passes
+proc SDL_BeginGPUComputePass*(command_buffer: nil ptr SDL_GPUCommandBuffer;
+    storage_texture_bindings: nil ptr SDL_GPUStorageTextureReadWriteBinding;
+    num_storage_texture_bindings: uint32;
+    storage_buffer_bindings: nil ptr SDL_GPUStorageBufferReadWriteBinding;
+    num_storage_buffer_bindings: uint32): nil ptr SDL_GPUComputePass
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_BindGPUComputePipeline*(compute_pass: nil ptr SDL_GPUComputePass;
+    compute_pipeline: nil ptr SDL_GPUComputePipeline)
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_BindGPUComputeSamplers*(compute_pass: nil ptr SDL_GPUComputePass;
+    first_slot: uint32;
+    texture_sampler_bindings: ptr SDL_GPUTextureSamplerBinding;
+    num_bindings: uint32) {.importc, header: SdlHeader, cdecl.}
+proc SDL_DispatchGPUCompute*(compute_pass: nil ptr SDL_GPUComputePass;
+    groupcount_x, groupcount_y, groupcount_z: uint32)
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_EndGPUComputePass*(compute_pass: nil ptr SDL_GPUComputePass)
+  {.importc, header: SdlHeader, cdecl.}
+
 # Copy passes and transfers
 proc SDL_BeginGPUCopyPass*(command_buffer: nil ptr SDL_GPUCommandBuffer):
     nil ptr SDL_GPUCopyPass {.importc, header: SdlHeader, cdecl.}
+proc SDL_UploadToGPUTexture*(copy_pass: nil ptr SDL_GPUCopyPass;
+    source: ptr SDL_GPUTextureTransferInfo;
+    destination: ptr SDL_GPUTextureRegion; cycle: bool)
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_UploadToGPUBuffer*(copy_pass: nil ptr SDL_GPUCopyPass;
+    source: ptr SDL_GPUTransferBufferLocation;
+    destination: ptr SDL_GPUBufferRegion; cycle: bool)
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_DownloadFromGPUTexture*(copy_pass: nil ptr SDL_GPUCopyPass;
     source: ptr SDL_GPUTextureRegion;
     destination: ptr SDL_GPUTextureTransferInfo)

@@ -81,7 +81,11 @@ quit runApp(game, "hello")
 *10,000 moving boxes: BVH rebuilt in 0.92 ms and every box collision-checked
 in 6.56 ms, each frame, in a release build.*
 
-More in `demos/`: 19 programs, from an empty window to positional audio,
+![glTF viewer](docs/images/gltf.jpg)
+
+*A glTF viewer with physically based materials and image-based lighting.*
+
+More in `demos/`: 20 programs, from an empty window to positional audio,
 post-processing and the scenes above. Raw SDL3 and Dear ImGui bindings are
 one import away: `kit/sdl`, `kit/ffi/cimgui`.
 

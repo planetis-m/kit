@@ -331,6 +331,8 @@ proc SDL_LockTexture*(texture: nil ptr SDL_Texture; rect: nil ptr SDL_Rect;
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_UnlockTexture*(texture: nil ptr SDL_Texture)
   {.importc, header: SdlHeader, cdecl.}
+proc SDL_SetTextureBlendMode*(texture: nil ptr SDL_Texture;
+    blendMode: SDL_BlendMode): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_DestroyTexture*(texture: nil ptr SDL_Texture)
   {.importc, header: SdlHeader, cdecl.}
 

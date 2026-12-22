@@ -22,3 +22,7 @@ tests/acceptance.md
 demos/art/Rusted Music Studio - Assets/
 demos/art/tada.wav
 demos/art/spacelifeNo14.ogg
+
+# Models and environments for demo12_gltf: see demos/art/pbr/README.md
+demos/art/pbr/*
+!demos/art/pbr/README.md

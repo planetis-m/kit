@@ -5,13 +5,14 @@
 # Builds each selected demo in debug and release with nimony, runs the binary
 # from this repository root with the dummy SDL video and audio drivers and a 3 second
 # timeout, and reports pass when the demo exits 0 or is still running at the
-# timeout (exit 124).
+# timeout (exit 124). 12_gltf needs Vulkan, so it runs on SDL's offscreen
+# video driver instead.
 
 set -u
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 2
 
-all_demos="11_dd 11_bvh"
+all_demos="11_dd 11_bvh 12_gltf"
 
 selected=""
 if [ "$#" -gt 0 ]; then
@@ -45,7 +46,11 @@ run_one() {
   binpath=$1
   name=$2
   shift 2
-  (cd "$root" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
+  video=dummy
+  if [ "$name" = "12_gltf" ]; then
+    video=offscreen
+  fi
+  (cd "$root" && SDL_VIDEO_DRIVER=$video SDL_AUDIO_DRIVER=dummy \
     timeout 3 "$binpath" "$@")
 }
 
