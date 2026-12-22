@@ -124,6 +124,8 @@ proc main() {.raises.} =
       "glTF: node 1 has two parents"
     assert failure("mesh.gltf", """{"nodes": [{"mesh": 7}]}""") ==
       "glTF: no mesh 7"
+    assert failure("image.gltf", uriJson.replace("\"source\": 0",
+      "\"source\": 7")) == "glTF: no image 7"
     try:
       discard openModel(folder / path("missing.glb"))
       assert false

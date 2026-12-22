@@ -391,6 +391,11 @@ proc readMaterial(doc: Document; index: int): Material {.raises.} =
     case infos[slot]
     of Some(info):
       result.images[slot] = doc.textures.at(info.index, "texture").source
+      case result.images[slot]
+      of Some(image):
+        if image < 0 or image >= doc.images.len:
+          fail(FormatMismatch, &("glTF: no image ", image))
+      of None: discard
       case slot
       of Normal: result.normalScale = info.scale
       of Occlusion: result.occlusionStrength = info.strength
