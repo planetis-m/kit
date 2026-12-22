@@ -36,10 +36,8 @@ proc entryAt(data: string; table, index: int): Opt[Entry] =
 proc stringAt(data: string; entry: Entry): Opt[string] =
   # .mo strings are NUL-terminated; stop at the NUL within the declared length.
   result = none[string]()
-  if entry.offset >= 0 and entry.offset <= data.len and entry.length >= 0 and
-      entry.length <= data.len - entry.offset:
-    let limit = entry.offset + entry.length
-    {.assume: limit <= data.len.}  # length <= data.len - offset, checked above
+  let limit = entry.offset + entry.length
+  if entry.offset >= 0 and limit >= entry.offset and limit <= data.len:
     var last = entry.offset
     while last < limit and data[last] != '\0':
       inc last

@@ -272,35 +272,11 @@ its own layer or lower, at top level.
 
 `app`, `audio`, `ddcore`, `ddgizmo`, `dialog`, `language`, `platform`,
 `render`, `private/inputstate` and `private/trace` compile with
-`{.feature: "staticContracts".}`: every index and contract in them is proven
-at compile time, with no runtime check left except the `ddcore` gap listed
-below. Keep them that way, and turn it on in other hot modules once they prove
-(`fx` and `ui` are held back by gaps, also below). Read the
-`nimony-static-contracts` skill first. The code should read at least as well
-after the proof as before, and behave the same.
-
-- Loop over a range: `for i in 0 ..< s.len` proves by itself. Turn C-style
-  `while i < n` loops into `for` loops. Iterate elements (`for x in s`) when
-  the index is not needed.
-- Put `requires` on leaf procs that take an index, and prove it at the
-  caller. A static `{.assert: ord(high(E)) < N.}` (an assert emits no code)
-  documents an enum's bound but does not prove `ord(e)` for a caller.
-- Index an array by the enum (`array[E, T]`) when the index is an enum. A
-  parameter `e: E` is still not a proven index, because enum conversions are
-  not range checked; a loop over `a..c` is.
-- Use `{.assume.}` only for a bound the module itself guarantees, never for a
-  value decided by input.
-- State the bound; don't clamp. A fallback branch (`if i < N: a[i] else:
-  a[0]`) changes behaviour and is a runtime check, not a proof. Don't wrap
-  loops in length guards (`if s.len > 0:`); guard only when the body touches
-  `s[0]` or `s[^1]`, and for wrap-around use one guarded index
-  (`var next = i + 1`, then `if next == s.len: next = 0`).
-- When code does bound a value, write the comparison out
-  (`if n > Max: n = Max`) instead of `min(n, Max)`.
-- A range type is for a count (`range[0..MaxPasses]`) or a real index; a
-  two-state choice is a `bool` or an enum.
-- A call to `fatalDialog` does not end the path for the prover unless the
-  callee is `{.noreturn.}`; prefer the shapes above to fatal guards.
+`{.feature: "staticContracts".}`. Keep them that way, and turn it on in other
+modules that have something to prove, once they do (`fx` and `ui` are held back
+by the gaps listed below). The `nimony-static-contracts` skill says how. A
+proof must leave the code reading at least as well as before and behaving the
+same: no fallback values or length guards added only for the prover.
 
 ## Nimony gaps
 

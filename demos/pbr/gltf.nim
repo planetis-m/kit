@@ -176,7 +176,8 @@ proc at[T](items: seq[T]; index: int; what: string): lent T {.raises.} =
     fail(FormatMismatch, &("glTF: no ", what, " ", index))
   result = items[index]
 
-func load[T: HasDefault](bytes: string; offset: int): T =
+func load[T: HasDefault](bytes: string; offset: int): T
+    {.requires: 0 <= offset and offset <= bytes.len - sizeof(T).} =
   ## The little-endian `T` at `offset`; kit's platforms are little-endian too.
   result = default(T)
   copyMem(addr result, readRawData(bytes, offset), sizeof(T))
@@ -285,7 +286,8 @@ proc elements(src: Source; index: int): Elements {.raises.} =
     count: accessor.count, width: width, component: accessor.componentType,
     normalized: accessor.normalized)
 
-func number(e: Elements; element, component: int): float32 =
+func number(e: Elements; element, component: int): float32
+    {.requires: 0 <= element and element < e.count.} =
   let at = e.offset + element * e.stride +
     component * ComponentSize[e.component]
   var limit: float32 = 1
@@ -309,7 +311,8 @@ func number(e: Elements; element, component: int): float32 =
   if e.normalized:
     result = max(result / limit, -1)
 
-func vector(e: Elements; element: int): Vec4 =
+func vector(e: Elements; element: int): Vec4
+    {.requires: 0 <= element and element < e.count.} =
   ## The element's components; the ones it lacks are 0.
   if e.component == Float32:
     result = Vec4(x: 0, y: 0, z: 0, w: 0)
