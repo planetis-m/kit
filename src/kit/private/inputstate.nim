@@ -76,52 +76,24 @@ var gestureTouchIds: seq[SDL_TouchID] = @[]
 # ---------------------------------------------------------------------------
 # generic state accessors
 
-func stateRead*(s: InputState): float32 =
-  result = s.now
+func stateRead*(s: InputState): float32 = s.now
 
-func stateDelta*(s: InputState): float32 =
-  result = s.now - s.prev
+func stateDelta*(s: InputState): float32 = s.now - s.prev
 
-func stateUp*(s: InputState): bool =
-  if s.now == 0 and s.prev != 0:
-    result = true
-  else:
-    result = false
+func stateUp*(s: InputState): bool = s.now == 0 and s.prev != 0
 
-func stateDown*(s: InputState): bool =
-  if s.now != 0 and s.prev == 0:
-    result = true
-  else:
-    result = false
+func stateDown*(s: InputState): bool = s.now != 0 and s.prev == 0
 
-func stateIdle*(s: InputState): bool =
-  if s.now == 0 and s.prev == 0:
-    result = true
-  else:
-    result = false
+func stateIdle*(s: InputState): bool = s.now == 0 and s.prev == 0
 
-func stateHeld*(s: InputState): bool =
-  if s.now != 0:
-    result = true
-  else:
-    result = false
+func stateHeld*(s: InputState): bool = s.now != 0
 
 func stateTapped*(s: InputState): bool =
-  if s.now == 0 and s.prev != 0 and s.downFrame >= 0 and
-      s.upFrame >= s.downFrame:
-    result = true
-  else:
-    result = false
+  s.now == 0 and s.prev != 0 and s.downFrame >= 0 and s.upFrame >= s.downFrame
 
 proc stateRepeat*(s: InputState; delayFrames: int): bool =
-  if s.now == 0:
-    result = false
-  else:
-    let hf = frameNo - s.downFrame
-    if hf >= delayFrames and hf mod 4 == 0:
-      result = true
-    else:
-      result = false
+  let heldFrames = frameNo - s.downFrame
+  result = s.now != 0 and heldFrames >= delayFrames and heldFrames mod 4 == 0
 
 # ---------------------------------------------------------------------------
 # state access used by the input service

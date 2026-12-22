@@ -875,12 +875,10 @@ proc cone*(apex, baseCenter: Vec3; radius: float32; segments: int) =
   let rt = normalize(cross(refVec, ax))
   let up = cross(ax, rt)
   ring(baseCenter, rt, up, radius, segments)
-  var i = 0
-  while i < segments:
+  for i in 0..<segments:
     let t = float32(i) / float32(segments) * float32(TAU)
     let bp = baseCenter + (rt * (cos(t) * radius) + up * (sin(t) * radius))
     pushLine(apex, bp)
-    inc i
 
 proc capsule*(base, tip: Vec3; radius: float32) =
   const Segs = 20
@@ -889,33 +887,25 @@ proc capsule*(base, tip: Vec3; radius: float32) =
     else: vec3(0, 1, 0)
   let rt = normalize(cross(refVec, ax))
   let up = cross(ax, rt)
-  var i = 0
-  while i < 8:
+  for i in 0..<8:
     let t = float32(i) / 8 * float32(TAU)
     let off = rt * (cos(t) * radius) + up * (sin(t) * radius)
     pushLine(base + off, tip + off)
-    inc i
   ring(base, rt, up, radius, Segs)
   ring(tip, rt, up, radius, Segs)
-  var side = 0
-  while side < 2:
+  for side in 0..<2:
     let pole = if side != 0: tip else: base
     let dir: float32 = if side != 0: 1 else: -1
-    var arc = 0
-    while arc < 4:
+    for arc in 0..<4:
       let phi = float32(arc) / 4 * float32(TAU)
       let rv = rt * cos(phi) + up * sin(phi)
       var prev2 = pole + rv * radius
       let hs = Segs div 2
-      var j = 1
-      while j <= hs:
+      for j in 1..hs:
         let theta = float32(j) / float32(hs) * (float32(PI) * 0.5)
         let cur = pole + (rv * (cos(theta) * radius) + ax * (sin(theta) * radius * dir))
         pushLine(prev2, cur)
         prev2 = cur
-        inc j
-      inc arc
-    inc side
   silhouetteHalf(base, radius, -ax, Segs)
   silhouetteHalf(tip, radius, ax, Segs)
 
@@ -1340,15 +1330,13 @@ proc orientedRing(center, dir: Vec3; radius: float32) =
   const Skip = 3
   var prev3 = Vec3()
   var first = true
-  var i = 0
-  while i <= Segs - Skip:
+  for i in 0 .. Segs - Skip:
     let t = float32(i + Skip div 2) / float32(Segs) * float32(TAU)
     let cur = center + (rt * (cos(t) * radius) + up2 * (sin(t) * radius))
     if not first:
       pushLine(prev3, cur)
     first = false
     prev3 = cur
-    inc i
 
 proc positionDir*(pos, dir: Vec3; radius: float32) =
   pushColor(if pos.y > 0: DdCyan else: DdMagenta)
@@ -1360,15 +1348,13 @@ proc positionDir*(pos, dir: Vec3; radius: float32) =
   if rings > 10:
     rings = 10
   var r = radius
-  var i = 0
-  while i < rings:
+  for i in 0..<rings:
     if i < 2 and length(dir) > 1e-4:
       orientedRing(ground, dir, r)
     else:
       ring(ground, vec3(1, 0, 0),
         vec3(0, 0, 1), r, 32)
     r *= 0.9
-    inc i
   popColors(1)
 
 proc position*(pos: Vec3; radius: float32) =

@@ -338,13 +338,11 @@ proc demo(ev: Event) {.raises.} =
     igText("click buttons 1-8 to change cursor")
     let cursors: array[8, Cursor] = [
       Hidden, Default, Crosshair, Pointer, Text, Move, Progress, Wait]
-    var i = 0
-    while i < 8:
+    for i in 0..<cursors.len:
       var lbl = $i
       if igButton(toCString(lbl), ImVec2(x: 0, y: 0)):
         mouseCursor(cursors[i])
       igSameLine(0, -1)
-      inc i
     igNewLine()
 
     igEnd()

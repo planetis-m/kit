@@ -22,11 +22,6 @@ var ui2Fonts = default(array[4, nil ptr ImFont])
 var fontBuffers: seq[string] = @[]
 var iconRunes: array[3, ImWchar] = [0xe003, 0xf8ff, 0]
 
-var themeHue, themeAlt, themeNav: cint = 0
-var themeShape: Shape = Rounded
-var themeLight, themeBorders, themeCompact: bool = false
-var themeOnce = false
-
 let startMono = getMonoTime()
 
 proc notifyElapsedMs(): float64 {.cdecl.} =
@@ -76,45 +71,7 @@ func pick07(v: cint; colors: array[8, ImVec4]; dflt: ImVec4): ImVec4 =
         result = colors[i]
 
 proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
-    shape: Shape; showDemo: bool): bool =
-  if not themeOnce:
-    themeOnce = true
-    themeHue = hue07
-    themeAlt = alt07
-    themeNav = nav07
-    themeShape = shape
-    themeLight = light
-    themeBorders = borders
-    themeCompact = compact
-
-  if showDemo:
-    if igBegin("THEME", nil, 0):
-      var changed = false
-      if igSliderInt("Hue", addr themeHue, 0, 7, "%d", 0):
-        changed = true
-      if igSliderInt("Alt", addr themeAlt, 0, 7, "%d", 0):
-        changed = true
-      if igSliderInt("Nav", addr themeNav, 0, 7, "%d", 0):
-        changed = true
-      var shapeValue = cint(ord(themeShape))
-      if igSliderInt("Shape", addr shapeValue, 0, 3, "%d", 0):
-        themeShape = Shape(int(shapeValue))
-        changed = true
-      if igCheckbox("Light", addr themeLight):
-        changed = true
-      if igCheckbox("Compact", addr themeCompact):
-        changed = true
-      if igCheckbox("Borders", addr themeBorders):
-        changed = true
-      if changed:
-        let hue = cint(ord(ThemeLetters[int(themeHue)]))
-        let alt = cint(ord(ThemeLetters[int(themeAlt)]))
-        let nav = cint(ord(ThemeLetters[int(themeNav)]))
-        discard themeKit(hue, alt, nav, themeLight, themeBorders, themeCompact,
-          themeShape, false)
-    igEnd()
-    return false
-
+    shape: Shape) =
   let rounded = shape == Pill
 
   let s8: float32 = if compact: 4 else: 8
@@ -295,8 +252,6 @@ proc themeKit(hue07, alt07, nav07: cint; light, borders, compact: bool;
       let oldW = style.Colors[i].w
       style.Colors[i] = ImVec4(x: r, y: g, z: b, w: oldW)
 
-  result = true
-
 proc loadFont(slot: int; pt, brightness: float32; resource: Path;
     runes: nil pointer): bool {.requires: 0 <= slot and slot < 4.} =
   let cfg = ImFontConfig_ImFontConfig()
@@ -403,7 +358,7 @@ proc openImGui*() {.raises.} =
 
   io.ConfigFlags = io.ConfigFlags or ImGuiConfigFlags_DockingEnable
 
-  discard themeKit(6, 4, 0, false, false, true, Rounded, false)
+  themeKit(6, 4, 0, false, false, true, Rounded)
   discard loadFonts()
 
 proc imguiFont*(slot: int): nil ptr ImFont =
