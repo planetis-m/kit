@@ -2,6 +2,7 @@
 ## clearing/presenting and PNG saving.
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 import std/[colors, paths, strutils]
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]

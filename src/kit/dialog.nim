@@ -6,6 +6,8 @@ import kit/ffi/sdl_core
 import kit/ffi/sdl_runtime
 import kit/private/trace
 
+{.feature: "staticContracts".}
+
 type
   Severity* {.pure.} = enum
     Error = 0x10

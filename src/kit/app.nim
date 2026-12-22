@@ -2,6 +2,7 @@
 ## event loop (`kit.c` 13-66, 1048-1089).
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 import std/[algorithm, envvars, exitprocs, paths, strutils]
 import std/os as stdos
@@ -355,8 +356,9 @@ proc runApp*(hints = ""; entry = -1): int =
         count, " registered entry point", plural))
       result = 1
     else:
-      currentEntry = registrations[idx].fn
-      entryName = registrations[idx].name
+      let registration = registrations[idx]
+      currentEntry = registration.fn
+      entryName = registration.name
       entrySelected = true
       entryActive = false
       exitCode = 0

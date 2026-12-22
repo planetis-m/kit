@@ -2,6 +2,7 @@
 ## clipboard, memory/storage, platform name, URL opening, beep and logging.
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 import std/[monotimes, opt, rawthreads, strutils, syncio, times]
 export opt

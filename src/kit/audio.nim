@@ -3,6 +3,7 @@
 ## OpenAL is a module-init action (kit.c:112).
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 import std/paths
 import kit/ffi/[al, sdl_core]
