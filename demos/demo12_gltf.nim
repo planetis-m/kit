@@ -3,8 +3,6 @@
 #
 # Drag to orbit, scroll to zoom, WASD to pan. N flips normal maps baked for
 # Direct3D, Escape quits. Needs SDL 3.4 and a Vulkan driver.
-#
-# demos/art/pbr/README.md says where to get a model and an environment.
 
 import std/[paths, smartcli, syncio]
 import kit
@@ -181,15 +179,15 @@ Shows a glTF 2.0 model with physically based materials.
 Usage: demo12_gltf [options]
 
 Options:
-  --model=FILE        .gltf or .glb file [default: the damaged helmet]
+  --model=FILE        .gltf or .glb file [default: a helmet]
   --environment=FILE  equirectangular .hdr panorama to light the model with
   --quality=low|medium|high|ultra  reflection quality; low has no reflections
   -h, --help          Show this help and exit""")
   settings = Settings(
     model: path(if options.model.len > 0: options.model
-      else: "demos/art/pbr/DamagedHelmet.glb"),
+      else: "demos/art/pbr/SciFiHelmet.glb"),
     environment: path(if options.environment.len > 0: options.environment
-      else: "demos/art/pbr/env.hdr"),
+      else: "demos/art/pbr/venice_sunset_1k.hdr"),
     quality:
       case options.quality
       of cliQualityLow: Low

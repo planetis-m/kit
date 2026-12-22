@@ -16,8 +16,9 @@ KIT has them; the remaining files have no license metadata in KIT.
 | `demos/art/fx/passthrough.frag.spv` | KIT postfx shader | KIT LICENSE.μ / Unlicense / 0BSD / MIT-0 |
 | `demos/art/fx/vhs.frag.spv` | KIT postfx shader, inspired by FMS_Cat (MIT) | KIT LICENSE.μ / Unlicense / 0BSD / MIT-0; inspiration MIT |
 | `demos/art/fx/vignette.frag.spv` | KIT postfx shader | KIT LICENSE.μ / Unlicense / 0BSD / MIT-0 |
+| `demos/art/pbr/SciFiHelmet.glb` | "SciFiHelmet" by Michael Pavlovic, glTF conversion by Norbert Nopper, https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SciFiHelmet; packed as GLB with textures reduced to 1024x1024 JPEG | CC0 |
+| `demos/art/pbr/venice_sunset_1k.hdr` | "Venice Sunset" by Greg Zaal, https://polyhaven.com/a/venice_sunset | CC0 |
 | `demos/pbr/shaders/*.glsl`, `*.spv` | KIT `kits/kit.gpu` renderer shaders | KIT LICENSE.μ / Unlicense / 0BSD / MIT-0 |
-| `docs/images/gltf.jpg` | Render of [Damaged Helmet](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet) by ctxwing, based on work by theblueturtle_ | CC BY 4.0; original CC BY-NC 4.0 |
 | `demos/res/B612BoldItalic.ttf` | Copyright 2012 The B612 Project Authors, https://github.com/polarsys/b612 | SIL Open Font License 1.1 |
 | `demos/res/B612Regular.ttf` | Copyright 2012 The B612 Project Authors, https://github.com/polarsys/b612 | SIL Open Font License 1.1 |
 | `demos/res/MaterialSymbolsRounded_28pt-Regular.ttf` | Google Material Symbols | Apache License 2.0 |
