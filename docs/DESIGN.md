@@ -309,6 +309,7 @@ workaround together.
 | `src/kit/fx.nim` (`enabled=`, `setUniform`) | the prover loses a range-typed sibling field's bound at a store into an array element's field; `fx` can't enable `staticContracts` | [#945](https://github.com/planetis-m/nimony-bugs-llms/issues/945) |
 | `src/kit/ui.nim` (`demo`) | `std/random`'s `rand` states no `ensures`; `kinds[rand(3)]` keeps a runtime check and `ui` can't enable `staticContracts` | [#946](https://github.com/planetis-m/nimony-bugs-llms/issues/946) |
 | `src/kit/ease.nim` | `std/math`'s own float32 `sin`/`cos`/`pow` can differ from C libm by 1 ulp | not filed |
+| `src/kit/ffi/sdl_audio.nim` | the heap isn't set up on a thread that C code made, and nothing says so: the first allocation in an audio callback crashes unless `nimAllocThreadInit()` ran | not filed |
 | `src/kit/platform.nim` (`verbose` … `critical`) | a template's `varargs` parameter binds to the first argument only, so `info("a", x)` logs just `"a"`; library code passes one string built with `&` | [#462](https://github.com/planetis-m/nimony-bugs-llms/issues/462) |
 
 Not a Nimony gap but marked the same way: `src/kit/font.nim` (`spacing`)

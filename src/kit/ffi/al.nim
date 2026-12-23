@@ -2,7 +2,8 @@
 ## decoders are compiled from the glue in `c/` against the vendored headers
 ## in `vendor/kits/kit.al`.
 
-import kit/ffi/sdl_core
+import kit/ffi/[sdl_audio, sdl_core]
+export SDL_AudioFormat, SDL_AudioSpec, SDL_AUDIO_U8, SDL_AUDIO_S16, SDL_AUDIO_S32, SDL_AUDIO_F32
 
 const VendorDir = "${path}/../../../vendor"
 
@@ -22,26 +23,6 @@ const
 
 proc SDL_malloc*(size: csize_t): nil pointer
   {.importc, header: SdlHeader, cdecl.}
-
-type
-  SDL_AudioFormat* {.importc: "SDL_AudioFormat", header: SdlHeader.} = uint32
-  SDL_AudioSpec* {.bycopy, importc: "SDL_AudioSpec", header: SdlHeader.} = object
-    format*: SDL_AudioFormat
-    channels*, freq*: cint
-
-const
-  SDL_AUDIO_U8* = 0x0008'u32
-
-when defined(bigEndian):
-  const
-    SDL_AUDIO_S16* = 0x9010'u32
-    SDL_AUDIO_S32* = 0x9020'u32
-    SDL_AUDIO_F32* = 0x9120'u32
-else:
-  const
-    SDL_AUDIO_S16* = 0x8010'u32
-    SDL_AUDIO_S32* = 0x8020'u32
-    SDL_AUDIO_F32* = 0x8120'u32
 
 type
   ALenum* {.importc: "ALenum", header: AlHeader.} = cint
@@ -227,6 +208,9 @@ proc drflac_read_pcm_frames_s16*(pFlac: nil ptr Drflac; framesToRead: uint64;
 proc stb_vorbis_open_filename*(filename: cstring; error: nil ptr cint;
     alloc: nil pointer): nil ptr StbVorbis
   {.importc, header: StbVorbisHeader, cdecl.}
+proc stb_vorbis_open_memory*(data: ptr uint8; len: cint; error: nil ptr cint;
+    alloc: nil pointer): nil ptr StbVorbis
+  {.importc, header: StbVorbisHeader, cdecl.}
 proc stb_vorbis_get_info*(f: nil ptr StbVorbis): StbVorbisInfo
   {.importc, header: StbVorbisHeader, cdecl.}
 proc stb_vorbis_close*(f: nil ptr StbVorbis)
@@ -235,6 +219,8 @@ proc stb_vorbis_stream_length_in_samples*(f: nil ptr StbVorbis): cuint
   {.importc, header: StbVorbisHeader, cdecl.}
 proc stb_vorbis_get_samples_short_interleaved*(f: nil ptr StbVorbis;
     channels: cint; buffer: ptr int16; num_shorts: cint): cint
+  {.importc, header: StbVorbisHeader, cdecl.}
+proc stb_vorbis_seek*(f: nil ptr StbVorbis; sample_number: cuint): cint
   {.importc, header: StbVorbisHeader, cdecl.}
 
 proc alLogError(funcName, expr: string; err: ALenum) =
