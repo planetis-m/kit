@@ -154,10 +154,34 @@ proc alGetBufferi*(buffer: ALuint; param: ALenum; value: ptr ALint)
 
 # Decoders: dr_wav, dr_mp3, dr_flac, stb_vorbis
 type
+  # The native backend lays these out from here, so no field may be missing
+  # before one that is used; `Drwav` is also held by value and needs them all.
   Drwav* {.bycopy, importc: "drwav", header: DrWavHeader.} = object
+    onRead, onWrite, onSeek, onTell, pUserData: nil pointer
+    allocationCallbacks: array[4, nil pointer]
+    container: cint
+    fmt: DrwavFmt
     sampleRate*: uint32
     channels*: uint16
+    bitsPerSample, translatedFormatTag: uint16
     totalPCMFrameCount*: uint64
+    dataChunkDataSize, dataChunkDataPos, bytesRemaining: uint64
+    readCursorInPCMFrames, dataChunkDataSizeTargetWrite: uint64
+    isSequentialWrite: uint32
+    pMetadata: nil pointer
+    metadataCount: uint32
+    memoryStream: array[3, uint]
+    memoryStreamWrite: array[5, uint]
+    msadpcm: array[13, int32]
+    ima: array[22, int32]
+    aiff: array[2, uint8]
+
+  DrwavFmt {.bycopy, importc: "drwav_fmt", header: DrWavHeader.} = object
+    formatTag, channels: uint16
+    sampleRate, avgBytesPerSec: uint32
+    blockAlign, bitsPerSample, extendedSize, validBitsPerSample: uint16
+    channelMask: uint32
+    subFormat: array[16, uint8]
 
   DrMp3Config* {.bycopy, importc: "drmp3_config", header: DrMp3Header.} = object
     channels*: uint32
@@ -166,8 +190,13 @@ type
   DrMp3Uint64* {.importc: "drmp3_uint64", header: DrMp3Header.} = uint64
 
   Drflac* {.bycopy, importc: "drflac", header: DrFlacHeader.} = object
+    ## Longer in C; only for use behind a `ptr`.
+    onMeta, pUserDataMD: nil pointer
+    allocationCallbacks: array[4, nil pointer]
     sampleRate*: uint32
     channels*: uint8
+    bitsPerSample: uint8
+    maxBlockSizeInPCMFrames: uint16
     totalPCMFrameCount*: uint64
 
   StbVorbis* {.importc: "stb_vorbis", header: StbVorbisHeader,

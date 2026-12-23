@@ -56,6 +56,8 @@ type
     format*: SDL_PixelFormat
     w*, h*, pitch*: cint
     pixels*: nil pointer
+    refcount*: cint
+    reserved: nil pointer
 
   SDL_Point* {.bycopy, importc: "SDL_Point", header: SdlHeader.} = object
     x*, y*: cint

@@ -102,19 +102,19 @@ proc textLineHeight(): int =
   result = int(igGetFontSize() + igGetStyle().FramePadding.y * 2)
 
 proc currentWindowStackSize(): int =
-  result = int(igGetCurrentContext().CurrentWindowStack.Size)
+  result = int(kitWindowStackSize())
 
 proc isAnyWindowHovered(): bool =
   result = igIsWindowHovered(ImGuiHoveredFlags_AnyWindow)
 
 proc textWithHoverColor(col: uint32; indentsOffon: ImVec2; text: string) =
   let window = igGetCurrentWindow()
-  if not window.SkipItems:
+  if not kitSkipItems(window):
     var text = text
     let textBegin = toCString(text)
     let textEnd: nil cstring = nil
-    let textPos = ImVec2(x: window.DC.CursorPos.x,
-      y: window.DC.CursorPos.y + window.DC.CurrLineTextBaseOffset)
+    let cursor = kitCursorPos(window)
+    let textPos = ImVec2(x: cursor.x, y: cursor.y + kitTextBaseOffset(window))
     let textSize = igCalcTextSize(textBegin, textEnd, false, -1)
     var bb = ImRect(
       Min: ImVec2(x: textPos.x, y: textPos.y),
@@ -133,27 +133,19 @@ proc textWithHoverColor(col: uint32; indentsOffon: ImVec2; text: string) =
 
 proc tableFullRowBegin(): float32 =
   let table = igGetCurrentTable()
-  let data = table.DisplayOrderToIndex.Data
-  let dataEnd = table.DisplayOrderToIndex.DataEnd
-  let entries = cast[ptr UncheckedArray[ImGuiTableColumnIdx]](data)
-  let count = (cast[uint](dataEnd) - cast[uint](data)) div
-    uint(sizeof(ImGuiTableColumnIdx))
-  var i = 0
-  var found = false
-  while i < int(count) and not found:
-    if igTableSetColumnIndex(cint(entries[i])):
-      found = true
-    else:
-      inc i
-  let win = igGetCurrentWindow()
-  let restoreX = win.WorkRect.Max.x
-  igPushClipRect(table.BgClipRect.Min, table.BgClipRect.Max, false)
-  win.WorkRect.Max.x = table.BgClipRect.Max.x
-  result = restoreX
+  var order = 0'i32
+  var column = kitColumnAt(table, order)
+  while column >= 0 and not igTableSetColumnIndex(column):
+    inc order
+    column = kitColumnAt(table, order)
+  let work = kitWorkRect(igGetCurrentWindow())
+  let clip = kitBgClipRect(table)
+  result = work.Max.x
+  igPushClipRect(clip.Min, clip.Max, false)
+  work.Max.x = clip.Max.x
 
 proc tableFullRowEnd(restoreX: float32) =
-  let win = igGetCurrentWindow()
-  win.WorkRect.Max.x = restoreX
+  kitWorkRect(igGetCurrentWindow()).Max.x = restoreX
   igPopClipRect()
 
 proc label1Of2(label: string): bool =

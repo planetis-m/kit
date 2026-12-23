@@ -41,12 +41,8 @@ type
   ImGuiColorEditFlags* = cint
   ImGuiItemFlags* = cint
 
-  ImVector_ImGuiWindowStackData* {.importc: "ImVector_ImGuiWindowStackData",
-      header: CimguiHeader.} = object
-    Size*: cint
-
-  ImGuiContext* {.importc: "ImGuiContext", header: CimguiHeader.} = object
-    CurrentWindowStack*: ImVector_ImGuiWindowStackData
+  ImGuiContext* {.importc: "ImGuiContext", header: CimguiHeader,
+      incompleteStruct.} = object
   ImFontAtlas* {.importc: "ImFontAtlas", header: CimguiHeader,
       incompleteStruct.} = object
   ImFont* {.importc: "ImFont", header: CimguiHeader,
@@ -56,64 +52,99 @@ type
   ImDrawData* {.importc: "ImDrawData", header: CimguiHeader,
       incompleteStruct.} = object
 
+  # The native backend lays these out from here, so no field may be missing
+  # before one that is used. They are longer in C: only for use behind a `ptr`.
   ImFontConfig* {.importc: "ImFontConfig", header: CimguiHeader.} = object
-    FontDataOwnedByAtlas*: bool
-    MergeMode*: bool
-    PixelSnapH*: bool
+    Name: array[40, cchar]
+    FontData: nil pointer
+    FontDataSize: cint
+    FontDataOwnedByAtlas*, MergeMode*, PixelSnapH*: bool
     OversampleH*, OversampleV*: int8
-    RasterizerMultiply*: float32
+    EllipsisChar: ImWchar
+    SizePixels: float32
+    GlyphRanges, GlyphExcludeRanges: nil pointer
     GlyphOffset*: ImVec2
+    GlyphMinAdvanceX, GlyphMaxAdvanceX, GlyphExtraAdvanceX: float32
+    FontNo, FontLoaderFlags: uint32
+    RasterizerMultiply*: float32
+    RasterizerDensity, ExtraSizeScale: float32
+    Flags: cint
+    DstFont, FontLoader, FontLoaderData: nil pointer
 
   ImGuiStyle* {.importc: "ImGuiStyle", header: CimguiHeader.} = object
-    FontScaleDpi*: float32
-    Alpha*: float32
-    DisabledAlpha*: float32
+    FontSizeBase, FontScaleMain: float32
+    FontScaleDpi*, Alpha*, DisabledAlpha*: float32
     WindowPadding*: ImVec2
-    WindowRounding*: float32
-    WindowBorderSize*: float32
-    WindowMinSize*: ImVec2
-    WindowTitleAlign*: ImVec2
+    WindowRounding*, WindowBorderSize*: float32
+    WindowBorderHoverPadding: float32
+    WindowMinSize*, WindowTitleAlign*: ImVec2
     WindowMenuButtonPosition*: cint
-    ChildRounding*: float32
-    ChildBorderSize*: float32
-    PopupRounding*: float32
-    PopupBorderSize*: float32
+    ChildRounding*, ChildBorderSize*, PopupRounding*, PopupBorderSize*: float32
     FramePadding*: ImVec2
-    FrameRounding*: float32
-    FrameBorderSize*: float32
-    ItemSpacing*: ImVec2
-    ItemInnerSpacing*: ImVec2
-    CellPadding*: ImVec2
-    IndentSpacing*: float32
-    ColumnsMinSpacing*: float32
-    ScrollbarSize*: float32
-    ScrollbarRounding*: float32
-    GrabMinSize*: float32
-    GrabRounding*: float32
-    TabRounding*: float32
-    TabBorderSize*: float32
-    TabCloseButtonMinWidthSelected*: float32
-    TabCloseButtonMinWidthUnselected*: float32
-    TabBarBorderSize*: float32
-    TabBarOverlineSize*: float32
+    FrameRounding*, FrameBorderSize*: float32
+    ItemSpacing*, ItemInnerSpacing*, CellPadding*: ImVec2
+    TouchExtraPadding: ImVec2
+    IndentSpacing*, ColumnsMinSpacing*, ScrollbarSize*, ScrollbarRounding*: float32
+    ScrollbarPadding: float32
+    GrabMinSize*, GrabRounding*: float32
+    LogSliderDeadzone, ImageRounding, ImageBorderSize: float32
+    TabRounding*, TabBorderSize*: float32
+    TabMinWidthBase, TabMinWidthShrink: float32
+    TabCloseButtonMinWidthSelected*, TabCloseButtonMinWidthUnselected*: float32
+    TabBarBorderSize*, TabBarOverlineSize*: float32
+    TableAngledHeadersAngle: float32
+    TableAngledHeadersTextAlign: ImVec2
+    TreeLinesFlags: cint
+    TreeLinesSize, TreeLinesRounding, DragDropTargetRounding: float32
+    DragDropTargetBorderSize, DragDropTargetPadding, ColorMarkerSize: float32
     ColorButtonPosition*: cint
-    ButtonTextAlign*: ImVec2
-    SelectableTextAlign*: ImVec2
+    ButtonTextAlign*, SelectableTextAlign*: ImVec2
+    SeparatorSize: float32
     SeparatorTextBorderSize*: float32
-    SeparatorTextAlign*: ImVec2
-    SeparatorTextPadding*: ImVec2
-    DisplayWindowPadding*: ImVec2
+    SeparatorTextAlign*, SeparatorTextPadding*, DisplayWindowPadding*: ImVec2
     DisplaySafeAreaPadding*: ImVec2
+    DockingNodeHasCloseButton: bool
+    DockingSeparatorSize, MouseCursorScale: float32
+    AntiAliasedLines, AntiAliasedLinesUseTex, AntiAliasedFill: bool
+    CurveTessellationTol: float32
     CircleTessellationMaxError*: float32
     Colors*: array[62, ImVec4]
 
   ImGuiIO* {.importc: "ImGuiIO", header: CimguiHeader.} = object
     ConfigFlags*: cint
-    DisplaySize*: ImVec2
-    DisplayFramebufferScale*: ImVec2
+    BackendFlags: cint
+    DisplaySize*, DisplayFramebufferScale*: ImVec2
+    DeltaTime, IniSavingRate: float32
     IniFilename*: nil cstring
+    LogFilename, UserData: nil pointer
     Fonts*: ptr ImFontAtlas
+    FontDefault: nil pointer
+    FontAllowUserScaling, ConfigNavSwapGamepadButtons, ConfigNavMoveSetMousePos: bool
+    ConfigNavCaptureKeyboard, ConfigNavEscapeClearFocusItem: bool
+    ConfigNavEscapeClearFocusWindow, ConfigNavCursorVisibleAuto: bool
+    ConfigNavCursorVisibleAlways, ConfigDockingNoSplit, ConfigDockingNoDockingOver: bool
+    ConfigDockingWithShift, ConfigDockingAlwaysTabBar: bool
+    ConfigDockingTransparentPayload, ConfigViewportsNoAutoMerge: bool
+    ConfigViewportsNoTaskBarIcon, ConfigViewportsNoDecoration: bool
+    ConfigViewportsNoDefaultParent, ConfigViewportsPlatformFocusSetsImGuiFocus: bool
+    ConfigDpiScaleFonts, ConfigDpiScaleViewports, MouseDrawCursor: bool
+    ConfigMacOSXBehaviors, ConfigInputTrickleEventQueue: bool
+    ConfigInputTextCursorBlink, ConfigInputTextEnterKeepActive: bool
+    ConfigDragClickToInputText, ConfigWindowsResizeFromEdges: bool
     ConfigWindowsMoveFromTitleBarOnly*: bool
+    ConfigWindowsCopyContentsWithCtrlC, ConfigScrollbarScrollByPage: bool
+    ConfigMemoryCompactTimer, MouseDoubleClickTime, MouseDoubleClickMaxDist: float32
+    MouseDragThreshold, KeyRepeatDelay, KeyRepeatRate: float32
+    ConfigErrorRecovery, ConfigErrorRecoveryEnableAssert: bool
+    ConfigErrorRecoveryEnableDebugLog, ConfigErrorRecoveryEnableTooltip: bool
+    ConfigDebugIsDebuggerPresent, ConfigDebugHighlightIdConflicts: bool
+    ConfigDebugHighlightIdConflictsShowItemPicker, ConfigDebugBeginReturnValueOnce: bool
+    ConfigDebugBeginReturnValueLoop, ConfigDebugIgnoreFocusLoss: bool
+    ConfigDebugIniSettings: bool
+    BackendPlatformName, BackendRendererName, BackendPlatformUserData: nil pointer
+    BackendRendererUserData, BackendLanguageUserData: nil pointer
+    WantCaptureMouse, WantCaptureKeyboard, WantTextInput, WantSetMousePos: bool
+    WantSaveIniSettings, NavActive, NavVisible: bool
     Framerate*: float32
 
   ImGuiViewport* {.importc: "ImGuiViewport", header: CimguiHeader.} = object
@@ -123,33 +154,23 @@ type
 
   ImGuiInputTextCallbackData* {.importc: "ImGuiInputTextCallbackData",
       header: CimguiHeader.} = object
+    Ctx: nil pointer
     EventFlag*: cint
+    Flags: cint
     UserData*: nil pointer
+    ID: uint32
+    EventKey: cint
+    EventChar: ImWchar
+    EventActivated, BufDirty: bool
     Buf*: ptr cchar
     BufTextLen*: cint
   ImGuiInputTextCallback* = proc (data: ptr ImGuiInputTextCallbackData): cint
     {.cdecl.}
 
-  ImGuiTableColumnIdx* = int16
-
-  ImSpan_ImGuiTableColumnIdx* {.bycopy,
-      importc: "ImSpan_ImGuiTableColumnIdx", header: CimguiHeader.} = object
-    Data*: nil ptr ImGuiTableColumnIdx
-    DataEnd*: nil ptr ImGuiTableColumnIdx
-
-  ImGuiTable* {.importc: "ImGuiTable", header: CimguiHeader.} = object
-    DisplayOrderToIndex*: ImSpan_ImGuiTableColumnIdx
-    BgClipRect*: ImRect
-
-  ImGuiWindowTempData* {.importc: "ImGuiWindowTempData",
-      header: CimguiHeader.} = object
-    CursorPos*: ImVec2
-    CurrLineTextBaseOffset*: float32
-
-  ImGuiWindow* {.importc: "ImGuiWindow", header: CimguiHeader.} = object
-    SkipItems*: bool
-    DC*: ImGuiWindowTempData
-    WorkRect*: ImRect
+  ImGuiTable* {.importc: "ImGuiTable", header: CimguiHeader,
+      incompleteStruct.} = object
+  ImGuiWindow* {.importc: "ImGuiWindow", header: CimguiHeader,
+      incompleteStruct.} = object
 
 const
   ImGuiWindowFlags_None* = 0'i32
@@ -431,6 +452,16 @@ proc igGetCurrentTable*(): ptr ImGuiTable
   {.importc, header: CimguiHeader, cdecl.}
 proc igGetCurrentWindow*(): ptr ImGuiWindow
   {.importc, header: CimguiHeader, cdecl.}
+
+# From `c/imgui_glue.cc`: what is needed of ImGui's inner types
+proc kitWindowStackSize*(): cint {.importc, cdecl.}
+proc kitSkipItems*(window: ptr ImGuiWindow): bool {.importc, cdecl.}
+proc kitCursorPos*(window: ptr ImGuiWindow): ptr ImVec2 {.importc, cdecl.}
+proc kitTextBaseOffset*(window: ptr ImGuiWindow): float32 {.importc, cdecl.}
+proc kitWorkRect*(window: ptr ImGuiWindow): ptr ImRect {.importc, cdecl.}
+proc kitBgClipRect*(table: ptr ImGuiTable): ptr ImRect {.importc, cdecl.}
+proc kitColumnAt*(table: ptr ImGuiTable; order: cint): cint {.importc, cdecl.}
+  ## Which column is shown there, or -1 past the last.
 proc igPushClipRect*(clipRectMin, clipRectMax: ImVec2;
     intersectWithCurrentClipRect: bool)
   {.importc, header: CimguiHeader, cdecl.}
