@@ -284,6 +284,7 @@ type
     drop*: SDL_DropEvent
     quit*: SDL_QuitEvent
     user*: SDL_UserEvent
+    padding: array[128, uint8]   ## SDL writes all of it
 
 type
   SDL_LogOutputFunction* = proc (userdata: nil pointer; category: cint;
