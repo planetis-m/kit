@@ -6,8 +6,8 @@
 
 import std/[paths, smartcli, syncio]
 import kit
-import kit/sdl
-import pbr/[environment, gltf, gpu, orbit, scene]
+import kit/[gpu, sdl]
+import pbr/[environment, gltf, orbit, scene]
 
 {.feature: "assumeSync".}
 
@@ -35,17 +35,6 @@ type
 const
   ReflectionSamples: array[Quality, int] = [64, 304, 544, 1024]
 
-proc `=destroy`(c: Canvas) =
-  if c.color != nil:
-    SDL_DestroyTexture(c.color)
-  `=destroy`(c.depth)
-
-proc `=wasMoved`(c: var Canvas) =
-  c.color = nil
-  `=wasMoved`(c.depth)
-
-proc `=copy`(dest: var Canvas; src: Canvas) {.error.}
-
 var settings = default(Settings)
 var viewer = default(Viewer)
 
@@ -70,6 +59,11 @@ proc openCanvas(device: GpuDevice; width, height: int): Canvas {.raises.} =
     depth: openTexture(device, TextureShape(format: DepthFormat,
       usage: SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
       width: width, height: height)))
+
+proc close(device: GpuDevice; c: var Canvas) =
+  if c.color != nil: SDL_DestroyTexture(c.color)
+  c.color = nil
+  close(device, c.depth)
 
 proc gpuTexture(texture: nil ptr SDL_Texture): nil ptr SDL_GPUTexture =
   result = cast[nil ptr SDL_GPUTexture](SDL_GetPointerProperty(
@@ -121,7 +115,7 @@ proc render(v: Viewer; device: GpuDevice) {.raises.} =
   var color = SDL_GPUColorTargetInfo(texture: gpuTexture(v.canvas.color),
     clear_color: SDL_FColor(r: 0.07, g: 0.07, b: 0.1, a: 1),
     load_op: SDL_GPU_LOADOP_CLEAR, store_op: SDL_GPU_STOREOP_STORE)
-  var depth = SDL_GPUDepthStencilTargetInfo(texture: v.canvas.depth.handle,
+  var depth = SDL_GPUDepthStencilTargetInfo(texture: v.canvas.depth,
     clear_depth: 1, load_op: SDL_GPU_LOADOP_CLEAR,
     store_op: SDL_GPU_STOREOP_DONT_CARE)
   let pass = SDL_BeginGPURenderPass(commands, addr color, 1, addr depth)
@@ -147,6 +141,7 @@ proc demo(ev: Event) {.raises.} =
   of Tick(dt):
     if keyDown(Escape):
       quitApp()
+      return
     if keyDown(N):
       viewer.flipNormalMaps = not viewer.flipNormalMaps
     viewer.orbit.update(dt)
@@ -155,6 +150,7 @@ proc demo(ev: Event) {.raises.} =
     let (w, h) = outputSize()
     if (w != viewer.canvas.width or h != viewer.canvas.height) and
         w > 0 and h > 0:
+      close(device, viewer.canvas)
       viewer.canvas = openCanvas(device, w, h)
     viewer.render(device)
 
@@ -166,8 +162,11 @@ proc demo(ev: Event) {.raises.} =
     presentRender()
 
   of Quit:
-    # Release the GPU resources while their device still exists.
-    viewer = default(Viewer)
+    # While their device still exists.
+    let device = SDL_GetGPURendererDevice(renderHandle())
+    close(device, viewer.canvas)
+    close(device, viewer.scene)
+    close(device, viewer.environment)
 
   of Step, Sdl:
     discard

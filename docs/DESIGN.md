@@ -241,6 +241,7 @@ its own layer or lower, at top level.
 | `ui` | immediate-mode widgets over Dear ImGui | cimgui |
 | `fx` | post-processing passes | SDL GPU |
 | `dd` | debug draw: re-exports `ddcore` (math, camera, primitives, labels) and `ddgizmo` (gizmos) | SDL3 renderer |
+| `gpu` | textures, samplers, uploads and uniforms over SDL's GPU API; its `close` takes the device too (not in `kit`) | SDL GPU |
 | `sdl` | raw SDL3/SDL3_ttf/SDL3_net bindings, for programs that call SDL directly (not in `kit`) | — |
 
 - Raw bindings live only in `src/kit/ffi/`. A program that calls cimgui

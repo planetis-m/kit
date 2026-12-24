@@ -2,9 +2,8 @@
 ## the fragment shader lights with (the split-sum approximation).
 
 import std/[compilation, paths]
-import kit/sdl
-import kit/[image, types]
-import gpu, images
+import kit/[gpu, image, sdl, types]
+import images, pipelines
 
 const
   IrradianceSize = 32
@@ -47,14 +46,14 @@ proc openCube(device: GpuDevice; size: int; mips = 1): GpuTexture {.raises.} =
   result = openStorage(device, SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT, size,
     SDL_GPU_TEXTURETYPE_CUBE, CubeFaces, mips)
 
-proc fill(commands: nil ptr SDL_GPUCommandBuffer; pipeline: ComputePipeline;
+proc fill(commands: GpuCommands; pipeline: ComputePipeline;
     target: GpuTexture; size: int; inputs: seq[SDL_GPUTextureSamplerBinding];
     face = 0; mip = 0) =
   ## Runs `pipeline` over one `size` × `size` face and mip of `target`.
-  var output = SDL_GPUStorageTextureReadWriteBinding(texture: target.handle,
+  var output = SDL_GPUStorageTextureReadWriteBinding(texture: target,
     mip_level: uint32(mip), layer: uint32(face))
   let pass = SDL_BeginGPUComputePass(commands, addr output, 1, nil, 0)
-  SDL_BindGPUComputePipeline(pass, pipeline.handle)
+  SDL_BindGPUComputePipeline(pass, pipeline)
   if inputs.len > 0:
     SDL_BindGPUComputeSamplers(pass, 0, addr inputs[0], uint32(inputs.len))
   let groups = uint32((size + GroupSize - 1) div GroupSize)
@@ -70,18 +69,24 @@ proc bake(device: GpuDevice; panorama: GpuTexture; samples: int): Environment
     brdf: openStorage(device, SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT, BrdfSize),
     cubeSampler: openSampler(device, Clamp, Clamp, mips = PrefilterMips),
     brdfSampler: openSampler(device, Clamp, Clamp))
-  let sky = openCube(device, PrefilterSize)
+  var sky = openCube(device, PrefilterSize)
+  defer: close(device, sky)
   # The panorama wraps around horizontally.
-  let panoramaSampler =
+  var panoramaSampler =
     openSampler(device, SDL_GPU_SAMPLERADDRESSMODE_REPEAT, Clamp)
-  let toCube = openCompute(device, PanoramaToCubeSpv, samplers = 1,
+  defer: close(device, panoramaSampler)
+  var toCube = openCompute(device, PanoramaToCubeSpv, samplers = 1,
     uniforms = 1, GroupSize)
-  let convolve = openCompute(device, IrradianceSpv, samplers = 1,
+  defer: close(device, toCube)
+  var convolve = openCompute(device, IrradianceSpv, samplers = 1,
     uniforms = 1, GroupSize)
-  let prefilter = openCompute(device, PrefilterSpv, samplers = 1,
+  defer: close(device, convolve)
+  var prefilter = openCompute(device, PrefilterSpv, samplers = 1,
     uniforms = 1, GroupSize)
-  let integrate = openCompute(device, BrdfSpv, samplers = 0, uniforms = 0,
+  defer: close(device, prefilter)
+  var integrate = openCompute(device, BrdfSpv, samplers = 0, uniforms = 0,
     GroupSize)
+  defer: close(device, integrate)
 
   let commands = openCommands(device)
   let panoramaInput = @[sampled(panorama, panoramaSampler)]
@@ -113,16 +118,25 @@ proc openEnvironment*(device: GpuDevice; file: Path; samples: int): Environment
   ## can't be read and `Failure` when the GPU refuses.
   var panorama = openPanorama(file)
   defer: close(panorama)
-  let texture = uploadTexture(device, SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT,
+  var texture = uploadTexture(device, SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT,
     panorama.width, panorama.height, sizeof(Vec4), panorama.pixels)
+  defer: close(device, texture)
   result = bake(device, texture, samples)
 
 proc openGreyEnvironment*(device: GpuDevice): Environment {.raises.} =
   ## Even grey light from every side.
   var grey = vec4(0.5, 0.5, 0.5, 1)
-  let texture = uploadTexture(device, SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT,
+  var texture = uploadTexture(device, SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT,
     1, 1, sizeof(Vec4), addr grey)
+  defer: close(device, texture)
   result = bake(device, texture, samples = 64)
+
+proc close*(device: GpuDevice; env: var Environment) =
+  close(device, env.irradiance)
+  close(device, env.prefiltered)
+  close(device, env.brdf)
+  close(device, env.cubeSampler)
+  close(device, env.brdfSampler)
 
 func bindings*(env: Environment): array[3, SDL_GPUTextureSamplerBinding] =
   ## The shader's `u_irradiance`, `u_prefilter` and `u_brdf_lut`.

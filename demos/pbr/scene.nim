@@ -1,9 +1,8 @@
 ## A model on the GPU, and how to draw it.
 
 import std/[algorithm, compilation, opt]
-import kit/sdl
-import kit/[ddcore, image, platform]
-import environment, gltf, gpu
+import kit/[ddcore, gpu, image, platform, sdl]
+import environment, gltf, pipelines
 
 const
   ColorFormat* = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
@@ -25,7 +24,7 @@ type
 
   Mesh = object
     vertices: GpuBuffer
-    indices: GpuBuffer  ## not open when the triangles are not indexed
+    indices: GpuBuffer  ## nil when the triangles are not indexed
     count: uint32       ## of indices, or of vertices without them
     transform: Mat4
     material: Material
@@ -122,6 +121,16 @@ proc openScene*(device: GpuDevice; model: Model): Scene {.raises.} =
   for prim in model.primitives:
     result.meshes.add openMesh(device, prim)
 
+proc close*(device: GpuDevice; scene: var Scene) =
+  for surface in Surface: close(device, scene.pipelines[surface])
+  close(device, scene.sampler)
+  close(device, scene.white)
+  close(device, scene.flatNormal)
+  for i in 0..<scene.textures.len: close(device, scene.textures[i].texture)
+  for i in 0..<scene.meshes.len:
+    close(device, scene.meshes[i].vertices)
+    close(device, scene.meshes[i].indices)
+
 # -----------------------------------------------------------------------------
 # Drawing
 
@@ -156,10 +165,10 @@ proc draw(scene: Scene; mesh: Mesh; view: View;
   SDL_BindGPUFragmentSamplers(pass, 0, addr textures[Albedo],
     uint32(textures.len))
 
-  var vertices = SDL_GPUBufferBinding(buffer: mesh.vertices.handle)
+  var vertices = SDL_GPUBufferBinding(buffer: mesh.vertices)
   SDL_BindGPUVertexBuffers(pass, 0, addr vertices, 1)
-  if mesh.indices.handle != nil:
-    var indices = SDL_GPUBufferBinding(buffer: mesh.indices.handle)
+  if mesh.indices != nil:
+    var indices = SDL_GPUBufferBinding(buffer: mesh.indices)
     SDL_BindGPUIndexBuffer(pass, addr indices, SDL_GPU_INDEXELEMENTSIZE_32BIT)
     SDL_DrawGPUIndexedPrimitives(pass, mesh.count, 1, 0, 0, 0)
   else:
@@ -197,10 +206,10 @@ proc draw*(scene: Scene; env: Environment; view: View;
     if kind == Blended:
       blended.add (distanceSquared(scene.meshes[i], view.eye), i)
     else:
-      SDL_BindGPUGraphicsPipeline(pass, scene.pipelines[kind].handle)
+      SDL_BindGPUGraphicsPipeline(pass, scene.pipelines[kind])
       scene.draw(scene.meshes[i], view, commands, pass)
 
   sort(blended, farthestFirst)
-  SDL_BindGPUGraphicsPipeline(pass, scene.pipelines[Blended].handle)
+  SDL_BindGPUGraphicsPipeline(pass, scene.pipelines[Blended])
   for item in blended:
     scene.draw(scene.meshes[item.mesh], view, commands, pass)

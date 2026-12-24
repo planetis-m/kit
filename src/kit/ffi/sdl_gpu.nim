@@ -858,6 +858,10 @@ proc SDL_DownloadFromGPUTexture*(copy_pass: nil ptr SDL_GPUCopyPass;
     source: ptr SDL_GPUTextureRegion;
     destination: ptr SDL_GPUTextureTransferInfo)
   {.importc, header: SdlHeader, cdecl.}
+proc SDL_DownloadFromGPUBuffer*(copy_pass: nil ptr SDL_GPUCopyPass;
+    source: ptr SDL_GPUBufferRegion;
+    destination: ptr SDL_GPUTransferBufferLocation)
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_CopyGPUTextureToTexture*(pass: nil ptr SDL_GPUCopyPass;
     source, destination: ptr SDL_GPUTextureLocation; w, h, d: uint32;
     cycle: bool) {.importc, header: SdlHeader, cdecl.}
