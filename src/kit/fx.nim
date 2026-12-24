@@ -3,6 +3,7 @@
 ## `renderHandle` (kits/kit.fx/kit.fx.h, kit.c 316-320).
 
 {.feature: "assumeSync".}
+{.feature: "staticContracts".}
 
 import std/[compilation, paths, syncio]
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
@@ -336,10 +337,6 @@ proc `enabled=`*(p: Pass; on: bool) =
   let idx = int(p)
   if idx >= 0 and idx < state.passCount:
     let was = state.passes[idx].enabled
-    # GAP: this store keeps a runtime bounds check, because the prover loses
-    # `idx < state.passCount` (a range-typed sibling field) at a store into an
-    # array element's field;
-    # https://github.com/planetis-m/nimony-bugs-llms/issues/945.
     state.passes[idx].enabled = on
     if was and not on:
       dec state.enabledCount
@@ -357,8 +354,6 @@ proc setUniform*(p: Pass; v: Vec4; slot = 0) =
   let idx = int(p)
   if idx >= 0 and idx < state.passCount and slot >= 0 and slot < MaxUniforms:
     state.passes[idx].u[slot] = v
-    # GAP: checked at run time, as in `enabled=`
-    # (https://github.com/planetis-m/nimony-bugs-llms/issues/945).
     if slot >= state.passes[idx].ucount:
       state.passes[idx].ucount = slot + 1
 

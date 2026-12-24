@@ -275,13 +275,13 @@ its own layer or lower, at top level.
 
 ## staticContracts
 
-`app`, `audio`, `ddcore`, `ddgizmo`, `dialog`, `geometry`, `language`, `platform`,
-`render`, `private/inputstate` and `private/trace` compile with
-`{.feature: "staticContracts".}`. Keep them that way, and turn it on in other
-modules that have something to prove, once they do (`fx` and `ui` are held back
-by the gaps listed below). The `nimony-static-contracts` skill says how. A
-proof must leave the code reading at least as well as before and behaving the
-same: no fallback values or length guards added only for the prover.
+`app`, `audio`, `ddcore`, `ddgizmo`, `dialog`, `fx`, `geometry`, `language`,
+`platform`, `render`, `ui`, `private/inputstate` and `private/trace` compile
+with `{.feature: "staticContracts".}`. Keep them that way, and turn it on in
+other modules that have something to prove, once they do. The
+`nimony-static-contracts` skill says how. A proof must leave the code reading at
+least as well as before and behaving the same: no fallback values or length
+guards added only for the prover.
 
 ## Nimony gaps
 
@@ -311,8 +311,6 @@ workaround together.
 | `src/kit/platform.nim` (`osName`) | Nimony has no `hostOS`; the platform name comes from `SDL_GetPlatform` | not filed |
 | `src/kit/files.nim`, `src/kit/fx.nim` | `std/os`/`std/syncio` have no `Path` overloads or results; `$p` and `path(...)` at those calls | [#948](https://github.com/planetis-m/nimony-bugs-llms/issues/948) |
 | `src/kit/ddcore.nim` (`frustum`) | the prover skips indexing inside object-constructor fields; `ndc[i]` keeps a runtime check | [#944](https://github.com/planetis-m/nimony-bugs-llms/issues/944) |
-| `src/kit/fx.nim` (`enabled=`, `setUniform`) | the prover loses a range-typed sibling field's bound at a store into an array element's field; `fx` can't enable `staticContracts` | [#945](https://github.com/planetis-m/nimony-bugs-llms/issues/945) |
-| `src/kit/ui.nim` (`demo`) | `std/random`'s `rand` states no `ensures`; `kinds[rand(3)]` keeps a runtime check and `ui` can't enable `staticContracts` | [#946](https://github.com/planetis-m/nimony-bugs-llms/issues/946) |
 | `src/kit/ease.nim` | `std/math`'s own float32 `sin`/`cos`/`pow` can differ from C libm by 1 ulp | not filed |
 | `src/kit/ffi/sdl_audio.nim` | the heap isn't set up on a thread that C code made, and nothing says so: the first allocation there crashes unless `nimAllocThreadInit()` ran | [#1096](https://github.com/planetis-m/nimony-bugs-llms/issues/1096) |
 | `src/kit/platform.nim` (`verbose` … `critical`) | a template's `varargs` parameter binds to the first argument only, so `info("a", x)` logs just `"a"`; library code passes one string built with `&` | [#462](https://github.com/planetis-m/nimony-bugs-llms/issues/462) |
