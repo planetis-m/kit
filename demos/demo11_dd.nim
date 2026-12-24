@@ -35,9 +35,6 @@ proc orbitalToDd(oc: OrbitalCamera; cam: var Camera) =
 func fmt1(v: float32): string =
   result = formatFloat(float64(v), ffDecimal, 1)
 
-proc rod(v, k: Vec3; c, s: float32): Vec3 =
-  result = v * c + cross(k, v) * s + k * (dot(k, v) * (1 - c))
-
 # -------------------------------------------------------------------------
 # Scene drawing
 
@@ -131,38 +128,8 @@ proc drawScene(t: float32; gizmoMode: GizmoKind; gw: var GizmoDesc;
     secCam.farZ)
   let svp = sp * sv
 
-  # Gauss-Jordan 4x4 inversion
-  var src = default(array[4, array[8, float32]])
-  for r in 0..<4:
-    for c in 0..<4:
-      src[r][c] = svp.m[c][r] # transpose col->row
-    for c in 4..<8:
-      src[r][c] = if c - 4 == r: 1'f32 else: 0'f32
-  for col in 0..<4:
-    # pivot
-    var pivot = col
-    for r in col + 1 ..< 4:
-      if abs(src[r][col]) > abs(src[pivot][col]):
-        pivot = r
-    var tmp = default(array[8, float32])
-    tmp = src[col]
-    src[col] = src[pivot]
-    src[pivot] = tmp
-    let inv = 1 / src[col][col]
-    for c in 0..<8:
-      src[col][c] *= inv
-    for r in 0..<4:
-      if r != col:
-        let f = src[r][col]
-        for c in 0..<8:
-          src[r][c] -= f * src[col][c]
-  var invSvp = Mat4(m: default(array[4, array[4, float32]]))
-  for r in 0..<4:
-    for c in 0..<4:
-      invSvp.m[c][r] = src[r][c + 4] # put back into col-major
-
   color(rgba(200'u8, 200'u8, 50'u8, 255'u8))
-  frustum(invSvp)
+  frustum(inverse(svp))
 
   # ---- v5.1 new primitives ----
   # Camera body
@@ -397,7 +364,7 @@ proc demo(ev: Event) {.raises.} =
       # Translation
       gw.origin = gw.origin + delta.translate
 
-      # Rotation: Rodrigues around the dragged axis
+      # Rotation around the dragged axis
       if delta.rotate != 0:
         # For View part, rotate around camera-forward
         let k =
@@ -407,11 +374,10 @@ proc demo(ev: Event) {.raises.} =
           of Z: gw.axisZ
           else: safeNormalize(gw.origin - cam.position,
             vec3(0, 1, 0), 1e-8) # View
-        let c = cos(delta.rotate)
-        let ss = sin(delta.rotate)
-        gw.axisX = rod(gw.axisX, k, c, ss)
-        gw.axisY = rod(gw.axisY, k, c, ss)
-        gw.axisZ = rod(gw.axisZ, k, c, ss)
+        let turn = rotation(k, delta.rotate)
+        gw.axisX = turn * gw.axisX
+        gw.axisY = turn * gw.axisY
+        gw.axisZ = turn * gw.axisZ
         gwAngle += delta.rotate
 
       # Scale: apply to the dragged axis only, or all if All

@@ -1,6 +1,6 @@
-## Debug-draw core: math types, camera, colours, groups, depth fade, style,
+## Debug-draw core: camera, colours, groups, depth fade, style,
 ## frame management, primitives, timed primitives, text and stats. Port of
-## KIT's kits/kit.dd/dd3d.h (public API, math helpers and core implementation
+## KIT's kits/kit.dd/dd3d.h (public API and core implementation
 ## through the Hershey 3D labels). Gizmos live in `ddgizmo`.
 
 {.feature: "assumeSync".}
@@ -8,8 +8,8 @@
 
 import std/[colors, math]
 import kit/ffi/[sdl_core, sdl_video]
-import kit/types
-export types
+import kit/geometry
+export geometry
 
 # -----------------------------------------------------------------------------
 # Capacities and constants
@@ -29,13 +29,6 @@ const
   DdStippleDashDot*: uint8 = 0xE4
   DdStippleDashDot2*: uint8 = 0xF4
   DdStippleSolid*: uint8 = 0xFF
-
-# -----------------------------------------------------------------------------
-# Math types
-
-type
-  Mat4* = object
-    m*: array[4, array[4, float32]]   # column-major
 
 # -----------------------------------------------------------------------------
 # Camera
@@ -153,82 +146,6 @@ type
     stats*: Stats
 
 var ctx*: unchecked ptr Context = nil
-
-# -----------------------------------------------------------------------------
-# Math helpers
-
-proc dot*(a, b: Vec3): float32 {.inline.} =
-  result = a.x * b.x + a.y * b.y + a.z * b.z
-
-proc length*(a: Vec3): float32 {.inline.} =
-  result = sqrt(dot(a, a))
-
-proc cross*(a, b: Vec3): Vec3 {.inline.} =
-  result = Vec3(
-    x: a.y * b.z - a.z * b.y,
-    y: a.z * b.x - a.x * b.z,
-    z: a.x * b.y - a.y * b.x)
-
-proc normalize*(a: Vec3): Vec3 {.inline.} =
-  result = a / length(a)
-
-proc safeNormalize*(v, fallback: Vec3; threshold: float32): Vec3 {.inline.} =
-  let l = length(v)
-  if l < threshold:
-    result = fallback
-  else:
-    result = v / l
-
-proc zeroMat4(): Mat4 =
-  result = Mat4(m: default(array[4, array[4, float32]]))
-
-const Mat4Identity* = Mat4(m: [[1'f32, 0, 0, 0], [0, 1, 0, 0],
-  [0, 0, 1, 0], [0, 0, 0, 1]])
-
-proc `*`*(m: Mat4; v: Vec4): Vec4 {.inline.} =
-  result = Vec4(
-    x: m.m[0][0] * v.x + m.m[1][0] * v.y + m.m[2][0] * v.z + m.m[3][0] * v.w,
-    y: m.m[0][1] * v.x + m.m[1][1] * v.y + m.m[2][1] * v.z + m.m[3][1] * v.w,
-    z: m.m[0][2] * v.x + m.m[1][2] * v.y + m.m[2][2] * v.z + m.m[3][2] * v.w,
-    w: m.m[0][3] * v.x + m.m[1][3] * v.y + m.m[2][3] * v.z + m.m[3][3] * v.w)
-
-proc `*`*(a, b: Mat4): Mat4 {.inline.} =
-  var r = zeroMat4()
-  for c in 0..<4:
-    for row in 0..<4:
-      for k in 0..<4:
-        r.m[c][row] += a.m[k][row] * b.m[c][k]
-  result = r
-
-proc lookAt*(eye, target, up: Vec3): Mat4 =
-  let f = safeNormalize(target - eye, vec3(0, 1, 0), 1e-8)
-  let r = safeNormalize(cross(f, up), vec3(0, 1, 0), 1e-8)
-  let u = cross(r, f)
-  var m = zeroMat4()
-  m.m[0][0] = r.x
-  m.m[1][0] = r.y
-  m.m[2][0] = r.z
-  m.m[0][1] = u.x
-  m.m[1][1] = u.y
-  m.m[2][1] = u.z
-  m.m[0][2] = -f.x
-  m.m[1][2] = -f.y
-  m.m[2][2] = -f.z
-  m.m[3][0] = -dot(r, eye)
-  m.m[3][1] = -dot(u, eye)
-  m.m[3][2] = dot(f, eye)
-  m.m[3][3] = 1
-  result = m
-
-proc perspective*(fovYDeg, aspect, nearZ, farZ: float32): Mat4 =
-  let f = 1 / tan(degToRad(fovYDeg) * 0.5)
-  var m = zeroMat4()
-  m.m[0][0] = f / aspect
-  m.m[1][1] = f
-  m.m[2][2] = (farZ + nearZ) / (nearZ - farZ)
-  m.m[2][3] = -1
-  m.m[3][2] = (2 * farZ * nearZ) / (nearZ - farZ)
-  result = m
 
 # -----------------------------------------------------------------------------
 # Create / destroy

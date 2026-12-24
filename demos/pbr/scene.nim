@@ -1,7 +1,7 @@
 ## A model on the GPU, and how to draw it.
 
 import std/[algorithm, compilation, opt]
-import kit/[ddcore, gpu, image, platform, sdl]
+import kit/[geometry, gpu, image, platform, sdl]
 import environment, gltf, pipelines
 
 const
@@ -149,7 +149,7 @@ func uniform(scene: Scene; m: Material; view: View): MaterialUniform =
     of None: false
   let greenSign: float32 = if view.flipNormalMaps: -1 else: 1
   result = MaterialUniform(baseColor: m.baseColor,
-    emissive: withW(m.emissive, greenSign), metallic: m.metallic,
+    emissive: vec4(m.emissive, greenSign), metallic: m.metallic,
     roughness: m.roughness, normalScale: m.normalScale,
     occlusionStrength: m.occlusionStrength,
     alphaCutoff: if m.alphaMode == Mask: m.alphaCutoff else: 0,
@@ -193,7 +193,7 @@ proc draw*(scene: Scene; env: Environment; view: View;
     commands: nil ptr SDL_GPUCommandBuffer; pass: nil ptr SDL_GPURenderPass) =
   ## Draws the solid meshes, then the blended ones from back to front.
   commands.pushVertexUniform(0, view.viewProj)
-  commands.pushFragmentUniform(1, withW(view.eye, 0))
+  commands.pushFragmentUniform(1, vec4(view.eye, 0))
   let lighting: float32 = if view.imageLighting: 1 else: 0
   commands.pushFragmentUniform(2, vec4(lighting, 0, 0, 0))
   var lights = env.bindings

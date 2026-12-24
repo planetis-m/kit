@@ -1,7 +1,7 @@
 ## An orbit camera: drag to turn, scroll to zoom, WASD to pan.
 
 import std/math
-import kit/[ddcore, input]
+import kit/[geometry, input]
 
 type
   Orbit* = object
@@ -39,14 +39,6 @@ proc eye*(orbit: Orbit): Vec3 =
   result = orbit.target + vec3(cos(orbit.pitch) * sin(orbit.yaw),
     sin(orbit.pitch), cos(orbit.pitch) * cos(orbit.yaw)) * orbit.radius
 
-proc projection(fovY, aspect, near, far: float32): Mat4 =
-  ## Like `perspective`, which `dd` uses, but with depth from 0 to 1, as SDL's
-  ## GPU API expects.
-  let f = 1 / tan(degToRad(fovY) * 0.5)
-  result = Mat4(m: [[f / aspect, 0, 0, 0], [0'f32, f, 0, 0],
-    [0'f32, 0, far / (near - far), -1],
-    [0'f32, 0, near * far / (near - far), 0]])
-
 proc viewProj*(orbit: Orbit; aspect: float32): Mat4 =
-  result = projection(60, aspect, 0.1, 1000) *
+  result = gpuPerspective(60, aspect, 0.1, 1000) *
     lookAt(orbit.eye, orbit.target, vec3(0, 1, 0))

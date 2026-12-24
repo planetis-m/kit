@@ -43,6 +43,9 @@ task (in `.pi/skills`, `.claude/skills` or `.agents/skills`):
 
 - Follow `docs/STYLE.md` (names, number types, literals) and
   `docs/DESIGN.md` (API shape, errors, modules, contracts) in all Nim code.
+- What is common and useful belongs in kit: if most games or tools of a kind
+  would want it, add it, even when only one program uses it today. What knows
+  one program's own types or rules stays in that program.
 - No workarounds for Nimony gaps or bugs: write the natural code, mark it
   `# GAP: <what is inaccurate>, because <what is missing>; <issue URL>`, and
   add it to *Known Nimony gaps* in `docs/DESIGN.md`. Confirm and draft the

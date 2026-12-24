@@ -2,7 +2,7 @@
 ## material data. Nothing here touches the GPU.
 
 import std/[base64, json, opt, paths, strutils, syncio, tables, uri]
-import kit/[ddcore, errors]
+import kit/[errors, geometry]
 
 # -----------------------------------------------------------------------------
 # What the loader returns
@@ -344,10 +344,6 @@ proc readIndices(src: Source; accessor, vertexCount: int): seq[uint32]
 # -----------------------------------------------------------------------------
 # Tangents
 
-func xyz*(v: Vec4): Vec3 = Vec3(x: v.x, y: v.y, z: v.z)
-
-func withW*(v: Vec3; w: float32): Vec4 = Vec4(x: v.x, y: v.y, z: v.z, w: w)
-
 proc addTangents(vertices: var seq[Vertex]; indices: seq[uint32]) =
   ## Lengyel's method: sum each triangle's UV gradients at its corners, then
   ## make the sums orthogonal to the normals.
@@ -374,7 +370,7 @@ proc addTangents(vertices: var seq[Vertex]; indices: seq[uint32]) =
       vec3(1, 0, 0), 1e-8)
     let handedness: float32 =
       if dot(cross(n, t), bitangents[i]) < 0: -1 else: 1
-    vertices[i].tangent = withW(t, handedness)
+    vertices[i].tangent = vec4(t, handedness)
 
 # -----------------------------------------------------------------------------
 # Materials, primitives and nodes
@@ -412,7 +408,7 @@ proc readPrimitive(src: Source; prim: PrimitiveJson; transform: Mat4):
   result = Primitive(transform: transform,
     vertices: newSeq[Vertex](positions.count))
   for i in 0..<positions.count:
-    result.vertices[i] = Vertex(position: withW(xyz(positions.vector(i)), 1),
+    result.vertices[i] = Vertex(position: vec4(xyz(positions.vector(i)), 1),
       normal: vec4(0, 1, 0, 0))
 
   for name, accessor in prim.attributes:
@@ -443,22 +439,13 @@ proc readPrimitive(src: Source; prim: PrimitiveJson; transform: Mat4):
   of Some(index): result.material = readMaterial(src.doc, index)
   of None: discard
 
-func localTransform(node: NodeJson): Mat4 =
+proc localTransform(node: NodeJson): Mat4 =
   case node.matrix
   of Some(m): result = m
   of None:
-    let (q, s, t) = (node.rotation, node.scale, node.translation)
-    result = Mat4(m: [
-      [(1 - 2 * (q.y * q.y + q.z * q.z)) * s.x,
-        2 * (q.x * q.y + q.z * q.w) * s.x,
-        2 * (q.x * q.z - q.y * q.w) * s.x, 0],
-      [2 * (q.x * q.y - q.z * q.w) * s.y,
-        (1 - 2 * (q.x * q.x + q.z * q.z)) * s.y,
-        2 * (q.y * q.z + q.x * q.w) * s.y, 0],
-      [2 * (q.x * q.z + q.y * q.w) * s.z,
-        2 * (q.y * q.z - q.x * q.w) * s.z,
-        (1 - 2 * (q.x * q.x + q.y * q.y)) * s.z, 0],
-      [t.x, t.y, t.z, 1]])
+    let q = node.rotation
+    result = translation(node.translation) * mat4(quat(q.x, q.y, q.z, q.w)) *
+      scaling(node.scale)
 
 proc addNode(model: var Model; src: Source; index: int; parent: Mat4)
     {.raises.} =

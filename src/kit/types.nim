@@ -44,6 +44,12 @@ proc vec3*(x, y, z: float32): Vec3 {.inline.} =
 proc vec4*(x, y, z, w: float32): Vec4 {.inline.} =
   result = Vec4(x: x, y: y, z: z, w: w)
 
+func vec4*(v: Vec3; w: float32): Vec4 {.inline.} =
+  result = Vec4(x: v.x, y: v.y, z: v.z, w: w)
+
+func xyz*(v: Vec4): Vec3 {.inline.} =
+  result = Vec3(x: v.x, y: v.y, z: v.z)
+
 proc rect*(x, y, w, h: float32): Rect {.inline.} =
   result = Rect(x: x, y: y, w: w, h: h)
 

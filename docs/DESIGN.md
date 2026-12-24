@@ -87,9 +87,10 @@ Names use KIT's words, said in full, at most two words:
 - **Named parameters** only where a real call would read badly: bare numbers
   whose meaning the reader can't see, or same-typed parameters a caller can
   swap (`openRender(640, 480, area = 0.75)`, `bake(f, s, fg = …, bg = …)`).
-- **No new API without need.** Add a proc, type or overload when a program or
-  another module needs it, not for symmetry. If the stdlib already does it,
-  use or re-export the stdlib.
+- **What is common and useful belongs here.** Add a proc, type or overload that
+  most programs of a kind would want, even when only one uses it today; not for
+  symmetry alone, and not what knows one program's own types. If the stdlib already
+  does it, use or re-export the stdlib.
 
 ## Values and types
 
@@ -104,10 +105,11 @@ Names use KIT's words, said in full, at most two words:
   plugin's contract binds the type's author: for every operator `op` in
   `+ - * /` and every `y` that `x op y` accepts, `x op= y` exists and
   `x op y` means `(var t = x; t op= y; t)`, so each binary operator is written
-  `result = a; result op= b`. Every vector operator and vector proc
-  (`vec3`, `dot`, `cross`, `length`, `normalize`, `safeNormalize`) is
-  `{.inline.}`. `normalize` makes no promise for a zero vector; where input or
-  geometry can be zero, call `safeNormalize(v, fallback, threshold)`. `Mat4`
+  `result = a; result op= b`. The operators are in `types`, the rest of the
+  maths in `geometry`. Every vector operator and vector proc (`vec3`, `dot`,
+  `cross`, `length`, `normalize`, `safeNormalize`) is `{.inline.}`.
+  `normalize` makes no promise for a zero vector; where input or geometry can
+  be zero, call `safeNormalize(v, fallback, threshold)`. `Mat4`
   has no plugin (`Mat4 * Vec4` returns a different type). `Rect` and `Quat`
   are plain objects. No other float vector types.
 - **Paths** are `std/paths` `Path` in parameters, results and fields, never
@@ -220,6 +222,7 @@ its own layer or lower, at top level.
 |---|---|---|
 | `kit` (`src/kit.nim`) | the façade: re-exports every service below, no raw bindings | — |
 | `types` | units (`KiB`…), `Vec2/3/4`, `Rect`, `Quat`, handle types, `milliseconds`/`seconds` | — |
+| `geometry` | re-exports `types`; vector maths, quaternions, `Mat4`, cameras | — |
 | `color` | re-exports `std/colors`; HSV and float RGBA conversions; the palette | — |
 | `ease` | easing curves (`Ease`, `easePing` …) | — |
 | `errors` | `fail`: sets SDL's error string and raises | SDL3 |
@@ -240,7 +243,7 @@ its own layer or lower, at top level.
 | `imgui` | Dear ImGui context, theme, fonts, frames | cimgui |
 | `ui` | immediate-mode widgets over Dear ImGui | cimgui |
 | `fx` | post-processing passes | SDL GPU |
-| `dd` | debug draw: re-exports `ddcore` (math, camera, primitives, labels) and `ddgizmo` (gizmos) | SDL3 renderer |
+| `dd` | debug draw: re-exports `ddcore` (camera, primitives, labels) and `ddgizmo` (gizmos) | SDL3 renderer |
 | `gpu` | textures, samplers, uploads and uniforms over SDL's GPU API; its `close` takes the device too (not in `kit`) | SDL GPU |
 | `sdl` | raw SDL3/SDL3_ttf/SDL3_net bindings, for programs that call SDL directly (not in `kit`) | — |
 
@@ -272,7 +275,7 @@ its own layer or lower, at top level.
 
 ## staticContracts
 
-`app`, `audio`, `ddcore`, `ddgizmo`, `dialog`, `language`, `platform`,
+`app`, `audio`, `ddcore`, `ddgizmo`, `dialog`, `geometry`, `language`, `platform`,
 `render`, `private/inputstate` and `private/trace` compile with
 `{.feature: "staticContracts".}`. Keep them that way, and turn it on in other
 modules that have something to prove, once they do (`fx` and `ui` are held back
@@ -311,7 +314,7 @@ workaround together.
 | `src/kit/fx.nim` (`enabled=`, `setUniform`) | the prover loses a range-typed sibling field's bound at a store into an array element's field; `fx` can't enable `staticContracts` | [#945](https://github.com/planetis-m/nimony-bugs-llms/issues/945) |
 | `src/kit/ui.nim` (`demo`) | `std/random`'s `rand` states no `ensures`; `kinds[rand(3)]` keeps a runtime check and `ui` can't enable `staticContracts` | [#946](https://github.com/planetis-m/nimony-bugs-llms/issues/946) |
 | `src/kit/ease.nim` | `std/math`'s own float32 `sin`/`cos`/`pow` can differ from C libm by 1 ulp | not filed |
-| `src/kit/ffi/sdl_audio.nim` | the heap isn't set up on a thread that C code made, and nothing says so: the first allocation in an audio callback crashes unless `nimAllocThreadInit()` ran | not filed |
+| `src/kit/ffi/sdl_audio.nim` | the heap isn't set up on a thread that C code made, and nothing says so: the first allocation there crashes unless `nimAllocThreadInit()` ran | [#1096](https://github.com/planetis-m/nimony-bugs-llms/issues/1096) |
 | `src/kit/platform.nim` (`verbose` … `critical`) | a template's `varargs` parameter binds to the first argument only, so `info("a", x)` logs just `"a"`; library code passes one string built with `&` | [#462](https://github.com/planetis-m/nimony-bugs-llms/issues/462) |
 
 Not a Nimony gap but marked the same way: `src/kit/font.nim` (`spacing`)
