@@ -385,6 +385,12 @@ proc SDL_GetKeyFromName*(name: cstring): SDL_Keycode
 proc SDL_GetScancodeFromKey*(key: SDL_Keycode; modstate: nil ptr SDL_Keymod):
     SDL_Scancode {.importc, header: SdlHeader, cdecl.}
 
+# Text input
+proc SDL_StartTextInput*(window: nil ptr SDL_Window): bool
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_StopTextInput*(window: nil ptr SDL_Window): bool
+  {.importc, header: SdlHeader, cdecl.}
+
 # Events, window coordinates for mouse motion
 proc SDL_GetWindowFromEvent*(event: ptr SDL_Event): nil ptr SDL_Window
   {.importc, header: SdlHeader, cdecl.}

@@ -4,8 +4,8 @@
 
 import std/[paths, times]
 import kit/ffi/[sdl_core, sdl_gesture, sdl_input]
-import kit/[types, window]
-import kit/private/[inputstate, sdllog]
+import kit/[errors, types, window]
+import kit/private/inputstate
 
 {.feature: "assumeSync".}
 
@@ -366,11 +366,11 @@ proc gestureSave*(file: Path) {.raises.} =
   var fileName = $file
   let rw = SDL_IOFromFile(toCString(fileName), "wb")
   if rw == nil:
-    sdlFail(IOError, "gestureSave: " & $SDL_GetError())
+    fail(IOError, "gestureSave: " & $SDL_GetError())
   let ok = Gesture_SaveAllDollarTemplates(rw)
   discard SDL_CloseIO(rw)
   if ok == 0:
-    sdlFail(IOError, "gestureSave: " & fileName & ": " & $SDL_GetError())
+    fail(IOError, "gestureSave: " & fileName & ": " & $SDL_GetError())
 
 proc gestureOpen*(file: Path) {.raises.} =
   ## Loads gesture templates for every touch device. Raises `IOError` when
@@ -395,13 +395,13 @@ proc gestureOpen*(file: Path) {.raises.} =
   for id in ids:
     let rw = SDL_IOFromFile(toCString(fileName), "rb")
     if rw == nil:
-      sdlFail(IOError, "gestureOpen: " & $SDL_GetError())
+      fail(IOError, "gestureOpen: " & $SDL_GetError())
     let n = Gesture_LoadDollarTemplates(id, rw)
     discard SDL_CloseIO(rw)
     if n > 0:
       loaded += int(n)
   if loaded == 0:
-    sdlFail(IOError, "gestureOpen: " & fileName & ": no templates loaded")
+    fail(IOError, "gestureOpen: " & fileName & ": no templates loaded")
 
 proc gestureScore*(name: string): float32 =
   result = takeDollarScore(name)

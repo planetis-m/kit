@@ -3,7 +3,7 @@
 import std/[algorithm, compilation, opt]
 import kit/sdl
 import kit/[ddcore, image, platform]
-import environment, gltf, gpu, images
+import environment, gltf, gpu
 
 const
   ColorFormat* = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM

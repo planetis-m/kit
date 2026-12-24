@@ -8,8 +8,8 @@
 
 import std/paths
 import kit/ffi/[sdl_core, sdl_runtime, sdl_video, stb]
-import kit/[files, render, types]
-import kit/private/[sdlcheck, sdllog]
+import kit/[errors, files, render, types]
+import kit/private/sdlcheck
 
 type
   Image* = object
@@ -54,9 +54,20 @@ proc openImage*(path: Path; channels = 0): Image {.raises.} =
         cn = 4
 
   if pixels == nil:
-    sdlFail(IOError, "openImage: " & file)
+    fail(IOError, "openImage: " & file)
   result = Image(width: int(cw), height: int(ch), channels: int(cn),
     pixels: pixels)
+
+proc decodeImage*(bytes: string): Image {.raises.} =
+  ## Decodes a PNG or JPEG file held in memory to RGBA, 8 bits per channel.
+  ## Raises `FormatMismatch`.
+  var w, h, channels = cint(0)
+  let pixels = stbi_load_from_memory(cast[ptr uint8](readRawData(bytes)),
+    cint(bytes.len), addr w, addr h, addr channels, 4)
+  if pixels == nil:
+    fail(FormatMismatch, "decodeImage: " & $stbi_failure_reason())
+  result = Image(width: int(w), height: int(h), channels: 4,
+    pixels: cast[nil pointer](pixels))
 
 proc close*(img: var Image) =
   if img.pixels != nil:
@@ -82,18 +93,18 @@ proc copyTexture*(pixels: nil pointer; width, height: int;
     let surface = SDL_CreateSurfaceFrom(cint(width), cint(height), fmt, pixels,
       cint(width * channels))
     if surface == nil:
-      sdlFail(Failure, "copyTexture: " & $SDL_GetError())
+      fail(Failure, "copyTexture: " & $SDL_GetError())
     texture = SDL_CreateTextureFromSurface(renderHandle(), surface)
     SDL_DestroySurface(surface)
     if texture == nil:
-      sdlFail(Failure, "copyTexture: " & $SDL_GetError())
+      fail(Failure, "copyTexture: " & $SDL_GetError())
     textures.add texture
     result = Texture(uint32(textures.len - 1))
   else:
     texture = SDL_CreateTexture(renderHandle(), fmt,
       SDL_TEXTUREACCESS_STREAMING, cint(width), cint(height))
     if texture == nil:
-      sdlFail(Failure, "copyTexture: " & $SDL_GetError())
+      fail(Failure, "copyTexture: " & $SDL_GetError())
     textures.add texture
     result = Texture(uint32(textures.len - 1))
 
@@ -171,7 +182,7 @@ proc captureWebcam*(camid: int): Texture {.raises.} =
       cameraInitTried = true
       if SDL_WasInit(SDL_INIT_CAMERA) == 0:
         if not SDL_Init(SDL_INIT_CAMERA):
-          sdlFail(Failure, "captureWebcam: " & $SDL_GetError())
+          fail(Failure, "captureWebcam: " & $SDL_GetError())
 
     if id >= camDevices.len:
       setLen(camDevices, id + 1)

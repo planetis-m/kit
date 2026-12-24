@@ -6,7 +6,7 @@
 import std/[colors, paths]
 import kit/ffi/[sdl_core, ttf]
 import kit/types
-import kit/private/sdllog
+import kit/errors
 
 type
   Align* {.pure.} = enum
@@ -47,10 +47,10 @@ proc openFont*(files: openArray[Path]; size: float32;
   ## can't be opened and `Failure` when SDL_ttf can't start or add a
   ## fallback.
   if files.len == 0:
-    sdlFail(ValueError, "openFont: no font files")
+    fail(ValueError, "openFont: no font files")
   if TTF_WasInit() == 0:
     if not TTF_Init():
-      sdlFail(Failure, "openFont: " & $SDL_GetError())
+      fail(Failure, "openFont: " & $SDL_GetError())
   var handles: seq[nil ptr TTF_Font] = @[]
   for name in files:
     var file = $name
@@ -63,7 +63,7 @@ proc openFont*(files: openArray[Path]; size: float32;
         TTF_CloseFont(font)
       for h in handles:
         TTF_CloseFont(h)
-      sdlFail(code, msg)
+      fail(code, msg)
     handles.add font
   let mainFont = handles[0]
   discard TTF_SetFontDirection(mainFont, TTF_DIRECTION_LTR)

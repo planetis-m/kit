@@ -6,6 +6,7 @@
 
 import std/[compilation, paths, syncio]
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
+import kit/errors
 import kit/private/sdllog
 import kit/render
 import kit/types
@@ -69,7 +70,7 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: Path;
     haveFile = readBytes(path, data) and data.len > 0
   let useBuiltin = not haveFile and stage == SDL_GPU_SHADERSTAGE_VERTEX
   if not haveFile and not useBuiltin:
-    sdlFail(IOError, "addPass: " & name)
+    fail(IOError, "addPass: " & name)
   var codePtr: nil ptr uint8 = nil
   var codeSize = 0
   if useBuiltin:
@@ -89,7 +90,7 @@ proc shader(dev: nil ptr SDL_GPUDevice; path: Path;
   result = SDL_CreateGPUShader(dev, addr ci)
   if result == nil:
     let label = if name.len > 0: name else: "built-in"
-    sdlFail(Failure, "addPass: " & label & ": " & $SDL_GetError())
+    fail(Failure, "addPass: " & label & ": " & $SDL_GetError())
 
 proc makeRt(dev: nil ptr SDL_GPUDevice; w, h: int;
     fmt: SDL_GPUTextureFormat): nil ptr SDL_GPUTexture =
@@ -109,7 +110,7 @@ proc fxInit() {.raises.} =
   state.gpuRenderer = $rname == "gpu"
   state.dev = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nil)
   if state.dev == nil:
-    sdlFail(Failure, "openFx: " & $SDL_GetError())
+    fail(Failure, "openFx: " & $SDL_GetError())
   state.fmt = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
   let sz = renderSize()
   state.w = sz.w
@@ -117,7 +118,7 @@ proc fxInit() {.raises.} =
   state.rt[0] = makeRt(state.dev, state.w, state.h, state.fmt)
   state.rt[1] = makeRt(state.dev, state.w, state.h, state.fmt)
   if state.rt[0] == nil or state.rt[1] == nil:
-    sdlFail(Failure, "openFx: " & $SDL_GetError())
+    fail(Failure, "openFx: " & $SDL_GetError())
   var sci = default(SDL_GPUSamplerCreateInfo)
   sci.min_filter = SDL_GPU_FILTER_LINEAR
   sci.mag_filter = SDL_GPU_FILTER_LINEAR
@@ -127,7 +128,7 @@ proc fxInit() {.raises.} =
   sci.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
   state.sampler = SDL_CreateGPUSampler(state.dev, addr sci)
   if state.sampler == nil:
-    sdlFail(Failure, "openFx: " & $SDL_GetError())
+    fail(Failure, "openFx: " & $SDL_GetError())
   let gpuFlag = if state.gpuRenderer: 1 else: 0
   sdlLog(&("[kit.fx] init ok. renderer=", $rname, " gpu_renderer=",
     gpuFlag, " size=", state.w, "x", state.h))
@@ -292,7 +293,7 @@ proc addPass*(fragSpv, vertSpv: Path): Pass {.raises.} =
   ## file is missing and `Failure` when SDL can't build the shaders or the
   ## pipeline.
   if state.passCount >= MaxPasses:
-    sdlFail(FullError, "addPass: too many passes")
+    fail(FullError, "addPass: too many passes")
   let idx = state.passCount
   let vert = shader(state.dev, vertSpv, SDL_GPU_SHADERSTAGE_VERTEX, 0, 0)
   defer: SDL_ReleaseGPUShader(state.dev, vert)
@@ -312,7 +313,7 @@ proc addPass*(fragSpv, vertSpv: Path): Pass {.raises.} =
   pci.depth_stencil_state.enable_depth_write = false
   let pipeline = SDL_CreateGPUGraphicsPipeline(state.dev, addr pci)
   if pipeline == nil:
-    sdlFail(Failure, "addPass: " & $fragSpv & ": " & $SDL_GetError())
+    fail(Failure, "addPass: " & $fragSpv & ": " & $SDL_GetError())
   state.passes[idx] = FxPass(pipeline: pipeline, enabled: true)
   state.passCount = idx + 1
   inc state.enabledCount

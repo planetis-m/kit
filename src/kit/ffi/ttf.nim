@@ -61,6 +61,14 @@ proc TTF_GetFontSize*(font: nil ptr TTF_Font): float32
   {.importc, header: TtfHeader, cdecl.}
 proc TTF_GetFontHeight*(font: nil ptr TTF_Font): cint
   {.importc, header: TtfHeader, cdecl.}
+proc TTF_GetFontAscent*(font: nil ptr TTF_Font): cint
+  {.importc, header: TtfHeader, cdecl.}
+proc TTF_GetGlyphMetrics*(font: nil ptr TTF_Font; ch: uint32;
+    minx, maxx, miny, maxy, advance: ptr cint): bool
+  {.importc, header: TtfHeader, cdecl.}
+proc TTF_GetStringSize*(font: nil ptr TTF_Font; text: cstring; length: csize_t;
+    w, h: ptr cint): bool
+  {.importc, header: TtfHeader, cdecl.}
 
 proc TTF_SetFontStyle*(font: nil ptr TTF_Font; style: TTF_FontStyleFlags)
   {.importc, header: TtfHeader, cdecl.}

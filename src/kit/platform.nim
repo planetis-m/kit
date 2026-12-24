@@ -9,7 +9,8 @@ export opt
 import std/os as stdos
 import kit/ffi/[sdl_core, sdl_runtime, sdl_system, sdl_video]
 import kit/types
-import kit/private/[sdlcheck, sdllog]
+import kit/errors
+import kit/private/sdlcheck
 import kit/private/trace as stacktrace
 
 type
@@ -126,7 +127,7 @@ proc browseUrl*(url: string) {.raises.} =
   ## Opens `url` in the user's browser. Raises `Failure` when SDL can't.
   var url = url
   if not SDL_OpenURL(toCString(url)):
-    sdlFail(Failure, "browseUrl: " & $SDL_GetError())
+    fail(Failure, "browseUrl: " & $SDL_GetError())
 
 proc osBeep*() =
   var beeped = false

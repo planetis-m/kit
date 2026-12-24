@@ -7,7 +7,7 @@
 import std/[paths, smartcli, syncio]
 import kit
 import kit/sdl
-import pbr/[environment, errors, gltf, gpu, orbit, scene]
+import pbr/[environment, gltf, gpu, orbit, scene]
 
 {.feature: "assumeSync".}
 

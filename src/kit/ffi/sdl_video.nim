@@ -136,6 +136,10 @@ proc SDL_GetDisplayName*(displayID: SDL_DisplayID): nil cstring
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetDesktopDisplayMode*(displayID: SDL_DisplayID):
     nil ptr SDL_DisplayMode {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetCurrentDisplayMode*(display: SDL_DisplayID): nil ptr SDL_DisplayMode
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetDisplayForWindow*(window: nil ptr SDL_Window): SDL_DisplayID
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetDisplayContentScale*(displayID: SDL_DisplayID): float32
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetDisplayUsableBounds*(displayID: SDL_DisplayID;
@@ -211,6 +215,8 @@ proc SDL_SetWindowResizable*(window: nil ptr SDL_Window;
 proc SDL_SetWindowMouseGrab*(window: nil ptr SDL_Window;
     grabbed: bool): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetWindowMouseGrab*(window: nil ptr SDL_Window): bool
+  {.importc, header: SdlHeader, cdecl.}
+proc SDL_GetWindowPixelDensity*(window: nil ptr SDL_Window): float32
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetWindowDisplayScale*(window: nil ptr SDL_Window): float32
   {.importc, header: SdlHeader, cdecl.}

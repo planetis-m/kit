@@ -6,8 +6,7 @@
 
 import std/[monotimes, paths, syncio, times]
 import kit/ffi/[cimgui, sdl_core, sdl_video]
-import kit/[dialog, render, window]
-import kit/private/sdllog
+import kit/[dialog, errors, render, window]
 
 type
   Shape {.pure.} = enum
@@ -330,7 +329,7 @@ proc openImGui*() {.raises.} =
   let initFlags = SDL_INIT_VIDEO or SDL_INIT_GAMEPAD
   if SDL_WasInit(initFlags) == 0:
     if not SDL_Init(initFlags):
-      sdlFail(Failure, "openImGui: " & $SDL_GetError())
+      fail(Failure, "openImGui: " & $SDL_GetError())
 
   KitNotify_SetElapsedMs(notifyElapsedMs)
   KitNotify_SetOsDie(notifyOsDie)

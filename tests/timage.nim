@@ -1,4 +1,4 @@
-import std/[assertions, paths, syncio]
+import std/[assertions, paths, strutils, syncio]
 from std/os import getAppDir
 import kit/ffi/[sdl_core, sdl_video]
 import kit/[files, image, render, types]
@@ -29,6 +29,26 @@ proc main() {.raises.} =
     assert false
   except ErrorCode as e:
     assert e == IOError
+
+  # The same file from memory, always as RGBA.
+  var decoded = decodeImage(readFile($fixture))
+  assert decoded.width == 16
+  assert decoded.height == 16
+  assert decoded.channels == 4
+  let fromFile = cast[ptr UncheckedArray[uint8]](img.pixels)
+  let fromMemory = cast[ptr UncheckedArray[uint8]](decoded.pixels)
+  for i in 0 ..< 16 * 16 * 4:
+    assert fromFile[i] == fromMemory[i]
+  close(decoded)
+  assert decoded.pixels == nil
+
+  # Bytes that are no image raise FormatMismatch and say why.
+  try:
+    discard decodeImage("not an image")
+    assert false
+  except ErrorCode as e:
+    assert e == FormatMismatch
+    assert startsWith($SDL_GetError(), "decodeImage: ")
 
   close(img)
   assert img.pixels == nil

@@ -153,10 +153,10 @@ options use `std/smartcli`'s `cliapp`.
   value, or nothing; never a success flag or a failure handle. Its doc
   comment names the codes.
 - **The raise site sets the message.** An `ErrorCode` carries no text, so
-  the public proc calls `sdlFail(code, msg)` (`kit/private/sdllog`), which
+  the public proc calls `fail(code, msg)` (`kit/errors`), which
   sets SDL's error string to `"<proc>: <file or SDL_GetError() text>"` and
   raises. Nothing is logged there. A stdlib error is caught at the public
-  proc and re-raised through `sdlFail` with the file name.
+  proc and re-raised through `fail` with the file name.
 - **Uncaught errors end the app.** `EntryPoint` is `{.nimcall, raises.}`, so
   every callback is marked `{.raises.}`. An error the callback lets escape
   stops the app after that event: `runApp` logs `"<entry name>: <code>:
@@ -222,6 +222,7 @@ its own layer or lower, at top level.
 | `types` | units (`KiB`…), `Vec2/3/4`, `Rect`, `Quat`, handle types, `milliseconds`/`seconds` | — |
 | `color` | re-exports `std/colors`; HSV and float RGBA conversions; the palette | — |
 | `ease` | easing curves (`Ease`, `easePing` …) | — |
+| `errors` | `fail`: sets SDL's error string and raises | SDL3 |
 | `language` | `.mo` translation tables (`importLanguage`, `translateText`) | — |
 | `thread` | re-exports `std/rawthreads`; `threadPrimary` | SDL3 |
 | `timer` | `timerOnce`, `timerEvery` (callbacks on SDL's timer thread) | SDL3 |

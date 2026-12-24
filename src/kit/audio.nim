@@ -7,7 +7,7 @@
 
 import std/paths
 import kit/ffi/[al, sdl_core]
-import kit/[dialog, types]
+import kit/[dialog, errors, types]
 import kit/private/sdllog
 
 var device: nil ptr ALCdevice = nil
@@ -114,7 +114,7 @@ proc openSound*(file: Path): Sound {.raises.} =
   ## has no buffer left.
   let decoded = decodeAudio(file)
   if decoded.buf == nil:
-    sdlFail(IOError, "openSound: " & $file)
+    fail(IOError, "openSound: " & $file)
   else:
     var fmt: ALenum = AL_NONE
     if decoded.spec.format == SDL_AUDIO_U8 and decoded.spec.channels == 1:
@@ -146,14 +146,14 @@ proc openSound*(file: Path): Sound {.raises.} =
 
     if fmt == AL_NONE:
       SDL_free(decoded.buf)
-      sdlFail(FormatMismatch, "openSound: " & $file &
+      fail(FormatMismatch, "openSound: " & $file &
         ": format not supported by OpenAL")
     else:
       var bid: ALuint = 0
       alGenBuffers(1, addr bid)
       if alGetError() != AL_NO_ERROR:
         SDL_free(decoded.buf)
-        sdlFail(ResourceExhaustedError, "openSound: " & $file &
+        fail(ResourceExhaustedError, "openSound: " & $file &
           ": no OpenAL buffer left")
       else:
         alCheck("al_audio_new",
@@ -193,7 +193,7 @@ proc initSpeaker(hasPosition: bool; position: Vec3): Speaker {.raises.} =
   var sid: ALuint = 0
   alGenSources(1, addr sid)
   if alGetError() != AL_NONE:
-    sdlFail(ResourceExhaustedError, "openSpeaker: no OpenAL source left")
+    fail(ResourceExhaustedError, "openSpeaker: no OpenAL source left")
   else:
     alCheck("al_speaker_new", "alSourcef(sid, AL_MIN_GAIN, 0.0f)",
       alSourcef(sid, AL_MIN_GAIN, 0))

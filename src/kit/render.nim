@@ -6,8 +6,8 @@
 
 import std/[colors, paths, strutils]
 import kit/ffi/[sdl_core, sdl_input, sdl_video, stb]
-import kit/[kitapi, platform, window]
-import kit/private/[sdlcheck, sdllog, timing]
+import kit/[errors, kitapi, platform, window]
+import kit/private/[sdlcheck, timing]
 
 type
   VsyncMode* {.pure.} = enum
@@ -53,7 +53,7 @@ proc openRender*(w, h: int; area: float32; flags: set[WindowFlag] = {})
     videoInitTried = true
     if SDL_WasInit(SDL_INIT_VIDEO) == 0:
       if not SDL_Init(SDL_INIT_VIDEO):
-        sdlFail(Failure, "openRender: " & $SDL_GetError())
+        fail(Failure, "openRender: " & $SDL_GetError())
   var physical = area
   if physical <= 0:
     physical = 0.85
@@ -71,7 +71,7 @@ proc openRender*(w, h: int; area: float32; flags: set[WindowFlag] = {})
       cast[SDL_WindowFlags](flags)
   if not SDL_CreateWindowAndRenderer("", cint(phyw), cint(phyh),
       windowFlags, addr win, addr ren):
-    sdlFail(Failure, "openRender: " & $SDL_GetError())
+    fail(Failure, "openRender: " & $SDL_GetError())
   windowHandle(win)
   renderHandle(ren)
   timing.frequency = 1
@@ -147,18 +147,18 @@ proc saveScreenshot*(filePng: Path) {.raises.} =
   var w = cint(0)
   var h = cint(0)
   if r == nil or not SDL_GetRenderOutputSize(r, addr w, addr h):
-    sdlFail(Failure, "saveScreenshot: no renderer")
+    fail(Failure, "saveScreenshot: no renderer")
   # KIT allocated a w*h*4 pixel buffer that it never used; the dead
   # allocation is dropped.
   let surface = SDL_RenderReadPixels(r, nil)
   if surface == nil:
-    sdlFail(Failure, "saveScreenshot: " & $SDL_GetError())
+    fail(Failure, "saveScreenshot: " & $SDL_GetError())
   let rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32)
   SDL_DestroySurface(surface)
   if rgba == nil:
-    sdlFail(Failure, "saveScreenshot: " & $SDL_GetError())
+    fail(Failure, "saveScreenshot: " & $SDL_GetError())
   let ok = stbi_write_png(toCString(file), rgba.w, rgba.h, 4, rgba.pixels,
     rgba.pitch) != 0
   SDL_DestroySurface(rgba)
   if not ok:
-    sdlFail(IOError, "saveScreenshot: " & file)
+    fail(IOError, "saveScreenshot: " & file)

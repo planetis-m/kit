@@ -9,7 +9,7 @@ import std/appdirs
 import std/os as stdos
 import std/paths
 import kit/ffi/[sdl_core, sdl_runtime, sdl_system]
-import kit/private/sdllog
+import kit/errors
 
 export appdirs, opt
 
@@ -63,7 +63,7 @@ proc storageFolder*(company, appname: string): Path {.raises.} =
   var appname = appname
   let pref = SDL_GetPrefPath(toCString(company), toCString(appname))
   if pref == nil:
-    sdlFail(IOError, "storageFolder: " & $SDL_GetError())
+    fail(IOError, "storageFolder: " & $SDL_GetError())
   result = path($cast[cstring](pref))
   SDL_free(pref)
 
@@ -78,13 +78,13 @@ proc titleFiles*(filter = "*"): seq[Path] {.raises.} =
   if storage == nil:
     storage = SDL_OpenTitleStorage(nil, 0)
     if storage == nil:
-      sdlFail(IOError, "titleFiles: " & $SDL_GetError())
+      fail(IOError, "titleFiles: " & $SDL_GetError())
   var filter = filter
   var count = cint(0)
   let entries = SDL_GlobStorageDirectory(storage, "", toCString(filter),
     SDL_GLOB_CASEINSENSITIVE, addr count)
   if entries == nil:
-    sdlFail(IOError, "titleFiles: " & $SDL_GetError())
+    fail(IOError, "titleFiles: " & $SDL_GetError())
   defer: SDL_free(cast[nil pointer](entries))
   for i in 0 ..< int(count):
     let entry = cast[cstring](entries[i])
@@ -92,7 +92,7 @@ proc titleFiles*(filter = "*"): seq[Path] {.raises.} =
     if not name.startsWith("."):
       var info {.noinit.}: SDL_PathInfo
       if not SDL_GetStoragePathInfo(storage, entry, addr info):
-        sdlFail(IOError, "titleFiles: " & name & ": " & $SDL_GetError())
+        fail(IOError, "titleFiles: " & name & ": " & $SDL_GetError())
       if info.`type` != SDL_PATHTYPE_DIRECTORY:
         result.add path(name)
   sort(result, proc (a, b: Path): int = cmpIgnoreCase($a, $b))

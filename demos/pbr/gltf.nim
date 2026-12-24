@@ -2,8 +2,7 @@
 ## material data. Nothing here touches the GPU.
 
 import std/[base64, json, opt, paths, strutils, syncio, tables, uri]
-import kit/ddcore
-import errors
+import kit/[ddcore, errors]
 
 # -----------------------------------------------------------------------------
 # What the loader returns

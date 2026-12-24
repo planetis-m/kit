@@ -5,7 +5,7 @@
 
 import std/[opt, paths, tables]
 from std/syncio import readFile
-import kit/private/sdllog
+import kit/errors
 
 {.feature: "assumeSync".}
 {.feature: "staticContracts".}
@@ -56,13 +56,13 @@ proc importLanguage*(file: Path) {.raises.} =
   try:
     data = readFile($file)
   except ErrorCode as e:
-    sdlFail(e, "importLanguage: " & $file)
+    fail(e, "importLanguage: " & $file)
   if data.len < 20:
-    sdlFail(SyntaxError, "importLanguage: " & $file & ": not a .mo file")
+    fail(SyntaxError, "importLanguage: " & $file & ": not a .mo file")
   let magic = le32(data, 0)
   let revision = le32(data, 4)
   if magic != 0x950412de'u32 or revision != 0:
-    sdlFail(SyntaxError, "importLanguage: " & $file & ": not a .mo file")
+    fail(SyntaxError, "importLanguage: " & $file & ": not a .mo file")
   let numStrings = int(le32(data, 8))
   let keysTable = int(le32(data, 12))
   let valuesTable = int(le32(data, 16))
