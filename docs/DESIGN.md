@@ -303,13 +303,12 @@ workaround together.
 
 | Where | Gap | Issue |
 |---|---|---|
-| `src/kit/ffi/sdl_core.nim` | `cstring` is emitted as `unsigned char*`, which C rejects in a `const char*` callback parameter; the log callback uses `SDL_ConstCString` | [#931](https://github.com/planetis-m/nimony-bugs-llms/issues/931) |
+| `src/kit/ffi/sdl_core.nim` | `cstring` is emitted as `unsigned char*`, which C rejects in a `const char*` callback parameter; the log callback uses `SDL_ConstCString` | [#931](https://github.com/planetis-m/nimony-bugs-llms/issues/931), closed as not planned |
 | `src/kit/ffi/sdl_video.nim` | function-pointer parameter types lose `const`; the hit-test callback uses `SDL_ConstPoint` | [#932](https://github.com/planetis-m/nimony-bugs-llms/issues/932) |
 | `src/kit/app.nim` (event dispatch) | a by-value object parameter over 24 bytes aliases the global it came from; each entry point gets a local copy of `event` | [#930](https://github.com/planetis-m/nimony-bugs-llms/issues/930) |
 | `src/kit/app.nim`, `tests/tspike_callbacks.nim` | no stdlib API exposes the C `argc`/`argv`; the runtime globals `cmdCount`/`cmdLine` are imported and cast | not filed |
 | `src/kit/app.nim` (`quitApp`) | `std/syncio` has no process-wide flush of every open stream; only stdout and stderr are flushed | not filed |
 | `src/kit/platform.nim` (`osName`) | Nimony has no `hostOS`; the platform name comes from `SDL_GetPlatform` | not filed |
-| `src/kit/files.nim`, `src/kit/fx.nim` | `std/os`/`std/syncio` have no `Path` overloads or results; `$p` and `path(...)` at those calls | [#948](https://github.com/planetis-m/nimony-bugs-llms/issues/948) |
 | `src/kit/ddcore.nim` (`frustum`) | the prover skips indexing inside object-constructor fields; `ndc[i]` keeps a runtime check | [#944](https://github.com/planetis-m/nimony-bugs-llms/issues/944) |
 | `src/kit/ease.nim` | `std/math`'s own float32 `sin`/`cos`/`pow` can differ from C libm by 1 ulp | not filed |
 | `src/kit/ffi/sdl_audio.nim` | the heap isn't set up on a thread that C code made, and nothing says so: the first allocation there crashes unless `nimAllocThreadInit()` ran | [#1096](https://github.com/planetis-m/nimony-bugs-llms/issues/1096) |

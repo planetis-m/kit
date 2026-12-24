@@ -1,4 +1,4 @@
-import std/[assertions, colors, dirs, os, strutils, syncio, times]
+import std/[assertions, colors, dirs, files, os, strutils, syncio, times]
 import kit/ffi/[sdl_core, sdl_video]
 import kit/[kitapi, render, types, window]
 
@@ -195,13 +195,13 @@ block render_save:
   let dir = path("nimcache/w1-graphics/tmp")
   let pngPath = dir / path("twindow.png")
   discard tryWriteFile($pngPath, "")
-  assert fileExists($pngPath)
+  assert fileExists(pngPath)
   try:
-    assert getFileSize($pngPath) == 0
+    assert getFileSize(pngPath) == 0
     saveScreenshot(pngPath)
-    assert fileExists($pngPath)
-    assert getFileSize($pngPath) > 0
-    let png = readFile($pngPath)
+    assert fileExists(pngPath)
+    assert getFileSize(pngPath) > 0
+    let png = readFile(pngPath)
     assert png.len >= 8
     assert ord(png[0]) == 0x89 and png[1] == 'P' and png[2] == 'N' and
       png[3] == 'G'

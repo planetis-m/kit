@@ -134,7 +134,7 @@ proc main() {.raises.} =
 
   assert posix.dup2(3, 1) == 1
   discard posix.close(3)
-  let captured = readFile($capPath)
+  let captured = readFile(capPath)
   assert captured.startsWith("\e[0m")
   assert captured.find(" plain message\e[0m\n") >= 0
   assert captured.find(" percent %s %d %\e[0m\n") >= 0

@@ -1,7 +1,7 @@
 ## Reads a glTF 2.0 model (`.gltf` or `.glb`) into plain vertex, index and
 ## material data. Nothing here touches the GPU.
 
-import std/[base64, json, opt, paths, strutils, syncio, tables, uri]
+import std/[base64, files, json, opt, paths, strutils, syncio, tables, uri]
 import kit/[errors, geometry]
 
 # -----------------------------------------------------------------------------
@@ -229,7 +229,7 @@ proc parseDocument(text: string): Document {.raises.} =
 proc openSource(file: Path): Source {.raises.} =
   var text = ""
   try:
-    text = readFile($file)
+    text = readFile(file)
   except ErrorCode as e:
     fail(e, "read " & $file & ": " & $e)
   var binary = ""

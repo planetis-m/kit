@@ -42,7 +42,7 @@ proc main() {.raises.} =
   # logs the entry name, the code and SDL's error string, and returns 1.
   assert rc == 1
   assert ticks == 1
-  let captured = io.readFile($capPath)
+  let captured = readFile(capPath)
   assert captured.find("failing.c: IOError: openSound: missing.ogg") >= 0
   discard tryRemoveFile(capPath)
 

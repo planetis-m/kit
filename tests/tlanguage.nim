@@ -58,7 +58,7 @@ block length_fields_bound_strings:
     addU32(mo, 3)
     addU32(mo, 51)
     mo.add "abcdef\0xyz123\0"
-    writeFile($moPath, mo)
+    writeFile(moPath, mo)
   except:
     quit "FAILURE: tlanguage"
   assert load(moPath) == Success
@@ -69,7 +69,7 @@ proc writeMo(name: string; mo: string): Path =
   result = path("nimcache/w10-fix-rt/tmp") / path(name)
   try:
     createDir(path("nimcache/w10-fix-rt/tmp"))
-    writeFile($result, mo)
+    writeFile(result, mo)
   except:
     quit "FAILURE: tlanguage"
 

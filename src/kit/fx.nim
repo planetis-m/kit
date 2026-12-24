@@ -5,7 +5,7 @@
 {.feature: "assumeSync".}
 {.feature: "staticContracts".}
 
-import std/[compilation, paths, syncio]
+import std/[compilation, files, paths, syncio]
 import kit/ffi/[sdl_core, sdl_gpu, sdl_video]
 import kit/errors
 import kit/private/sdllog
@@ -45,10 +45,7 @@ var handleValue: nil ptr SDL_GPUDevice = nil
 proc readBytes(path: Path; data: var string): bool =
   result = false
   var f: File
-  # GAP: std/syncio open takes a string path, because it has no Path
-  # overload yet; see https://github.com/planetis-m/nimony-bugs-llms/issues/948.
-  var fileName = $path
-  if open(f, fileName, fmRead):
+  if open(f, path, fmRead):
     try:
       data = readAll(f)
       result = true

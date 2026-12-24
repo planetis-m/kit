@@ -1,5 +1,4 @@
-import std/[assertions, paths, strutils, syncio]
-from std/os import getAppDir
+import std/[assertions, files, paths, strutils, syncio]
 import kit/ffi/[sdl_core, sdl_video]
 import kit/[files, image, render, types]
 
@@ -31,7 +30,7 @@ proc main() {.raises.} =
     assert e == IOError
 
   # The same file from memory, always as RGBA.
-  var decoded = decodeImage(readFile($fixture))
+  var decoded = decodeImage(readFile(fixture))
   assert decoded.width == 16
   assert decoded.height == 16
   assert decoded.channels == 4
@@ -136,7 +135,7 @@ proc main() {.raises.} =
     let fixture = absolutePath(path("tests/data/tray.png"))
     var rel = path("")
     try:
-      rel = relativePath(fixture, path(getAppDir()))
+      rel = relativePath(fixture, installFolder())
     except ErrorCode as e:
       discard e
     let t = openTexture(rel)

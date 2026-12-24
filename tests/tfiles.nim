@@ -30,12 +30,12 @@ proc main() {.raises.} =
   assert $base != ""
   checkFolder(base)
   archiveCleanup(base)
-  writeFile($(base / path("kitplatform_A.txt")), "a")
-  writeFile($(base / path("kitplatform_b.txt")), "b")
-  writeFile($(base / path(".kitplatform_hidden.txt")), "h")
+  writeFile(base / path("kitplatform_A.txt"), "a")
+  writeFile(base / path("kitplatform_b.txt"), "b")
+  writeFile(base / path(".kitplatform_hidden.txt"), "h")
   createDir(base / path("kitplatform_subdir"))
-  writeFile($(base / path("kitplatform_subdir") /
-    path("kitplatform_sub.txt")), "s")
+  writeFile(base / path("kitplatform_subdir") /
+    path("kitplatform_sub.txt"), "s")
 
   let filtered = titleFiles("kitplatform_*.txt")
   assert filtered == @[path("kitplatform_A.txt"), path("kitplatform_b.txt")]

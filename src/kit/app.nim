@@ -4,8 +4,7 @@
 {.feature: "assumeSync".}
 {.feature: "staticContracts".}
 
-import std/[algorithm, envvars, exitprocs, paths, strutils]
-import std/os as stdos
+import std/[algorithm, envvars, exitprocs, files, paths, strutils]
 import std/posix/posix as posix
 import std/syncio as io
 import kit/ffi/[sdl_core, sdl_video]
@@ -327,7 +326,7 @@ proc appQuitCallback(appstate: nil pointer; result: SDL_AppResult) {.cdecl.} =
       var saved = false
       while i < 999 and not saved:
         let url = screenshotUrl(i)
-        if not stdos.fileExists($url):
+        if not fileExists(url):
           try:
             saveScreenshot(url)
           except ErrorCode:

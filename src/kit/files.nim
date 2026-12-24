@@ -4,10 +4,7 @@
 
 {.feature: "assumeSync".}
 
-import std/[algorithm, opt, strutils]
-import std/appdirs
-import std/os as stdos
-import std/paths
+import std/[algorithm, appdirs, opt, paths, strutils]
 import kit/ffi/[sdl_core, sdl_runtime, sdl_system]
 import kit/errors
 
@@ -52,9 +49,7 @@ proc videosFolder*(): Opt[Path] =
   result = userFolder(SDL_FOLDER_VIDEOS)
 
 proc installFolder*(): Path =
-  # GAP: std/os getAppDir returns a string path, because it has no Path
-  # result yet; see https://github.com/planetis-m/nimony-bugs-llms/issues/948.
-  result = path(stdos.getAppDir())
+  result = getAppDir()
 
 proc storageFolder*(company, appname: string): Path {.raises.} =
   ## The app's writable data folder, created if missing. Raises `IOError`

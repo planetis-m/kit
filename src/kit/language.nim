@@ -3,8 +3,7 @@
 ## Reads GNU gettext `.mo` files (magic 0x950412de, revision 0, little-endian)
 ## into a thread-local table and looks keys up with `translateText`.
 
-import std/[opt, paths, tables]
-from std/syncio import readFile
+import std/[files, opt, paths, tables]
 import kit/errors
 
 {.feature: "assumeSync".}
@@ -54,7 +53,7 @@ proc importLanguage*(file: Path) {.raises.} =
   lockit.clear()
   var data = ""
   try:
-    data = readFile($file)
+    data = readFile(file)
   except ErrorCode as e:
     fail(e, "importLanguage: " & $file)
   if data.len < 20:

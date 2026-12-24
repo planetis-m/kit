@@ -144,7 +144,7 @@ proc main() {.raises.} =
   nimFlushStdStreams()
   assert posix.dup2(3, 1) == 1
   discard posix.close(3)
-  let captured = io.readFile($capPath)
+  let captured = readFile(capPath)
   assert captured == "\e[0m"
   discard tryRemoveFile(capPath)
 

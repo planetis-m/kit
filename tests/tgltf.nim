@@ -1,6 +1,6 @@
 ## The glTF loader of demos/demo12_gltf.nim, on models built in memory.
 
-import std/[assertions, base64, dirs, opt, paths, strutils, syncio]
+import std/[assertions, base64, dirs, files, opt, paths, strutils, syncio]
 import kit/sdl
 import ../demos/pbr/gltf
 
@@ -47,7 +47,7 @@ let uriJson = """{"asset": {"version": "2.0"}, "buffers": [{"byteLength": 66,
 
 proc save(name, content: string): Path {.raises.} =
   result = folder / path(name)
-  writeFile($result, content)
+  writeFile(result, content)
 
 proc glb(json, binary: string): string =
   let json = json & repeat(' ', (4 - json.len mod 4) mod 4)

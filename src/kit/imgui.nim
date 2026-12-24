@@ -4,7 +4,7 @@
 
 {.feature: "assumeSync".}
 
-import std/[monotimes, paths, syncio, times]
+import std/[files, monotimes, paths, syncio, times]
 import kit/ffi/[cimgui, sdl_core, sdl_video]
 import kit/[dialog, errors, render, window]
 
@@ -260,7 +260,7 @@ proc loadFont(slot: int; pt, brightness: float32; resource: Path;
     cfg.RasterizerMultiply = brightness
     var data = ""
     try:
-      data = readFile($resource)
+      data = readFile(resource)
     except ErrorCode as e:
       discard e
       data = ""
@@ -295,7 +295,7 @@ proc loadFonts(): int =
   const IconSize: float32 = 23.5
   var iconData = ""
   try:
-    iconData = readFile($path("demos/res/MaterialSymbolsRounded_28pt-Regular.ttf"))
+    iconData = readFile(path("demos/res/MaterialSymbolsRounded_28pt-Regular.ttf"))
   except ErrorCode as e:
     discard e
     iconData = ""
