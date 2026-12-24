@@ -343,6 +343,8 @@ proc SDL_CreateSurface*(width, height: cint;
 proc SDL_CreateSurfaceFrom*(width, height: cint; format: SDL_PixelFormat;
     pixels: nil pointer; pitch: cint): nil ptr SDL_Surface
   {.importc, header: SdlHeader, cdecl.}
+proc SDL_AddSurfaceAlternateImage*(surface, image: nil ptr SDL_Surface): bool
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_ConvertSurface*(surface: nil ptr SDL_Surface;
     format: SDL_PixelFormat): nil ptr SDL_Surface
   {.importc, header: SdlHeader, cdecl.}

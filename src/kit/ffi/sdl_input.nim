@@ -394,6 +394,9 @@ proc SDL_GetWindowSize*(window: nil ptr SDL_Window; w, h: nil ptr cint): bool
 # Cursor
 proc SDL_CreateSystemCursor*(id: SDL_SystemCursor): nil ptr SDL_Cursor
   {.importc, header: SdlHeader, cdecl.}
+proc SDL_CreateColorCursor*(surface: nil ptr SDL_Surface;
+    hot_x, hot_y: cint): nil ptr SDL_Cursor
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_SetCursor*(cursor: nil ptr SDL_Cursor): bool
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_ShowCursor*(): bool {.importc, header: SdlHeader, cdecl.}
