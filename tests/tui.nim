@@ -204,6 +204,35 @@ block picking:
   assert click(names, pick, 2) == 1
   assert pick > 4 and pick < names.len
 
+proc windowsWith(text: string; isButton, over: bool): int =
+  ## How many windows are drawn with the mouse over a widget, or away from it.
+  let io = igGetIO_Nil()
+  for frame in 0 ..< 4:
+    beginImGui()
+    tick()
+    var flags: set[UiFlag] = {Open}
+    if window("Tips", flags):
+      if isButton: discard button(text)
+      else: discard label(text)
+      let low = igGetItemRectMin()
+      let high = igGetItemRectMax()
+      if over:
+        ImGuiIO_AddMousePosEvent(io, low.x + 12, (low.y + high.y) / 2)
+      else:
+        ImGuiIO_AddMousePosEvent(io, -1000, -1000)
+      windowEnd()
+    finishImGui()
+    presentRender()
+  result = int(io.MetricsRenderWindows)
+
+block tips:
+  for text in ["Name@tip", "Name@a tip that is rather long, 50% %s", "Name@"]:
+    for isButton in [false, true]:
+      let away = windowsWith(text, isButton, over = false)
+      assert windowsWith(text, isButton, over = true) == away + 1
+  assert windowsWith("Name", true, over = true) ==
+    windowsWith("Name", true, over = false)
+
 block close:
   closeImGui()
 

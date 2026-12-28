@@ -146,6 +146,8 @@ type
     WantCaptureMouse, WantCaptureKeyboard, WantTextInput, WantSetMousePos: bool
     WantSaveIniSettings, NavActive, NavVisible: bool
     Framerate*: float32
+    MetricsRenderVertices, MetricsRenderIndices: cint
+    MetricsRenderWindows*: cint
 
   ImGuiViewport* {.importc: "ImGuiViewport", header: CimguiHeader.} = object
     ID*: uint32
@@ -392,8 +394,6 @@ proc igPopID*() {.importc, header: CimguiHeader, cdecl.}
 # format; integer varargs must be `cint` (Nim `int` is 64-bit, C expects int).
 proc igText*(fmt: cstring)
   {.importc, header: CimguiHeader, cdecl, varargs.}
-proc igTextUnformatted*(text: cstring; textEnd: nil cstring)
-  {.importc, header: CimguiHeader, cdecl.}
 proc igTextColored*(col: ImVec4; fmt: cstring)
   {.importc, header: CimguiHeader, cdecl, varargs.}
 proc igTextDisabled*(fmt: cstring)
@@ -437,6 +437,8 @@ proc igItemSize_Vec2*(size: ImVec2; textBaselineY: float32)
   {.importc, header: CimguiHeader, cdecl.}
 proc igItemAdd*(bb: ImRect; id: uint32; navBb: nil ptr ImRect;
     extraFlags: cint): bool
+  {.importc, header: CimguiHeader, cdecl.}
+proc igTextUnformatted*(text: cstring; textEnd: nil cstring)
   {.importc, header: CimguiHeader, cdecl.}
 proc igRenderText*(pos: ImVec2; text: cstring; textEnd: nil cstring;
     hideTextAfterHash: bool)

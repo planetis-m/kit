@@ -179,11 +179,8 @@ proc label1Of2(label: string): bool =
       uiLabelMin = igGetItemRectMin()
       uiLabelMin.y -= 2
       if tooltipAt >= 0 and uiLabelHovered:
-        var tip = if tooltipAt + 1 < label.len:
-          substr(label, tooltipAt + 1, label.len - 1)
-        else:
-          ""
-        igSetTooltip("%s", toCString(tip))
+        igSetTooltip("%.*s", cint(label.len - tooltipAt - 1),
+          cast[cstring](readRawData(label, tooltipAt + 1)))
       discard igTableNextColumn()
       igPushItemWidth(-1)
       if not hasLabel:
@@ -214,10 +211,9 @@ proc button2(text: string; align: ImVec2): bool =
     var label = if at > 0: substr(text, 0, at - 1) else: ""
     result = igButton(toCString(label), align)
     if igIsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled):
-      var tip = if at + 1 < text.len: substr(text, at + 1, text.len - 1)
-        else: ""
       # KIT passes tooltip text as the igSetTooltip format string.
-      igSetTooltip("%s", toCString(tip))
+      igSetTooltip("%.*s", cint(text.len - at - 1),
+        cast[cstring](readRawData(text, at + 1)))
 
 proc adjustNextPanel(label: string; flags: set[UiFlag]): bool =
   if uiFrame <= 2:
