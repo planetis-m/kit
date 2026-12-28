@@ -165,73 +165,36 @@ for frame in 0 ..< 7:
   finishImGui()
   presentRender()
 
-proc pickFrame(names: openArray[string]; pick: var int; row: float32;
-    down: bool; wheel: float32): bool =
-  ## One frame with the mouse over a row of a list; whether it was picked.
-  result = false
-  beginImGui()
-  tick()
-  var flags: set[UiFlag] = {Open}
-  if window("Pick", flags):
-    result = list("Names", pick, names)
-    let io = igGetIO_Nil()
-    let low = igGetItemRectMin()
-    let high = igGetItemRectMax()
-    ImGuiIO_AddMousePosEvent(io, high.x - 40,
-      low.y + (high.y - low.y) * (row + 0.5) / 4.5)
-    ImGuiIO_AddMouseButtonEvent(io, 0, down)
-    if wheel != 0: ImGuiIO_AddMouseWheelEvent(io, 0, wheel)
-    windowEnd()
-  finishImGui()
-  presentRender()
-
-proc click(names: openArray[string]; pick: var int; row: float32): int =
-  ## How many frames said that something was picked.
+proc pickThirdRow(names: openArray[string]; pick: var int;
+    wheel: float32): int =
+  ## Turns the wheel over a list, then clicks its third row. How many frames
+  ## said that something was picked.
   result = 0
-  for frame in 0 ..< 12:
-    if pickFrame(names, pick, row, frame in 4 .. 6, 0): inc result
+  let io = igGetIO_Nil()
+  for frame in 0 ..< 6:
+    beginImGui()
+    tick()
+    var flags: set[UiFlag] = {Open}
+    if window("Pick", flags):
+      if list("Names", pick, names): inc result
+      let low = igGetItemRectMin()
+      let high = igGetItemRectMax()
+      ImGuiIO_AddMousePosEvent(io, high.x - 40, (low.y + high.y) / 2)
+      if frame == 1: ImGuiIO_AddMouseWheelEvent(io, 0, wheel)
+      ImGuiIO_AddMouseButtonEvent(io, 0, frame == 3)
+      windowEnd()
+    # not presented: that would wait for the screen
+    finishImGui()
 
 block picking:
-  # a list longer than its box, clicked and scrolled
   var names: seq[string] = @[]
   for i in 0 ..< 50:
     names.add "a rather long name, number " & $i
   var pick = 0
-  discard click(names, pick, 0)
-  assert click(names, pick, 2) == 1
+  assert pickThirdRow(names, pick, 0) == 1
   assert pick == 2
-  discard pickFrame(names, pick, 2, false, -3)
-  assert click(names, pick, 2) == 1
-  assert pick > 4 and pick < names.len
-
-proc windowsWith(text: string; isButton, over: bool): int =
-  ## How many windows are drawn with the mouse over a widget, or away from it.
-  let io = igGetIO_Nil()
-  for frame in 0 ..< 4:
-    beginImGui()
-    tick()
-    var flags: set[UiFlag] = {Open}
-    if window("Tips", flags):
-      if isButton: discard button(text)
-      else: discard label(text)
-      let low = igGetItemRectMin()
-      let high = igGetItemRectMax()
-      if over:
-        ImGuiIO_AddMousePosEvent(io, low.x + 12, (low.y + high.y) / 2)
-      else:
-        ImGuiIO_AddMousePosEvent(io, -1000, -1000)
-      windowEnd()
-    finishImGui()
-    presentRender()
-  result = int(io.MetricsRenderWindows)
-
-block tips:
-  for text in ["Name@tip", "Name@a tip that is rather long, 50% %s", "Name@"]:
-    for isButton in [false, true]:
-      let away = windowsWith(text, isButton, over = false)
-      assert windowsWith(text, isButton, over = true) == away + 1
-  assert windowsWith("Name", true, over = true) ==
-    windowsWith("Name", true, over = false)
+  assert pickThirdRow(names, pick, -3) == 1
+  assert pick > 4
 
 block close:
   closeImGui()

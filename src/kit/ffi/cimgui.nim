@@ -146,8 +146,6 @@ type
     WantCaptureMouse, WantCaptureKeyboard, WantTextInput, WantSetMousePos: bool
     WantSaveIniSettings, NavActive, NavVisible: bool
     Framerate*: float32
-    MetricsRenderVertices, MetricsRenderIndices: cint
-    MetricsRenderWindows*: cint
 
   ImGuiViewport* {.importc: "ImGuiViewport", header: CimguiHeader.} = object
     ID*: uint32
