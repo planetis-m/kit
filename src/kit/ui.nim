@@ -108,12 +108,15 @@ proc currentWindowStackSize(): int =
 proc isAnyWindowHovered(): bool =
   result = igIsWindowHovered(ImGuiHoveredFlags_AnyWindow)
 
+proc plainText(text: string) =
+  igTextUnformatted(cast[cstring](readRawData(text)),
+    cast[cstring](readRawData(text, text.len)))
+
 proc textWithHoverColor(col: uint32; indentsOffon: ImVec2; text: string) =
   let window = igGetCurrentWindow()
   if not kitSkipItems(window):
-    var text = text
-    let textBegin = toCString(text)
-    let textEnd: nil cstring = nil
+    let textBegin = cast[cstring](readRawData(text))
+    let textEnd = cast[cstring](readRawData(text, text.len))
     let cursor = kitCursorPos(window)
     let textPos = ImVec2(x: cursor.x, y: cursor.y + kitTextBaseOffset(window))
     let textSize = igCalcTextSize(textBegin, textEnd, false, -1)
@@ -407,8 +410,7 @@ proc label*(label: string): bool =
 
 proc label2*(label, text: string): bool =
   if label1Of2(label):
-    var text = text
-    igText("%s", toCString(text))
+    plainText(text)
     result = label2Of2(true)
   else:
     result = false
@@ -762,8 +764,7 @@ proc dialog*(label: string; text: string; choices: int): int =
   if button2(label, ImVec2(x: -1, y: 0)):
     igOpenPopup_Str(toCString(label), 0)
   if igBeginPopupModal(toCString(label), nil, 0):
-    var text = text
-    igText("%s", toCString(text))
+    plainText(text)
     if choices > 0:
       let n = if choices > 3: 3 else: choices
       if n >= 3:
@@ -786,8 +787,7 @@ proc alertPopup*(message: string; open: var AlertState): AlertState =
     igOpenPopup_Str("Alert", 0)
     open = Open
   if igBeginPopupModal("Alert", nil, 0):
-    var message = message
-    igText("%s", toCString(message))
+    plainText(message)
     let selected = buttons("OK")
     if selected != 0:
       igCloseCurrentPopup()
@@ -943,9 +943,9 @@ proc collapse*(label, id: string): bool =
   else:
     igIndent(12)
     var id = id
-    var label = label
     let ret = igTreeNodeEx_StrStr(toCString(id),
-      ImGuiTreeNodeFlags_CollapsingHeader, "%s", toCString(label))
+      ImGuiTreeNodeFlags_CollapsingHeader, "%.*s", cint(label.len),
+      cast[cstring](readRawData(label)))
     igIndent(-12)
     if ret:
       igIndent(4)

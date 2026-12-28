@@ -382,10 +382,12 @@ proc igDummy*(size: ImVec2) {.importc, header: CimguiHeader, cdecl.}
 proc igPushID_Int*(intId: cint) {.importc, header: CimguiHeader, cdecl.}
 proc igPopID*() {.importc, header: CimguiHeader, cdecl.}
 
-# Varargs text helpers: always pass "%s" with a cstring, never user text as the
+# Varargs text helpers: always pass "%s" or "%.*s", never user text as the
 # format; integer varargs must be `cint` (Nim `int` is 64-bit, C expects int).
 proc igText*(fmt: cstring)
   {.importc, header: CimguiHeader, cdecl, varargs.}
+proc igTextUnformatted*(text: cstring; textEnd: nil cstring)
+  {.importc, header: CimguiHeader, cdecl.}
 proc igTextColored*(col: ImVec4; fmt: cstring)
   {.importc, header: CimguiHeader, cdecl, varargs.}
 proc igTextDisabled*(fmt: cstring)
