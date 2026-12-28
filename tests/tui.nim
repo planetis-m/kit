@@ -165,6 +165,45 @@ for frame in 0 ..< 7:
   finishImGui()
   presentRender()
 
+proc pickFrame(names: openArray[string]; pick: var int; row: float32;
+    down: bool; wheel: float32): bool =
+  ## One frame with the mouse over a row of a list; whether it was picked.
+  result = false
+  beginImGui()
+  tick()
+  var flags: set[UiFlag] = {Open}
+  if window("Pick", flags):
+    result = list("Names", pick, names)
+    let io = igGetIO_Nil()
+    let low = igGetItemRectMin()
+    let high = igGetItemRectMax()
+    ImGuiIO_AddMousePosEvent(io, high.x - 40,
+      low.y + (high.y - low.y) * (row + 0.5) / 4.5)
+    ImGuiIO_AddMouseButtonEvent(io, 0, down)
+    if wheel != 0: ImGuiIO_AddMouseWheelEvent(io, 0, wheel)
+    windowEnd()
+  finishImGui()
+  presentRender()
+
+proc click(names: openArray[string]; pick: var int; row: float32): int =
+  ## How many frames said that something was picked.
+  result = 0
+  for frame in 0 ..< 12:
+    if pickFrame(names, pick, row, frame in 4 .. 6, 0): inc result
+
+block picking:
+  # a list longer than its box, clicked and scrolled
+  var names: seq[string] = @[]
+  for i in 0 ..< 50:
+    names.add "a rather long name, number " & $i
+  var pick = 0
+  discard click(names, pick, 0)
+  assert click(names, pick, 2) == 1
+  assert pick == 2
+  discard pickFrame(names, pick, 2, false, -3)
+  assert click(names, pick, 2) == 1
+  assert pick > 4 and pick < names.len
+
 block close:
   closeImGui()
 

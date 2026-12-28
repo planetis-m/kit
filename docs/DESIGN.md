@@ -313,7 +313,6 @@ workaround together.
 | `src/kit/ease.nim` | `std/math`'s own float32 `sin`/`cos`/`pow` can differ from C libm by 1 ulp | not filed |
 | `src/kit/ffi/sdl_audio.nim` | the heap isn't set up on a thread that C code made, and nothing says so: the first allocation there crashes unless `nimAllocThreadInit()` ran | [#1096](https://github.com/planetis-m/nimony-bugs-llms/issues/1096) |
 | `src/kit/platform.nim` (`verbose` … `critical`) | a template's `varargs` parameter binds to the first argument only, so `info("a", x)` logs just `"a"`; library code passes one string built with `&` | [#462](https://github.com/planetis-m/nimony-bugs-llms/issues/462) |
-| `src/kit/ui.nim` (`list`) | under `staticContracts`, `@` on an `openArray` is "cannot prove contract: 0 <= size"; the items are added one by one | not filed |
 
 Not a Nimony gap but marked the same way: `src/kit/font.nim` (`spacing`)
 returns 0 and ignores its argument, because SDL3_ttf 3.2 has no

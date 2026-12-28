@@ -340,6 +340,12 @@ proc igCreateContext*(sharedFontAtlas: nil ptr ImFontAtlas): nil ptr ImGuiContex
 proc igDestroyContext*(ctx: nil ptr ImGuiContext)
   {.importc, header: CimguiHeader, cdecl.}
 proc igGetIO_Nil*(): ptr ImGuiIO {.importc, header: CimguiHeader, cdecl.}
+proc ImGuiIO_AddMousePosEvent*(self: ptr ImGuiIO; x, y: float32)
+  {.importc, header: CimguiHeader, cdecl.}
+proc ImGuiIO_AddMouseButtonEvent*(self: ptr ImGuiIO; button: cint; down: bool)
+  {.importc, header: CimguiHeader, cdecl.}
+proc ImGuiIO_AddMouseWheelEvent*(self: ptr ImGuiIO; wheelX, wheelY: float32)
+  {.importc, header: CimguiHeader, cdecl.}
 proc igGetStyle*(): ptr ImGuiStyle {.importc, header: CimguiHeader, cdecl.}
 proc igNewFrame*() {.importc, header: CimguiHeader, cdecl.}
 proc igRender*() {.importc, header: CimguiHeader, cdecl.}
@@ -570,8 +576,9 @@ proc igColorConvertU32ToFloat4*(value: uint32): ImVec4
   {.importc, header: CimguiHeader, cdecl.}
 proc igColorConvertFloat4ToU32*(value: ImVec4): uint32
   {.importc, header: CimguiHeader, cdecl.}
-proc igListBox_Str_arr*(label: cstring; currentItem: ptr cint;
-    items: nil pointer; itemsCount, heightInItems: cint): bool
+proc igListBox_FnStrPtr*(label: cstring; currentItem: ptr cint;
+    getter: proc (userData: nil pointer; idx: cint): SDL_ConstCString {.cdecl.};
+    userData: nil pointer; itemsCount, heightInItems: cint): bool
   {.importc, header: CimguiHeader, cdecl.}
 proc igBeginMainMenuBar*(): bool {.importc, header: CimguiHeader, cdecl.}
 proc igEndMainMenuBar*() {.importc, header: CimguiHeader, cdecl.}

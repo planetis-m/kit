@@ -6,6 +6,7 @@
 
 import std/[colors, fenv, math, random, strutils, syncio, tables]
 import kit/ffi/cimgui
+from kit/ffi/sdl_core import SDL_ConstCString
 import kit/[dialog, imgui, input, types]
 
 const
@@ -826,6 +827,21 @@ proc bitmask*[T: SomeUnsignedInt](label: string; bits: var T): bool =
     bits = T(value)
     result = label2Of2(touched)
 
+type
+  ListItems = object
+    items: nil ptr UncheckedArray[string]
+    len: int
+    text: string              ## the item ImGui asked for last
+
+proc listItem(data: nil pointer; idx: cint): SDL_ConstCString {.cdecl.} =
+  let list = cast[ptr ListItems](data)
+  let i = int(idx)
+  if i >= 0 and i < list.len:
+    list.text = list.items[i]
+  else:
+    list.text = ""
+  result = cast[SDL_ConstCString](toCString(list.text))
+
 proc list*(label: string; selected: var int; items: openArray[string]): bool =
   igPushStyleColor_Vec4(ImGuiCol_Header,
     igGetStyleColorVec4(ImGuiCol_ButtonActive)[])
@@ -833,19 +849,12 @@ proc list*(label: string; selected: var int; items: openArray[string]): bool =
   var resultVal = false
   if label1Of2(label):
     var sel = cint(selected)
-    # GAP: the items are copied one by one instead of with `@items`, because
-    # the prover can't tell that the length `@` allocates isn't negative.
-    var itemBufs = newSeqOfCap[string](items.len)
-    for item in items: itemBufs.add item
-    let allocCount = if items.len > 0: items.len * sizeof(cstring)
-      else: sizeof(cstring)
-    let raw = allocCBuffer(allocCount)
-    let rawArray = cast[ptr UncheckedArray[cstring]](cast[pointer](raw))
-    for i in 0 ..< itemBufs.len:
-      rawArray[i] = toCString(itemBufs[i])
-    let changed = igListBox_Str_arr("##", addr sel,
-      cast[nil pointer](rawArray), cint(items.len), cint(height))
-    dealloc(cast[pointer](raw))
+    # ImGui asks only for the items it shows.
+    var data = ListItems(items: nil, len: items.len, text: "")
+    if items.len > 0:
+      data.items = cast[ptr UncheckedArray[string]](addr items[0])
+    let changed = igListBox_FnStrPtr("##", addr sel, listItem,
+      cast[nil pointer](addr data), cint(items.len), cint(height))
     selected = int(sel)
     resultVal = label2Of2(changed)
   igPopStyleColor(1)
