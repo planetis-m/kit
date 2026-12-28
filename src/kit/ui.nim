@@ -833,7 +833,10 @@ proc list*(label: string; selected: var int; items: openArray[string]): bool =
   var resultVal = false
   if label1Of2(label):
     var sel = cint(selected)
-    var itemBufs = @items
+    # GAP: the items are copied one by one instead of with `@items`, because
+    # the prover can't tell that the length `@` allocates isn't negative.
+    var itemBufs = newSeqOfCap[string](items.len)
+    for item in items: itemBufs.add item
     let allocCount = if items.len > 0: items.len * sizeof(cstring)
       else: sizeof(cstring)
     let raw = allocCBuffer(allocCount)
