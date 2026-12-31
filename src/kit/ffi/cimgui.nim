@@ -12,6 +12,10 @@ const VendorDir = "${path}/../../../vendor"
 
 const CimguiHeader = VendorDir & "/3rd/hey_imgui.h"
 
+# GAP: under `nimony n`, calls that take these by value or return an ImVec4 or
+# ImColor go wrong, because the backend passes a struct of floats in integer
+# registers where C expects float ones;
+# https://github.com/planetis-m/nimony-bugs-llms/issues/1224
 type
   ImVec2* {.bycopy, importc: "ImVec2_c", header: CimguiHeader.} = object
     x*, y*: float32
@@ -41,16 +45,11 @@ type
   ImGuiColorEditFlags* = cint
   ImGuiItemFlags* = cint
 
-  ImGuiContext* {.importc: "ImGuiContext", header: CimguiHeader,
-      incompleteStruct.} = object
-  ImFontAtlas* {.importc: "ImFontAtlas", header: CimguiHeader,
-      incompleteStruct.} = object
-  ImFont* {.importc: "ImFont", header: CimguiHeader,
-      incompleteStruct.} = object
-  ImDrawList* {.importc: "ImDrawList", header: CimguiHeader,
-      incompleteStruct.} = object
-  ImDrawData* {.importc: "ImDrawData", header: CimguiHeader,
-      incompleteStruct.} = object
+  ImGuiContext* {.importc: "ImGuiContext", header: CimguiHeader.} = object
+  ImFontAtlas* {.importc: "ImFontAtlas", header: CimguiHeader.} = object
+  ImFont* {.importc: "ImFont", header: CimguiHeader.} = object
+  ImDrawList* {.importc: "ImDrawList", header: CimguiHeader.} = object
+  ImDrawData* {.importc: "ImDrawData", header: CimguiHeader.} = object
 
   # The native backend lays these out from here, so no field may be missing
   # before one that is used. They are longer in C: only for use behind a `ptr`.
@@ -167,10 +166,8 @@ type
   ImGuiInputTextCallback* = proc (data: ptr ImGuiInputTextCallbackData): cint
     {.cdecl.}
 
-  ImGuiTable* {.importc: "ImGuiTable", header: CimguiHeader,
-      incompleteStruct.} = object
-  ImGuiWindow* {.importc: "ImGuiWindow", header: CimguiHeader,
-      incompleteStruct.} = object
+  ImGuiTable* {.importc: "ImGuiTable", header: CimguiHeader.} = object
+  ImGuiWindow* {.importc: "ImGuiWindow", header: CimguiHeader.} = object
 
 const
   ImGuiWindowFlags_None* = 0'i32

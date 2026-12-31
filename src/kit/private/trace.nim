@@ -56,6 +56,9 @@ proc trace*(depth: int): string =
     if traces > MaxTraces:
       traces = MaxTraces
     if traces > 0:
+      # GAP: the trace is empty under `nimony n`, because its objects have no
+      # unwind tables for `backtrace`, and std/stacktraces is off with libc;
+      # not filed.
       var stacks = default(array[MaxTraces + 1, nil pointer])
       let actual = int(backtrace(addr stacks[0], cint(traces)))
       if actual > 0:

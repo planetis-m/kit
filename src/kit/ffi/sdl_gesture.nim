@@ -14,8 +14,7 @@ const
 {.compile("c/sdl_gesture.c", "-idirafter " & VendorDir & "/3rd").}
 
 type
-  SDL_IOStream* {.importc: "SDL_IOStream", header: SdlHeader,
-      incompleteStruct.} = object
+  SDL_IOStream* {.importc: "SDL_IOStream", header: SdlHeader.} = object
 
   Gesture_ID* = int64
 

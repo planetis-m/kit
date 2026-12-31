@@ -8,23 +8,30 @@ when defined(release) or defined(danger):
   {.passC: "-DSDL_ASSERT_LEVEL=0".}
 else:
   {.passC: "-DSDL_ASSERT_LEVEL=2".}
+{.compile: "c/sdl_assert.c".}
 
 import kit/ffi/sdl_core
 
 const SdlHeader = "<SDL3/SDL.h>"
 
 # Asserts
-proc SDL_assert*(condition: bool) {.importc, header: SdlHeader, cdecl.}
-proc SDL_assert_release*(condition: bool) {.importc, header: SdlHeader, cdecl.}
+proc SDL_assert*(condition: bool) {.importc: "kit_assert", cdecl.}
+proc SDL_assert_release*(condition: bool)
+  {.importc: "kit_assert_release", cdecl.}
 
 # Threads and CPU info
 type
-  SDL_Thread* {.importc: "SDL_Thread", header: SdlHeader, incompleteStruct.} = object
+  SDL_Thread* {.importc: "SDL_Thread", header: SdlHeader.} = object
   SDL_ThreadFunction* = proc (data: pointer): cint {.cdecl.}
   SDL_ThreadID* {.importc: "SDL_ThreadID", header: SdlHeader.} = uint64
 
-proc SDL_CreateThread*(fn: SDL_ThreadFunction; name: cstring; data: pointer):
+proc SDL_CreateThreadRuntime*(fn: SDL_ThreadFunction; name: cstring;
+    data: pointer; pfnBeginThread, pfnEndThread: nil pointer):
   nil ptr SDL_Thread {.importc, header: SdlHeader, cdecl.}
+proc SDL_CreateThread*(fn: SDL_ThreadFunction; name: cstring; data: pointer):
+    nil ptr SDL_Thread =
+  ## A macro in C, so it has no symbol to link against.
+  result = SDL_CreateThreadRuntime(fn, name, data, nil, nil)
 proc SDL_WaitThread*(thread: nil ptr SDL_Thread; status: nil ptr cint)
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetThreadName*(thread: nil ptr SDL_Thread): nil cstring
@@ -55,7 +62,7 @@ type
     text*: nil cstring
 
   SDL_MessageBoxColorScheme* {.importc: "SDL_MessageBoxColorScheme",
-    header: SdlHeader, incompleteStruct.} = object
+    header: SdlHeader.} = object
 
   SDL_MessageBoxData* {.bycopy, importc: "SDL_MessageBoxData",
     header: SdlHeader.} = object

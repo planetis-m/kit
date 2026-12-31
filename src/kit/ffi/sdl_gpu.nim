@@ -8,32 +8,21 @@ import kit/ffi/[sdl_core, sdl_system, sdl_video]
 const SdlHeader = "<SDL3/SDL.h>"
 
 type
-  SDL_GPUDevice* {.importc: "SDL_GPUDevice", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPUCommandBuffer* {.importc: "SDL_GPUCommandBuffer", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPURenderPass* {.importc: "SDL_GPURenderPass", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPUCopyPass* {.importc: "SDL_GPUCopyPass", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPUFence* {.importc: "SDL_GPUFence", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPUTransferBuffer* {.importc: "SDL_GPUTransferBuffer", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPUTexture* {.importc: "SDL_GPUTexture", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPUSampler* {.importc: "SDL_GPUSampler", header: SdlHeader,
-    incompleteStruct.} = object
-  SDL_GPUShader* {.importc: "SDL_GPUShader", header: SdlHeader,
-    incompleteStruct.} = object
+  SDL_GPUDevice* {.importc: "SDL_GPUDevice", header: SdlHeader.} = object
+  SDL_GPUCommandBuffer* {.importc: "SDL_GPUCommandBuffer", header: SdlHeader.} = object
+  SDL_GPURenderPass* {.importc: "SDL_GPURenderPass", header: SdlHeader.} = object
+  SDL_GPUCopyPass* {.importc: "SDL_GPUCopyPass", header: SdlHeader.} = object
+  SDL_GPUFence* {.importc: "SDL_GPUFence", header: SdlHeader.} = object
+  SDL_GPUTransferBuffer* {.importc: "SDL_GPUTransferBuffer", header: SdlHeader.} = object
+  SDL_GPUTexture* {.importc: "SDL_GPUTexture", header: SdlHeader.} = object
+  SDL_GPUSampler* {.importc: "SDL_GPUSampler", header: SdlHeader.} = object
+  SDL_GPUShader* {.importc: "SDL_GPUShader", header: SdlHeader.} = object
   SDL_GPUGraphicsPipeline* {.importc: "SDL_GPUGraphicsPipeline",
-    header: SdlHeader, incompleteStruct.} = object
-  SDL_GPUBuffer* {.importc: "SDL_GPUBuffer", header: SdlHeader,
-    incompleteStruct.} = object
+    header: SdlHeader.} = object
+  SDL_GPUBuffer* {.importc: "SDL_GPUBuffer", header: SdlHeader.} = object
   SDL_GPUComputePipeline* {.importc: "SDL_GPUComputePipeline",
-    header: SdlHeader, incompleteStruct.} = object
-  SDL_GPUComputePass* {.importc: "SDL_GPUComputePass", header: SdlHeader,
-    incompleteStruct.} = object
+    header: SdlHeader.} = object
+  SDL_GPUComputePass* {.importc: "SDL_GPUComputePass", header: SdlHeader.} = object
   SDL_GPUFencePtr* = nil ptr SDL_GPUFence
   SDL_GPUBufferPtr* = nil ptr SDL_GPUBuffer
   SDL_GPUTexturePtr* = nil ptr SDL_GPUTexture

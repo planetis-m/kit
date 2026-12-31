@@ -8,10 +8,9 @@ const TtfHeader = "<SDL3_ttf/SDL_ttf.h>"
 const SdlHeader = "<SDL3/SDL.h>"
 
 type
-  TTF_Font* {.importc: "TTF_Font", header: TtfHeader, incompleteStruct.} = object
-  TTF_Text* {.importc: "TTF_Text", header: TtfHeader, incompleteStruct.} = object
-  TTF_TextEngine* {.importc: "TTF_TextEngine", header: TtfHeader,
-      incompleteStruct.} = object
+  TTF_Font* {.importc: "TTF_Font", header: TtfHeader.} = object
+  TTF_Text* {.importc: "TTF_Text", header: TtfHeader.} = object
+  TTF_TextEngine* {.importc: "TTF_TextEngine", header: TtfHeader.} = object
 
   TTF_FontStyleFlags* {.importc: "TTF_FontStyleFlags", header: TtfHeader.} = uint32
   TTF_HintingFlags* {.importc: "TTF_HintingFlags", header: TtfHeader.} = cint

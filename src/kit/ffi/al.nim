@@ -36,10 +36,8 @@ type
   ALCenum* {.importc: "ALCenum", header: AlcHeader.} = cint
   ALCint* {.importc: "ALCint", header: AlcHeader.} = cint
   ALCsizei* {.importc: "ALCsizei", header: AlcHeader.} = cint
-  ALCdevice* {.importc: "ALCdevice", header: AlcHeader,
-      incompleteStruct.} = object
-  ALCcontext* {.importc: "ALCcontext", header: AlcHeader,
-      incompleteStruct.} = object
+  ALCdevice* {.importc: "ALCdevice", header: AlcHeader.} = object
+  ALCcontext* {.importc: "ALCcontext", header: AlcHeader.} = object
 
 const
   AL_NONE* = 0'i32
@@ -199,8 +197,7 @@ type
     maxBlockSizeInPCMFrames: uint16
     totalPCMFrameCount*: uint64
 
-  StbVorbis* {.importc: "stb_vorbis", header: StbVorbisHeader,
-      incompleteStruct.} = object
+  StbVorbis* {.importc: "stb_vorbis", header: StbVorbisHeader.} = object
 
   StbVorbisInfo* {.bycopy, importc: "stb_vorbis_info",
       header: StbVorbisHeader.} = object

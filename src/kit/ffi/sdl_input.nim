@@ -7,12 +7,9 @@ import kit/ffi/sdl_core
 const SdlHeader = "<SDL3/SDL.h>"
 
 type
-  SDL_Gamepad* {.importc: "SDL_Gamepad", header: SdlHeader,
-      incompleteStruct.} = object
-  SDL_Haptic* {.importc: "SDL_Haptic", header: SdlHeader,
-      incompleteStruct.} = object
-  SDL_Cursor* {.importc: "SDL_Cursor", header: SdlHeader,
-      incompleteStruct.} = object
+  SDL_Gamepad* {.importc: "SDL_Gamepad", header: SdlHeader.} = object
+  SDL_Haptic* {.importc: "SDL_Haptic", header: SdlHeader.} = object
+  SDL_Cursor* {.importc: "SDL_Cursor", header: SdlHeader.} = object
 
   SDL_HapticID* {.importc: "SDL_HapticID", header: SdlHeader.} = uint32
   SDL_SystemCursor* {.importc: "SDL_SystemCursor", header: SdlHeader.} = uint32

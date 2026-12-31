@@ -1,6 +1,7 @@
 import std/[assertions, atomics, cpuinfo, syncio, times]
 from std/os import sleep
 import kit/[thread, timer, types]
+import kit/ffi/sdl_runtime
 
 {.feature: "assumeSync".}
 
@@ -14,6 +15,9 @@ proc worker(arg: pointer) {.nimcall.} =
 
 var onceCount: int32 = 0
 var everyCount: int32 = 0
+
+proc sdlWorker(data: pointer): cint {.cdecl.} =
+  result = cint(cast[ptr Job](data).input)
 
 proc onOnce() {.nimcall.} =
   atomicInc(onceCount)
@@ -37,6 +41,14 @@ for i in 0 ..< threads.len:
   join(threads[i])
 assert jobs[0].output == 42
 assert jobs[1].output == 5
+
+# SDL's own threads
+var sdlJob = Job(input: 7)
+var sdlStatus: cint = 0
+let sdlThread = SDL_CreateThread(sdlWorker, "worker", addr sdlJob)
+assert sdlThread != nil
+SDL_WaitThread(sdlThread, addr sdlStatus)
+assert sdlStatus == 7
 
 # timer.once
 timerOnce(milliseconds(5), onOnce)

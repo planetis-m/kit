@@ -8,8 +8,7 @@ const SdlHeader = "<SDL3/SDL.h>"
 
 # Storage and path globbing
 type
-  SDL_Storage* {.importc: "SDL_Storage", header: SdlHeader,
-    incompleteStruct.} = object
+  SDL_Storage* {.importc: "SDL_Storage", header: SdlHeader.} = object
   StoragePtr* = nil ptr SDL_Storage
   SDL_PropertiesID* {.importc: "SDL_PropertiesID", header: SdlHeader.} = uint32
   SDL_GlobFlags* {.importc: "SDL_GlobFlags", header: SdlHeader.} = uint32

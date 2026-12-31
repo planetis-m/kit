@@ -28,7 +28,7 @@ else:
 
 type
   SDL_AudioDeviceID* {.importc: "SDL_AudioDeviceID", header: SdlHeader.} = uint32
-  SDL_AudioStream* {.importc: "SDL_AudioStream", header: SdlHeader, incompleteStruct.} = object
+  SDL_AudioStream* {.importc: "SDL_AudioStream", header: SdlHeader.} = object
   SDL_AudioStreamCallback* = proc (userdata: nil pointer; stream: ptr SDL_AudioStream;
     additionalAmount, totalAmount: cint) {.cdecl.}
 

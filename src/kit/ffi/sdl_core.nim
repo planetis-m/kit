@@ -41,8 +41,8 @@ type
   SDL_Argv* = ptr UncheckedArray[ptr cchar]
 
 type
-  SDL_Window* {.importc: "SDL_Window", header: SdlHeader, incompleteStruct.} = object
-  SDL_Renderer* {.importc: "SDL_Renderer", header: SdlHeader, incompleteStruct.} = object
+  SDL_Window* {.importc: "SDL_Window", header: SdlHeader.} = object
+  SDL_Renderer* {.importc: "SDL_Renderer", header: SdlHeader.} = object
   WindowPtr = nil ptr SDL_Window
   RendererPtr = nil ptr SDL_Renderer
 
