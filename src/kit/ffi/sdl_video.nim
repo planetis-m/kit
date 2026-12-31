@@ -288,14 +288,10 @@ proc SDL_RenderDebugText*(renderer: nil ptr SDL_Renderer;
 proc SDL_ConvertEventToRenderCoordinates*(renderer: nil ptr SDL_Renderer;
     event: ptr SDL_Event): bool {.importc, header: SdlHeader, cdecl.}
 
-# Rects. The procs with a body are inline functions in SDL's header, so they
-# have no symbol to link against.
+# Rects
 proc SDL_PointInRect*(p: ptr SDL_Point; r: ptr SDL_Rect): bool =
+  ## An inline function in C, so it has no symbol to link against.
   result = p.x >= r.x and p.x < r.x + r.w and p.y >= r.y and p.y < r.y + r.h
-proc SDL_RectEmpty*(r: ptr SDL_Rect): bool =
-  result = r.w <= 0 or r.h <= 0
-proc SDL_RectsEqual*(a, b: ptr SDL_Rect): bool =
-  result = a.x == b.x and a.y == b.y and a.w == b.w and a.h == b.h
 proc SDL_HasRectIntersection*(a, b: ptr SDL_Rect): bool
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetRectIntersection*(a, b: ptr SDL_Rect; result: ptr SDL_Rect): bool
@@ -305,14 +301,6 @@ proc SDL_GetRectUnion*(a, b: ptr SDL_Rect; result: ptr SDL_Rect): bool
 proc SDL_GetRectEnclosingPoints*(points: ptr SDL_Point; count: cint;
     clip: nil ptr SDL_Rect; result: ptr SDL_Rect): bool
   {.importc, header: SdlHeader, cdecl.}
-proc SDL_PointInRectFloat*(p: ptr SDL_FPoint; r: ptr SDL_FRect): bool =
-  result = p.x >= r.x and p.x <= r.x + r.w and p.y >= r.y and p.y <= r.y + r.h
-proc SDL_RectEmptyFloat*(r: ptr SDL_FRect): bool =
-  result = r.w < 0 or r.h < 0
-proc SDL_RectsEqualFloat*(a, b: ptr SDL_FRect): bool =
-  const Epsilon = 1.1920928955078125e-07'f32   # SDL_FLT_EPSILON
-  result = abs(a.x - b.x) <= Epsilon and abs(a.y - b.y) <= Epsilon and
-    abs(a.w - b.w) <= Epsilon and abs(a.h - b.h) <= Epsilon
 proc SDL_HasRectIntersectionFloat*(a, b: ptr SDL_FRect): bool
   {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetRectIntersectionFloat*(a, b: ptr SDL_FRect;

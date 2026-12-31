@@ -20,23 +20,6 @@ proc SDL_assert_release*(condition: bool)
   {.importc: "kit_assert_release", cdecl.}
 
 # Threads and CPU info
-type
-  SDL_Thread* {.importc: "SDL_Thread", header: SdlHeader.} = object
-  SDL_ThreadFunction* = proc (data: pointer): cint {.cdecl.}
-  SDL_ThreadID* {.importc: "SDL_ThreadID", header: SdlHeader.} = uint64
-
-proc SDL_CreateThreadRuntime*(fn: SDL_ThreadFunction; name: cstring;
-    data: pointer; pfnBeginThread, pfnEndThread: nil pointer):
-  nil ptr SDL_Thread {.importc, header: SdlHeader, cdecl.}
-proc SDL_CreateThread*(fn: SDL_ThreadFunction; name: cstring; data: pointer):
-    nil ptr SDL_Thread =
-  ## A macro in C, so it has no symbol to link against.
-  result = SDL_CreateThreadRuntime(fn, name, data, nil, nil)
-proc SDL_WaitThread*(thread: nil ptr SDL_Thread; status: nil ptr cint)
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetThreadName*(thread: nil ptr SDL_Thread): nil cstring
-  {.importc, header: SdlHeader, cdecl.}
-proc SDL_GetCurrentThreadID*(): SDL_ThreadID {.importc, header: SdlHeader, cdecl.}
 proc SDL_IsMainThread*(): bool {.importc, header: SdlHeader, cdecl.}
 proc SDL_GetSystemRAM*(): cint {.importc, header: SdlHeader, cdecl.}
 
