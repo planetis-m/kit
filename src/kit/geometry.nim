@@ -1,4 +1,5 @@
-## What 3D programs calculate with: vectors, quaternions for turns, and matrices.
+## What games calculate with: numbers between others, vectors, quaternions for turns,
+## and matrices.
 ## The vectors themselves and their operators are in `types`.
 ##
 ## Angles are in radians, but for the field of view. Turns are right-handed.
@@ -14,6 +15,50 @@ export types
 type
   Mat4* = object
     m*: array[4, array[4, float32]]   # column-major
+
+const FullTurn: float32 = 6.28318530717959
+
+# -----------------------------------------------------------------------------
+# Numbers
+
+func mix*(a, b, share: float32): float32 {.inline.} = a + (b - a) * share
+  ## `a` at 0, `b` at 1, and on the line through them otherwise.
+
+func fraction*(x: float32): float32 {.inline.} = x - floor(x)
+
+func smooth*(t: float32): float32 =
+  ## From 0 to 1, slow at both ends.
+  let c = clamp(t, 0, 1)
+  result = c * c * (3 - 2 * c)
+
+func smoother*(t: float32): float32 {.inline.} =
+  ## The same, with no acceleration at the ends either.
+  let c = clamp(t, 0, 1)
+  result = c * c * c * (c * (6 * c - 15) + 10)
+
+func wrap*(x, length: float32): float32 {.inline.} =
+  ## `x` on a clock that starts anew every `length`.
+  x - length * floor(x / length)
+
+func wrapAngle*(a: float32): float32 {.inline.} =
+  ## The same angle between -pi and pi.
+  a - FullTurn * floor(a / FullTurn + 0.5)
+
+func softCap*(x, cap: float32): float32 {.inline.} =
+  ## `x` where it is small, never past `cap` either way.
+  let share = x / cap
+  let square = share * share
+  result = x / sqrt(sqrt(1 + square * square))
+
+func softMax*(x, floor, blend: float32): float32 {.inline.} =
+  ## The larger of the two, rounded where they are close: 0.7 `blend` more
+  ## where they meet, nothing 4 `blend` away.
+  let width = blend * 4.16
+  let near = max(0'f32, 1 - abs(x - floor) / width)
+  result = max(x, floor) + near * near * near * width * (1'f32 / 6)
+
+func softMin*(x, ceiling, blend: float32): float32 {.inline.} = -softMax(-x, -ceiling, blend)
+  ## The smaller of the two, rounded the same way.
 
 # -----------------------------------------------------------------------------
 # Vectors

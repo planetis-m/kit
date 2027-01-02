@@ -14,6 +14,18 @@ proc near(a, b: Mat4): bool =
 let (right, up, back) = (vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1))
 let some = vec3(0.3, -2, 1.5)
 
+block numbers:
+  assert mix(2'f32, 4, 0.25) == 2.5
+  assert fraction(-0.25) == 0.75
+  assert smooth(-1) == 0 and smooth(0.5) == 0.5 and smooth(2) == 1
+  assert smoother(-1) == 0 and smoother(0.5) == 0.5 and smoother(2) == 1
+  assert smoother(0.1) < smooth(0.1)
+  assert wrap(-1, 24) == 23 and wrap(25, 24) == 1
+  assert near(wrapAngle(3 * Quarter), -Quarter) and near(wrapAngle(Quarter), Quarter)
+  assert near(softCap(0.01, 1), 0.01) and softCap(50, 1) <= 1 and softCap(-50, 1) >= -1
+  assert softMax(5, 1, 0.1) == 5 and softMax(1, 1, 0.1) > 1
+  assert softMin(1, 5, 0.1) == 1 and softMin(1, 1, 0.1) < 1
+
 block vectors:
   assert dot(vec2(1, 2), vec2(3, 4)) == 11
   assert length(vec2(3, 4)) == 5

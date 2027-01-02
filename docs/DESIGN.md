@@ -222,9 +222,10 @@ its own layer or lower, at top level.
 |---|---|---|
 | `kit` (`src/kit.nim`) | the façade: re-exports every service below, no raw bindings | — |
 | `types` | units (`KiB`…), `Vec2/3/4`, `Rect`, `Quat`, handle types, `milliseconds`/`seconds` | — |
-| `geometry` | re-exports `types`; vector maths, quaternions, `Mat4`, cameras | — |
+| `geometry` | re-exports `types`; shaping numbers (`mix`, `smooth`, `wrapAngle` …), vector maths, quaternions, `Mat4`, cameras | — |
 | `color` | re-exports `std/colors`; HSV and float RGBA conversions; the palette | — |
 | `ease` | easing curves (`Ease`, `easePing` …) | — |
+| `springs` | `Spring`, a number that follows a goal | — |
 | `errors` | `fail`: sets SDL's error string and raises | SDL3 |
 | `language` | `.mo` translation tables (`importLanguage`, `translateText`) | — |
 | `thread` | re-exports `std/rawthreads`; `threadPrimary` | SDL3 |
