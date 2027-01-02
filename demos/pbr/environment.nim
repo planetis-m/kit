@@ -39,7 +39,8 @@ proc openStorage(device: GpuDevice; format: SDL_GPUTextureFormat; size: int;
     {.raises.} =
   result = openTexture(device, TextureShape(kind: kind, format: format,
     usage: SDL_GPU_TEXTUREUSAGE_SAMPLER or
-      SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE,
+      SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE or
+      SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,  # to generate mips
     width: size, height: size, layers: layers, mips: mips))
 
 proc openCube(device: GpuDevice; size: int; mips = 1): GpuTexture {.raises.} =
@@ -69,7 +70,7 @@ proc bake(device: GpuDevice; panorama: GpuTexture; samples: int): Environment
     brdf: openStorage(device, SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT, BrdfSize),
     cubeSampler: openSampler(device, Clamp, Clamp, mips = PrefilterMips),
     brdfSampler: openSampler(device, Clamp, Clamp))
-  var sky = openCube(device, PrefilterSize)
+  var sky = openCube(device, PrefilterSize, PrefilterMips)
   defer: close(device, sky)
   # The panorama wraps around horizontally.
   var panoramaSampler =
@@ -93,6 +94,9 @@ proc bake(device: GpuDevice; panorama: GpuTexture; samples: int): Environment
   for face in 0..<CubeFaces:
     commands.pushComputeUniform(0, FaceUniform(face: uint32(face)))
     commands.fill(toCube, sky, PrefilterSize, panoramaInput, face)
+  # The next shaders read smaller mips where their rays are far apart. Without
+  # them, a few rays hit the sun and leave bright spots.
+  SDL_GenerateMipmapsForGPUTexture(commands, sky)
 
   let skyInput = @[sampled(sky, result.cubeSampler)]
   for face in 0..<CubeFaces:

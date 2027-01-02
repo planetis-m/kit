@@ -223,6 +223,10 @@ void main()
 
     /* TBN */
     vec3 Nv = normalize(v_N);
+    /* A surface seen from behind is lit from the viewer's side. Otherwise it
+     * counts as edge-on and reflects like a mirror. This tests the normal and
+     * not gl_FrontFacing, since some models have triangles that disagree. */
+    if (dot(Nv, cam_pos_w.xyz - v_world_pos) < 0.0) Nv = -Nv;
     mat3 TBN = (abs(v_tangent_w) > 0.5)
         ? mat3(normalize(v_T), normalize(v_B), Nv)
         : cotangent_frame(Nv, v_world_pos, v_texcoord);

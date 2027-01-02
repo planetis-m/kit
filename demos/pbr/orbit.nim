@@ -9,11 +9,12 @@ type
     yaw*, pitch*: float32  ## radians
     radius*: float32 = 5
 
-proc orbitFrom*(eye, target: Vec3): Orbit =
-  ## The orbit around `target` that starts at `eye`.
-  let d = eye - target
-  result = Orbit(target: target, yaw: arctan2(d.x, d.z),
-    pitch: arctan2(d.y, sqrt(d.x * d.x + d.z * d.z)), radius: length(d))
+proc orbitAround*(low, high: Vec3): Orbit =
+  ## The orbit that shows the whole box between two corners from the front.
+  const Margin: float32 = 1.1
+  # Half of `viewProj`'s 60 degrees sees a sphere from twice its radius.
+  result = Orbit(target: (low + high) * 0.5, pitch: 0.1,
+    radius: length(high - low) * Margin)
 
 proc update*(orbit: var Orbit; dt: float32) =
   ## Applies this frame's mouse and keyboard input.
@@ -40,5 +41,7 @@ proc eye*(orbit: Orbit): Vec3 =
     sin(orbit.pitch), cos(orbit.pitch) * cos(orbit.yaw)) * orbit.radius
 
 proc viewProj*(orbit: Orbit; aspect: float32): Mat4 =
-  result = gpuPerspective(60, aspect, 0.1, 1000) *
+  # The planes move with the eye, so that a large model isn't cut off.
+  result = gpuPerspective(60, aspect, orbit.radius * 0.02,
+    orbit.radius * 2 + 1000) *
     lookAt(orbit.eye, orbit.target, vec3(0, 1, 0))

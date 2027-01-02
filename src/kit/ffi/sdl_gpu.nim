@@ -856,6 +856,9 @@ proc SDL_CopyGPUTextureToTexture*(pass: nil ptr SDL_GPUCopyPass;
     cycle: bool) {.importc, header: SdlHeader, cdecl.}
 proc SDL_EndGPUCopyPass*(copy_pass: nil ptr SDL_GPUCopyPass)
   {.importc, header: SdlHeader, cdecl.}
+proc SDL_GenerateMipmapsForGPUTexture*(
+    command_buffer: nil ptr SDL_GPUCommandBuffer; texture: nil ptr SDL_GPUTexture)
+  {.importc, header: SdlHeader, cdecl.}
 proc SDL_MapGPUTransferBuffer*(device: nil ptr SDL_GPUDevice;
     transfer_buffer: nil ptr SDL_GPUTransferBuffer;
     cycle: bool): nil pointer {.importc, header: SdlHeader, cdecl.}

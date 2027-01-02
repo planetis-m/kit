@@ -47,11 +47,15 @@ void main()
     float d_phi   = TWO_PI / 128.0;
     float d_theta = (PI * 0.5) / 64.0;
 
+    /* The mip whose texels are as far apart as the samples. At full size most
+     * samples miss the sun, and the few that hit it leave spots. */
+    float mip = log2(max(d_phi * float(textureSize(u_env, 0).x) / (PI * 0.5), 1.0));
+
     for (float phi = 0.0; phi < TWO_PI; phi += d_phi) {
         for (float theta = 0.0; theta < PI * 0.5; theta += d_theta) {
             float sp = sin(phi), cp = cos(phi), st = sin(theta), ct = cos(theta);
             vec3  s  = st*cp*right + st*sp*up + ct*N;
-            irr     += texture(u_env, s).rgb * ct * st;
+            irr     += textureLod(u_env, s, mip).rgb * ct * st;
             samples += 1.0;
         }
     }

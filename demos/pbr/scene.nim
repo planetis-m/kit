@@ -2,7 +2,7 @@
 
 import std/[algorithm, compilation, opt]
 import kit/[geometry, gpu, image, platform, sdl]
-import environment, gltf, pipelines
+import animation, environment, gltf, pipelines
 
 const
   ColorFormat* = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
@@ -26,7 +26,9 @@ type
     vertices: GpuBuffer
     indices: GpuBuffer  ## nil when the triangles are not indexed
     count: uint32       ## of indices, or of vertices without them
-    transform: Mat4
+    node: int
+    firstJoint: int     ## in `Scene.joints`; -1 when the mesh has no skin
+    transform: Mat4     ## with a skin, only for sorting
     material: Material
 
   Scene* = object
@@ -35,6 +37,9 @@ type
     white, flatNormal: GpuTexture
     textures: seq[ModelTexture]
     meshes: seq[Mesh]
+    rig*: Rig
+    joints: GpuBuffer  # the joint transforms of every skin; never empty
+    jointUpload: nil ptr SDL_GPUTransferBuffer
 
   View* = object
     ## Where the scene is seen from, and how it is lit.
@@ -42,6 +47,12 @@ type
     eye*: Vec3
     imageLighting*: bool   ## off: a plain sky and ground gradient
     flipNormalMaps*: bool  ## for normal maps baked for Direct3D
+
+  ModelUniform = object
+    ## `Model` in mesh.vert.glsl.
+    transform: Mat4
+    firstJoint: int32
+    padding: array[3, int32]
 
   MaterialUniform = object
     ## `MaterialUBO` in mesh.frag.glsl.
@@ -87,23 +98,42 @@ proc openSurface(device: GpuDevice; surface: Surface): GraphicsPipeline
   result = openPipeline(device, PipelineShape(
     vertexSpirv: MeshVertSpv, fragmentSpirv: MeshFragSpv,
     vertexUniforms: 2, fragmentUniforms: 3, fragmentSamplers: 8,
-    vertexAttributes: 4, colorFormat: ColorFormat, depthFormat: DepthFormat,
+    vertexStorageBuffers: 1, vertexAttributes: 6,
+    colorFormat: ColorFormat, depthFormat: DepthFormat,
     cullBack: surface == Solid, blend: surface == Blended))
 
-proc openMesh(device: GpuDevice; prim: Primitive): Mesh {.raises.} =
-  result = Mesh(count: uint32(prim.vertices.len), transform: prim.transform,
-    material: prim.material,
+proc openMesh(device: GpuDevice; prim: Primitive; rig: Rig): Mesh {.raises.} =
+  let firstJoint =
+    case prim.skin
+    of Some(skin): rig.firstJoint(skin)
+    of None: -1
+  result = Mesh(count: uint32(prim.vertices.len), node: prim.node,
+    firstJoint: firstJoint, transform: prim.transform, material: prim.material,
     vertices: uploadBuffer(device, SDL_GPU_BUFFERUSAGE_VERTEX, prim.vertices))
   if prim.indices.len > 0:
     result.indices =
       uploadBuffer(device, SDL_GPU_BUFFERUSAGE_INDEX, prim.indices)
     result.count = uint32(prim.indices.len)
 
+proc openJointUpload(device: GpuDevice; joints: int):
+    nil ptr SDL_GPUTransferBuffer {.raises.} =
+  var info = SDL_GPUTransferBufferCreateInfo(
+    usage: SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+    size: uint32(joints * sizeof(Mat4)))
+  result = SDL_CreateGPUTransferBuffer(device, addr info)
+  if result == nil: raise Failure
+
 proc openScene*(device: GpuDevice; model: Model): Scene {.raises.} =
   ## Uploads `model`. An image that can't be decoded becomes plain white.
   ## Raises `Failure` when the GPU refuses.
   const Repeat = SDL_GPU_SAMPLERADDRESSMODE_REPEAT
-  result = Scene(
+  var joints = jointTransforms(model.rig, worldTransforms(model.rig))
+  if joints.len == 0:
+    joints.add Mat4Identity  # the pipelines need a buffer, even for no skins
+  result = Scene(rig: model.rig,
+    joints: uploadBuffer(device, SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ,
+      joints),
+    jointUpload: openJointUpload(device, joints.len),
     pipelines: [openSurface(device, Solid), openSurface(device, DoubleSided),
       openSurface(device, Blended)],
     sampler: openSampler(device, Repeat, Repeat),
@@ -119,17 +149,50 @@ proc openScene*(device: GpuDevice; model: Model): Scene {.raises.} =
       result.textures.add ModelTexture(
         texture: solidTexture(device, 255, 255, 255))
   for prim in model.primitives:
-    result.meshes.add openMesh(device, prim)
+    result.meshes.add openMesh(device, prim, model.rig)
 
 proc close*(device: GpuDevice; scene: var Scene) =
   for surface in Surface: close(device, scene.pipelines[surface])
   close(device, scene.sampler)
   close(device, scene.white)
   close(device, scene.flatNormal)
+  close(device, scene.joints)
+  if scene.jointUpload != nil:
+    SDL_ReleaseGPUTransferBuffer(device, scene.jointUpload)
+  scene.jointUpload = nil
   for i in 0..<scene.textures.len: close(device, scene.textures[i].texture)
   for i in 0..<scene.meshes.len:
     close(device, scene.meshes[i].vertices)
     close(device, scene.meshes[i].indices)
+
+# -----------------------------------------------------------------------------
+# Posing
+
+proc uploadJoints(device: GpuDevice; commands: GpuCommands; scene: Scene;
+    joints: seq[Mat4]) {.raises.} =
+  ## Replaces `scene.joints`. Frames still being drawn keep the old ones.
+  let size = joints.len * sizeof(Mat4)
+  let mapped = SDL_MapGPUTransferBuffer(device, scene.jointUpload, true)
+  if mapped == nil: raise Failure
+  copyMem(mapped, addr joints[0], size)
+  SDL_UnmapGPUTransferBuffer(device, scene.jointUpload)
+  let pass = SDL_BeginGPUCopyPass(commands)
+  if pass == nil: raise Failure
+  var source = SDL_GPUTransferBufferLocation(transfer_buffer: scene.jointUpload)
+  var region = SDL_GPUBufferRegion(buffer: scene.joints, size: uint32(size))
+  SDL_UploadToGPUBuffer(pass, addr source, addr region, true)
+  SDL_EndGPUCopyPass(pass)
+
+proc pose*(device: GpuDevice; commands: GpuCommands; scene: var Scene;
+    animation: int; time: float32) {.raises.} =
+  ## Moves everything to `time` seconds into `scene.rig.animations[animation]`.
+  ## Call it before the render pass that draws the scene. Raises `Failure`.
+  let world = worldTransforms(scene.rig, scene.rig.animations[animation], time)
+  for mesh in mitems(scene.meshes):
+    mesh.transform = world[mesh.node]
+  let joints = jointTransforms(scene.rig, world)
+  if joints.len > 0:
+    uploadJoints(device, commands, scene, joints)
 
 # -----------------------------------------------------------------------------
 # Drawing
@@ -157,7 +220,8 @@ func uniform(scene: Scene; m: Material; view: View): MaterialUniform =
 
 proc draw(scene: Scene; mesh: Mesh; view: View;
     commands: nil ptr SDL_GPUCommandBuffer; pass: nil ptr SDL_GPURenderPass) =
-  commands.pushVertexUniform(1, mesh.transform)
+  commands.pushVertexUniform(1, ModelUniform(transform: mesh.transform,
+    firstJoint: int32(mesh.firstJoint)))
   commands.pushFragmentUniform(0, scene.uniform(mesh.material, view))
   var textures = default(array[TextureSlot, SDL_GPUTextureSamplerBinding])
   for slot in TextureSlot:
@@ -199,6 +263,8 @@ proc draw*(scene: Scene; env: Environment; view: View;
   var lights = env.bindings
   SDL_BindGPUFragmentSamplers(pass, EnvironmentSlot, addr lights[0],
     uint32(lights.len))
+  var joints = scene.joints
+  SDL_BindGPUVertexStorageBuffers(pass, 0, addr joints, 1)
 
   var blended: seq[Distant] = @[]
   for i in 0..<scene.meshes.len:

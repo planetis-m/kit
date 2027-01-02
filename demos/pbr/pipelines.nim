@@ -17,11 +17,12 @@ proc close*(device: GpuDevice; pipeline: var ComputePipeline) =
   pipeline = nil
 
 proc openShader(device: GpuDevice; spirv: string; stage: SDL_GPUShaderStage;
-    samplers, uniforms: int): nil ptr SDL_GPUShader {.raises.} =
+    samplers, uniforms, storageBuffers: int): nil ptr SDL_GPUShader {.raises.} =
   var info = SDL_GPUShaderCreateInfo(code_size: csize_t(spirv.len),
     code: cast[nil ptr uint8](readRawData(spirv)), entrypoint: "main".cstring,
     format: SDL_GPU_SHADERFORMAT_SPIRV, stage: stage,
-    num_samplers: uint32(samplers), num_uniform_buffers: uint32(uniforms))
+    num_samplers: uint32(samplers), num_uniform_buffers: uint32(uniforms),
+    num_storage_buffers: uint32(storageBuffers))
   result = SDL_CreateGPUShader(device, addr info)
   if result == nil: raise Failure
 
@@ -31,6 +32,7 @@ type
     ## vertex buffer made of `vec4` attributes.
     vertexSpirv*, fragmentSpirv*: string
     vertexUniforms*, fragmentUniforms*, fragmentSamplers*: int
+    vertexStorageBuffers*: int
     vertexAttributes*: int
     colorFormat*, depthFormat*: SDL_GPUTextureFormat
     cullBack*: bool
@@ -40,11 +42,12 @@ proc openPipeline*(device: GpuDevice; shape: PipelineShape): GraphicsPipeline
     {.raises.} =
   const Vec4Size = 16
   let vertex = openShader(device, shape.vertexSpirv, SDL_GPU_SHADERSTAGE_VERTEX,
-    samplers = 0, uniforms = shape.vertexUniforms)
+    samplers = 0, uniforms = shape.vertexUniforms,
+    storageBuffers = shape.vertexStorageBuffers)
   defer: SDL_ReleaseGPUShader(device, vertex)
   let fragment = openShader(device, shape.fragmentSpirv,
     SDL_GPU_SHADERSTAGE_FRAGMENT, samplers = shape.fragmentSamplers,
-    uniforms = shape.fragmentUniforms)
+    uniforms = shape.fragmentUniforms, storageBuffers = 0)
   defer: SDL_ReleaseGPUShader(device, fragment)
   var attributes: seq[SDL_GPUVertexAttribute] = @[]
   for i in 0..<shape.vertexAttributes:

@@ -1,13 +1,14 @@
 # A glTF 2.0 viewer: physically based materials and image-based lighting,
 # rendered with SDL's GPU API and composited with SDL_Renderer.
 #
-# Drag to orbit, scroll to zoom, WASD to pan. N flips normal maps baked for
-# Direct3D, Escape quits. Needs SDL 3.4 and a Vulkan driver.
+# Drag to orbit, scroll to zoom, WASD to pan. Space pauses an animated model and
+# Tab starts its next animation. N flips normal maps baked for Direct3D, Escape
+# quits. Needs SDL 3.4 and a Vulkan driver.
 
-import std/[paths, smartcli, syncio]
+import std/[math, paths, smartcli, syncio]
 import kit
 import kit/[gpu, sdl]
-import pbr/[environment, gltf, orbit, scene]
+import pbr/[animation, environment, gltf, orbit, scene]
 
 {.feature: "assumeSync".}
 
@@ -31,6 +32,9 @@ type
     environment: Environment
     orbit: Orbit
     flipNormalMaps: bool
+    animation: int  # index into `scene.rig.animations`
+    time: float32   # seconds into it
+    paused: bool
 
 const
   ReflectionSamples: array[Quality, int] = [64, 304, 544, 1024]
@@ -110,8 +114,23 @@ proc loadEnvironment(device: GpuDevice; file: Path; quality: Quality):
       warn(&($SDL_GetError(), "; using grey light"))
       result = openGreyEnvironment(device)
 
-proc render(v: Viewer; device: GpuDevice) {.raises.} =
+proc animate(v: var Viewer; dt: float32) =
+  ## Moves the animation on, around its end and back to its start.
+  let animations = v.scene.rig.animations.len
+  if animations > 0:
+    if keyDown(Space):
+      v.paused = not v.paused
+    if keyDown(Tab):
+      v.animation = (v.animation + 1) mod animations
+      v.time = 0
+    let duration = v.scene.rig.animations[v.animation].duration
+    if not v.paused and duration > 0:
+      v.time = (v.time + dt) mod duration
+
+proc render(v: var Viewer; device: GpuDevice) {.raises.} =
   let commands = openCommands(device)
+  if v.scene.rig.animations.len > 0:
+    pose(device, commands, v.scene, v.animation, v.time)
   var color = SDL_GPUColorTargetInfo(texture: gpuTexture(v.canvas.color),
     clear_color: SDL_FColor(r: 0.07, g: 0.07, b: 0.1, a: 1),
     load_op: SDL_GPU_LOADOP_CLEAR, store_op: SDL_GPU_STOREOP_STORE)
@@ -132,11 +151,13 @@ proc demo(ev: Event) {.raises.} =
     openWindow()
     let device = SDL_GetGPURendererDevice(renderHandle())
     let (w, h) = outputSize()
+    let model = loadModel(settings.model)
+    let (low, high) = model.bounds
     viewer = Viewer(canvas: openCanvas(device, w, h),
-      scene: openScene(device, loadModel(settings.model)),
+      scene: openScene(device, model),
       environment: loadEnvironment(device, settings.environment,
         settings.quality),
-      orbit: orbitFrom(eye = vec3(0, 1.5, 4), target = vec3(0, 0, 0)))
+      orbit: orbitAround(low, high))
 
   of Tick(dt):
     if keyDown(Escape):
@@ -145,6 +166,7 @@ proc demo(ev: Event) {.raises.} =
     if keyDown(N):
       viewer.flipNormalMaps = not viewer.flipNormalMaps
     viewer.orbit.update(dt)
+    viewer.animate(dt)
 
     let device = SDL_GetGPURendererDevice(renderHandle())
     let (w, h) = outputSize()
@@ -173,7 +195,7 @@ proc demo(ev: Event) {.raises.} =
 
 proc main() =
   let options = cliapp("""glTF viewer
-Shows a glTF 2.0 model with physically based materials.
+Shows a glTF 2.0 model with physically based materials and plays its animations.
 
 Usage: demo12_gltf [options]
 
