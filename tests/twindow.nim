@@ -223,8 +223,8 @@ block kit_metadata:
   assert b.al == (major: 2, minor: 9, patch: 9)
   assert $b.sdl == &(b.sdl.major, ".", b.sdl.minor, ".", b.sdl.patch)
 
-block point_in_rect:
-  # The right and bottom edges are outside.
+block rects:
+  # The right and bottom edges are outside an int rect and inside a float one.
   var r = SDL_Rect(x: 10, y: 20, w: 5, h: 5)
   var inside = SDL_Point(x: 10, y: 24)
   var right = SDL_Point(x: 15, y: 20)
@@ -232,6 +232,24 @@ block point_in_rect:
   assert SDL_PointInRect(addr inside, addr r)
   assert not SDL_PointInRect(addr right, addr r)
   assert not SDL_PointInRect(addr bottom, addr r)
+  var same = r
+  var flat = SDL_Rect(x: 10, y: 20, w: 5, h: 0)
+  assert SDL_RectsEqual(addr r, addr same)
+  assert not SDL_RectsEqual(addr r, addr flat)
+  assert SDL_RectEmpty(addr flat) and not SDL_RectEmpty(addr r)
+
+  var rf = SDL_FRect(x: 10, y: 20, w: 5, h: 5)
+  var edgeF = SDL_FPoint(x: 15, y: 25)
+  var outsideF = SDL_FPoint(x: 15.5, y: 25)
+  assert SDL_PointInRectFloat(addr edgeF, addr rf)
+  assert not SDL_PointInRectFloat(addr outsideF, addr rf)
+  var flatF = SDL_FRect(x: 10, y: 20, w: 5, h: 0)
+  var negativeF = SDL_FRect(x: 10, y: 20, w: -1, h: 5)
+  assert not SDL_RectEmptyFloat(addr flatF)
+  assert SDL_RectEmptyFloat(addr negativeF)
+  var sameF = rf
+  assert SDL_RectsEqualFloat(addr rf, addr sameF)
+  assert not SDL_RectsEqualFloat(addr rf, addr flatF)
 
 block quit_peek:
   var ev = default(SDL_Event)
