@@ -150,56 +150,39 @@ var ctx*: unchecked ptr Context = nil
 # -----------------------------------------------------------------------------
 # Create / destroy
 
-proc createContext*(renderer: nil ptr SDL_Renderer): nil ptr Context =
-  let rawCtx = alloc0(sizeof(Context))
-  if rawCtx == nil:
-    result = nil
-  else:
-    let c = cast[ptr Context](rawCtx)
-    c.renderer = renderer
-    let rawLines = alloc0(sizeof(Line) * DdLineCapacity)
-    let rawTimed = alloc0(sizeof(Line) * DdTimedCapacity)
-    let rawLabels = alloc0(sizeof(Label) * DdLabelCapacity)
-    let rawTlabels = alloc0(sizeof(Label) * DdTLabelCapacity)
-    if rawLines == nil or rawTimed == nil or rawLabels == nil or
-        rawTlabels == nil:
-      if rawLines != nil:
-        dealloc(rawLines)
-      if rawTimed != nil:
-        dealloc(rawTimed)
-      if rawLabels != nil:
-        dealloc(rawLabels)
-      if rawTlabels != nil:
-        dealloc(rawTlabels)
-      dealloc(rawCtx)
-      result = nil
-    else:
-      c.lines = cast[ptr UncheckedArray[Line]](rawLines)
-      c.timed = cast[ptr UncheckedArray[Line]](rawTimed)
-      c.labels = cast[ptr UncheckedArray[Label]](rawLabels)
-      c.tlabels = cast[ptr UncheckedArray[Label]](rawTlabels)
-      c.timedCap = DdTimedCapacity
-      c.tlabelCap = DdTLabelCapacity
-      c.groupMask = DdGroupAll
-      c.curGroup = 0
-      c.curStyle = Style()
-      c.depthFade.enabled = false
-      c.depthFade.fadeNear = 5
-      c.depthFade.fadeFar = 200
-      c.depthFade.minAlpha = 30
-      c.cam.position = vec3(5, 4, 5)
-      c.cam.target = vec3(0, 0, 0)
-      c.cam.up = vec3(0, 1, 0)
-      c.cam.fovY = 60
-      c.cam.nearZ = 0.1
-      c.cam.farZ = 1000
-      c.view = lookAt(c.cam.position, c.cam.target, c.cam.up)
-      c.proj = perspective(c.cam.fovY, 1, c.cam.nearZ, c.cam.farZ)
-      c.vp = c.proj * c.view
-      c.colors[0] = DdWhite
-      c.colorTop = 0
-      ctx = c
-      result = c
+proc createContext*(renderer: nil ptr SDL_Renderer): ptr Context =
+  let c = cast[ptr Context](alloc0(sizeof(Context)))
+  c.renderer = renderer
+  let rawLines = alloc0(sizeof(Line) * DdLineCapacity)
+  let rawTimed = alloc0(sizeof(Line) * DdTimedCapacity)
+  let rawLabels = alloc0(sizeof(Label) * DdLabelCapacity)
+  let rawTlabels = alloc0(sizeof(Label) * DdTLabelCapacity)
+  c.lines = cast[ptr UncheckedArray[Line]](rawLines)
+  c.timed = cast[ptr UncheckedArray[Line]](rawTimed)
+  c.labels = cast[ptr UncheckedArray[Label]](rawLabels)
+  c.tlabels = cast[ptr UncheckedArray[Label]](rawTlabels)
+  c.timedCap = DdTimedCapacity
+  c.tlabelCap = DdTLabelCapacity
+  c.groupMask = DdGroupAll
+  c.curGroup = 0
+  c.curStyle = Style()
+  c.depthFade.enabled = false
+  c.depthFade.fadeNear = 5
+  c.depthFade.fadeFar = 200
+  c.depthFade.minAlpha = 30
+  c.cam.position = vec3(5, 4, 5)
+  c.cam.target = vec3(0, 0, 0)
+  c.cam.up = vec3(0, 1, 0)
+  c.cam.fovY = 60
+  c.cam.nearZ = 0.1
+  c.cam.farZ = 1000
+  c.view = lookAt(c.cam.position, c.cam.target, c.cam.up)
+  c.proj = perspective(c.cam.fovY, 1, c.cam.nearZ, c.cam.farZ)
+  c.vp = c.proj * c.view
+  c.colors[0] = DdWhite
+  c.colorTop = 0
+  ctx = c
+  result = c
 
 proc destroyContext*(context: nil ptr Context) =
   if context != nil:

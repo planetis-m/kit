@@ -269,7 +269,6 @@ proc main() {.raises.} =
     up: Vec3(x: 0, y: 1, z: 0),
     fovY: 60, nearZ: 0.1, farZ: 1000)
   let createdCtx = createContext(gRenderer.renderer)
-  assert createdCtx != nil
   viewportSize(W, H)
   cameraState(cam)
 

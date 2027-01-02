@@ -36,11 +36,7 @@ type
     Open = 2
 
 proc allocCBuffer(n: int): ptr UncheckedArray[char] =
-  let raw = alloc0(n)
-  if raw == nil:
-    fatalDialog("!Error: no memory enough.")
-  else:
-    result = cast[ptr UncheckedArray[char]](raw)
+  result = cast[ptr UncheckedArray[char]](alloc0(n))
 
 var uiFrame: uint64 = 0
 var uiDebug = true

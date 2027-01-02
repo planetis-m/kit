@@ -739,7 +739,6 @@ const
 
 proc pairBegin() =
   gNCtx = createContext(gRenderer.renderer)
-  assert gNCtx != nil
   viewportSize(W, H)
 
 proc pairEnd() =

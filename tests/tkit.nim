@@ -31,7 +31,6 @@ proc main() {.raises.} =
   finishImGui()
   closeImGui()
   let created = createContext(renderHandle())
-  assert created != nil
   beginFrame(0, 320, 240)
   color(DdRed)
   line(vec3(0, 0, 0), vec3(1, 1, 1))
